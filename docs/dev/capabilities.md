@@ -20,6 +20,7 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
   静音靠把该 App 的 `PLAY_AUDIO` 设为 ignore,规则在 `app/task/AppMuter.kt`:Mika 发出启动之前就静上(打开 App、打开另一份、分享、打开指定了 App 或只有一个 App 接的链接、开界面的系统动作;悄悄设好的闹钟、计时器不静),开头几秒也没声;启动被拒就把提前静的还原;之后 Mika 屏上冒出来的每个新 App(从目标 App 里点开的、另一份顶上来的,按无障碍的窗口变化重读 Mika 屏最上面的任务,`AndroidScreen.foregroundApps`)第一次看到就静。
   静音按「包 + 用户」作用(`AppAudioKey`:本来那份是包名,另一份是「包名@用户编号」,内置助手的 `*InUser` 几个接口带 `--user`),分身、工作资料里的那份单独静,不连带用户手上本来那份。
   不静的:Mika 自己;没有桌面入口的系统包(系统界面、选择框、权限框);用户此刻在主屏看得见的(助手 `visibleOnMainScreen`,看不清主屏时按在用算)——静音按包作用,静了用户手上的也没声,这种照实在进度通知上提示「该 App 可能会出声」,静音命令失败时也一样。
+  静音命令成功不等于没声(#1211):任务中每 3 秒核对一次系统报告的「此刻真在出声」(助手 `audibleApps`,规则在 `app/cap/phone/shell/AudiblePlayback.kt`:播放器在播,且安卓 14 起记的静音原因 `getMutedBy` / `dumpsys audio` 的 `mutedState` 为空;被 PLAY_AUDIO、App 自己的音量、音量曲线静掉的都不算)。静上了却连着两次在出声,就是这台手机的 PLAY_AUDIO 没拦住:先走第二条路,给它此刻在播的播放器套一条音量恒为 0 的 VolumeShaper(助手 `silencePlayers`,和系统压低别的 App 声音同一条路;恢复 PLAY_AUDIO 时一并撤掉),还在出声才提示「该 App 可能会出声」;Mika 屏上在出声、还没静过的别的 App 照常静。小窗的声音按钮按 `AppMuter.silenced`(真静着的)显示。系统不报静音原因(安卓 14 以前)时不核对,照命令结果算。
   设置里关掉静音时一个也不静。
   任务收尾时 `AudioMute.restoreAll` 把这次静过的全部还原,包括中途静上的;静音前的原模式记在内置助手的记录文件里(`app/cap/phone/shell/AudioMuteLedger.kt`),助手启动时先恢复上次没来得及恢复的。
   静上的 App 之后出现在用户主屏上(被挪过去、用户自己打开、任务停着时切过去),窗口一变就检查(间隔不短于 0.5 秒),当场还回声音(`AppMuter.releaseShownOnMain`),回到 Mika 屏上再照常静;用户在接管里明确要再静的(`muteAgain`)不还。

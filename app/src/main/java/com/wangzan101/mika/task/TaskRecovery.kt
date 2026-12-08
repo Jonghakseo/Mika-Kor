@@ -8,6 +8,7 @@ import com.wangzan101.mika.settings.KeyCipher
 import com.wangzan101.mika.settings.KeystoreKeyCipher
 import com.wangzan101.mika.shell.IMikaShell
 import com.wangzan101.mika.cap.phone.shell.AppAudioKey
+import com.wangzan101.mika.cap.phone.a11y.AppCopyReader
 import com.wangzan101.mika.cap.phone.shell.SharedShell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
@@ -61,6 +62,8 @@ interface AudioPort {
     fun mode(packageName: String): String?
     fun mute(packageName: String): Boolean
     fun setMode(packageName: String, mode: String): Boolean
+    /** PLAY_AUDIO 拦不住时的第二条路:给它此刻在播的播放器套静音曲线;恢复模式时一并撤掉。套不上返回 false。 */
+    fun silence(packageName: String): Boolean = false
 }
 
 class ShellAudio(private val shell: IMikaShell) : AudioPort {
@@ -78,6 +81,11 @@ class ShellAudio(private val shell: IMikaShell) : AudioPort {
         // 不合格式的键当作已恢复:留着也恢复不了
         val (pkg, user) = AppAudioKey.parse(packageName) ?: return true
         if (user == null) shell.setAudioMode(pkg, mode) else shell.setAudioModeInUser(pkg, user, mode)
+    }.getOrDefault(false)
+
+    override fun silence(packageName: String): Boolean = runCatching {
+        val (pkg, user) = AppAudioKey.parse(packageName) ?: return false
+        shell.silencePlayers(pkg, user ?: AppCopyReader.myUser)
     }.getOrDefault(false)
 }
 
@@ -107,6 +115,9 @@ class AudioMute(
         }
         port.mute(packageName)
     }
+
+    /** 静上了却还在出声时的第二条路(见 [AudioPort.silence]);撤销随 [restore] 一起由外壳做。 */
+    fun silence(packageName: String): Boolean = port.silence(packageName)
 
     /**
      * 只恢复一个 App;恢复不了就留在记录里。没静音过的视为已恢复。

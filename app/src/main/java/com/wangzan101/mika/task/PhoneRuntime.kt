@@ -218,14 +218,14 @@ internal class PhoneRuntime(
     private val setMuteFailedFor: (String?) -> Unit,
     private val workspaceKey: () -> WorkspaceKey = { WorkspaceKey.Conversation(conversationId) },
 ) {
-    /** 浮层上的声音开关:恢复过声音的再按一次静回去,没恢复的按一次恢复(重复点击重试真实动作);没有手机侧或目标 App 时不动。 */
+    /** 浮层上的声音开关:此刻有声的([pipSoundOn])按一次静上,真静着的按一次恢复(重复点击重试真实动作);没有手机侧或目标 App 时不动。 */
     fun togglePipSound() {
         scope.launch(Dispatchers.IO) {
-            val restored = pipSoundRestored()
+            val soundOn = pipSoundOn()
             val targetPkg = phone()?.screen?.target?.value?.packageName
             val handed = takeover()?.handedOverPackage
-            Log.i(TAG, "togglePipSound restored=$restored target=$targetPkg handed=$handed unmuted=${phone()?.audio?.userUnmuted?.value}")
-            if (restored) mutePipSound(takeover()) {
+            Log.i(TAG, "togglePipSound soundOn=$soundOn target=$targetPkg handed=$handed unmuted=${phone()?.audio?.userUnmuted?.value}")
+            if (soundOn) mutePipSound(takeover()) {
                 val p = phone() ?: return@mutePipSound
                 val target = p.screen.target.value ?: return@mutePipSound
                 if (!p.audio.muteAgain(target.packageName, copyUser(target.userId))) {
@@ -241,13 +241,16 @@ internal class PhoneRuntime(
         }
     }
 
-    /** 小窗当前目标的声音是否已被用户恢复过:接管中看交出去的包,否则看虚拟屏目标;键的取法与 unmute/muteAgain 一致。 */
-    fun pipSoundRestored(): Boolean {
+    /**
+     * 小窗当前目标此刻有声:接管中看交出去的包,否则看虚拟屏目标;键的取法与 unmute/muteAgain 一致。
+     * 只有真静着的([AppMuter.silenced]:静上了、核对下来没在出声)才算没声;用户恢复过的、没静成的、静了还在出声的都算有声。
+     */
+    fun pipSoundOn(): Boolean {
         val p = phone() ?: return false
         val target = p.screen.target.value
         val pkg = takeover()?.handedOverPackage ?: target?.packageName ?: return false
         val user = target?.takeIf { it.packageName == pkg }?.let { copyUser(it.userId) }
-        return AppAudioKey.of(pkg, user) in p.audio.userUnmuted.value
+        return AppAudioKey.of(pkg, user) !in p.audio.silenced.value
     }
 
     internal suspend fun shareWorkspaceAudio(path: String): ShareableFile? = withContext(Dispatchers.IO) {
@@ -287,6 +290,7 @@ internal class PhoneRuntime(
                 setMuteFailedFor(pkg)
                 publish(state._state.value)
             },
+            audible = { displayId, keys -> runCatching { shell.audibleApps(displayId, keys.toTypedArray())?.toSet() }.getOrNull() },
         )
     }
 
@@ -331,8 +335,16 @@ internal class PhoneRuntime(
         }
         side.launch(Dispatchers.IO) {
             val stage = takeover()?.stage ?: MutableStateFlow(Takeover.Stage.None)
-            combine(p.screen.target, p.audio.userUnmuted, stage) { _, _, _ -> }.collect {
-                state._pipSoundOn.value = pipSoundRestored()
+            combine(p.screen.target, p.audio.silenced, stage) { _, _, _ -> }.collect {
+                state._pipSoundOn.value = pipSoundOn()
+            }
+        }
+        // 静上的是不是真没声:系统报告还在出声的照实提示、走第二条路,小窗跟着改(见 AppMuter.check)
+        side.launch(Dispatchers.IO) {
+            while (true) {
+                delay(PLAYBACK_CHECK_MS)
+                if (handoverRef()?.handedOver == true) continue
+                p.audio.check(p.display.current?.displayId ?: -1)
             }
         }
         side.launch(Dispatchers.IO) {
@@ -403,5 +415,7 @@ internal class PhoneRuntime(
         const val FOREGROUND_GAP_MS = 300L
         /** 窗口变化后查一次主屏上有没有已静的 App,两次之间至少隔这么久。 */
         const val MAIN_CHECK_GAP_MS = 500L
+        /** 核对静上的 App 是否真没声的间隔;连着两次在出声才算数。 */
+        const val PLAYBACK_CHECK_MS = 3_000L
     }
 }

@@ -54,6 +54,8 @@ class ShellService(
     internal val requestedOrientations = ConcurrentHashMap<Int, Int>()
     /** 被静音的包 → 静音前的 PLAY_AUDIO 模式("default" 表示原先未设置),落在 [stateDir] 里,进程被杀后下次启动接着恢复。 */
     internal val muted = AudioMuteLedger(File(stateDir, "mika_audio_mute_$allowedUid"))
+    /** PLAY_AUDIO 拦不住、改给播放器套静音曲线的键([AppAudioKey])→ 套过的播放器编号;恢复 PLAY_AUDIO 时一并撤掉。 */
+    internal val silencedPlayers = HashMap<String, MutableSet<Int>>()
     internal val callAudio = ShellCallAudio(context)
     // Bundle 将嵌套的 PFD 复制到 reply，但不会关掉服务端原件。写完 reply 后关闭，
     // 否则客户端关掉管道时，音频线程永远收不到 EOF。
@@ -483,6 +485,28 @@ class ShellService(
     override fun setAudioModeInUser(packageName: String, userId: Int, mode: String): Boolean {
         if (userId == myUser) return audioMode(packageName, null, mode)
         return audioMode(packageName, otherUser(userId) ?: return false, mode)
+    }
+
+    /**
+     * [keys](静音的键,见 [AppAudioKey])里的 App 和 Mika 的屏 [displayId] 上的 App 里,此刻真在出声的(在播且没被任何原因静掉,
+     * 规则见 [AudiblePlayback])。系统不报播放器的静音原因(安卓 14 以前)或读不到时为 null。
+     */
+    override fun audibleApps(displayId: Int, keys: Array<String>?): Array<String>? = try {
+        audibleKeysOn(displayId, keys)
+    } catch (t: Throwable) {
+        Log.w(TAG, "cannot read audible apps", t)
+        null
+    }
+
+    /** PLAY_AUDIO 拦不住时的第二条路:给这份 App 此刻在播的播放器套静音曲线;套上了至少一个返回 true。恢复 PLAY_AUDIO 时一并撤掉。 */
+    override fun silencePlayers(packageName: String, userId: Int): Boolean {
+        val user = if (userId == myUser) null else otherUser(userId) ?: return false
+        return try {
+            silenceApp(packageName, user)
+        } catch (t: Throwable) {
+            Log.w(TAG, "cannot silence players", t)
+            false
+        }
     }
 
     /**
