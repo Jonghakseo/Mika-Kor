@@ -166,6 +166,10 @@ interface IMikaShell {
     // 实时流式注入单指或多指触摸事件，只发到 Mika 自有屏；抬手和取消等待处理完成。
     boolean injectTouchEvent(int displayId, int action, long downTime, long eventTime, in int[] pointerIds, in float[] xs, in float[] ys) = 67;
 
+    // 最近一次按键注入(injectKey、injectCtrlKey、injectAsciiText 等)的结果,取值见 core 的 KeyInjection:
+    // 0=还没注入过 1=投递成功 2=被系统以缺 INJECT_EVENTS 拒绝 3=还没注入过、但助手没有 INJECT_EVENTS
+    int keyInjectState() = 68;
+
     // 沿用早先定下的销毁事务号;AIDL 要求要么全部方法编号要么都不编号
     void destroy() = 16777114;
 }

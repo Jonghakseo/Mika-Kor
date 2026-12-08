@@ -13,6 +13,11 @@ import android.view.accessibility.AccessibilityNodeInfo
 import com.wangzan101.mika.core.cap.phone.GesturePacing
 import com.wangzan101.mika.core.cap.phone.TypingPacing
 import com.wangzan101.mika.core.screen.uistate.ActionResult
+import com.wangzan101.mika.core.screen.uistate.KeyInjectDenied
+import com.wangzan101.mika.core.device.shell.KeyInjection
+import com.wangzan101.mika.cap.phone.setup.ShellGrantHints
+import com.wangzan101.mika.cap.phone.shell.AsciiTextKeys
+import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.media.ShareableFile
 import com.wangzan101.mika.core.screen.uistate.APP_IN_USE_BY_OTHER_TASK
 import com.wangzan101.mika.core.screen.uistate.AppWait
@@ -220,20 +225,46 @@ class AndroidScreen(
     override suspend fun gesture(paths: List<List<Pair<Int, Int>>>, durationMs: Long): ActionResult = actions.gesture(paths, durationMs)
     override suspend fun scroll(ref: String?, snapshotId: String?, down: Boolean): ActionResult = actions.scroll(ref, snapshotId, down)
     override suspend fun idleScroll(fraction: Double): Boolean = actions.idleScroll(fraction)
-    override suspend fun back(): ActionResult = actions.back()
-    override suspend fun pressKey(keyCode: Int): ActionResult = actions.pressKey(keyCode)
+    override suspend fun back(): ActionResult = keyed { actions.back() }
+    override suspend fun pressKey(keyCode: Int): ActionResult = keyed { actions.pressKey(keyCode) }
 
 
     /** 打字 / 粘贴 / 清空,见 [TextInput]。 */
     internal val textInput = TextInput(this)
 
-    override suspend fun typeText(ref: String?, snapshotId: String?, text: String): ActionResult = textInput.typeText(ref, snapshotId, text)
+    override suspend fun typeText(ref: String?, snapshotId: String?, text: String): ActionResult = keyed { textInput.typeText(ref, snapshotId, text) }
 
-    override suspend fun clearText(ref: String?, snapshotId: String?): ActionResult = textInput.clearText(ref, snapshotId)
+    override suspend fun clearText(ref: String?, snapshotId: String?): ActionResult = keyed { textInput.clearText(ref, snapshotId) }
 
-    override suspend fun typeAt(x: Int, y: Int, text: String): ActionResult = textInput.typeAt(x, y, text)
+    override suspend fun typeAt(x: Int, y: Int, text: String): ActionResult = keyed { textInput.typeAt(x, y, text) }
 
-    override suspend fun clearAt(x: Int, y: Int): ActionResult = textInput.clearAt(x, y)
+    override suspend fun clearAt(x: Int, y: Int): ActionResult = keyed { textInput.clearAt(x, y) }
+
+    // ---------- 按键 ----------
+    // 按键都经内置助手注入(返回、删除、Ctrl+A/V、键盘打字)。有的系统关着开发者选项里的调试安全开关时,
+    // 助手没有注入权限,按键一律被系统拒绝(#1107)。下面几个入口在按键没投递时问助手原因,被拒就记下,
+    // 动作结束时由 [keyed] 把结果改写成说清原因和改法的那一种(见 [KeyInjectDenied])。
+
+    /** 这一个动作里有按键被系统以缺权限拒绝。 */
+    @Volatile internal var keyDenied = false
+
+    internal fun injectKey(keyCode: Int): Boolean =
+        runCatching { shell.injectKey(displayId, keyCode) }.getOrDefault(false).also { if (!it) noteKeyFailure() }
+
+    internal fun injectCtrlKey(keyCode: Int): Int =
+        runCatching { shell.injectCtrlKey(displayId, keyCode) }.getOrDefault(AsciiTextKeys.UNCONFIRMED)
+            .also { if (it != AsciiTextKeys.DISPATCHED) noteKeyFailure() }
+
+    /** 按键没投递成功时调:助手说是被系统以缺权限拒绝的,就记下。 */
+    internal fun noteKeyFailure() {
+        if (runCatching { shell.keyInjectState() }.getOrNull() == KeyInjection.DENIED) keyDenied = true
+    }
+
+    private suspend fun keyed(action: suspend () -> ActionResult): ActionResult {
+        keyDenied = false
+        val r = action()
+        return if (keyDenied) KeyInjectDenied.annotate(r, tr(ShellGrantHints.hintFor())) else r
+    }
 
     fun keyboardUp(): Boolean = textInput.keyboardUp()
 
@@ -308,7 +339,7 @@ class AndroidScreen(
             drag = { points, slow -> drag(points, if (slow) WHEEL_DRAG_MS else WHEEL_SWIPE_MS, bow = false) },
             ocr = { readVisibleText() },
             imeShown = { textInput.imeBox() != null },
-            back = { runCatching { shell.injectKey(displayId, KeyEvent.KEYCODE_BACK) }.getOrDefault(false) },
+            back = { injectKey(KeyEvent.KEYCODE_BACK) },
         )
         driver.set(node, value)
     }

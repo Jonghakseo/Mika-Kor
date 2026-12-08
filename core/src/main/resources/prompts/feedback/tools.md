@@ -192,6 +192,12 @@ That element is outside the visible page and could not be scrolled into view. Sc
 ## failure.key_not_allowed
 That key is not allowed here. On a web page only Enter, Backspace, Delete, Tab, arrow and page keys work.
 
+## failure.key_inject_denied
+Android refused this key press: on this phone Mika's built-in helper lacks the permission to inject keys (INJECT_EVENTS), so back, other keys, delete and select-all will keep failing until the user changes a setting. Do not retry key presses; use on-screen controls instead (for example tap the app's own back arrow or close button). Tell the user how to allow it:
+
+## key_inject_denied
+Android refused a key press during this action (Mika's built-in helper lacks the permission to inject keys), so it was done another way or not confirmed. Avoid key presses on this phone; prefer on-screen controls, and tell the user how to allow them:
+
 ## failure.no_tab_open
 No web page is open. Open one with web_navigate first.
 

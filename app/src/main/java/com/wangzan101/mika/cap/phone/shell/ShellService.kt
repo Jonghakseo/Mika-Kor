@@ -26,6 +26,7 @@ import android.view.KeyCharacterMap
 import android.view.Surface
 import com.wangzan101.mika.core.device.shell.DevtoolsSocket
 import com.wangzan101.mika.core.device.shell.HelperHandoff
+import com.wangzan101.mika.core.device.shell.KeyInjection
 import com.wangzan101.mika.core.screen.uistate.AppCopies
 import com.wangzan101.mika.device.MainScreen
 import java.io.File
@@ -412,6 +413,19 @@ class ShellService(
         -1
     }
 
+    /** 最近一次按键注入的结果([KeyInjection] 的取值),在 ShellInputOps.kt 的注入入口里记。 */
+    @Volatile internal var keyInjectResult = KeyInjection.UNKNOWN
+
+    /** 还没注入过按键时,查一下助手有没有 INJECT_EVENTS:有的系统关着调试安全开关时 shell 没有它(#1107)。 */
+    override fun keyInjectState(): Int {
+        val r = keyInjectResult
+        if (r != KeyInjection.UNKNOWN) return r
+        val granted = runCatching {
+            context.checkPermission(INJECT_EVENTS, Process.myPid(), Process.myUid()) == PackageManager.PERMISSION_GRANTED
+        }.getOrDefault(true)
+        return if (granted) KeyInjection.UNKNOWN else KeyInjection.NOT_GRANTED
+    }
+
     // 按键、文字、触摸的注入见 ShellInputOps.kt
     override fun injectKey(displayId: Int, keyCode: Int): Boolean = sendKey(displayId, keyCode)
 
@@ -677,6 +691,7 @@ class ShellService(
 
     companion object {
         internal const val TAG = "MikaShell"
+        internal const val INJECT_EVENTS = "android.permission.INJECT_EVENTS"
         internal const val MAX_TASKS = 100
         internal const val TAP_MS = 50L
         // injectStroke 一笔的上限:点数、从按下到抬起的毫秒数
@@ -791,6 +806,9 @@ class ShellService(
 
         /** 只有缺权限(SecurityException,如 shell 没有 ADD_TRUSTED_DISPLAY)才值得去掉可信标志再试;别的失败照旧报错。 */
         internal fun retryWithoutTrust(t: Throwable): Boolean = t is SecurityException
+
+        /** 注入被系统以缺权限拒绝:反射调用时 SecurityException 包在 InvocationTargetException 里,顺着 cause 找。 */
+        internal fun deniedByPermission(t: Throwable): Boolean = generateSequence(t) { it.cause }.any { it is SecurityException }
 
         // WindowManager.DISPLAY_IME_POLICY_LOCAL = 0, _FALLBACK_DISPLAY = 1, _HIDE = 2。
         // 真机(安卓 14)实测 LOCAL:在虚拟屏聚焦输入框后输入法窗口出现在虚拟屏上,主屏焦点不变,无需 HIDE。

@@ -4,6 +4,7 @@ import com.wangzan101.mika.core.device.adb.ConnectCandidates
 import com.wangzan101.mika.core.device.shell.BuiltinShellFailure
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
 import com.wangzan101.mika.core.device.shell.HelperRestart
+import com.wangzan101.mika.core.device.shell.KeyInjection
 import com.wangzan101.mika.core.device.shell.PairingChannelHealth
 import com.wangzan101.mika.core.device.shell.PairingDiscovery
 import com.wangzan101.mika.core.device.shell.RecoveryCapability
@@ -153,6 +154,18 @@ class DiagnosticsTest {
         assertTrue(rejected, rejected.contains("helper handoff rejection: StaleApk"))
         val shizukuRestart = Diagnostics.render(snap.copy(setup = snap.setup.copy(restart = HelperRestart.Shizuku)))
         assertTrue(shizukuRestart, shizukuRestart.contains("helper restart: Shizuku"))
+    }
+
+    /** 按键被系统以缺注入权限拒绝(#1107):诊断信息里有一行写明;助手没连着时如实说问不到。 */
+    @Test
+    fun keyInjectionDenialShowsInPhoneControl() {
+        val snap = snapshot()
+        val denied = Diagnostics.render(snap.copy(phone = snap.phone.copy(keyInjection = KeyInjection.diagnostics(KeyInjection.DENIED))))
+        assertTrue(denied, denied.contains("key injection: DENIED by Android (helper lacks INJECT_EVENTS"))
+        val offline = Diagnostics.render(snap.copy(phone = snap.phone.copy(keyInjection = KeyInjection.diagnostics(null))))
+        assertTrue(offline, offline.contains("key injection: unknown (helper not connected)"))
+        assertTrue(KeyInjection.diagnostics(KeyInjection.NOT_GRANTED).contains("lacks INJECT_EVENTS"))
+        assertEquals("ok", KeyInjection.diagnostics(KeyInjection.OK))
     }
 
     /** 扫过本机、用户填过端口:只写个数和有没有填,不写端口号。 */

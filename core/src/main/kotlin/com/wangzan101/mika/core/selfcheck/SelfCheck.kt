@@ -99,6 +99,8 @@ enum class Advice {
     BlankFrames,
     /** 点按、打字、滚动或返回没生效。 */
     ActionFailed,
+    /** 返回等按键被系统拒绝:内置助手缺注入按键的权限(开发者选项里的调试安全开关关着,#1107)。界面附上按厂商的改法。 */
+    KeyInjectDenied,
     /** 虚拟屏的画面过一会儿就不动了。 */
     FramesStopped,
     /** 主屏最上面的任务变了。 */

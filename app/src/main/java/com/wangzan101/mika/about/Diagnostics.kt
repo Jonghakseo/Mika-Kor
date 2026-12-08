@@ -84,6 +84,8 @@ data class DiagnosticsSnapshot(
         val helperLaunchStage: String? = null,
         /** 本次启动尝试的 Binder 交接拒绝;NotShell 只带固定调用方类别,没有具体 UID。 */
         val helperHandoffRejection: String? = null,
+        /** 内置助手注入按键的状况([com.wangzan101.mika.core.device.shell.KeyInjection.diagnostics]);旧的调用处不给就不写。 */
+        val keyInjection: String? = null,
     )
 
     data class Recovery(
@@ -296,6 +298,7 @@ object Diagnostics {
         line("last error", p.lastError?.takeIf { it.isNotBlank() }?.take(MAX_ERROR) ?: "none")
         line("helper launch stage", p.helperLaunchStage ?: "not tried in this session")
         line("helper handoff rejection", p.helperHandoffRejection ?: "none")
+        p.keyInjection?.let { line("key injection", it) }
         line("adb key status", p.adbKey ?: "unknown")
         line("app copies", p.appCopies ?: "unknown")
         p.appsAfterTask?.let { line("apps after task", it) }
