@@ -17,7 +17,8 @@ sealed interface Outcome {
     ) : Outcome
     data class Input(val prompt: String, val options: List<String>? = null) : Outcome
     /** 模型申报不可逆操作;[foregroundApp] 是申报时读到的前台包名,读不到为 null。 */
-    data class Confirm(val request: ConfirmationRequest, val foregroundApp: String?) : Outcome
+    /** [taskWide]:卡片多给「这次任务内同类都允许」(见 [com.wangzan101.mika.core.action.Risk.taskWide])。 */
+    data class Confirm(val request: ConfirmationRequest, val foregroundApp: String?, val taskWide: Boolean = false) : Outcome
 }
 
 /**

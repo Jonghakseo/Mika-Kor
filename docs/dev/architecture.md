@@ -352,7 +352,7 @@ REST 和长连接都经 `NetProxy`。
   审批结论都记进运行记录(`RunEvent.Approval`,对外的、花钱的和没放行的),核查据此知道任务做过对外的事。
   没有审批档位,也没有任务内、长期授权。
 - **询问 / 自主**:全局一个开关,在设置 › 任务运行最前面的「做事方式」一组(「自主模式」,测试标签 `work-autonomous`),默认关即询问;值存在 `ApprovalStore` 的 JSON 里(`autonomous`)。
-  `ApprovalControl`(`settings/ApprovalControl.kt`)在每个任务开工时给一份 `RunApproval`(自主与否取全局的),`TaskRun` 据此装:询问时 `confirmations = ConfirmationGate()`、`autonomous = false`,花钱的一步被拦成 `confirmation_required`,下单一类由模型调 `request_confirmation`(必须写出屏上的金额,写不出金额的申请直接退回、不交给用户),用户在对话页的卡片、悬浮胶囊的卡片或通知上回答(只同意这一次 / 不同意),回答经 `TaskService` → `TaskRun.confirm` → `RunInbox` 交给循环;自主时 `confirmations = null`、`autonomous = true`、不提供 `request_confirmation`,判定照跑(对外动作的间隔照样认)但连付款也不拦。
+  `ApprovalControl`(`settings/ApprovalControl.kt`)在每个任务开工时给一份 `RunApproval`(自主与否取全局的),`TaskRun` 据此装:询问时 `confirmations = ConfirmationGate()`、`autonomous = false`,花钱的一步被拦成 `confirmation_required`,下单一类由模型调 `request_confirmation`(必须写出屏上的金额,写不出金额的申请直接退回、不交给用户),用户在对话页的卡片、悬浮胶囊的卡片或通知上回答(只同意这一次 / 不同意;工具声明要问、不花钱、做了收得回的那几类(`Risk.taskWide`,如存进相册)另有「本次任务内都允许」(`ConfirmChoice.Task`):`ConfirmationGate` 记下这一类(`SameKind`:动作、App 或能力、对象,不含内容),本任务里同类的下一步 `ConfirmDecision` 直接放行,任务开始和结束时随 `reset` 清掉),回答经 `TaskService` → `TaskRun.confirm` → `RunInbox` 交给循环;自主时 `confirmations = null`、`autonomous = true`、不提供 `request_confirmation`,判定照跑(对外动作的间隔照样认)但连付款也不拦。
   换开关(`ApprovalControl.setAutonomous`)存下来管之后的任务,正在跑的任务都跟着换:开工时是询问的任务中途换成自主,下一步起不再拦(已经弹出的确认照常等回答);开工时是自主的任务中途换成询问,留给下一个任务(工具和提示词一个任务内不变)。
   悬浮胶囊里发起、接着聊的任务、子任务、定时触发都按这个开关;电脑经 CLI / MCP 交来的任务例外:`ApprovalControl.start(remote = true)` 一律按询问开工、不跟开关变,付款这一步在这类任务里永远不做(见「电脑连接」一节);子任务本来就只读,询问时它过关卡、花钱的一步一律拒绝。
   定时任务这类无人在场的运行在询问模式下遇到花钱的一步不暂停等人:执行入口直接拒绝(`approval_unavailable`),模型照实说没做成哪一步,别的照常做完,结果照常通知。

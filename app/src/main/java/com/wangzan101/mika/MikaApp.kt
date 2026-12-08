@@ -612,6 +612,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                 override fun skip() = TaskService.skip(app)
                 override fun answer(text: String) = TaskService.answer(app, text)
                 override fun approve(key: Int) = TaskService.approve(app, key)
+                override fun approveForTask(key: Int) = TaskService.approveForTask(app, key)
                 override fun decline(key: Int) = TaskService.decline(app, key)
                 override fun show(conversationId: String) = taskState.show(conversationId)
 
@@ -625,6 +626,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                 override fun skipIn(conversationId: String) { key(conversationId)?.let { TaskService.skip(app, runKey = it) } }
                 override fun answerIn(conversationId: String, text: String) { key(conversationId)?.let { TaskService.answer(app, text, it) } }
                 override fun approveIn(conversationId: String, key: Int) { key(conversationId)?.let { TaskService.approve(app, key, it) } }
+                override fun approveForTaskIn(conversationId: String, key: Int) { key(conversationId)?.let { TaskService.approveForTask(app, key, it) } }
                 override fun declineIn(conversationId: String, key: Int) { key(conversationId)?.let { TaskService.decline(app, key, it) } }
                 override fun togglePipSoundIn(conversationId: String) { taskState.run(conversationId)?.togglePipSound() }
             },

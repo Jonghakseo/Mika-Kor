@@ -163,10 +163,11 @@ class ActionExecutor(
         var d = decision.judge(call.name, args, origin)
         // 不在屏上、工具声明要问的一步(会改动东西的 root 命令):调用方问得到人就当场问,同意了按这次同意再判一次;
         // 问不到人(这次运行不能问、调用方不是模型单步)就不做,照被拦下记
-        val ask = if (d is Decision.Required || d is Decision.Denied) tools.approvalRisk(call.name, args)?.ask else null
+        val declared = if (d is Decision.Required || d is Decision.Denied) tools.approvalRisk(call.name, args) else null
+        val ask = declared?.ask
         if (ask != null) {
             val hit = Irreversible(ask.action, ask.content)
-            val answer = (if (d is Decision.Required) followUp.approve(ask) else null)
+            val answer = (if (d is Decision.Required) followUp.approve(ask, declared.taskWide) else null)
                 ?: return declined(call, args, origin, before, hit, ToolExecution(Refusals.unavailable()), followUp, "approval_unavailable")
             if (answer.content["ok"] != JsonPrimitive(true)) return declined(call, args, origin, before, hit, answer, followUp, "confirmation_declined")
             d = decision.judge(call.name, args, origin)

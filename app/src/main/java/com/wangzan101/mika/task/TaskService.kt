@@ -268,9 +268,14 @@ class TaskService : Service() {
                 if (!text.isNullOrBlank()) run?.answer(text.trim(), ::answerTooLate)
             }
             ACTION_CLOSE_KEPT_PAGE -> keeper.close(KeptPageClose.User)
-            ACTION_APPROVE, ACTION_DECLINE -> {
+            ACTION_APPROVE, ACTION_APPROVE_TASK, ACTION_DECLINE -> {
                 val key = if (intent.hasExtra(ConfirmationNotifier.EXTRA_REQUEST)) intent.getIntExtra(ConfirmationNotifier.EXTRA_REQUEST, 0) else null
-                run?.confirm(if (intent.action == ACTION_APPROVE) ConfirmChoice.Once else ConfirmChoice.Deny, key)
+                val choice = when (intent.action) {
+                    ACTION_APPROVE -> ConfirmChoice.Once
+                    ACTION_APPROVE_TASK -> ConfirmChoice.Task
+                    else -> ConfirmChoice.Deny
+                }
+                run?.confirm(choice, key)
             }
         }
         if (workflowStarts.get() == 0 && !taskState._busy.value && keeper.page.value == null) stopSelf(startId)
@@ -393,6 +398,8 @@ class TaskService : Service() {
         const val EXTRA_WAIT_KEY = "com.wangzan101.mika.task.WAIT_KEY"
         const val ACTION_ANSWER = "com.wangzan101.mika.task.ANSWER"
         const val ACTION_APPROVE = "com.wangzan101.mika.task.APPROVE"
+        /** 这次任务内同类都同意(只有能这样选的确认才有这个按钮,见 [TaskState.WaitingConfirmation.taskWide])。 */
+        const val ACTION_APPROVE_TASK = "com.wangzan101.mika.task.APPROVE_TASK"
         /** 关掉任务结束后留在后台的那一页(通知上的按钮)。 */
         const val ACTION_CLOSE_KEPT_PAGE = "com.wangzan101.mika.task.CLOSE_KEPT_PAGE"
         const val ACTION_DECLINE = "com.wangzan101.mika.task.DECLINE"
@@ -651,6 +658,9 @@ class TaskService : Service() {
 
         /** 同意编号为 [key] 的那次申报([ConfirmationNotifier.requestKey]);已经换成别的申报时不算数。 */
         fun approve(context: Context, key: Int, runKey: String? = null) = confirm(context, ACTION_APPROVE, key, runKey)
+
+        /** 同意编号为 [key] 的那次申报,并且这次任务内同类的不再问。 */
+        fun approveForTask(context: Context, key: Int, runKey: String? = null) = confirm(context, ACTION_APPROVE_TASK, key, runKey)
 
         /** 不同意:Agent 不再尝试这个操作,汇报现状后结束。 */
         fun decline(context: Context, key: Int, runKey: String? = null) = confirm(context, ACTION_DECLINE, key, runKey)

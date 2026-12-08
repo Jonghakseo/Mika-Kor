@@ -27,6 +27,8 @@ interface TaskActions {
     /** [key] 是卡片所属的那次申报。 */
     fun approve(key: Int)
     fun decline(key: Int)
+    /** 同意,并且这次任务内同类的不再问;默认同 [approve]。 */
+    fun approveForTask(key: Int) = approve(key)
     /** 并行任务时让服务显示这个对话的任务(只管显示:对外的状态流跟着它)。 */
     fun show(conversationId: String) {}
 
@@ -39,6 +41,7 @@ interface TaskActions {
     fun skipIn(conversationId: String) = skip()
     fun answerIn(conversationId: String, text: String) = answer(text)
     fun approveIn(conversationId: String, key: Int) = approve(key)
+    fun approveForTaskIn(conversationId: String, key: Int) = approveForTask(key)
     fun declineIn(conversationId: String, key: Int) = decline(key)
     /** 切换这个对话任务当前 App 的声音(恢复/再静上);没有任务就不动。 */
     fun togglePipSoundIn(conversationId: String) {}

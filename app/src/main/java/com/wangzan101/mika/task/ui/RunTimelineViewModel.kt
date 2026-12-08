@@ -212,7 +212,7 @@ class RunTimelineViewModel(
                 is RunEvent.Verifier -> tag(verifierTag(e.verdict))
                 is RunEvent.Confirmation -> tag(
                     when (e.decision) {
-                        "approved" -> Tag(tr(R.string.tag_approved), TagTone.Ok)
+                        "approved", "approved_for_task" -> Tag(tr(R.string.tag_approved), TagTone.Ok)
                         "declined", "declined_before" -> Tag(tr(R.string.tag_declined), TagTone.Bad)
                         else -> Tag(tr(R.string.tag_needs_ok), TagTone.Warn)
                     },

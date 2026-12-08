@@ -189,7 +189,7 @@ internal class UserExchange(
             put("ok", false); put("error", code); put("message", message)
             put("recoverable", recoverable); put("counts_as_failure", false)
         })
-        when (g.declare(r, o.foregroundApp)) {
+        when (g.declare(r, o.foregroundApp, o.taskWide)) {
             DeclareResult.Mismatch -> {
                 emit(event("mismatch"))
                 return ToolExecution(buildJsonObject {
@@ -219,7 +219,7 @@ internal class UserExchange(
         val pending = CompletableDeferred<ConfirmChoice>().also { confirmationReply = it }
         val ask = ask(Delivery.Ask.Kind.Confirm, "${r.action.name}: ${r.target} ${r.content}")
         activeAsk = ask
-        setState(TaskState.WaitingConfirmation(r))
+        setState(TaskState.WaitingConfirmation(r, o.taskWide))
         emit(event(null))
         // 没人回答(不在手机旁)就按不同意,绝不自动同意
         val timeout = if (provenance.attendance == Attendance.Reachable) confirmTimeoutMs ?: 15 * 60_000L else confirmTimeoutMs
@@ -232,6 +232,7 @@ internal class UserExchange(
         setState(running)
         emit(event(when {
             answer == null -> "timed_out"
+            choice == ConfirmChoice.Task && o.taskWide -> "approved_for_task"
             choice.approved -> "approved"
             else -> "declined"
         }))

@@ -20,10 +20,19 @@ enum class ActionRisk { Read, Change, External, Irreversible, Unknown;
  * [ask] 不为空时是不在屏上、改了收不回的一步(工具按这次的参数声明),询问时也先问用户,
  * 给用户看的就是它;同意只放行一字不差的这一步。
  */
-data class Risk(val level: ActionRisk, val payment: Boolean = false, val ask: ConfirmationRequest? = null)
+data class Risk(val level: ActionRisk, val payment: Boolean = false, val ask: ConfirmationRequest? = null) {
+    /**
+     * 这类确认能不能「这次任务内同类都允许」:只有工具声明要问的([ask])、不花钱、做了收得回([Read]/[Change]/[External])的一步能;
+     * 付款、不可逆、看不清的,和屏上申报的那种(只在付款时问)照旧每次都问。
+     */
+    val taskWide: Boolean get() = ask != null && !payment && level != ActionRisk.Irreversible && level != ActionRisk.Unknown
+}
 
-/** 用户在确认卡片上的选择:同意这一次,或不同意。 */
-enum class ConfirmChoice { Once, Deny;
+/**
+ * 用户在确认卡片上的选择:同意这一次,这次任务内同类都同意([Task],只有 [Risk.taskWide] 的确认才给这个选项;
+ * 同类见 [com.wangzan101.mika.core.safety.gate.ConfirmationGate.sameKind]),或不同意。
+ */
+enum class ConfirmChoice { Once, Task, Deny;
 
     val approved: Boolean get() = this != Deny
 }

@@ -35,6 +35,7 @@ import com.wangzan101.mika.task.TaskService.Companion.ACTION_SKIP
 import com.wangzan101.mika.task.TaskService.Companion.EXTRA_WAIT_KEY
 import com.wangzan101.mika.task.TaskService.Companion.ACTION_ANSWER
 import com.wangzan101.mika.task.TaskService.Companion.ACTION_APPROVE
+import com.wangzan101.mika.task.TaskService.Companion.ACTION_APPROVE_TASK
 import com.wangzan101.mika.task.TaskService.Companion.ACTION_DECLINE
 import com.wangzan101.mika.task.TaskService.Companion.FAILURE_STREAK_NOTICE
 import com.wangzan101.mika.task.TaskService.Companion.EXTRA_ANSWER
@@ -134,7 +135,7 @@ internal fun TaskService.attentionNotification(run: TaskRun, state: TaskState): 
     if (state is TaskState.WaitingConfirmation) {
         return ConfirmationNotifier.build(
             this, CHANNEL_ATTENTION, state, TaskService::class.java, ACTION_APPROVE, ACTION_DECLINE, openApp(run.conversationId),
-            codeOffset = SLOT_STRIDE * run.slot, runExtra = EXTRA_RUN to run.key, quiet = quiet,
+            codeOffset = SLOT_STRIDE * run.slot, runExtra = EXTRA_RUN to run.key, quiet = quiet, approveTaskAction = ACTION_APPROVE_TASK,
         )
     }
     if (state is TaskState.WaitingTakeover && !takeoverFirst(run)) return null

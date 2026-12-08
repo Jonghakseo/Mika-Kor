@@ -520,6 +520,7 @@ class CapsuleController(
         override fun resume(runKey: String) = TaskService.resume(context, runKey)
         override fun answer(runKey: String, text: String) = TaskService.answer(context, text, runKey)
         override fun approve(runKey: String, requestKey: Int) = TaskService.approve(context, requestKey, runKey)
+        override fun approveForTask(runKey: String, requestKey: Int) = TaskService.approveForTask(context, requestKey, runKey)
         override fun decline(runKey: String, requestKey: Int) = TaskService.decline(context, requestKey, runKey)
         override fun openMika(conversationId: String) {
             open(conversationId)

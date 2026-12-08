@@ -589,6 +589,8 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
 
     fun approve(key: Int) = act { actions.approveIn(it, key) }
 
+    fun approveForTask(key: Int) = act { actions.approveForTaskIn(it, key) }
+
     fun decline(key: Int) = act { actions.declineIn(it, key) }
 
     /** 应用内的按钮:带上按下那一刻屏上的对话,只作用于它的任务,这个对话没有任务就不发。 */

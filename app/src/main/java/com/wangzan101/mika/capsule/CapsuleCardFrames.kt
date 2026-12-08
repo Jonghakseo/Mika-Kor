@@ -375,6 +375,7 @@ internal fun Pinned(content: CardContent?, key: String, actions: CardActions) {
             is CardContent.Confirm -> {
                 Spacer(Modifier.height(0.dp))
                 Action(CardCopy.APPROVE_ONCE_ONLY, ButtonKind.Primary) { actions.approve(key, content.key) }
+                if (content.taskWide) Action(CardCopy.APPROVE_FOR_TASK, ButtonKind.Tonal) { actions.approveForTask(key, content.key) }
                 Action(CardCopy.DECLINE, ButtonKind.Tonal) { actions.decline(key, content.key) }
             }
             is CardContent.Question -> if (content.options.isNotEmpty()) {

@@ -65,7 +65,8 @@ sealed interface ExchangeStatus {
      * 等用户同意一次要花钱的操作(只能同意这一次);[title]「要你同意:<动作>」,[body] 一行一个字段(App、对象、完整内容、金额)。
      * [key] 是这次申报的编号,按钮带着它,点在旧卡片上不算数。
      */
-    data class NeedsConfirmation(val title: String, val body: String, val key: Int) : ExchangeStatus
+    /** [taskWide] 时卡片多给「这次任务内同类都允许」。 */
+    data class NeedsConfirmation(val title: String, val body: String, val key: Int, val taskWide: Boolean = false) : ExchangeStatus
     /** 停下来等;[resumable] 时点「继续」接着做,否则条件满足后自动继续(卡片上不给「继续」)。 */
     data class Paused(val why: String, val resumable: Boolean = true) : ExchangeStatus
     /** 还没开始,排在开始队列里;轮到时自动开始,只能取消。 */

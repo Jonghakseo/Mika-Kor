@@ -532,6 +532,7 @@ class ChatViewModel(
     fun skip() = sending.skip()
     fun answer(text: String) = sending.answer(text)
     fun approve(key: Int) = sending.approve(key)
+    fun approveForTask(key: Int) = sending.approveForTask(key)
     fun decline(key: Int) = sending.decline(key)
     fun expandPip() = sending.expandPip()
     fun attendPip() = sending.attendPip()
@@ -567,6 +568,7 @@ class ChatViewModel(
         cancel = { cancelDeskTask(taskId) }, resume = { actions.resumeIn(taskId) }, takeOver = { actions.takeOverIn(taskId) },
         handBack = { actions.handBackIn(taskId) }, finishedMyself = { actions.finishedMyselfIn(taskId) }, skip = { actions.skipIn(taskId) },
         approve = { actions.approveIn(taskId, it) }, decline = { actions.declineIn(taskId, it) },
+        approveForTask = { actions.approveForTaskIn(taskId, it) },
     )
 
     // ChatNoteOps

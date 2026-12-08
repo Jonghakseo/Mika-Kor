@@ -36,6 +36,8 @@ sealed interface Permit {
  * 应付上下文里申报的金额在屏上;普通页面上的价格、待遇和区间不是应付金额,不参与核对;
  * 下一次命中的不可逆操作无论对不对得上都用掉它。中间做了打字以外的写操作(包括返回、打开 App)、
  * 或过了 [MAX_STEPS] 步,同意作废。只能同意这一次;只在一次任务内有效,任务开始和结束时 [reset]。
+ * 例外:能「这次任务内同类都允许」的确认(见 [com.wangzan101.mika.core.action.Risk.taskWide])用户这样选了之后,
+ * 同类([sameKind])的下一步不再问([allowsForTask]),同样到任务结束为止。
  * 任务循环和界面回答可能在不同线程,读写都加锁。
  */
 class ConfirmationGate {
@@ -44,14 +46,23 @@ class ConfirmationGate {
     private var pending: ConfirmationRequest? = null
     private var grant: Grant? = null
     private val declined = mutableSetOf<Pair<IrrevAction, String>>()
+    /** 正在问的那次能不能选「这次任务内同类都允许」。 */
+    private var pendingTaskWide = false
+    /** 这次任务内用户同意过「同类都允许」的那几类。 */
+    private val taskGrants = mutableSetOf<SameKind>()
 
-    @Synchronized fun declare(req: ConfirmationRequest, foregroundApp: String?): DeclareResult {
+    /** [taskWide]:这次确认给不给「这次任务内同类都允许」(见 [com.wangzan101.mika.core.action.Risk.taskWide])。 */
+    @Synchronized fun declare(req: ConfirmationRequest, foregroundApp: String?, taskWide: Boolean = false): DeclareResult {
         if (req.action == IrrevAction.pay) return DeclareResult.Unsupported
         if (req.action to req.app in declined) return DeclareResult.Declined
         if (foregroundApp == null || foregroundApp != req.app) return DeclareResult.Mismatch
         pending = req
+        pendingTaskWide = taskWide
         return DeclareResult.Pending
     }
+
+    /** 这一步(工具声明要问的申报)属于用户这次任务里已经同意过「同类都允许」的那类。 */
+    @Synchronized fun allowsForTask(ask: ConfirmationRequest): Boolean = sameKind(ask) in taskGrants
 
     /** [step] 是回答所在的步数,过期按它算。 */
     fun decide(approved: Boolean, step: Int = 0) {
@@ -66,6 +77,7 @@ class ConfirmationGate {
             declined += req.action to req.app
             return
         }
+        if (choice == ConfirmChoice.Task && pendingTaskWide) taskGrants += sameKind(req)
         grant = Grant(req, step)
     }
 
@@ -130,6 +142,7 @@ class ConfirmationGate {
         pending = null
         grant = null
         declined.clear()
+        taskGrants.clear()
     }
 
     /**
@@ -222,7 +235,12 @@ class ConfirmationGate {
 
     private fun norm(s: String) = s.filterNot { it.isWhitespace() }.lowercase()
 
+    /** 「同类」:同一种动作、同一个 App(或能力)、同一个对象;内容不算(每次存的文件名、发的字可以不同)。 */
+    data class SameKind(val action: IrrevAction, val app: String, val target: String)
+
     companion object {
+        fun sameKind(r: ConfirmationRequest) = SameKind(r.action, r.app, r.target.trim())
+
         /** 同意后过了这么多步还没用就作废。 */
         const val MAX_STEPS = 3
         const val MATCH_CHARS = 20
