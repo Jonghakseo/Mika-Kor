@@ -146,23 +146,37 @@ fun GroupCard(
         }
         return
     }
-    // Plain list mode: row notes (from ListRow / RadioRow) are collected into CardNotes and
-    // rendered inside the bottom of MikaCard together with any explicit GroupCard note.
+    // 简约列表:各行(ListRow / RadioRow)的说明收进 CardNotes,和 GroupCard 自己的 note 一起画在卡片底部。
+    // 各行是在 SideEffect 里交的,组合到这里时这一帧的还没到:脚注放到测量时再组合,第一帧就在,卡片不会下一帧再长高。
     val notes = remember { CardNotes() }
     MikaCard(modifier.padding(bottom = 12.dp)) {
         CompositionLocalProvider(LocalCardNotes provides notes) {
             content()
         }
-        val rowNote = notes.footnote()?.takeIf { it.isNotBlank() }
-        val cardNote = note?.takeIf { it.isNotBlank() }
-        when {
-            rowNote != null && cardNote != null && rowNote != cardNote -> {
-                AttachedCardNote(rowNote)
-                AttachedCardNote(cardNote, noteColor)
+        ComposedAfterRows {
+            val rowNote = notes.footnote()?.takeIf { it.isNotBlank() }
+            val cardNote = note?.takeIf { it.isNotBlank() }
+            when {
+                rowNote != null && cardNote != null && rowNote != cardNote -> {
+                    AttachedCardNote(rowNote)
+                    AttachedCardNote(cardNote, noteColor)
+                }
+                cardNote != null -> AttachedCardNote(cardNote, noteColor)
+                rowNote != null -> AttachedCardNote(rowNote)
             }
-            cardNote != null -> AttachedCardNote(cardNote, noteColor)
-            rowNote != null -> AttachedCardNote(rowNote)
         }
+    }
+}
+
+/**
+ * 测量时才组合 [content]:这时同一帧前面各行在 SideEffect 里交给 [CardNotes] 的东西都到了。
+ * 按各行交上来的东西定的卡片内容放在这里组合,第一帧就是定下来的样子。
+ */
+@Composable
+private fun ComposedAfterRows(content: @Composable ColumnScope.() -> Unit) {
+    androidx.compose.ui.layout.SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
+        val p = subcompose(Unit) { Column(Modifier.fillMaxWidth(), content = content) }.single().measure(constraints)
+        layout(p.width, p.height) { p.place(0, 0) }
     }
 }
 
@@ -179,7 +193,11 @@ private fun AttachedCardNote(note: String, color: Color = Color.Unspecified) {
     }
 }
 
-/** 一张卡片里各行交上来的说明。 */
+/**
+ * 一张卡片里各行交上来的说明和图标。各行在 SideEffect 里交,同一帧组合的时候还没到齐:
+ * 按它们定的东西(脚注、整组图标去留)只在测量、绘制时读(脚注见 [ComposedAfterRows],图标见 [rememberCardIcon]),
+ * 不在组合里读,否则第一帧是没交齐时的样子,下一帧再变(图标闪一下、卡片突然长高)。
+ */
 class CardNotes {
     internal class Note(val title: String, val text: String, val selected: Boolean?)
     internal val items = androidx.compose.runtime.mutableStateMapOf<Any, Note>()
@@ -443,12 +461,17 @@ fun PlainListTheme(content: @Composable () -> Unit) {
     )
 }
 
-/** 交上这一行的图标,返回这一行实际该画的图标(所在组决定不放图标时为 null)。 */
+/**
+ * 交上这一行的图标,返回「所在组让不让画图标」。组里的取舍([CardNotes.hideIcons])要等各行都交上来,
+ * 返回的函数只在测量、绘制时调用;在组合里调用会先画出来、下一帧再整组收起。
+ */
 @Composable
-internal fun rememberCardIcon(icon: androidx.compose.ui.graphics.vector.ImageVector?): androidx.compose.ui.graphics.vector.ImageVector? {
-    val sink = LocalCardNotes.current ?: return icon
+internal fun rememberCardIcon(icon: androidx.compose.ui.graphics.vector.ImageVector?): () -> Boolean {
+    val sink = LocalCardNotes.current ?: return AlwaysShowIcon
     val key = remember { Any() }
     androidx.compose.runtime.DisposableEffect(sink, key) { onDispose { sink.icons.remove(key) } }
     androidx.compose.runtime.SideEffect { sink.icons[key] = icon }
-    return if (sink.hideIcons) null else icon
+    return remember(sink) { { !sink.hideIcons } }
 }
+
+internal val AlwaysShowIcon: () -> Boolean = { true }

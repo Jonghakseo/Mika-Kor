@@ -315,12 +315,24 @@ fun IconTile(icon: ImageVector, tone: TileTone = TileTone.Neutral, brandTile: Co
 }
 
 /** 行与行之间的分隔线,从 [start] 画到右边;分组首行([first])不画。 */
-private fun Modifier.topHairline(first: Boolean, start: Dp, color: Color): Modifier =
+private fun Modifier.topHairline(first: Boolean, start: Dp, color: Color): Modifier = topHairline(first, color) { start }
+
+/** 起点在绘制时才定的分隔线(起点跟着所在组在测量后才定的图标去留走)。 */
+private fun Modifier.topHairline(first: Boolean, color: Color, start: () -> Dp): Modifier =
     if (first) this
     else drawBehind {
         val y = 0.25.dp.toPx()
-        drawLine(color, Offset(start.toPx(), y), Offset(size.width, y), strokeWidth = 0.5.dp.toPx())
+        drawLine(color, Offset(start().toPx(), y), Offset(size.width, y), strokeWidth = 0.5.dp.toPx())
     }
+
+/** [shown] 为假时这块不占地方、不画。在测量时读,所在组按各行定的结果第一帧就生效。 */
+private fun Modifier.collapsedUnless(shown: () -> Boolean): Modifier = layout { measurable, constraints ->
+    if (!shown()) layout(0, 0) {}
+    else {
+        val p = measurable.measure(constraints)
+        layout(p.width, p.height) { p.placeRelative(0, 0) }
+    }
+}
 
 /** 有图标块时文字从这里开始:左边距 16 + 图标块 30 + 间距 14。 */
 private val TextStartWithIcon = 60.dp
@@ -352,19 +364,22 @@ fun ListRow(
 ) {
     val c = MikaTheme.colors
     val noteInCard = rememberCardNote(title, note)
-    val icon = if (brandTile != null) icon else rememberCardIcon(icon)
+    // 所在组让不让画图标在测量时才定(见 rememberCardIcon),这里只管有没有图标
+    val iconShown = if (brandTile != null) AlwaysShowIcon else rememberCardIcon(icon)
     val sub = listOfNotNull(subtitle?.takeIf { it.isNotEmpty() }, note?.takeIf { !noteInCard && it.isNotEmpty() }).joinToString("\n").ifEmpty { null }
     Row(
         modifier.fillMaxWidth()
-            .topHairline(first, if (icon != null) TextStartWithIcon else TextStartPlain, c.hair)
+            .topHairline(first, c.hair) { if (icon != null && iconShown()) TextStartWithIcon else TextStartPlain }
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .heightIn(min = MikaSize.RowMin)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            IconTile(icon, tone, brandTile)
-            Spacer(Modifier.width(RowGap))
+            Row(Modifier.collapsedUnless(iconShown), verticalAlignment = Alignment.CenterVertically) {
+                IconTile(icon, tone, brandTile)
+                Spacer(Modifier.width(RowGap))
+            }
         }
         Column(Modifier.weight(1f).padding(vertical = 11.dp)) {
             Text(title, style = MikaType.Body, color = titleColor.takeOrElse { c.ink },
