@@ -75,8 +75,9 @@ private class CallAgentTool(
                     if (preauthorizedCallNumber != null && samePhoneNumber(number, preauthorizedCallNumber)) {
                         return ApprovalRisk(ActionRisk.External)
                     }
+                    // 对象是号码(「本次任务内都允许」按对象分类,拨给别的号码照旧问),SIM 写进内容
                     val content = buildString {
-                        append(label).append(' ').append(number)
+                        append(label).append(' ').append(number).append("（SIM ").append(simId ?: "仅一张可用时自动选择").append('）')
                         if (task != null) {
                             append("\n本次目标：").append(task.goal)
                             if (task.constraints.isNotEmpty()) append("\n本次边界：").append(task.constraints)
@@ -84,7 +85,7 @@ private class CallAgentTool(
                             if (task.context.isNotEmpty()) append("\n本次背景：").append(task.context)
                         }
                     }
-                    ConfirmationRequest(IrrevAction.other, "SIM ${simId ?: "（仅一张可用时自动选择）"}", content, null, capability)
+                    ConfirmationRequest(IrrevAction.other, number, content, null, capability)
                 }
                 "answer", "hangup" -> ConfirmationRequest(IrrevAction.other, "通话 ${callId(a)}", label, null, capability)
                 else -> null

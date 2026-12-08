@@ -7,6 +7,7 @@ import com.wangzan101.mika.core.assembly.toolDispatcher
 import com.wangzan101.mika.core.cap.image.ImagePort
 import com.wangzan101.mika.core.cap.image.SavedImage
 import com.wangzan101.mika.core.cap.image.StoredImage
+import com.wangzan101.mika.core.cap.phonedata.PhoneDataPort
 import com.wangzan101.mika.core.cap.phonedata.SmsSend
 import com.wangzan101.mika.core.model.GeneratedImage
 import com.wangzan101.mika.core.model.ImageCapabilities
@@ -25,6 +26,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import org.junit.Assert.assertEquals
@@ -32,7 +34,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 「这次任务内同类都允许」:同类第二次不再问,换一类、新任务照旧问;付款、不可逆的确认不给这个选项。 */
+/** 「这次任务内同类都允许」:同类(动作、App、对象)第二次不再问,换一类、换对象、新任务照旧问;只有花钱的确认不给这个选项。 */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TaskWideApprovalTest {
     private class Gallery : ImagePort {
@@ -48,14 +50,32 @@ class TaskWideApprovalTest {
         }
     }
 
+    private class Phone : PhoneDataPort {
+        val sent = mutableListOf<String>()
+        val written = mutableListOf<String>()
+        override suspend fun read(kind: String, args: JsonObject) = JsonObject(emptyMap())
+        override suspend fun write(kind: String, args: JsonObject): JsonObject {
+            written += "$kind ${args["id"]}"
+            return buildJsonObject { put("ok", JsonPrimitive(true)) }
+        }
+        override suspend fun sendSms(to: String, text: String, sim: String?): JsonObject {
+            sent += "$to:$text"
+            return buildJsonObject { put("ok", JsonPrimitive(true)) }
+        }
+    }
+
     private var seq = 0
-    private fun save(path: String) =
-        ModelReply(listOf(Part.ToolCall("c${++seq}", "image_save", """{"path":"$path"}""")), StopReason.ToolUse, null)
+    private fun call(name: String, args: String) = ModelReply(listOf(Part.ToolCall("c${++seq}", name, args)), StopReason.ToolUse, null)
+    private fun save(path: String) = call("image_save", """{"path":"$path"}""")
+    private fun sms(to: String, text: String) = call("sms_send", """{"to":"$to","text":"$text"}""")
+    private fun deleteContact(id: String) = call("phone_data_write", """{"kind":"contact_delete","id":"$id"}""")
     private val done get() = com.wangzan101.mika.core.testing.answerReply("好了")
 
     private fun loop(m: FakeModel, port: Gallery, gate: ConfirmationGate = ConfirmationGate()) = AgentLoop(
         m, toolDispatcher(LocScreen(), image = port, imageSaveEnabled = true, imageAskBeforeSave = true), "BASE", confirmations = gate,
     )
+
+    private fun loop(m: FakeModel, phone: Phone) = AgentLoop(m, toolDispatcher(LocScreen(), phoneData = phone), "BASE", confirmations = ConfirmationGate())
 
     /** 跑一次任务,每次停在确认上就按 [answer] 回答;返回每次确认时卡片给不给「同类都允许」。 */
     private suspend fun TestScope.runAnswering(l: AgentLoop, answer: ConfirmChoice): List<Boolean> {
@@ -115,17 +135,31 @@ class TaskWideApprovalTest {
         assertFalse(gate.allowsForTask(toZhang.copy(target = "李四")))
     }
 
-    @Test fun paymentAndIrreversibleConfirmationsDoNotOfferIt() {
+    @Test fun irreversibleSmsToTheSameRecipientIsAllowedButAnotherRecipientIsAsked() = runTest {
+        val phone = Phone()
+        val l = loop(FakeModel(sms("10086", "查话费"), sms("10086", "查流量"), sms("10010", "查话费"), done), phone)
+        // 10086 只问一次;换成 10010 又问
+        assertEquals(listOf(true, true), runAnswering(l, ConfirmChoice.Task))
+        assertEquals(listOf("10086:查话费", "10086:查流量", "10010:查话费"), phone.sent)
+    }
+
+    @Test fun deletingAnotherContactIsAskedAgain() = runTest {
+        val phone = Phone()
+        val l = loop(FakeModel(deleteContact("A"), deleteContact("A"), deleteContact("B"), done), phone)
+        assertEquals(listOf(true, true), runAnswering(l, ConfirmChoice.Task))
+        assertEquals(3, phone.written.size)
+    }
+
+    @Test fun onlySpendingMoneyDoesNotOfferIt() {
         val ask = ConfirmationRequest(IrrevAction.other, "", "x", null, "mika:x")
         assertTrue(Risk(ActionRisk.Change, ask = ask).taskWide)
         assertTrue(Risk(ActionRisk.External, ask = ask).taskWide)
-        assertFalse(Risk(ActionRisk.Irreversible, ask = ask).taskWide)
-        assertFalse(Risk(ActionRisk.Unknown, ask = ask).taskWide)
+        assertTrue(Risk(ActionRisk.Irreversible, ask = ask).taskWide)
+        assertTrue(Risk(ActionRisk.Unknown, ask = ask).taskWide)
+        assertTrue(SmsSend.approvalRisk(buildJsonObject { put("to", JsonPrimitive("10086")); put("text", JsonPrimitive("hi")) }).taskWide)
+        // 花钱的不给;屏上申报的(只在付款时问)也不给,见 PaymentOnlyAskTest
         assertFalse(Risk(ActionRisk.Change, payment = true, ask = ask).taskWide)
-        // 屏上申报的(只在付款时问)没有 ask,也不给
-        assertFalse(Risk(ActionRisk.External, payment = true).taskWide)
-        // 发短信是不可逆的
-        assertFalse(SmsSend.approvalRisk(buildJsonObject { put("to", JsonPrimitive("10086")); put("text", JsonPrimitive("hi")) }).taskWide)
+        assertFalse(Risk(ActionRisk.Irreversible, payment = true).taskWide)
 
         // 卡片没给这个选项时,选了也只算这一次
         val gate = ConfirmationGate()

@@ -96,7 +96,7 @@ internal fun NeedStatusCard(status: ExchangeStatus, stage: Takeover.Stage, ops: 
                 }
             }
         }
-        // 花钱的操作每次只同意这一次;工具声明要问、做了收得回的那几类([ExchangeStatus.NeedsConfirmation.taskWide])还能这次任务内同类都同意
+        // 花钱的操作每次只同意这一次;其余([ExchangeStatus.NeedsConfirmation.taskWide])还能这次任务内同类都同意
         is ExchangeStatus.NeedsConfirmation -> NeedCard(status.title, status.body + "\n" + ConfirmationCopy.NOTE) {
             CardButton(stringResource(R.string.chat_refuse), onClick = { ops.decline(status.key) })
             if (status.taskWide) CardButton(stringResource(R.string.confirm_allow_task), onClick = { ops.approveForTask(status.key) })

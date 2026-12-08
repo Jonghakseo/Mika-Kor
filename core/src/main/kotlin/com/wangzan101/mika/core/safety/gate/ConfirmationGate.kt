@@ -77,8 +77,8 @@ class ConfirmationGate {
             declined += req.action to req.app
             return
         }
-        if (choice == ConfirmChoice.Task && pendingTaskWide) taskGrants += sameKind(req)
-        grant = Grant(req, step)
+        // 本任务内同类都允许:记成这一类,不另留一次性同意(否则这次放行没用掉它,会留到别的一步上对不上)
+        if (choice == ConfirmChoice.Task && pendingTaskWide) taskGrants += sameKind(req) else grant = Grant(req, step)
     }
 
     /**
