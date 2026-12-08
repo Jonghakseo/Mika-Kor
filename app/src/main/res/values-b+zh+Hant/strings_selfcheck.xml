@@ -57,6 +57,7 @@
     <string name="selfcheck_advice_read">讀不到頁面上的控制項。把 Mika 的無障礙關掉再開啟,再查一次。</string>
     <string name="selfcheck_advice_blank">虛擬螢幕的畫面是一片黑或一片空,請回報給我們。</string>
     <string name="selfcheck_advice_action">有的操作沒生效(見報告),請回報給我們。</string>
+    <string name="selfcheck_advice_key_denied">系統拒絕了 Mika 的按鍵（例如返回鍵）：內建助手在這支手機上沒有注入按鍵的權限。</string>
     <string name="selfcheck_advice_frames">虛擬螢幕的畫面過一會兒就不動了,任務可能卡住,請回報給我們。</string>
     <string name="selfcheck_advice_main">檢查期間你的螢幕換了內容。如果你一直停在這一頁,請回報給我們。</string>
     <string name="selfcheck_advice_no_webview">系統裡沒有可用的 WebView,內建瀏覽器無法使用。可以安裝或更新系統的 WebView 元件。</string>

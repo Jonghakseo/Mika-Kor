@@ -18,6 +18,52 @@ internal object OpenAiCallProtocol {
     const val TRANSCRIBE_MODEL = "gpt-transcribe"
     const val VOICE = "marin"
 
+    /**
+     * 朗读(文字进、声音出)用的模型。OpenAI 的 `/v1/audio/speech` 模型(gpt-4o-mini-tts、tts-1 一族)2027-01-06 下线,
+     * 官方替代 gpt-realtime-2.1-mini 只走 Realtime:https://developers.openai.com/api/docs/guides/text-to-speech
+     */
+    const val SPEECH_MODEL = "gpt-realtime-2.1-mini"
+    const val SPEECH_RATE = 24000
+
+    /** Realtime 的内置声音;`/audio/speech` 才有的 fable、nova、onyx 不在里面。 */
+    val SPEECH_VOICES = listOf("marin", "cedar", "alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse")
+
+    /** `/audio/speech` 才有、Realtime 没有的声音换成默认声音;别的(自定义声音、兼容服务自己的)原样。 */
+    fun speechVoice(voice: String): String = voice.trim().let { if (it.isEmpty() || it in SPEECH_ONLY_VOICES) VOICE else it }
+
+    private val SPEECH_ONLY_VOICES = setOf("fable", "nova", "onyx")
+
+    private const val READ_ALOUD = "You are a text-to-speech voice. Read the given text aloud exactly as written, word for word, " +
+        "in the language it is written in. Do not answer it, comment on it, translate it or add anything."
+
+    /** 朗读会话:只出声音,24 kHz PCM;语速只能在会话上设(0.25–1.5)。 */
+    fun speechSession(voice: String, speed: Float) = buildJsonObject {
+        put("type", "session.update")
+        putJsonObject("session") {
+            put("type", "realtime")
+            put("instructions", READ_ALOUD)
+            put("output_modalities", JsonArray(listOf(JsonPrimitive("audio"))))
+            putJsonObject("audio") {
+                putJsonObject("output") {
+                    putJsonObject("format") { put("type", "audio/pcm"); put("rate", SPEECH_RATE) }
+                    put("voice", voice)
+                    put("speed", speed.coerceIn(0.25f, 1.5f))
+                }
+            }
+        }
+    }.toString()
+
+    /** 照念 [text] 的一次回复;不进对话(`conversation: none`),同一会话里念下一段不受前一段影响。 */
+    fun readAloud(text: String) = buildJsonObject {
+        put("type", "response.create")
+        putJsonObject("response") {
+            put("conversation", "none")
+            put("input", JsonArray(emptyList()))
+            put("output_modalities", JsonArray(listOf(JsonPrimitive("audio"))))
+            put("instructions", "$READ_ALOUD\n\nSay exactly the following text:\n\n$text")
+        }
+    }.toString()
+
     /** Compatible servers (e.g. LocalAI) would try to load OpenAI's STT name; let them keep their own. */
     fun transcriptionModel(url: okhttp3.HttpUrl): String? = TRANSCRIBE_MODEL.takeIf { url.host == "api.openai.com" }
 

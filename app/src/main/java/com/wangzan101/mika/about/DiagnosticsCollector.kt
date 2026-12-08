@@ -20,6 +20,7 @@ import com.wangzan101.mika.cap.phone.shell.adb.AndroidAdb
 import com.wangzan101.mika.cap.sandbox.SandboxState
 import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
 import com.wangzan101.mika.core.model.ModelRole
+import com.wangzan101.mika.core.device.shell.KeyInjection
 import com.wangzan101.mika.core.device.shell.PairingDiscovery
 import com.wangzan101.mika.core.device.shell.PermissionCommands
 import com.wangzan101.mika.core.device.shell.SetupInputs
@@ -92,6 +93,7 @@ object DiagnosticsCollector {
                 appsAfterTask = com.wangzan101.mika.task.AppsAfterTaskEnd.lastLine,
                 helperLaunchStage = phone.shellManager.lastHelperLaunchStage,
                 helperHandoffRejection = phone.hub.lastHandoffRejection,
+                keyInjection = KeyInjection.diagnostics(phone.hub.shell.value?.let { runCatching { it.keyInjectState() }.getOrNull() }),
             ),
             recovery = DiagnosticsSnapshot.Recovery(
                 consent = phone.recoverySettings.consent.value,

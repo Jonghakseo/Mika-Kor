@@ -35,12 +35,18 @@ interface DeviceAccessPort {
     /** 尽力发出亮屏请求。返回值只反映请求是否发出,屏幕是否亮起由调用方读 [state] 判断。 */
     suspend fun wake(): Boolean
     suspend fun dismiss(): Boolean
-    /** 系统锁屏面板暴露显式的凭据导航动作时,可在 dismiss 改变面板之前先尝试一次。 */
+    /**
+     * 系统锁屏面板暴露显式的凭据导航动作时(AOSP 锁屏面板的无障碍上滚 = showPrimaryBouncer,不经触摸注入),
+     * 可在 dismiss 改变面板之前先尝试一次;认不出凭据页时在轮询里还会再试一次(dismiss 可能换成了只等指纹的页)。
+     * 返回 true 只说明动作发出去了,凭据页出没出来仍按扫描判断。
+     */
     suspend fun revealCredentialFromLockscreen(afterWake: Boolean, authorized: () -> Boolean): Boolean = false
     /** 安全锁屏还停在通知/指纹页时,尝试一次通用的系统导航来露出凭据页;不识别文字,不输入凭据。 */
     suspend fun revealCredential(): Boolean = false
     /** 上滑后仍是生物识别优先页、没有凭据框时,做一次通用的回退点击(点最大的可点目标);找不到目标就不动。 */
     suspend fun revealCredentialFallback(): Boolean = false
+    /** 只读:锁屏上已经显示着能认出的凭据输入区(用户自己调出了密码页等)。这时不做任何导航,免得把它切走。 */
+    suspend fun credentialShowing(): Boolean = false
     /** 使用同一次扫描确认目标,并保留识别结果与诊断;屏幕或锁屏不再活动时返回 null。 */
     suspend fun probeCredential(kind: CredentialKind): CredentialProbe?
     suspend fun enter(credential: DeviceCredential): Boolean
@@ -123,10 +129,15 @@ class DeviceAccess(private val port: DeviceAccessPort, private val store: Device
         fun navigationDiagnostics() = steps.map { (name, step) ->
             "$name[sent=${step.sent},elapsed_ms=${step.elapsedMillis},attempts=${step.attempts}]"
         }
-        val panelRevealed = wasSecure && budget.hasTime() && allowed() && navigate("reveal_credential_from_lockscreen") {
-            port.revealCredentialFromLockscreen(woke) { budget.hasTime() && allowed() }
-        }
-        if (!panelRevealed && !retrying(budget, enabled = woke, ::allowed) { navigate("dismiss", port::dismiss) }) {
+        // 凭据页已经显示着(用户自己调出来的):面板动作和 dismiss 在有的系统上会把它切回只等生物识别的页,一步都不动。
+        val alreadyShowing = wasSecure && budget.hasTime() && allowed() &&
+            navigate("credential_showing", port::credentialShowing)
+        // 面板动作「发出去了」不等于凭据页出来了:这时跳过的 dismiss 留到下面认不出凭据页时再补。
+        val panelRevealed = wasSecure && !alreadyShowing && budget.hasTime() && allowed() &&
+            navigate("reveal_credential_from_lockscreen") {
+                port.revealCredentialFromLockscreen(woke) { budget.hasTime() && allowed() }
+            }
+        if (!alreadyShowing && !panelRevealed && !retrying(budget, enabled = woke, ::allowed) { navigate("dismiss", port::dismiss) }) {
             if (!allowed()) return@withLock result("disabled", now)
             return@withLock result("dismiss_failed", read() ?: now, keyguardDiagnostics = navigationDiagnostics())
         }
@@ -142,8 +153,20 @@ class DeviceAccess(private val port: DeviceAccessPort, private val store: Device
         credential.use {
             if (!DeviceCredential.valid(it.kind, it.value)) return@withLock result("credential_unavailable", now)
             var targetReady = false
-            var revealed = false
-            var fallbackTried = false
+            // 认不出凭据页时按顺序各试一次,每步之后给一个轮询周期再扫:
+            // 补上开头跳过的 dismiss → 不经触摸注入的面板动作(dismiss 在 AOSP 屏下指纹机上换成只等指纹的页,
+            // 它直接拉出密码页;锁屏把触摸同步给动态壁纸时定向触摸会被拒)→ 通用上滑 → 回退点击。
+            // 某步没发出去(找不到目标、注入被拒)就当场试下一步,不白等。
+            // 开头就认出了凭据页时一步都不导航:认不准焦点或类型时报原因,不把用户调出的页切走。
+            val navigation = ArrayDeque<Pair<String, suspend () -> Boolean>>()
+            if (!alreadyShowing) navigation.apply {
+                if (panelRevealed) add("dismiss" to port::dismiss)
+                add("reveal_credential_from_lockscreen" to {
+                    port.revealCredentialFromLockscreen(false) { budget.hasTime() && allowed() }
+                })
+                add("reveal_credential" to port::revealCredential)
+                add("reveal_credential_fallback" to port::revealCredentialFallback)
+            }
             var lastProbe: CredentialProbe? = null
             var nextNavigationAt = budget.elapsedMillis() + pollMs
             while (!targetReady && budget.hasTime()) {
@@ -161,14 +184,11 @@ class DeviceAccess(private val port: DeviceAccessPort, private val store: Device
                 if (!targetReady) {
                     if (!allowed()) return@withLock result("disabled", current)
                     if (probe != null && budget.elapsedMillis() >= nextNavigationAt) {
-                        if (!revealed) {
-                            revealed = true
-                            navigate("reveal_credential", port::revealCredential)
-                            nextNavigationAt = budget.elapsedMillis() + pollMs
-                        } else if (!fallbackTried) {
-                            fallbackTried = true
-                            navigate("reveal_credential_fallback", port::revealCredentialFallback)
+                        while (navigation.isNotEmpty() && budget.hasTime() && allowed()) {
+                            val (name, action) = navigation.removeFirst()
+                            if (navigate(name, action)) break
                         }
+                        nextNavigationAt = budget.elapsedMillis() + pollMs
                     }
                     budget.pause()
                 }

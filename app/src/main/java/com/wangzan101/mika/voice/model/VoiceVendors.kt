@@ -105,14 +105,10 @@ object VoiceVendors {
 
     // 预设和聊天账号派生([ProviderVoiceOffers])共用的默认模型,只在这里定义
     const val OPENAI_STT = "gpt-transcribe"
-    val OPENAI_TTS = listOf("gpt-4o-mini-tts", "tts-1")
+    const val OPENAI_TTS = OpenAiCallProtocol.SPEECH_MODEL
     const val OPENAI_REALTIME = "gpt-realtime-2.1"
     const val GEMINI_STT = "gemini-2.5-flash"
     val GEMINI_TTS = listOf("gemini-3.8-flash-tts" to "Gemini 3.8 Flash TTS", "gemini-3.8-flash-lite-tts" to "Gemini 3.8 Flash Lite TTS")
-
-    /** OpenAI 朗读里到今天还没停用的(见 [RetiredVoiceModels.shutdowns])。 */
-    fun openAiTts(): List<String> =
-        RetiredVoiceModels.available(RetiredVoiceModels.OPENAI_HOST, VoiceCapability.TTS, OPENAI_TTS)
 
     /** MiMo TTS built-in voices; `mimo_default` is 冰糖 on the China cluster and Mia elsewhere. */
     val MIMO_VOICES = listOf("mimo_default", "冰糖", "茉莉", "苏打", "白桦", "Mia", "Chloe", "Milo", "Dean")
@@ -275,12 +271,10 @@ object VoiceVendors {
 
     private val openAi = keyOnly("openai", "OpenAI", VendorModelLists.openAi(OPENAI_BASE),
         chatAccounts = listOf(ChatAccountLink(RetiredVoiceModels.OPENAI_HOST))) { s ->
-        val voices = VoiceVoices.tts(TtsProtocol.OpenAiSpeech)
         listOf(OPENAI_STT).map {
             stt(s, it, it, SttBinding(SttProtocol.AudioTranscriptions, endpoint = OPENAI_BASE))
-        } + openAiTts().map {
-            tts(s, it, it, TtsBinding(TtsProtocol.OpenAiSpeech, OPENAI_BASE, voice = "alloy", voices = voices))
-        } + VoiceModel(s, OPENAI_REALTIME, OPENAI_REALTIME,
+        } + tts(s, OPENAI_TTS, OPENAI_TTS, TtsBinding(TtsProtocol.OpenAiRealtimeSpeech, OpenAiCallProtocol.ENDPOINT,
+            voice = OpenAiCallProtocol.VOICE, voices = VoiceVoices.tts(TtsProtocol.OpenAiRealtimeSpeech))) + VoiceModel(s, OPENAI_REALTIME, OPENAI_REALTIME,
             realtime = RealtimeBinding(RealtimeProtocol.OpenAiRealtime, OpenAiCallProtocol.ENDPOINT, OpenAiCallProtocol.VOICE))
     }
 

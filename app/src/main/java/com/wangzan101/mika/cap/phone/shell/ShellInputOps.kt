@@ -20,6 +20,7 @@ import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.TASK_INFO
 import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.VIRTUAL_KEYBOARD
 import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.injectMode
 import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.sendPair
+import com.wangzan101.mika.core.device.shell.KeyInjection
 import com.wangzan101.mika.core.screen.uistate.PressKeys
 
 // 助手服务:向指定屏幕注入按键与触摸
@@ -35,11 +36,23 @@ internal fun ShellService.inject(event: InputEvent, displayId: Int, waitForFinis
     awake.beforeUse(displayId)
     event.javaClass.getMethod("setDisplayId", Int::class.java).invoke(event, displayId)
     val manager = inputManager()
-    manager.javaClass.getMethod("injectInputEvent", InputEvent::class.java, Int::class.java)
-        .invoke(manager, event, injectMode(event is KeyEvent, waitForFinish)) as Boolean
+    (manager.javaClass.getMethod("injectInputEvent", InputEvent::class.java, Int::class.java)
+        .invoke(manager, event, injectMode(event is KeyEvent, waitForFinish)) as Boolean)
+        .also { if (it) keyInjected(event) }
 } catch (t: Throwable) {
     Log.w(TAG, "injectInputEvent failed", t)
+    keyRefused(event, t)
     false
+}
+
+/** 按键投递成功:记下,Mika 问起按键为什么失败时据此回答([KeyInjection])。 */
+internal fun ShellService.keyInjected(event: InputEvent) {
+    if (event is KeyEvent) keyInjectResult = KeyInjection.OK
+}
+
+/** 按键被系统以缺权限拒绝(没有 INJECT_EVENTS,#1107):记下。别的失败(焦点不对、事件无效)不改记录。 */
+internal fun ShellService.keyRefused(event: InputEvent, t: Throwable) {
+    if (event is KeyEvent && ShellService.deniedByPermission(t)) keyInjectResult = KeyInjection.DENIED
 }
 
 /**
@@ -52,10 +65,12 @@ internal fun ShellService.injectTo(event: InputEvent, displayId: Int, targetUid:
     awake.beforeUse(displayId)
     event.javaClass.getMethod("setDisplayId", Int::class.java).invoke(event, displayId)
     val manager = inputManager()
-    manager.javaClass.getMethod("injectInputEvent", InputEvent::class.java, Int::class.java, Int::class.java)
-        .invoke(manager, event, INJECT_MODE_WAIT_FOR_FINISH, targetUid) as Boolean
+    (manager.javaClass.getMethod("injectInputEvent", InputEvent::class.java, Int::class.java, Int::class.java)
+        .invoke(manager, event, INJECT_MODE_WAIT_FOR_FINISH, targetUid) as Boolean)
+        .also { if (it) keyInjected(event) }
 } catch (t: Throwable) {
     Log.w(TAG, "targeted injectInputEvent failed: ${(t.cause ?: t).javaClass.simpleName}")
+    keyRefused(event, t)
     false
 }
 
@@ -84,19 +99,31 @@ internal fun ShellService.sendKey(displayId: Int, keyCode: Int): Boolean {
             channel = "nontargeted"
             injectPair(down, up, displayId) {
                 channel = "shell"
-                exec("input", "-d", "$displayId", "keyevent", "$keyCode") == 0
+                inputKeyevent(displayId, keyCode)
             }
         }
     } else {
         injectPair(down, up, displayId) {
             channel = "shell"
-            exec("input", "-d", "$displayId", "keyevent", "$keyCode") == 0
+            inputKeyevent(displayId, keyCode)
         }
     }
     if (keyCode == KeyEvent.KEYCODE_BACK) {
-        Log.i(TAG, "injectKey BACK display=$displayId uid=$uid channel=$channel ok=$ok")
+        Log.i(TAG, "injectKey BACK display=$displayId uid=$uid channel=$channel ok=$ok state=$keyInjectResult")
     }
     return ok
+}
+
+/** 最后一级:`input keyevent` 子进程。它同样要 INJECT_EVENTS,被拒时输出里带 SecurityException。 */
+internal fun ShellService.inputKeyevent(displayId: Int, keyCode: Int): Boolean {
+    val (code, output) = sh("input", "-d", "$displayId", "keyevent", "$keyCode")
+    // 有的版本被拒时退出码仍是 0,先看输出
+    if (output.contains("SecurityException") || output.contains("INJECT_EVENTS")) {
+        keyInjectResult = KeyInjection.DENIED
+        return false
+    }
+    if (code == 0) keyInjectResult = KeyInjection.OK
+    return code == 0
 }
 
 internal fun ShellService.sendCtrlKey(displayId: Int, keyCode: Int): Int {

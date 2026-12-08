@@ -235,6 +235,8 @@ class ShizukuShellUserService : IMikaShell.Stub {
         ys: FloatArray?,
     ): Boolean = delegate.injectTouchEvent(displayId, action, downTime, eventTime, pointerIds, xs, ys)
 
+    override fun keyInjectState(): Int = delegate.keyInjectState()
+
     override fun destroy() {
         runCatching { delegate.releaseAll() }
         exitProcess(0)

@@ -33,10 +33,14 @@ internal class DeviceUnlockInput(private val context: Context, private val injec
     /** 锁屏界面属于 SystemUI;查不到它的 uid 时不输入凭据。 */
     private val systemUiUid: Int? by lazy { runCatching { context.packageManager.getPackageUid(SYSTEM_UI, 0) }.getOrNull() }
 
+    /**
+     * 先按屏号只唤醒主屏(安卓 16 起的 wakeUpWithDisplayId);没有这条路、或调用没报错但主屏没亮起来,
+     * 再走 [wakeLegacy]。见 [DisplayWake.wakeMain]。
+     */
+    fun wake(): Boolean = DisplayWake.wakeMain(wakeMain, { mainScreen.on }, ::wakeLegacy, SystemClock::sleep)
+
     @Suppress("DEPRECATION")
-    fun wake(): Boolean {
-        // 先按屏号只唤醒主屏(安卓 16 起的 wakeUpWithDisplayId);没有这条路再走下面的旧路。
-        if (wakeMain()) return true
+    private fun wakeLegacy(): Boolean {
         // WakeLock + ACQUIRE_CAUSES_WAKEUP 是旧式但兼容的亮屏路;注入 KEYCODE_WAKEUP / input keyevent 224 在部分 ROM 上失效(#618)。
         // 这里只负责「尽力唤醒」，是否真亮屏由 DeviceAccess 读系统状态判断。
         val woken = runCatching {

@@ -166,13 +166,17 @@ interface IMikaShell {
     // 实时流式注入单指或多指触摸事件，只发到 Mika 自有屏；抬手和取消等待处理完成。
     boolean injectTouchEvent(int displayId, int action, long downTime, long eventTime, in int[] pointerIds, in float[] xs, in float[] ys) = 67;
 
+    // 最近一次按键注入(injectKey、injectCtrlKey、injectAsciiText 等)的结果,取值见 core 的 KeyInjection:
+    // 0=还没注入过 1=投递成功 2=被系统以缺 INJECT_EVENTS 拒绝 3=还没注入过、但助手没有 INJECT_EVENTS
+    int keyInjectState() = 68;
+
     // keys(静音的键:本来那份为包名,另一份为 包名@用户)里的 App 和 Mika 的屏 displayId 上的 App 里,此刻真在出声的键:
     // 在播且没被任何原因静掉(被 PLAY_AUDIO 拦下的不算)。系统不报播放器静音原因(安卓 14 以前)或读不到时为 null
-    @nullable String[] audibleApps(int displayId, in String[] keys) = 68;
+    @nullable String[] audibleApps(int displayId, in String[] keys) = 69;
 
     // PLAY_AUDIO 拦不住时的第二条路:给这份 App(userId 那份)此刻在播的播放器套静音曲线;套上了至少一个返回 true。
     // 恢复这份 App 的 PLAY_AUDIO 时一并撤掉
-    boolean silencePlayers(String packageName, int userId) = 69;
+    boolean silencePlayers(String packageName, int userId) = 70;
 
     // 沿用早先定下的销毁事务号;AIDL 要求要么全部方法编号要么都不编号
     void destroy() = 16777114;

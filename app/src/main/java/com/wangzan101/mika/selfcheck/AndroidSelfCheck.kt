@@ -49,6 +49,7 @@ import com.wangzan101.mika.core.selfcheck.SelfCheck
 import com.wangzan101.mika.core.selfcheck.SelfCheckDiagnostics
 import com.wangzan101.mika.core.selfcheck.SelfCheckPort
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
+import com.wangzan101.mika.core.device.shell.KeyInjection
 import com.wangzan101.mika.core.device.shell.PhoneSetupFlow
 import com.wangzan101.mika.core.screen.uistate.ActionResult
 import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
@@ -544,11 +545,16 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         mark("back", gone)
         sampleMain(sh, "actions")
 
-        val detail = (ok.map { "$it ok" } + bad.map { "$it failed" }).joinToString(", ")
+        // 按键(返回、删除、全选)被系统以缺注入权限拒绝时照实说原因,界面给出去开发者选项里改哪个开关(#1107)
+        val keyDenied = bad.isNotEmpty() &&
+            withContext(Dispatchers.IO) { runCatching { sh.keyInjectState() }.getOrNull() } == KeyInjection.DENIED
+        val detail = (ok.map { "$it ok" } + bad.map { "$it failed" }).joinToString(", ") +
+            if (keyDenied) "; key presses refused by Android: helper lacks INJECT_EVENTS" else ""
+        val advice = if (keyDenied) Advice.KeyInjectDenied else Advice.ActionFailed
         return when {
             bad.isEmpty() -> CheckOutcome.pass(detail)
-            bad == listOf("type Chinese") -> CheckOutcome.partial(detail, Advice.ActionFailed)
-            else -> CheckOutcome.fail(detail, Advice.ActionFailed)
+            bad == listOf("type Chinese") -> CheckOutcome.partial(detail, advice)
+            else -> CheckOutcome.fail(detail, advice)
         }
     }
 
