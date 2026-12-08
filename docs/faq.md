@@ -15,6 +15,12 @@ Mika 在一块单独的后台屏上操作 App，安卓 12 起可以使用手机�
 **不确定自己的手机行不行？**
 设置 › 高级 › 恢复与修复 › 兼容性自检，一分钟跑完，结果可以一键用[设备报告](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml)反馈给我们。
 
+**安装时被 Google Play Protect 或三星拦下，提示「可能有害」「疑似恶意应用」，只有一个「确定」？**
+这是系统对「从网页、聊天软件、文件管理器装的 App」的拦截，不代表 Mika 里有恶意代码。Mika 要用无障碍、通知读取这类敏感权限来操作手机，部分国家和地区的 Google 防诈骗保护，以及三星的「自动拦截」，会直接拦下申请这些权限的侧载 App，而且不给「仍要安装」。可以这样装：
+- 先确认 APK 来自本仓库的 [GitHub Releases](https://github.com/wangzan101/Mika/releases)。
+- 三星：设置 › 安全和隐私 › 自动拦截，关掉后再装，装好可以再打开。
+- 用电脑装：手机开 USB 调试，连上电脑后运行 `adb install Mika-xxx.apk`。电脑安装不在这类拦截的范围内（三星需先关掉「自动拦截」，它也会拦 USB 命令）。
+
 **APK 更新从哪来？**
 只从本仓库的 [GitHub Releases](https://github.com/wangzan101/Mika/releases) 发布。每个版本改了什么，都写在那个版本的发布说明里。App 里「关于 › 检查更新」也能直接下载安装。
 

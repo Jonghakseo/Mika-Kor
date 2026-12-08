@@ -15,6 +15,12 @@ Mika operates apps on a separate background screen. Phone control is available f
 **Not sure whether your phone works?**
 Run Settings › Advanced › Recovery & repair › Compatibility self-check. It takes about a minute, and you can send the result to us with one tap as a [device report](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml).
 
+**Google Play Protect or Samsung blocks the install ("harmful app", "suspected malicious app") with only an OK button?**
+This is the system blocking apps installed from browsers, messaging apps or file managers; it does not mean Mika contains malicious code. Mika uses sensitive permissions such as accessibility and notification access to operate the phone, and Google's enhanced fraud protection (in some countries and regions) and Samsung's Auto Blocker block sideloaded apps that request them, without an "Install anyway" option. To install:
+- Make sure the APK comes from this repository's [GitHub Releases](https://github.com/wangzan101/Mika/releases).
+- Samsung: turn off Settings › Security and privacy › Auto Blocker, install, then turn it back on if you like.
+- Install from a computer: enable USB debugging, connect the phone and run `adb install Mika-xxx.apk`. Installs from a computer are outside these blocks (on Samsung, turn off Auto Blocker first, since it also blocks USB commands).
+
 **Where do APK updates come from?**
 Only from this repository's [GitHub Releases](https://github.com/wangzan101/Mika/releases). Each release's notes list what changed. In the app, About › Check for updates can also download and install it directly.
 
