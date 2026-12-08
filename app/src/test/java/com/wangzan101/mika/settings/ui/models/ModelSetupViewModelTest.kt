@@ -356,21 +356,32 @@ class ModelSetupViewModelTest {
         assertTrue(built.isEmpty())
     }
 
-    @Test fun settingsCatalogErrorsAreShownEvenWithAManualModel() = runTest {
-        val store = store()
-        val vm = vm(store)
-        vm.selectPreset(ProviderPresets.custom.label)
-        vm.setBaseUrl(localSpeechUrl)
-        vm.setManual(true)
-        vm.setModel("fishaudio/drama-3-int4")
-        for (failure in listOf(ListFailure.Auth, ListFailure.Network)) {
-            listing[localSpeechUrl] = ModelListResult.Failed(failure)
+    /** 列模型失败(任何原因)时，手填的模型改为直接试调用：调不通显示原因不保存，调通就保存。 */
+    @Test fun settingsCatalogErrorsFallBackToProbingTheManualModel() = runTest {
+        for ((i, failure) in listOf(ListFailure.Auth, ListFailure.Network).withIndex()) {
+            val url = "http://192.168.2.${231 + i}:8091/v1"
+            val store = store()
+            val vm = vm(store)
+            vm.selectPreset(ProviderPresets.custom.label)
+            vm.setBaseUrl(url)
+            vm.setManual(true)
+            vm.setModel("fishaudio/drama-3-int4")
+            listing[url] = ModelListResult.Failed(failure)
+            reply = { throw ModelError.ModelNotFound("fishaudio/drama-3-int4") }
             vm.testAndSave()
             runCurrent()
 
-            assertEquals(ListState.Failed(failure.text), vm.state.value.form.test)
-            assertTrue(store.providers.value.isEmpty())
-            assertTrue(built.isEmpty())
+            assertTrue(vm.state.value.form.test is ListState.Failed)
+            assertTrue(store.providers.value.none { it.baseUrl == url })
+
+            reply = { ModelReply(listOf(Part.ToolCall("c1", "get_time", "{}")), StopReason.ToolUse, null) }
+            vm.testAndSave()
+            runCurrent()
+
+            val p = store.providers.value.single { it.baseUrl == url }
+            assertEquals(setOf("fishaudio/drama-3-int4"), p.typedModels)
+            assertEquals(setOf("fishaudio/drama-3-int4"), p.verifiedModels)
+            if (i == 0) assertEquals("fishaudio/drama-3-int4", store.configFor(ModelRole.Main)?.model)
         }
     }
 
@@ -384,10 +395,6 @@ class ModelSetupViewModelTest {
         runCurrent()
         assertTrue(vm.state.value.form.noList)
         vm.setModel("fishaudio/drama-3-int4")
-        vm.testAndSave()
-        runCurrent()
-        assertTrue(store.providers.value.isEmpty())
-        assertTrue(built.isEmpty())
 
         vm.saveWithoutTest()
         runCurrent()
@@ -873,7 +880,7 @@ class ModelSetupViewModelTest {
         assertEquals("DeepSeek", vm.state.value.form.copy(name = "别的名字").providerName)
     }
 
-    /** 列模型出错时显示原因，手填后再测试仍只查询目录。 */
+    /** 列模型出错时显示原因并打开手填；手填后再测试就试调用这个模型，通了即保存。 */
     @Test fun listErrorShowsTheReasonAndOpensTheModelField() = runTest {
         for ((i, failure) in listOf(ListFailure.Auth, ListFailure.Server, ListFailure.BadResponse).withIndex()) {
             val url = "https://relay$i.example.com/v1"
@@ -885,12 +892,12 @@ class ModelSetupViewModelTest {
             val f = vm.state.value.form
             assertEquals(ListState.Failed(failure.text), f.test)
             assertTrue("出错后可以手填", f.showModel)
-            assertTrue(store.providers.value.isEmpty())
+            assertTrue(store.providers.value.none { it.baseUrl == url })
             vm.setModel("plan-model"); vm.testAndSave(); runCurrent()
-            assertEquals(ListState.Failed(failure.text), vm.state.value.form.test)
-            assertTrue(store.providers.value.isEmpty())
-            assertTrue(built.isEmpty())
-            vm.closeForm()
+            val p = store.providers.value.single { it.baseUrl == url }
+            assertEquals(setOf("plan-model"), p.typedModels)
+            assertEquals(setOf("plan-model"), p.verifiedModels)
+            assertEquals("plan-model", built.last().first)
         }
     }
 

@@ -108,6 +108,24 @@ class ProviderPresetsTest {
         assertEquals(payg, ProviderPresets.forHost("https://dashscope.aliyuncs.com/compatible-mode/v1"))
     }
 
+    /**
+     * 火山方舟的两种订阅套餐(#1180)各有官方的 OpenAI 兼容地址,和按量计费的 /api/v3 分开(填错不扣套餐额度);
+     * 自定义里手填了哪个地址就建议对应的预设。
+     */
+    @Test fun arkPlansUseTheirOwnDocumentedEndpoints() {
+        val payg = preset("火山方舟")
+        val coding = preset("火山方舟 Coding Plan")
+        val agent = preset("火山方舟 Agent Plan")
+        assertEquals("https://ark.cn-beijing.volces.com/api/coding/v3", coding.baseUrl)
+        assertEquals("https://ark.cn-beijing.volces.com/api/plan/v3", agent.baseUrl)
+        assertEquals(ProviderConfig.Kind.OpenAiCompat, coding.kind)
+        assertEquals(ProviderConfig.Kind.OpenAiCompat, agent.kind)
+        assertEquals(coding, ProviderPresets.forHost("https://ark.cn-beijing.volces.com/api/coding/v3/"))
+        assertEquals(agent, ProviderPresets.forHost("https://ark.cn-beijing.volces.com/api/plan/v3/chat/completions"))
+        assertEquals(payg, ProviderPresets.forHost("https://ark.cn-beijing.volces.com/api/v3"))
+        assertEquals(agent, ProviderPresets.forBaseUrl("https://ark.cn-beijing.volces.com/api/plan/v3/"))
+    }
+
     /** Cloudflare Workers AI 预设要求用户替换 {account_id}，地址可编辑，且能按模板匹配实际端点。 */
     @Test fun cloudflarePresetRequiresAccountIdAndHasEditableUrl() {
         val cf = preset("Cloudflare Workers AI")

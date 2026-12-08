@@ -88,6 +88,11 @@ object ProviderPresets {
         ProviderPreset("硅基流动", ProviderConfig.Kind.OpenAiCompat, "https://api.siliconflow.cn/v1", caps()),
         // 豆包:模型名填模型 ID 或推理接入点 ID(ep-…);这家不一定提供列模型接口,列不出时手填
         ProviderPreset("火山方舟", ProviderConfig.Kind.OpenAiCompat, "https://ark.cn-beijing.volces.com/api/v3", caps(vision = true, context = 128_000), familyTokens = listOf("doubao")),
+        // 火山方舟的两种订阅套餐,地址和上面按量计费的分开(填成 /api/v3 不扣套餐额度、另外计费)。
+        // Coding Plan 用方舟 API Key;Agent Plan 是它的升级版(多了生图、视频、语音),用套餐页里的专属 Key,两种 Key 不通用。
+        // OpenAI 兼容地址见火山方舟文档「Coding Plan / Agent Plan 接入其他工具」。官方没写列模型接口,列不出时手填(如 ark-code-latest)
+        ProviderPreset("火山方舟 Coding Plan", ProviderConfig.Kind.OpenAiCompat, "https://ark.cn-beijing.volces.com/api/coding/v3", caps(context = 128_000), familyTokens = listOf("doubao")),
+        ProviderPreset("火山方舟 Agent Plan", ProviderConfig.Kind.OpenAiCompat, "https://ark.cn-beijing.volces.com/api/plan/v3", caps(context = 128_000), familyTokens = listOf("doubao")),
         // 国内站;思考默认写在回复正文的 <think> 里,原样留在历史中
         ProviderPreset("MiniMax", ProviderConfig.Kind.OpenAiCompat, "https://api.minimax.cn/v1", caps(vision = true, context = 200_000), familyTokens = listOf("minimax")),
         ProviderPreset("阶跃星辰", ProviderConfig.Kind.OpenAiCompat, "https://api.stepfun.com/v1", caps(), familyTokens = listOf("step")),
