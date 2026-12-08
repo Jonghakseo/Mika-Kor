@@ -62,6 +62,7 @@ import com.wangzan101.mika.voice.model.VoiceAccount
 import com.wangzan101.mika.voice.model.VoiceAccountManager
 import com.wangzan101.mika.voice.model.VoiceCapability
 import com.wangzan101.mika.voice.model.VoiceCatalogSnapshot
+import com.wangzan101.mika.voice.model.VoiceCredentialStore
 import com.wangzan101.mika.voice.model.VoiceCredentials
 import com.wangzan101.mika.voice.model.VoiceModel
 import com.wangzan101.mika.voice.model.VoiceModelEnvironment
@@ -567,7 +568,7 @@ private fun VoiceCatalogSheet(
                 }
                 serviceName = service.name
                 providerId = (service.account as? VoiceAccount.ExistingProvider)?.providerId.orEmpty()
-                secretId = (service.account as? VoiceAccount.VoiceOwned)?.secretId.orEmpty()
+                secretId = if (service.account is VoiceAccount.VoiceOwned) service.name else ""
             }
             editing?.let { model ->
                 modelId = model.id
@@ -794,6 +795,15 @@ internal fun editedTtsBinding(saved: TtsBinding?, protocol: TtsProtocol, endpoin
 internal fun editedRealtimeBinding(saved: RealtimeBinding?, protocol: RealtimeProtocol, endpoint: String): RealtimeBinding =
     if (saved?.protocol == protocol) saved.copy(endpoint = endpoint) else RealtimeBinding(protocol, endpoint = endpoint)
 
+/**
+ * 「新建语音专用账号」:填的是给人看的账号名(多半是中文,如「豆包实时语音」),凭据编号由它换出来
+ * ([VoiceCredentialStore.secretIdFor]),名字里有中文、空格也存得下。
+ */
+internal fun ownedVoiceService(name: String): VoiceService {
+    val trimmed = name.trim()
+    return VoiceService("owned:$trimmed", trimmed, VoiceAccount.VoiceOwned(VoiceCredentialStore.secretIdFor(trimmed)))
+}
+
 private fun save(
     form: CatalogForm,
     editing: VoiceModel?,
@@ -811,9 +821,7 @@ private fun save(
         AccountSource.Existing -> VoiceService(
             "provider:${form.providerId.trim()}", form.providerId.trim(), VoiceAccount.ExistingProvider(form.providerId.trim()),
         )
-        AccountSource.Owned -> VoiceService(
-            "owned:${form.secretId.trim()}", form.secretId.trim(), VoiceAccount.VoiceOwned(form.secretId.trim()),
-        )
+        AccountSource.Owned -> ownedVoiceService(form.secretId)
         AccountSource.None -> VoiceService(
             "local:${form.serviceName.trim()}", form.serviceName.trim(), VoiceAccount.None,
         )
