@@ -88,7 +88,7 @@ internal fun VoiceModel.traits(capability: VoiceCapability): List<VoiceTrait> = 
     }
     VoiceCapability.TTS -> when (tts?.protocol) {
         TtsProtocol.AndroidSystem -> listOf(VoiceTrait.Free)
-        TtsProtocol.OpenAiSpeech -> listOf(VoiceTrait.StreamingRead)
+        TtsProtocol.OpenAiSpeech, TtsProtocol.OpenAiRealtimeSpeech -> listOf(VoiceTrait.StreamingRead)
         TtsProtocol.GeminiTts -> listOf(VoiceTrait.WholeRead)
         null -> emptyList()
         else -> listOf(VoiceTrait.WholeRead)

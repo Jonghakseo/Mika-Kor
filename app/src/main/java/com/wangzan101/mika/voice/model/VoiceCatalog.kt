@@ -88,6 +88,11 @@ enum class TtsProtocol {
      * `endpoint` is the API base (`…/v1`) or the full `…/chat/completions` URL.
      */
     ChatCompletionsAudio,
+    /**
+     * OpenAI Realtime 朗读(gpt-realtime-2.1-mini 起):文字进、24 kHz PCM 出,见 `OpenAiRealtimeSpeechModel`。
+     * `endpoint` 是 wss 地址,空用 OpenAI 官方的。
+     */
+    OpenAiRealtimeSpeech,
 }
 
 /** How the two call features turn speech into a reply. */

@@ -15,7 +15,7 @@ class ProviderVoiceOffersTest {
         assertEquals(setOf(VoiceCapability.STT, VoiceCapability.TTS, VoiceCapability.REALTIME), offers.flatMap { it.capabilities }.toSet())
         assertTrue(offers.all { it.serviceId == "provider:p1" })
         assertEquals(SttProtocol.AudioTranscriptions, offers.single { it.stt != null }.stt?.protocol)
-        assertTrue(offers.filter { it.tts != null }.all { it.tts?.protocol == TtsProtocol.OpenAiSpeech })
+        assertEquals(TtsProtocol.OpenAiRealtimeSpeech, offers.single { it.tts != null }.tts?.protocol)
         assertEquals(RealtimeProtocol.OpenAiRealtime, offers.single { it.realtime != null }.realtime?.protocol)
     }
 

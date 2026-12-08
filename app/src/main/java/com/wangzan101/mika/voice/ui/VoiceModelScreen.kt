@@ -397,7 +397,7 @@ private fun MigratedVoiceModelContent(
                         }
                     },
                 )
-                if (model.tts?.protocol == com.wangzan101.mika.voice.model.TtsProtocol.OpenAiSpeech) {
+                if (model.tts?.protocol in STREAMING_TTS) {
                     ListRow(
                         null, tr(R.string.voice_streaming), note = tr(R.string.voice_streaming_note),
                         trailing = {
@@ -543,3 +543,9 @@ private fun NumericSettingRow(
         )
     }
 }
+
+/** 能边合成边播的朗读接口,朗读页给它们显示「流式朗读」开关。 */
+private val STREAMING_TTS = setOf(
+    com.wangzan101.mika.voice.model.TtsProtocol.OpenAiSpeech,
+    com.wangzan101.mika.voice.model.TtsProtocol.OpenAiRealtimeSpeech,
+)
