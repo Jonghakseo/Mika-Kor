@@ -8,6 +8,7 @@
 - **两种通话方式**:标准(`app/voice/cascade/`,`CascadeEngine` 按语音目录的选择拼出识别、聊天、合成三段;手机自带识别听不到通话音频,所以只用服务商的识别模型)和实时(`CallRealtimeProvider`,服务商的实时语音会话)。
 - **AI 电话的入口**(`core/calls/PhoneCallsCapability.kt`):任务里的 `phone_call_state`、`phone_call_dial`、`phone_call_answer`、`phone_call_hangup`、`phone_call_takeover`;只拨用户明确要求的号码,结果不明时先查状态、不重拨。安卓实现是 `app/calls/AndroidPhoneCallPort.kt`。
 - **通话运行时**(`app/calls/CallRuntime.kt`):同一时刻只有一次 AI 通话;运营商通话本身仍归系统拨号器,Mika 经 `MikaInCallService` 拿通话状态和音频。来电待命是前台服务 `CallStandbyService`,开了自动接听时接起来电。
+- **手机通话音频的两种走法**(`app/cap/phone/shell/ShellCallAudio.kt`,内置助手里跑):直连(`USAGE_VOICE_COMMUNICATION` 指定电话上行设备)和重定向(安卓 13 起的 PSTN 通话转接)。设置里选的那种先试,走不通(上行路由不上、开场写入被系统作废等)时同一次接通里接着试另一种(`ShellCallAudio.candidates`),两种都失败才把通话交还系统,报错里两种各带一句和当时的收发设备。准备清单的「就绪」也按「两种里有一种给得出」算。
 - **通话音频被占**(`app/calls/CallAudioConflicts.kt`):手机自带的通话自动录音、AI 通话助手会先占住通话音频(安卓同一时刻一般只让一方录通话),Mika 只通一个方向,自己又读不到是谁占着。
   所以只提示用户关掉:「手机通话音频」页常驻一句;通话记录疑似单向(音频桥中途断了记成 `CallRecord.audioFailed`,或 `audioReport` 里 Mika 说了话却没检测到对方说话、Mika 的声音电话一个字节没收)时在结果下面说一句;`mika_call_state` 在音频还没确认时多带一条提示(字段 audio_conflict_hint)。
   按 `Build.MANUFACTURER`/`BRAND` 认出小米、红米、POCO 时再点名系统电话里的「通话录音」自动录音和「小爱通话」,认不出的只给通用说法。

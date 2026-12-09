@@ -66,9 +66,7 @@ internal class ShellCallAudio(private val context: Context) {
             putString("reason", when {
                 ready -> ""
                 !canMute -> "Missing MODIFY_AUDIO_SETTINGS."
-                mode == REDIRECT -> redirectDetail
-                mode == DIRECT && directMissing.isNotEmpty() -> "Missing ${directMissing.joinToString()}."
-                mode == DIRECT -> "Telephony RX/TX devices unavailable."
+                // 两种都给不出才算没准备好(见 candidates),两边的原因都写上
                 else -> "Direct: " + (if (directMissing.isEmpty()) "telephony RX/TX unavailable" else
                     "missing ${directMissing.joinToString()}") + "; redirect: $redirectDetail"
             })
@@ -907,11 +905,18 @@ internal class ShellCallAudio(private val context: Context) {
             return "type $type$label$supported"
         }
 
-        internal fun candidates(mode: Int, direct: Boolean, redirect: Boolean): List<Int> = when (mode) {
-            AUTO -> buildList { if (direct) add(DIRECT); if (redirect) add(REDIRECT) }
-            DIRECT -> if (direct) listOf(DIRECT) else emptyList()
-            REDIRECT -> if (redirect) listOf(REDIRECT) else emptyList()
-            else -> emptyList()
+        /**
+         * 这次接通按什么顺序试:用户选的那种在前,另一种系统也给得出来就排在后面。
+         * 有的机型(多见于联发科)一种走不通(上行设备路由不上、开场写入被系统作废),另一种可能走得通;
+         * 只试选中的那种,失败就把通话交还系统、对方听不到 Mika。
+         */
+        internal fun candidates(mode: Int, direct: Boolean, redirect: Boolean): List<Int> {
+            val order = when (mode) {
+                AUTO, DIRECT -> listOf(DIRECT, REDIRECT)
+                REDIRECT -> listOf(REDIRECT, DIRECT)
+                else -> return emptyList()
+            }
+            return order.filter { if (it == DIRECT) direct else redirect }
         }
 
         private fun format(rate: Int, mask: Int) = AudioFormat.Builder()
