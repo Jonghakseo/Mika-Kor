@@ -33,6 +33,7 @@ fun normalize(p: Int, size: Int): Int {
  * [placeholder]:输入框自己的提示语(打了字之后也还在,和此刻显示的 [name] 无关);没有为 null。
  * [searchField]:控件按自己的语义就是搜索框(网页的 type=search、role=searchbox、回车键标成搜索;安卓的搜索框控件)。
  * [states]:控件此刻为真的状态([UiStates] 里的名字:选中、勾上、展开、按下、不可用);判动作效果时开关一拨就看得出。
+ * [href]:网页链接的目标(和当前页同一来源的只有路径,以 / 开头);手机和不是链接的为 null。
  */
 data class UiElement(
     val ref: String,
@@ -53,6 +54,7 @@ data class UiElement(
     val placeholder: String? = null,
     val searchField: Boolean = false,
     val states: Set<String> = emptySet(),
+    val href: String? = null,
 ) {
     /** 无名字且不可交互的节点对模型没有信息量。 */
     val meaningful: Boolean get() = name.isNotBlank() || clickable || editable || scrollable

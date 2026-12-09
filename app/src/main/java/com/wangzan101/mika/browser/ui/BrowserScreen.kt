@@ -157,7 +157,7 @@ fun BrowserScreen(
     }
 
     // 这一处浏览器页:进来时登记,回到前台时把网页视图要过来(界面有两个实例时挂在看得见的那个上),
-    // 离开时交还;最后一处离开(不是转屏)才关网页
+    // 离开时交还;最后一处离开(不是转屏)时标签留着,只把视图摘下
     val place = remember(browser, activity) { browser.newHost(activity ?: context.applicationContext) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(browser, place, lifecycle) {
@@ -170,9 +170,7 @@ fun BrowserScreen(
         }
     }
     BackHandler(enabled = page != null || tabs.isNotEmpty()) {
-        val leave = returnOnClose && !browser.canGoBackInTab()
-        browser.systemBack()
-        if (leave) onBack()
+        if (!browser.systemBack(closeTab = returnOnClose)) onBack()
     }
     BackHandler(enabled = find.active) { browser.stopFind() }
     LaunchedEffect(notice) {

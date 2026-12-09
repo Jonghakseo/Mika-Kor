@@ -226,6 +226,7 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
 - WebView 渲染在 App 自建的私有虚拟显示上(`app/cap/web/WebHost.kt`),不占手机屏幕,也不需要内置助手;默认用桌面版页面(`app/cap/web/cdp/DesktopProfile.kt`),可按网站记住桌面版或手机版(`web_site_mode`)。
   用户在 Mika 里选定了界面语言(不是跟随系统)时,网页按这种语言请求(`app/cap/web/cdp/PageLanguage.kt`):经 `Emulation.setUserAgentOverride` 的 acceptLanguage 换 Accept-Language 和 navigator.language(s)(如 English → `en-US,en`),桌面版加在桌面身份上,手机版照搬 WebView 默认的 UA 与 UA-CH、只换语言;第一页在会话设好之前就发出去了的,设好后重新加载一次,中途换了语言的标签在下一次主文档加载前换过来;跟随系统时不覆盖,发系统给的那串。
 - 通过 WebView 的 DevTools 协议操作页面(`app/cap/web/cdp/WebDevtools.kt`),点击和输入是真实输入事件;连不上时退回注入的页面脚本。从不打开 Runtime 这一组(`Runtime.enable`):开着它时页面察觉得到挂着调试器,真机上有的网站因此一直重载;读脚本和页面脚本只用隔离世界和求值(页面脚本的 mika 调用经世界里的发件箱、由一直挂着的取件求值交回,不用要开 Runtime 的绑定),世界没了靠主框架换了文档(`Page.frameNavigated`)和求值报上下文不在来认。
+- 读屏交给模型的网页元素带状态(`ScreenJson`:手机的状态位在窗口树里,没有窗口树的快照写在元素上):`states`(checked、selected、expanded、pressed、disabled,页面脚本按原生属性和 aria 读,融合时并上无障碍树的)、`editable`、`scrollable`、`focused`、`secret`;链接带 `href`(只收 http(s),和当前页同一来源的只写路径)。
 - 读屏脚本(`app/src/main/assets/web/page.js`)的元素树里,密码框,以及 autocomplete 标着银行卡号、安全码、有效期、一次性验证码的文字输入框和 textarea,只报填了几位,不带值;这种 textarea 里的字也不进读页和摘要的正文。打字后的核对照旧在 App 里读值比对,不交给模型。
 - 标签页池:每个任务最多 4 个,全局最多 8 个(`app/cap/web/WebTabPool.kt`、`TabBudget.kt`)。页面要跳到外部 App 的链接不跳。
 - 下载落到当前对话工作区的 `downloads/`,不打开不安装;上传只交工作区里的文件(`WebDownloads.kt`、`UploadStaging.kt`)。
@@ -246,7 +247,7 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
   都没有时名字取可注册域名去掉后缀(shop.example.com → example),方块是按主机名固定选的底色加第一个字。
   **网页**:顶上是关闭(回起始页)、地址栏(平时是锁和网站名,搜索页是搜的词,电脑版时带「电脑版」小标签;点了展开成完整网址可改,「取消」收回)、刷新 / 停止和 2dp 进度条;下面是后退 / 前进 / 起始页 / 分享(系统分享面板,网址加标题)/ 更多。
   「更多」面板:网站(图标、名字、主机名)、刷新、复制链接、在其他浏览器里打开、加入常用网站 / 从常用移除、换成电脑版 / 换回手机版(这个网站下次也这样)。
-  系统返回键先在网页里后退,退不了时开着弹窗就关掉弹窗,否则关掉当前标签;没有标签时回到起始页,起始页上(整理、输入中先退出它们)再按回到进来的地方。
+  系统返回键先在网页里后退,退不了时开着弹窗就关掉弹窗,否则离开浏览器页、标签留着(起始页上的空标签、从 App 里别处的链接打开的那一页先关掉再离开);起始页上整理、输入中先退出它们。
   **多标签**:`openTabs` 保存打开的普通标签,标签面板可切换、关闭、新建(新标签先显示起始页);弹窗仍是临时的一层、不占标签;切换离开借给任务的标签时交给任务接着用。
   起始页顶栏和网页「更多」里都能打开标签页、历史记录、清除浏览数据;网页「更多」里还有页内查找(用 `findAllAsync/findNext`,显示第几处/共几处)。
   清除浏览数据可分别清历史、Cookie 和网站数据(会退出所有网站,包括 Mika 办事时用的)与缓存。
@@ -255,7 +256,9 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
   页面加载完停一会儿用 `LoginProbe` 看登录状态:登记表里有的网站按看到的记上或去掉,没有的看出已登录才记上。
   页面弹框(alert / confirm / prompt / 离开确认)在这里弹给用户回答;开新窗口(用户点出来的,只开一层)盖在当前页上显示,当前页留着:「用第三方账号登录」这类弹窗登录完要把结果交回打开它的页面;弹窗关掉自己时回到当前页;跳 App 的链接不跳、给一句提示;下载交给系统下载(`DownloadManager`,文件存系统「下载」目录,带上标签的 UA 和 Cookie),起始页顶栏和「更多」里的「下载」打开下载面板,问系统要列表,可取消、打开、分享、删除(`blob:`、`data:` 这类网页自己生成的链接系统下载服务取不到:`data:` 由应用直接解,`blob:` 由页面读出——每个标签建好时就在文档开始注入一份只装下载部分的页面脚本(`PageScript(downloadsOnly = true)`,和 Agent 下载同一套 `readBlob` / `downloadName`,不挂读屏用的 DOM 监听);页面脚本包住 `URL.createObjectURL` 记下网址对应的 Blob,网页点完下载马上 revoke 的网址也读得到(revoke 后再留 30 秒,至多记 32 个)。
   内容由应用写进同一个下载目录,超过 20 MB 的给一句提示);网页要选文件、摄像头、麦克风、定位时,用户自己看的标签弹系统选择器或问用户(同意后把对应的 Android 权限授给网页),Agent 的标签照旧拒绝。
-  网页视图放在进程里,转屏时接着用,离开这一页时关掉。
+  网页视图放在进程里:转屏、离开浏览器页再回来都接着用(离开时视图摘下、等界面回话的选文件和权限请求作废),只在用户关掉标签时关;借给任务的那一页离开时交给任务(见下)。
+  从常用网站打开、Mika 叫用户去登录(`openFavorite`)时,此刻看着网页就开在新标签里,不换掉用户正在看的页。
+  清缓存(这里和设置 › 存储)经 `WebSites.clearCache`:缓存整个网页配置共用,有开着的标签用它清,没有就临时开一个看不见的标签清。
 - **在浏览器页上问 Mika**(`app/browser/ui/BrowserPageAsk.kt` 的界面和 `PageChat`,`app/browser/PageLoans.kt`、`PageConversations.kt`、`PageAskModel.kt`):网页(不是起始页)底下多一条「✦ 问问 Mika，或让它在这页做点什么…」(PageAskBar);选中网页上的文字时,文字选择菜单里多一项「问 Mika」(`PageFrame` 包一层网页内核的选择菜单回调,点了先读出选中的字再收起菜单),选中的字挂在输入框上面,随这句话带上。
   - **这句话怎么写**:最前面一段英文说明是哪一页(`core/agent/AttachedPage.kt`:`[Web page I'm viewing in Mika's browser. It is attached to this task as your current web tab.]`、Title、URL、选中的字每行以「| 」开头、`[End of page]`),空一行后是用户的原话。
     原样存进对话、交给任务,模型看到的就是这样;只有从浏览器页开始的任务带它(插话里带着新选中的字时也写成同样一段)。
@@ -315,6 +318,9 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
     只由 App 的任务装上(`toolDispatcher(webIdleScroll = …)`),核心默认不滚。
 - 缓存:Mika 自己打开网址(`web_navigate`、按网址读的 `web_read_page`、切换站点版本后重开,都经 `WebTab.load`)时主文档带 `Cache-Control: max-age=0`,像浏览器「刷新」一样先问服务器,没改过回 304 照用缓存,不把没写明有效期的旧副本当这一刻的页面;图片、脚本照常走缓存。按网址读的临时后台标签整页不走缓存(`LOAD_NO_CACHE`,页面脚本另拉的价格、库存也是现取的),读完就关。用户自己在浏览器里看的页照常。
 - 风控:网页障碍判定(`WebBarrier`)除了限流状态码、人机验证框架,也认字不多的风控拦截页(访问异常、环境异常、操作过于频繁、unusual traffic,或「安全提示」「Security check」这类标题加上异常、验证一类的字),判成要用户处理(access_blocked),`web_diagnose` 提示交给用户、别马上重试;`web_capture` 取回的响应顶层报信息的字段(message、msg、error…)在说被风控拦下时,结果带上 `riskControl` 和同样的提示。
+- `web_upload` 真实点一下、接住页面弹出的文件选择框,所以给文件输入框本身或页面自己的「选择文件」按钮都行(常见写法把输入框藏起来,读屏里没有它);点了没弹出报 `upload_not_opened`。
+- `web_wait_for` 的 text_present / text_absent 读整页可见的字(`PageScript.readPage(whole = true)`),不只主内容区:「请稍候」遮罩、提示条常在 `main` 外面。
+- `web_scroll` 不给坐标、默认幅度的上下滚动和手机一样交给端口自己滚(`ScrollTools`,不分手机网页):网页桌面版且标签在显示时用滚轮,否则原生滑动;给了坐标、横滑或改了幅度才按手势滑。
 - 工具:`web_navigate`、`web_observe`、`web_read_page`、`web_list_elements`、`web_tap`、`web_type_text`、`web_clear_text`、`web_scroll`、`web_swipe`、`web_press_key`、`web_back`、`web_tabs`、`web_wait_for`、`web_interact`、`web_downloads`、`web_upload`、`web_capture`、`web_screenshot`、`web_diagnose`、`web_evaluate_js`、`web_script`、`web_site_mode`、`web_keep_open`,以及看图类工具。
 
 ## sandbox:Linux 沙箱

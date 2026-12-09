@@ -61,6 +61,7 @@
   var NAME_CHARS = 80;
   var PLACEHOLDER_CHARS = 40;
   var SHORTCUT_CHARS = 80;
+  var HREF_CHARS = 160;
   var MAX_LINKS = 50;
   var MAX_IMAGES = 20;
   var LAZY_SCREENS = 5;
@@ -382,9 +383,40 @@
     var ak = collapse(el.getAttribute && el.getAttribute('accesskey'));
     if (ak && ak.length === 1) ks = ks ? ks + ' Alt+' + ak : 'Alt+' + ak;
     if (ks) item.k = cut(ks, SHORTCUT_CHARS);
+    // 控件此刻为真的状态(勾上、选中、展开、按下、不可用):模型看得出开关拨没拨、按钮能不能点
+    var sts = statesOf(el);
+    if (sts) item.st = sts;
+    // 链接去哪:同一网站的只写路径,省字
+    if (role === 'link') { var u = linkTarget(el); if (u) item.u = u; }
     I.push(out, item);
     I.push(refs, { el: weak(el), frames: I.map(ctx.frames, weak) });
     return true;
+  }
+
+  function ariaTrue(el, name) { return !!el.getAttribute && collapse(el.getAttribute(name)) === 'true'; }
+
+  /** 控件此刻为真的状态,空格分开;名字和 Kotlin 的 UiStates 一致。没有为空串。 */
+  function statesOf(el) {
+    var tag = lower(el), out = '';
+    function add(s) { out = out ? out + ' ' + s : s; }
+    var t = tag === 'input' ? inputType(el) : '';
+    if (((t === 'checkbox' || t === 'radio') && el.checked === true) || ariaTrue(el, 'aria-checked')) add('checked');
+    if ((tag === 'option' && el.selected === true) || ariaTrue(el, 'aria-selected')) add('selected');
+    var details = tag === 'summary' ? parentOf(el) : null;
+    if (ariaTrue(el, 'aria-expanded') || (details && lower(details) === 'details' && details.open === true)) add('expanded');
+    if (ariaTrue(el, 'aria-pressed')) add('pressed');
+    if (el.disabled === true || ariaTrue(el, 'aria-disabled')) add('disabled');
+    return out;
+  }
+
+  /** 链接的目标:只收 http(s);和当前页同一来源的只写路径(含查询和 #)。读不出为空串。 */
+  function linkTarget(el) {
+    var href = '';
+    try { href = I.String(I.anchorHref(el) || ''); } catch (e) { return ''; }
+    if (!I.test(/^https?:\/\//i, href)) return '';
+    var origin = I.String(W.location.origin || '');
+    if (origin && I.strSlice(href, 0, origin.length + 1) === origin + '/') href = I.strSlice(href, origin.length);
+    return cut(href, HREF_CHARS);
   }
 
   /** type=search、role=searchbox、回车键标成搜索,或在 role=search 的区域里的输入框。 */
@@ -637,8 +669,9 @@
     return main ? { el: main, chrome: false } : { el: D.body || D.documentElement, chrome: true };
   }
 
-  function extract(maxChars, offset) {
-    var root = contentRoot();
+  // [whole]:读整页可见的字(含导航、页脚、主内容区外的提示条和遮罩),等字出现或消失用;平时只读主内容区
+  function extract(maxChars, offset, whole) {
+    var root = whole ? { el: D.body || D.documentElement, chrome: false } : contentRoot();
     var lines = [];
     var line = '';
     function flush() {
@@ -706,11 +739,11 @@
   }
 
   // 先往下滚至多 5 屏触发懒加载(只在读第一页且 scroll 为真时),读完复位;核实用的读页不滚动
-  function startRead(token, maxChars, offset, scroll) {
+  function startRead(token, maxChars, offset, scroll, whole) {
     var sx = W.scrollX, sy = W.scrollY, n = 0;
     function finish() {
       var res;
-      try { res = extract(maxChars, offset); } catch (e) { res = { error: String(e && e.message || e) }; }
+      try { res = extract(maxChars, offset, whole === true); } catch (e) { res = { error: String(e && e.message || e) }; }
       scrollToY(sx, sy);
       results[token] = res;
     }

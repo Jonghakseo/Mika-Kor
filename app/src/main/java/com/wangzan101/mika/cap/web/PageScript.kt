@@ -201,12 +201,12 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
 
     /**
      * 整页可读文字(PageText 的 JSON)。[scroll] 为真时读第一页前先往下滚至多 5 屏触发懒加载,读完复位;
-     * 核实结果时用 false,不碰页面的滚动位置。
+     * 核实结果时用 false,不碰页面的滚动位置。[whole] 为真时读整个 body,不只主内容区(等字出现或消失用)。
      */
-    suspend fun readPage(maxChars: Int, offset: Int, scroll: Boolean = true): String {
+    suspend fun readPage(maxChars: Int, offset: Int, scroll: Boolean = true, whole: Boolean = false): String {
         val token = nextToken()
         val max = maxChars.coerceIn(1, MAX_READ_CHARS)
-        if (call("startRead(${quote(token)},$max,${offset.coerceAtLeast(0)},$scroll)") == null) return error("read_failed", "page script unavailable")
+        if (call("startRead(${quote(token)},$max,${offset.coerceAtLeast(0)},$scroll,$whole)") == null) return error("read_failed", "page script unavailable")
         val r = poll(token, READ_TIMEOUT_MS)
         if (r == null) {
             call("discard(${quote(token)})")

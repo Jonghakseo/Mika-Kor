@@ -218,6 +218,29 @@ class PageScriptTest {
     }
 
     @Test
+    fun statesAndLinkTargetsCarried() = runBlocking<Unit> {
+        open("elements.html")
+        js("document.getElementById('c10').checked=true;document.getElementById('b7').disabled=true;" +
+            "document.getElementById('b1').setAttribute('aria-expanded','true')")
+        val els = tree().els().associateBy { it.str("id") }
+        assertEquals("checked", els["c10"]!!.str("st"))
+        assertEquals("disabled", els["b7"]!!.str("st"))
+        assertEquals("expanded", els["b1"]!!.str("st"))
+        assertNull(els["b2"]!!.str("st"))
+        // 别的网站的链接写全址;同一来源的只写路径
+        assertEquals("https://example.com/x", els["a8"]!!.str("u"))
+        val own = tree().els().first { it.str("n") == "正文链接" }
+        assertEquals("/assets/web-fixtures/long.html", own.str("u"))
+    }
+
+    @Test
+    fun wholePageReadIncludesTextOutsideMain() = runBlocking<Unit> {
+        open("elements.html")
+        val text = Json.parseToJsonElement(page.readPage(12_000, 0, scroll = false, whole = true)).jsonObject.str("text")!!
+        assertTrue(text, text.contains("导航链接") && text.contains("页脚文字") && text.contains("正文第一段"))
+    }
+
+    @Test
     fun readPageMainContentAndHeadings() = runBlocking<Unit> {
         open("elements.html")
         val p = Json.parseToJsonElement(page.readPage(12_000, 0)).jsonObject
@@ -309,8 +332,12 @@ class PageScriptTest {
         assertTrue(d.dialogs[0].joinToString(" ").contains("We use cookies"))
         val r = com.wangzan101.mika.core.cap.web.PageDigest.render(d, unfold = false)
         assertTrue(r.text, r.text.contains("# Rain expected tomorrow"))
-        assertTrue(r.text, r.text.contains("<<collapsed"))
-        assertFalse(r.text, r.text.contains("Story four"))
+        // 列表块折成一行(那一行里的预览照常带前几项);别的行里没有它的条目。展开时每项各占一行
+        val lines = r.text.lines()
+        assertTrue(r.text, lines.any { it.startsWith("<<collapsed") && it.contains("More stories") })
+        assertFalse(r.text, lines.any { !it.startsWith("<<collapsed") && it.contains("Story four") })
+        val open = com.wangzan101.mika.core.cap.web.PageDigest.render(d, unfold = true).text.lines()
+        assertTrue(open.toString(), "Story four" in open && open.none { it.startsWith("<<collapsed") })
         assertTrue(r.links.any { it.second == "https://agency.example.org/report" })
         val (published, updated) = com.wangzan101.mika.core.cap.web.PageDigest.dates(d.signals)
         assertEquals("2026-10-20T08:30:00+08:00", published)

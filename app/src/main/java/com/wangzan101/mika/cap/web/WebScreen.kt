@@ -81,7 +81,7 @@ import kotlin.math.roundToInt
 /**
  * 网页端口:在当前标签上实现和手机同一套读屏与动作。
  * 点击、滑动、打字、按键都走真实输入,事后诚实核实。标签有 DevTools 会话时点击、按键、插入文字走它的鼠标键盘(桌面版网页要真实鼠标语义),
- * 没有或调用失败时走 [WebInput] 的原生触摸和按键;滚动始终走原生滑动(DevTools 滚轮在后台标签会卡死页面输入)。核实:
+ * 没有或调用失败时走 [WebInput] 的原生触摸和按键;滚动([scroll])在桌面版且标签正在显示时用滚轮,否则用原生滑动。核实:
  * 「变了没有」比较地址、页面变动计数和元素树指纹,等页面安静(连续 500 毫秒无变动且主文档不在加载)、至多 3 秒;
  * 标签有 DevTools 会话时,本次动作发出的请求还在途就再等它们、合计至多 5 秒([settle]),等不到在结果里记 settled=false;
  * 换了主机名记在 appSwitched;打字后回读,折叠空白后整段比较,密码框不读值(UNKNOWN)。
@@ -773,7 +773,8 @@ class WebScreen(
                 WaitKind.URL_CONTAINS -> url(tab).orEmpty().contains(value.orEmpty(), ignoreCase = true)
                 else -> {
                     dialogGuard(tab)
-                    val raw = script(tab).readPage(WAIT_TEXT_CHARS, 0, scroll = false)
+                    // 读整页:「请稍候」遮罩、提示条常不在主内容区里,只读主内容区会白等或误判已消失
+                    val raw = script(tab).readPage(WAIT_TEXT_CHARS, 0, scroll = false, whole = true)
                     val text = (runCatching { Json.parseToJsonElement(raw) as? JsonObject }.getOrNull()?.get("text") as? JsonPrimitive)?.content.orEmpty()
                     collapse(text).contains(want, ignoreCase = true) == (kind == WaitKind.TEXT_PRESENT)
                 }

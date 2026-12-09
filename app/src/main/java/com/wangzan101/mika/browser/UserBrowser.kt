@@ -88,8 +88,8 @@ internal fun findMatchIndex(active: Int, matches: Int): Int =
  * Agent 的标签不受影响。
  *
  * 不进任何任务的标签池,也不走 [com.wangzan101.mika.cap.web.WebHandover] 的那一次接管:Agent 的标签、接管照常进行,互不影响。
- * 标签放在进程里(转屏、页面重建时同一个 WebView 接着用),离开浏览器页时关掉。界面不止一个实例时,浏览器页可能同时有几处:
- * 视图挂在哪一处、哪一处走了才关网页,见 [PageHosts]。
+ * 标签放在进程里:转屏、页面重建、离开浏览器页再回来都是同一批 WebView 接着用,只在用户关掉时才关。界面不止一个实例时,
+ * 浏览器页可能同时有几处:视图挂在哪一处、哪一处走了才算离开,见 [PageHosts]。
  * WebView 的环境是 [MutableContextWrapper]:挂到界面上时换成那个 Activity(下拉框、长按菜单要它),摘下时换回 App。
  * 页面打开前过一遍 [WebUrlPolicy.checkNavigable];访问过的页面记进 [recent];页面停下来后看一眼登录状态,记进站点登记表。
  * 用户在页面上问 Mika 时,看着的这一页借给那个对话的任务当当前网页标签(见 [loans]):页面开关弹窗时借的跟着换,
@@ -221,12 +221,12 @@ class UserBrowser private constructor(private val app: Context) {
     /** 平常浏览打开网址;打不开时返回原因。 */
     fun open(url: String): String? = load(url, null)
 
-    /** 在新标签打开一页;[select] 为 false 时留在后台,不切过去。打不开时返回原因。 */
-    fun openInNewTab(url: String, select: Boolean): String? {
+    /** 在新标签打开一页;[select] 为 false 时留在后台,不切过去。[login] 同 [load]。打不开时返回原因。 */
+    fun openInNewTab(url: String, select: Boolean, login: String? = null): String? {
         refusal(url)?.let { return it }
         val prev = tab
         newTab()
-        val error = open(url)
+        val error = load(url, login)
         if (error != null) {
             tab?.let { closeTab(it.id) }
             prev?.let { selectTab(it.id) }
@@ -236,9 +236,15 @@ class UserBrowser private constructor(private val app: Context) {
         return null
     }
 
-    /** 打开常用网站:还没登录的走「给 Mika 登录」,照 Mika 办事时的那一版打开。 */
-    fun openFavorite(site: FavoriteSite): String? =
-        load("https://${site.host}/", site.host.takeIf { BrowserIdentity.loginFlow(site) })
+    /**
+     * 打开常用网站:还没登录的走「给 Mika 登录」,照 Mika 办事时的那一版打开。
+     * 此刻看着网页时开在新标签里(Mika 叫用户去登录时,不换掉用户正在看的页);在起始页上就用这个空标签。
+     */
+    fun openFavorite(site: FavoriteSite): String? {
+        val url = "https://${site.host}/"
+        val login = site.host.takeIf { BrowserIdentity.loginFlow(site) }
+        return if (_page.value == null) load(url, login) else openInNewTab(url, select = true, login = login)
+    }
 
     /**
      * 当前网站换成电脑版([desktop])或换回手机版,记住,下次也这样;不再算「给 Mika 登录」。
@@ -316,40 +322,55 @@ class UserBrowser private constructor(private val app: Context) {
         refresh()
     }
 
-    /** 系统返回键:网页能后退就后退,不能时开着弹窗就关掉弹窗,否则关掉当前标签。没有打开的网页时返回 false。 */
-    /** 当前标签还能不能在自己里面后退。 */
-    fun canGoBackInTab(): Boolean = tab?.view?.canGoBack() == true
-
-    fun systemBack(): Boolean {
+    /**
+     * 系统返回键:网页能后退就后退,不能时开着弹窗就关掉弹窗,这两种返回 true(返回键用掉了)。
+     * 都不是时返回 false,调用方离开浏览器页,标签留着;[closeTab] 为真(这一页是从 App 里别处的链接打开的)或此刻是起始页上的空标签时,
+     * 离开前先关掉当前标签。
+     */
+    fun systemBack(closeTab: Boolean): Boolean {
         val v = tab?.view ?: return false
-        if (v.canGoBack()) v.goBack() else if (opener != null) closePopup() else closeActiveTab()
-        return true
+        if (v.canGoBack()) {
+            v.goBack()
+            return true
+        }
+        if (opener != null) {
+            closePopup()
+            return true
+        }
+        if (closeTab || _page.value == null) closeActiveTab()
+        return false
     }
 
-    /** 关掉所有标签回到起始页。借给任务的标签交给任务接着用(任务收下了就不销毁)。 */
-    fun closePage() {
+    /**
+     * 最后一处浏览器页离开了(不是转屏):标签都留着,回来接着看,视图先摘下;等界面回话的请求(选文件、权限)作废,
+     * 页内查找、全屏收起。借给任务的那一页交给任务接着用(和用户关掉它一样,任务要挂到自己的网页显示上才能接着操作),
+     * 任务收下了就从这里拿走;收不下照旧留在这里。
+     */
+    private fun leave() {
         answerPendingRequests()
         stopFind()
         clearFullscreen()
-        probes.values.forEach(main::removeCallbacks)
-        probes.clear()
-        loginFor.clear()
-        opener = null
-        tab?.takeIf { it !in openTabs }?.let { popup ->
-            release(popup)
-            if (!loans.closing(popup)) popup.destroy() else handedOff(popup)
-        }
-        val all = openTabs.toList()
-        openTabs.clear()
-        all.forEach { t ->
-            release(t)
-            if (!loans.closing(t)) t.destroy() else handedOff(t)
-        }
+        loans.current?.tab?.let { lent -> if (loans.closing(lent)) takeAway(lent) }
         loans.withdraw()
-        tab = null
-        _page.value = null
-        _dialog.value = null
+        showActive()
         publishTabs()
+    }
+
+    /** 标签 [t] 已交给任务:从这里拿走(弹窗回到打开它的那一页,普通标签换到旁边一个)。 */
+    private fun takeAway(t: WebTab) {
+        loginFor.remove(t)
+        probes.remove(t)?.let(main::removeCallbacks)
+        release(t)
+        handedOff(t)
+        if (t === tab && opener != null) {
+            tab = opener
+            opener = null
+            return
+        }
+        val index = openTabs.indexOf(t)
+        if (index < 0) return
+        openTabs.removeAt(index)
+        if (t === tab) tab = openTabs.getOrNull(index) ?: openTabs.lastOrNull()
     }
 
     /** 开一个空标签并显示起始页。 */
@@ -371,13 +392,7 @@ class UserBrowser private constructor(private val app: Context) {
         stopFind()
         exitFullscreen()
         val prev = tab
-        if (prev != null && loans.closing(prev)) {
-            openTabs.remove(prev)
-            loginFor.remove(prev)
-            probes.remove(prev)?.let(main::removeCallbacks)
-            release(prev)
-            handedOff(prev)
-        }
+        if (prev != null && loans.closing(prev)) takeAway(prev)
         tab = target
         showActive()
         publishTabs()
@@ -513,10 +528,8 @@ class UserBrowser private constructor(private val app: Context) {
             loginFor.keys.forEach { loginFor[it] = null }
             refresh()
         }
-        if (cache) {
-            openTabs.forEach { runCatching { it.view.clearCache(true) } }
-            tab?.let { runCatching { it.view.clearCache(true) } }
-        }
+        // 缓存整个网页配置共用:有开着的标签就用它清,没有(从设置页清时)临时开一个
+        if (cache) WebSites.clearCache(app, listOfNotNull(tab?.view) + openTabs.map { it.view })
     }
 
     // 交给任务的标签:不再是这里的(视图已由任务挂到它的网页显示上),环境换回 App(不留着界面)
@@ -589,12 +602,12 @@ class UserBrowser private constructor(private val app: Context) {
     }
 
     /**
-     * 这一处离开了浏览器页。是最后一处、又不是转屏([keepPage] 为 false)时关掉网页;
+     * 这一处离开了浏览器页。是最后一处、又不是转屏([keepPage] 为 false)时算离开([leave]:标签留着,视图摘下);
      * 不是最后一处时网页留给别处(视图换到别处去)。
      */
     fun closeHost(host: PageHosts.Host<ViewGroup, Context>, keepPage: Boolean) {
         host.container?.removeAllViews()
-        if (hosts.close(host) && !keepPage) closePage() else place()
+        if (hosts.close(host) && !keepPage) leave() else place()
     }
 
     /**
