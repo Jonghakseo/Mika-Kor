@@ -2,6 +2,7 @@ package com.wangzan101.mika.task
 
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
+import com.wangzan101.mika.core.device.DeviceAccess
 import com.wangzan101.mika.core.cap.phone.AppPacePlan
 import com.wangzan101.mika.core.device.shell.AccessibilityRepair
 import com.wangzan101.mika.core.device.shell.HelperRestart
@@ -321,11 +322,13 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
         // 本地授权(本机存着的授权)的任务解锁失败后不杀:转为等用户手动解锁
         recoverUnlockFailure = { unlockAuthorized != null },
         onRecoveryFailure = { status -> service.notifyUnlockRecoveryNeeded(conversationId, status) },
-        unlockFailureMessage = {
+        unlockFailureMessage = { status ->
             // 渠道任务按发起它的渠道指路(每个渠道设置里都有自己的解锁授权)
             val channelTitle = channelPeer?.takeIf { provenance.origin == RunOrigin.Channel }
                 ?.let { app.channels.titleRes(it.channelId) }
             when {
+                // 按键被系统拒绝:不是开关或凭据的事,按厂商点名开发者选项里的那个开关
+                status == DeviceAccess.KEYS_REFUSED -> unlockKeysRefusedMessage()
                 channelTitle != null -> tr(R.string.channel_unlock_failed, tr(channelTitle))
                 // 界面任务只有本机分流;定时任务按这次实际走的分流给指引
                 provenance.origin == RunOrigin.Ui || unlockWasLocal -> tr(R.string.device_local_unlock_failed)

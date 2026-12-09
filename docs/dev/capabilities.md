@@ -477,7 +477,7 @@ MCP 原有认证之后由 `McpDeviceTools` 调 `core/device/DeviceAccess.kt`:主
 `DeviceAccess` 每进程一份、Mutex 串行化;远程许可默认关,凭据只能手机端设置。
 `unlock(authorized)` 在取得锁后及唤醒、显示凭据页、提交凭据前复核来源授权,它只能收窄本机总开关。
 `DeviceAccessSettings` 用独立 Keystore 密钥加密原子写整个配置,仅缓存非秘密状态。
-输入前持久化失败占位,只有系统已解锁才清掉;失败/中断后必须本机重新保存凭据。
+输入前持久化失败占位,只有系统已解锁才清掉;失败/中断后必须本机重新保存凭据。例外:输入失败后助手报告按键被系统以缺权限拒绝(`KeyInjection.DENIED`,一个键都没进锁屏;有的系统关着开发者选项里的调试安全开关时会这样),凭据没被试过,撤掉这次的占位、返回 `key_inject_denied`,给用户的文案按厂商点名要开的开关(`ShellGrantHints`)。
 Android 适配只在主屏 SystemUI 的唯一、类型匹配密码框上输入,不处理 SIM PIN 或无法辨认的厂商页;输入框没声明输入类型时,同一窗口里 0–9 数字键齐全就按 PIN 页认,否则按密码页;输入框拿不到焦点时先请求聚焦、再点一下,都不行但它所在的 SystemUI 窗口是输入焦点窗口也算可以输入;凭据按键经 `ShellService.injectTo` 定向注入,只投给 SystemUI 拥有的焦点窗口(安卓 13 起的 `injectInputEvent(event, mode, targetUid)`),锁屏上方另有窗口或已解锁回到 App 时系统拒绝,按键不会落到别处,修饰键也只在发过按键后向 SystemUI 释放;安卓 13 以前不输入凭据(`unsupported_keyguard`)。
 `TaskGate` 的锁屏关只挡手机步骤:网页(私有虚拟屏)、沙箱步骤熄屏锁屏时照常开始和继续,不去解锁;手机步骤只在系统实际亮屏解锁后继续,自动解锁返回后仍锁屏则用对应来源的文案结束任务(已做过步骤的本机授权任务改为提醒用户手动解锁后继续)。
 这次流程刚唤醒屏幕时 `dismiss` 在同一个有界等待(`waitMs`)里重试、每次前复核授权;解锁前等无障碍服务和接手机时共用 `AccessibilityRepair.awaitService`。

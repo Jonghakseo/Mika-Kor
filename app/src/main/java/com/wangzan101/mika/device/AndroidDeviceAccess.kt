@@ -18,6 +18,7 @@ import com.wangzan101.mika.core.device.DeviceAccess
 import com.wangzan101.mika.core.device.DeviceAccessPort
 import com.wangzan101.mika.core.device.DeviceCredential
 import com.wangzan101.mika.core.device.DeviceState
+import com.wangzan101.mika.core.device.shell.KeyInjection
 import com.wangzan101.mika.settings.DeviceAccessSettings
 import com.wangzan101.mika.settings.KeystoreKeyCipher
 import com.wangzan101.mika.shell.IMikaShell
@@ -289,6 +290,11 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
             try { runCatching { helper()?.enterDeviceCredential(credential.kind.ordinal, bytes, clear) == true }.getOrDefault(false) }
             finally { bytes.fill(0) }
         }
+    }
+
+    /** 刚才输入时按键被系统拒绝(助手缺 INJECT_EVENTS,见 [KeyInjection]);问不到助手时当作没被拒。 */
+    override suspend fun keysRefused(): Boolean = withContext(Dispatchers.IO) {
+        runCatching { helper()?.keyInjectState() }.getOrNull() == KeyInjection.DENIED
     }
 
     /** 凭据框已有输入时按已有长度回删;空框(最常见,也是生物识别优先页)不删,避免空框 DEL 关掉密码页。 */

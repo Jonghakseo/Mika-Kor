@@ -39,6 +39,7 @@ class DeviceAccessTest {
             return true
         }
         override fun completeAttempt(credential: DeviceCredential) { attemptBlocked = false; localBlocked = false }
+        override fun releaseAttempt(local: Boolean) { if (local) localBlocked = false else attemptBlocked = false }
     }
     private class Port : DeviceAccessPort {
         var current = DeviceState(false, true, true, true, true, true)
@@ -106,9 +107,13 @@ class DeviceAccessTest {
             entries++
             if (suspendInput) awaitCancellation()
             delay(20)
+            if (refusesKeys) return false
             if (inputWorks) current = current.copy(keyguardShowing = false, deviceLocked = false)
             return true
         }
+        /** 系统以缺权限拒绝按键:enter 失败,一个键都没进锁屏。 */
+        var refusesKeys = false
+        override suspend fun keysRefused() = refusesKeys
     }
 
     @Test fun disabledAndUnavailableNeverSendInput() = runTest {
@@ -334,6 +339,32 @@ class DeviceAccessTest {
         assertEquals("attempt_blocked", d.unlock().status)
         assertEquals(1, p.entries)
         assertTrue(s.attemptBlocked)
+    }
+
+    // 按键被系统拒绝(调试安全开关关着,助手缺注入权限):凭据没进锁屏,不留「可能输错」的占位,两条分流都一样;
+    // 开关打开后下一次照常输入。普通的输入失败照旧留占位。
+    @Test fun refusedKeysReleaseTheAttemptInsteadOfLatchingIt() = runTest {
+        for (local in listOf(false, true)) {
+            val p = Port().apply { refusesKeys = true }
+            val s = Store().apply { localEnabled = true }
+            val d = access(p, s, 10, 30)
+            suspend fun go() = if (local) d.unlockLocal() else d.unlock()
+            assertEquals(DeviceAccess.KEYS_REFUSED, go().status)
+            assertFalse(s.attemptBlocked); assertFalse(s.localBlocked)
+            assertEquals(DeviceAccess.KEYS_REFUSED, go().status)
+            assertEquals(2, p.entries)
+            p.refusesKeys = false
+            assertEquals("unlocked", go().status)
+            assertEquals(3, p.entries)
+        }
+        // 对照:按键没被拒、只是输入没成(焦点被抢等),照旧留占位、不重试
+        val p = Port().apply { refusesKeys = true }
+        val s = Store()
+        val d = access(object : DeviceAccessPort by p { override suspend fun keysRefused() = false }, s, 10, 30)
+        assertEquals("input_failed", d.unlock().status)
+        assertTrue(s.attemptBlocked)
+        assertEquals("attempt_blocked", d.unlock().status)
+        assertEquals(1, p.entries)
     }
 
     @Test fun unknownTargetAndMissingCredentialNeverEnter() = runTest {

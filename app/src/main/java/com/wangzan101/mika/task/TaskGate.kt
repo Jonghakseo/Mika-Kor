@@ -32,7 +32,8 @@ class TaskGate(
     private val refreshLocked: (() -> Unit)? = null,
     /** 无人值守任务遇到锁屏时调用;返回解锁状态,返回前必须按系统状态刷新 [locked]。 */
     private val unattendedUnlock: (suspend () -> String)? = null,
-    private val unlockFailureMessage: () -> String = { tr(R.string.trigger_unlock_failed) },
+    /** 解锁失败给用户看的一句;参数是解锁流程的状态码(不含凭据)。 */
+    private val unlockFailureMessage: (String) -> String = { tr(R.string.trigger_unlock_failed) },
     /** 本地授权(本机存着的解锁授权)的任务:解锁失败后允许转为等用户手动解锁,而不是失败收尾。 */
     private val recoverUnlockFailure: () -> Boolean = { false },
     /** 转为等用户手动解锁时告知一句(带不含凭据的状态码),好发提醒。 */
@@ -114,7 +115,7 @@ class TaskGate(
                         // 无人值守时不能无限等用户来解锁；只认刷新后的系统状态，不认流程自称成功。
                         if (locked.value) {
                             // 已开始的本地授权任务不杀、也不重复注入凭据:转为等用户手动解锁
-                            if (!hasPassed || !recoverUnlockFailure()) throw UnattendedLockException(unlockFailureMessage(), status)
+                            if (!hasPassed || !recoverUnlockFailure()) throw UnattendedLockException(unlockFailureMessage(status), status)
                             onRecoveryFailure(status)
                             locked.first { !it }
                         }

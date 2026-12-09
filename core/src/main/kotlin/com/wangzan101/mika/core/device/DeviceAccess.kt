@@ -50,6 +50,11 @@ interface DeviceAccessPort {
     /** 使用同一次扫描确认目标,并保留识别结果与诊断;屏幕或锁屏不再活动时返回 null。 */
     suspend fun probeCredential(kind: CredentialKind): CredentialProbe?
     suspend fun enter(credential: DeviceCredential): Boolean
+    /**
+     * [enter] 刚失败之后问:是不是系统以缺权限拒绝了按键注入(一个键都没进锁屏)。
+     * 有的系统在开发者选项里另设调试安全开关,关着时 shell 没有注入按键的权限;这不是凭据输错,不该留「可能输错」的占位。
+     */
+    suspend fun keysRefused(): Boolean = false
 }
 
 /** 许可和凭据来自手机设置,电脑不能修改。输入前持久化占位,失败/取消/崩溃后不再自动重试。 */
@@ -64,6 +69,8 @@ interface DeviceAccessStore {
     /** 本机任务输入凭据前落自己的占位;开关关着或已暂停时返回 false。 */
     fun beginLocalAttempt(): Boolean = false
     fun completeAttempt(credential: DeviceCredential)
+    /** 占位之后一个键都没送进锁屏(按键被系统拒绝):撤掉这次落的占位,凭据没被试过。 */
+    fun releaseAttempt(local: Boolean) {}
 }
 
 data class DeviceAccessResult(val status: String, val state: DeviceState?, val enabled: Boolean,
@@ -210,11 +217,13 @@ class DeviceAccess(private val port: DeviceAccessPort, private val store: Device
             if (!allowed()) return@withLock result("disabled", read())
             val reserved = if (local) store.beginLocalAttempt() else store.beginAttempt(it)
             if (!reserved) return@withLock result("attempt_blocked", read())
-            // 从此刻起中断也保留占位,不重复输入。只有系统已解锁才清掉。
+            // 从此刻起中断也保留占位,不重复输入。只有系统已解锁、或按键被系统拒绝(一个键都没进去)才清掉。
             if (!allowed()) return@withLock result("disabled", read())
             if (!port.enter(it)) {
                 val after = read()
                 if (after?.ready == true) { store.completeAttempt(it); return@withLock result("unlocked", after) }
+                // 按键被系统拒绝:凭据没进锁屏,不算可能输错,撤掉占位;改好开发者选项里的开关后下次照常试
+                if (port.keysRefused()) { store.releaseAttempt(local); return@withLock result(KEYS_REFUSED, after) }
                 return@withLock result("input_failed", after)
             }
             now = await { s -> s.ready } ?: return@withLock result("device_unavailable")
@@ -267,4 +276,9 @@ class DeviceAccess(private val port: DeviceAccessPort, private val store: Device
         keyguardDiagnostics: List<String> = emptyList(), performedUnlock: Boolean = false) =
         DeviceAccessResult(status, s, store.enabled, store.credentialConfigured, store.attemptBlocked, storedKind, detectedKind,
             keyguardDiagnostics, performedUnlock)
+
+    companion object {
+        /** 凭据页已就绪,但系统以缺权限拒绝了按键(一个键都没进锁屏);不留占位,下次照常试。 */
+        const val KEYS_REFUSED = "key_inject_denied"
+    }
 }

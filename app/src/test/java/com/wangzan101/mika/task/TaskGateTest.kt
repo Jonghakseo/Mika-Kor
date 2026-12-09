@@ -110,7 +110,7 @@ class TaskGateTest {
         var unlocks = 0
         val channel = TaskGate(locked, shellUp,
             unattendedUnlock = { unlocks++; "disabled" },
-            unlockFailureMessage = { tr(R.string.channel_unlock_failed, "WeChat") }) { true }
+            unlockFailureMessage = { _ -> tr(R.string.channel_unlock_failed, "WeChat") }) { true }
 
         val result = withTimeoutOrNull(1_000) { runCatching { channel.pass { reported += it } } }
 
