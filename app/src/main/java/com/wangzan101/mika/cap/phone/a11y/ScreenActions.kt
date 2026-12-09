@@ -74,11 +74,11 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         val spot = rect.centerX() to rect.centerY()
         val target = screen.ancestorOrSelf(node) { screen.isLongClickableTarget(it) }
         if (target == null) return@withContext screen.verified(relocatedTo = relocatedTo, spot = spot) { screen.holdAt(at, holdMs) }
-        // 控件接下了长按就不再补按住:补一下可能把刚打开的菜单又点掉
+        // 控件说接下了长按、画面却没动(有的 App 自己认按住手势,长按动作返回成功但什么都不开):原地补按住一次。
+        // 菜单开了画面就变了,不会补,也就不会把刚开的菜单点掉
         screen.verified(
             relocatedTo = relocatedTo,
             fallback = { clock -> clock.mark(); screen.holdAt(at, holdMs) },
-            retryWhenUnchanged = false,
             spot = spot,
         ) { target.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK) }
     }

@@ -51,6 +51,8 @@ enum class ContextKind(val wire: String, val layer: ContextLayer, val trust: Tru
     Observed("observed", ContextLayer.Task, Trust.Observed, pinned = true),
     /** 前台派活时写的背景和整理(前台补充):是 Mika 写给模型的说明,不是用户原话;压缩时保留。 */
     DeskNote("desk_note", ContextLayer.Task, Trust.Mika, pinned = true),
+    /** 任务不是用户在对话里当场打的(电脑经 MCP 派来、自动化或定时触发):说一句它从哪来,模型据此知道原文不能推翻用户存下的禁令;压缩时保留。 */
+    TaskSource("task_source", ContextLayer.Task, Trust.Mika, pinned = true),
     AppKnowledge("app_knowledge", ContextLayer.Knowledge, Trust.Reference, pinned = true),
     SiteKnowledge("site_knowledge", ContextLayer.Knowledge, Trust.Reference, pinned = true),
     /** 某 App 的屏图(页面结构,见 [com.wangzan101.mika.core.screenmap]);和 APP.md 一样是参考资料,折叠时保留。 */
@@ -130,6 +132,8 @@ class ContextBuilder(
         observed: String? = null,
         /** 前台派活时附的补充说明;不是用户原话,套 Mika 的外壳。没有就不带。 */
         deskNote: String? = null,
+        /** 任务从哪来的一句说明(见 [ContextKind.TaskSource]);用户当场说的不带。 */
+        taskSource: String? = null,
         channel: String? = null,
         knowledge: List<KnowledgeEntry> = emptyList(),
         knowledgeNote: String = "",
@@ -148,6 +152,7 @@ class ContextBuilder(
         observed?.let { pieces += Piece(ContextKind.Observed, "notifications", body = it) }
         // 前台的说明和任务原话一起是这次要办的事,任务层整段进,不截
         deskNote?.let { pieces += Piece(ContextKind.DeskNote, "Mika's notes", body = it) }
+        taskSource?.let { pieces += Piece(ContextKind.TaskSource, "how this task arrived", body = it) }
         channel?.let { pieces += Piece(ContextKind.Channel, "installed apps and websites", body = it) }
         val fresh = knowledge.filter { it.body != null && injected.size < budget.maxKnowledge && injected.add(it.name to it.surface) }
         fresh.forEach { pieces += knowledgePiece(it, knowledgeNote, withLinks) }
@@ -156,7 +161,7 @@ class ContextBuilder(
         skillsIndex?.let { pieces += Piece(ContextKind.SkillsIndex, "knowledge and skills index", body = it) }
 
         val kept = fit(pieces)
-        // 任务原话是用户说的,不进外壳;放在之前几轮、记忆、通知、前台说明之后,其余上下文之前
+        // 任务原话不进外壳;放在之前几轮、记忆、通知、前台说明、来源说明之后,其余上下文之前
         val at = kept.indexOfFirst { it.kind !in BEFORE_TASK }
             .let { if (it < 0) kept.size else it }
         val messages = kept.map { it.message() }.toMutableList()
@@ -289,8 +294,8 @@ class ContextBuilder(
         private const val OPEN = "<context kind=\""
         private const val CLOSE = "</context>"
         private val PRIORITY = listOf(ContextLayer.Task, ContextLayer.Knowledge, ContextLayer.Skills)
-        private val BEFORE_TASK = setOf(ContextKind.PriorTurns, ContextKind.Memory, ContextKind.Observed, ContextKind.DeskNote)
-        private val RANK = listOf(ContextKind.Memory, ContextKind.PriorTurns, ContextKind.Observed, ContextKind.DeskNote, ContextKind.MiniApps,
+        private val BEFORE_TASK = setOf(ContextKind.PriorTurns, ContextKind.Memory, ContextKind.Observed, ContextKind.DeskNote, ContextKind.TaskSource)
+        private val RANK = listOf(ContextKind.Memory, ContextKind.PriorTurns, ContextKind.Observed, ContextKind.DeskNote, ContextKind.TaskSource, ContextKind.MiniApps,
             ContextKind.AppKnowledge, ContextKind.SiteKnowledge, ContextKind.SkillsIndex)
         private val TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
         private const val EXCERPT_CHARS = 60

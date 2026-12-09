@@ -165,7 +165,7 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
 - **工具**(`core/cap/phone/`、`core/screen/uistate/tools/`):
   - 基本:`phone_observe`、`phone_list_elements`、`phone_tap`、`phone_type_text`、`phone_clear_text`、`phone_scroll`、`phone_swipe`、`phone_back`、`phone_press_key`、`phone_launch_app`、`phone_share_text`、`phone_open_link`、`phone_list_apps`、`phone_screenshot`、`phone_diagnose`。
     默认的纵向 `phone_scroll` 优先用可滚动控件,找不到才退回手势。
-    `phone_tap` / `web_tap` 带 `holdMs`(500–5000 毫秒)时长按:手机端控件声明了原生长按动作就发 `ACTION_LONG_CLICK`(不看时长),没有就在控件中心原地按住 `holdMs` 再抬手;网页端在落点按下不动到点抬起。
+    `phone_tap` / `web_tap` 带 `holdMs`(500–5000 毫秒)时长按:手机端控件声明了原生长按动作就发 `ACTION_LONG_CLICK`(不看时长),动作返回成功但画面没动时再原地按住一次(有的 App 自己认按住手势),没有原生长按动作就在控件中心原地按住 `holdMs` 再抬手;只能长按的控件(按住才出菜单的列表行)读屏时也给编号;网页端在落点按下不动到点抬起。
     网页长按等待期间被取消时补发一笔取消触摸,不把页面留在按下态。
   - 查询与复合:`phone_query`(在完整控件树里按文字、资源 ID、控件类型查找,只读文字)、`phone_run`(一串有序命令,每步在当前页面重新定位,可按文字条件决定是否继续;目标缺失、无法区分、切到别的 App 时停下交回模型)、`phone_collect`(逐屏读长列表或聊天并按重叠合并)、`phone_find`(滚动找目标)、`phone_extract`(可见文字、列表行、表单字段;密码不返回值)、`phone_dialog`(读弹窗,只有给出唯一按钮文字时才点)、`phone_wait`、`phone_event`(等待或收集窗口、内容、通知事件)、`phone_gesture`(单指路径或双指)、`phone_set_wheel`(把滚轮转到一个值,见下)。
   - 系统动作:`phone_set_alarm`、`phone_set_timer`、`phone_show_alarms`、`phone_add_calendar_event`(见下)。

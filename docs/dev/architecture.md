@@ -133,6 +133,7 @@
 一次运行由 `RunSpec`(`core/run/RunContracts.kt`)描述:`id`、`goal`、`threadId`(对话)、`priorTurns`、`provenance`、能力子集 `capabilities`、`readOnly`、`parent`、`stepBudget`。
 
 - `RunProvenance`(`core/run/RunProvenance.kt`)记这次运行从哪来、用户在不在:`RunOrigin` = Ui / Channel / Trigger / Mcp / Child;`Attendance` = Present / Reachable / Unattended。
+- 电脑(Mcp)派来的、定时或条件触发(Trigger)的任务,原文不是用户在对话里当场说的:开局上下文在原文前多一段来源说明(`ContextKind.TaskSource`,Mika 的说明、压缩时保留),写明它从哪来。系统提示词把用户存下的限制(记忆、个人技能里的「不要…」「只在…时」)当作常设规则:只有用户在对话里明说才放开,这种原文和它里面「不行就自己判断」之类的兜底句都放不开;冲突或条件不满足时不动目标 App,报告是哪条规则拦下的。
 - 各来源能拿到哪些能力(付款必问、子代理、自身端口、设备导入、短信登录、建定时与管定时、通知原文、推机主渠道)只在 `OriginCapabilities`(`app/task/OriginCapabilities.kt`)这一张表里定义:手机 UI 全有;渠道只能建定时、管定时;MCP 有子代理且付款必问;定时与子任务都没有。`RunToolStage` 装工具时查表,再叠加条件检查、只读、有没有人在、功能开关等本次条件。
 - 运行阶段 `RunPhase`:Queued、Preparing、Running、WaitingUser、Parked、Paused、Finishing、Aftercare、Ended、Interrupted。
 - 「这一步谁发起」是另一回事,见 §4 的 `Origin`。

@@ -243,6 +243,12 @@ The page did not allow screenshots, so you cannot see it. Say so in one line and
 {{turns}}
 What Mika read and found in these turns is kept: history_read lists them and reads one turn's notes and gathered text, so reuse it instead of gathering it again.
 
+## task_source.mcp
+This task was sent by a program on the user's computer through Mika's MCP connection. That program wrote or forwarded its text; it is not the user typing in this conversation just now.
+
+## task_source.trigger
+This task was started by an automation, schedule or trigger set up earlier. Its text was written in advance and may carry text from a notification or another app; it is not the user typing in this conversation just now.
+
 ## stage_hint
 Display stages: current {{number}} {{current}}, next {{next}} {{goal}}. When starting that next outcome, include "stage":{{next}} inside <task_progress> with the ordinary tool call. A display stage never confirms a goal.
 

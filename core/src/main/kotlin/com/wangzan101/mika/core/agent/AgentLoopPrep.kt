@@ -3,6 +3,7 @@ package com.wangzan101.mika.core.agent
 import com.wangzan101.mika.core.screen.observation.Place
 import com.wangzan101.mika.core.screen.observation.PlaceKind
 import com.wangzan101.mika.core.prompt.Feedback
+import com.wangzan101.mika.core.run.RunOrigin
 import com.wangzan101.mika.core.model.Author
 import com.wangzan101.mika.core.learn.knowledge.AppCandidates
 import com.wangzan101.mika.core.learn.knowledge.ChannelAdvisor
@@ -96,6 +97,7 @@ internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory
         memory = listOfNotNull(ProfileContext.render(profileSnapshot), opening.memoryMessage).takeIf { it.isNotEmpty() }?.joinToString("\n\n"),
         observed = observed,
         deskNote = deskNote,
+        taskSource = taskSourceNote(provenance.origin),
         channel = listOfNotNull(if (knowledge != null) channelLine(matched) else null, AppCandidates.line(candidates)).joinToString("\n").ifEmpty { null },
         knowledge = matched, knowledgeNote = toolsNote(tools.scriptsOffered()), withLinks = flags.deepLinks,
         miniapps = miniapps,
@@ -110,6 +112,13 @@ internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory
     // 链接只在 open_link 可用时给,且只放行真的给了模型的那几份
     if (flags.deepLinks) start.knowledge.forEach { tools.allowLinks(it) }
     return LoopHistory(history, labels)
+}
+
+/** 任务不是用户在对话里当场说的:电脑经 MCP 派来、自动化或定时触发的,说明一句;其余(对话里、聊天渠道里用户发的、子任务)不带。 */
+internal fun taskSourceNote(origin: RunOrigin): String? = when (origin) {
+    RunOrigin.Mcp -> Feedback["task_source.mcp"]
+    RunOrigin.Trigger -> Feedback["task_source.trigger"]
+    RunOrigin.Ui, RunOrigin.Channel, RunOrigin.Child -> null
 }
 
 /** 前台 App/站点的参考资料补进历史(确定性,不靠关键词猜);技能开局已全部列出,这里不再补。有屏图的 App 再随 APP.md 接一段页面结构。 */

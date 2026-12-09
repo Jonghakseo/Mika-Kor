@@ -215,6 +215,19 @@ class ContextBuilderTest {
         assertTrue(ContextBuilder.bodyOf(piece)!!.endsWith("</untrusted>"))
     }
 
+    // 任务不是用户当场说的(电脑派来、自动化触发):原文前一段 Mika 的来源说明,和原文一起留着,压缩不折掉
+    @Test fun taskSourceIsPinnedMikaPieceRightBeforeTheTask() {
+        val s = ContextBuilder(zone = utc).start("读包,没有包就自己判断", memory = "只按电脑给的包做", taskSource = "sent by a program", channel = "可用渠道:…")
+        assertEquals(listOf(ContextKind.Memory, ContextKind.TaskSource, null, ContextKind.Channel), s.messages.map { ContextBuilder.kindOf(it) })
+        val note = s.messages[1]
+        assertTrue(text(note).startsWith("<context kind=\"task_source\""))
+        assertTrue(Trust.Mika.label in text(note))
+        assertEquals(Author.Mika, note.author)
+        assertEquals("读包,没有包就自己判断", text(s.messages[2]))
+        assertTrue(ContextKind.TaskSource.pinned)
+        assertTrue(ContextBuilder().start("帮我订票").messages.none { ContextBuilder.kindOf(it) == ContextKind.TaskSource })
+    }
+
     // 前台的补充说明:Mika 写的、套着自己的外壳(不是用户原话),排在通知那一段之后、用户的话之前;压缩折叠旧步骤时留着
     @Test fun deskNoteIsPinnedMikaPieceNotUserWords() {
         val b = ContextBuilder(zone = utc)
