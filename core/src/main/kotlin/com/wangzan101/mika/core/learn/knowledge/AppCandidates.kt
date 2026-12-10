@@ -124,8 +124,10 @@ object AppCandidates {
             val after = text.getOrNull(i + term.length)
             val leftOk = !term.first().isAsciiAlnum() || before == null || !before.isAsciiAlnum()
             val rightOk = !term.last().isAsciiAlnum() || after == null || !after.isAsciiAlnum()
-            // 한국어 종류 말은 뒤에 한글이 이어지면 다른 낱말이기 쉽다(메모리, 노트북, 문자열): 조사나 「해」「앱」이 올 때만 인정한다
-            val koreanOk = !kindWord || after == null || !hangul(term.last()) || !hangul(after) || KO_FOLLOW.any { text.startsWith(it, i + term.length) }
+            // 한국어 종류 말은 앞뒤에 한글이 이어지면 다른 낱말이기 쉽다(손목시계, 특수문자, 메모리, 노트북, 문자열):
+            // 앞은 한글이 아니어야 하고, 뒤는 조사나 「해」「앱」이 올 때만 인정한다
+            val koreanOk = !kindWord || !hangul(term.last()) ||
+                ((before == null || !hangul(before)) && (after == null || !hangul(after) || koFollows(text, i + term.length, term.last())))
             if (leftOk && rightOk && koreanOk) out += i
             from = i + 1
         }
@@ -139,11 +141,20 @@ object AppCandidates {
     private const val MAX_INSIDE = 3
 
     private fun hangul(c: Char) = c in '\uAC00'..'\uD7A3'
-    /** 종류 말 바로 뒤에 붙어도 되는 조사와 말. */
-    private val KO_FOLLOW = listOf(
-        "은", "는", "이", "가", "을", "를", "에", "의", "로", "으로", "도", "만", "랑", "와", "과", "하고", "한테", "부터", "까지",
-        "요", "야", "해", "하", "좀", "앱", "어플",
-    )
+    /** 종류 말 바로 뒤에 붙어도 되는 조사와 말: 받침과 관계없는 것. 「하」는 넣지 않는다(「지도하는 방법」은 가르친다는 말이다). */
+    private val KO_FOLLOW = listOf("에", "의", "도", "만", "하고", "한테", "부터", "까지", "요", "야", "해", "좀", "앱", "어플")
+    /** 받침 있는 말 뒤에만 오는 조사(알람이, 달력을, 메모장으로)와 받침 없는 말 뒤에만 오는 조사(지도가, 문자를, 시계로). */
+    private val KO_AFTER_FINAL = listOf("이", "은", "을", "과", "으로")
+    private val KO_AFTER_VOWEL = listOf("가", "는", "를", "와", "로", "랑")
+    private const val FINAL_RIEUL = 8
+
+    /** [at]부터 조사가 온다. [last]는 종류 말의 마지막 음절이다: 「음악가」의 「가」는 받침 뒤라서 조사가 아니다. */
+    private fun koFollows(text: String, at: Int, last: Char): Boolean {
+        val final = (last.code - 0xAC00) % 28
+        // ㄹ 받침 뒤에는 「으로」가 아니라 「로」가 온다(달력으로, 연필로)
+        val byFinal = if (final == 0) KO_AFTER_VOWEL else if (final == FINAL_RIEUL) KO_AFTER_FINAL + "로" else KO_AFTER_FINAL
+        return (KO_FOLLOW + byFinal).any { text.startsWith(it, at) }
+    }
 
     private fun Char.isAsciiAlnum() = this in 'a'..'z' || this in '0'..'9'
 

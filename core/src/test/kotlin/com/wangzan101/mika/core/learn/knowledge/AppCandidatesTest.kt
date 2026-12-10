@@ -158,4 +158,34 @@ class AppCandidatesTest {
         // 사이에 다른 말이 있으면 둘 다 가리킨다
         assertEquals(listOf("com.kakao.talk", "com.samsung.android.calendar"), ko("카카오톡 메시지를 보고 캘린더에 넣어 줘"))
     }
+
+    /**
+     * 종류 말 앞에 한글이 붙어 있으면 다른 낱말이다(손목시계, 특수문자). 뒤에 붙는 조사도 받침에 맞아야 한다:
+     * 「음악가」의 「가」는 받침 뒤에 올 수 없으니 조사가 아니다. 「지도하는」은 가르친다는 말이다(2차 리뷰).
+     */
+    @Test fun koreanKindWordNeedsWordBoundariesOnBothSides() = runTest {
+        val apps = galaxy + listOf("com.nhn.android.nmap" to "네이버 지도", "com.samsung.android.messaging" to "Samsung Messages", "com.sec.android.app.music" to "Samsung Music")
+        val system = AppKindLookup { kind ->
+            when (kind) {
+                AppKind.CLOCK -> listOf("com.sec.android.app.clockpackage")
+                AppKind.MESSAGES -> listOf("com.samsung.android.messaging")
+                AppKind.MUSIC -> listOf("com.sec.android.app.music")
+                AppKind.MAPS -> listOf("com.nhn.android.nmap")
+                else -> emptyList()
+            }
+        }
+        suspend fun pk(text: String) = AppCandidates.resolve(text, apps, system).map { it.pkg }
+        assertEquals(emptyList<String>(), pk("손목시계 최저가 찾아 줘"))
+        assertEquals(emptyList<String>(), pk("비밀번호에 특수문자를 넣어 줘"))
+        assertEquals(emptyList<String>(), pk("학생 진로 지도하는 방법 찾아 줘"))
+        assertEquals(emptyList<String>(), pk("음악가 베토벤 전기 찾아 줘"))
+        // 낱말로 쓰인 것은 전과 같이 찾는다. 조사는 받침에 맞는 것이 붙는다
+        assertEquals(listOf("com.sec.android.app.clockpackage"), pk("시계 앱에서 타이머 맞춰 줘"))
+        assertEquals(listOf("com.sec.android.app.clockpackage"), pk("알람을 7시로 맞춰 줘"))
+        assertEquals(listOf("com.samsung.android.messaging"), pk("엄마한테 문자 보내 줘"))
+        assertEquals(listOf("com.samsung.android.messaging"), pk("문자로 주소 보내 줘"))
+        assertEquals(listOf("com.nhn.android.nmap"), pk("지도에서 강남역 찾아 줘"))
+        assertEquals(listOf("com.sec.android.app.music"), pk("음악이 듣고 싶어, 음악 틀어 줘"))
+        assertEquals(listOf("com.samsung.android.app.notes"), pk("이거 메모해 줘"))
+    }
 }
