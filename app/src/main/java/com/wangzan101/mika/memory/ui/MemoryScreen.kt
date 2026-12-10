@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.memory.ui
 
 import com.wangzan101.mika.i18n.ClockFormat
@@ -260,7 +261,8 @@ private fun TaskMemoriesSection(vm: MemoryViewModel) {
         tasks.forEachIndexed { i, t ->
             val subtitle = listOfNotNull(
                 ClockFormat.dateTime(t.createdAt),
-                t.conclusion.takeIf { it.isNotBlank() },
+                // 한국향 포크: 저장된 결론의 결과 낱말(중국어)을 화면 언어로 바꿔 보여 준다
+                t.conclusion.takeIf { it.isNotBlank() }?.let(TaskMemoryCopy::conclusion),
             ).joinToString(" · ")
             ListRow(null, t.goal, subtitle, first = i == 0, onClick = { acting = t })
         }
