@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import org.junit.Assert.*
@@ -194,6 +195,26 @@ class CallPolicyTest {
 
         val zhPrompt = CallPolicy.prompt("", CallDirection.OUTGOING, languageTag = "zh-CN")
         assertTrue(zhPrompt.contains("使用简短、自然的中文"))
+    }
+
+    @Test fun koreanCallsAddKoreanPhoneEtiquetteOnlyForKorean() {
+        val marker = "Korean phone etiquette"
+        CallDirection.entries.forEach { direction ->
+            listOf("ko", "ko-KR").forEach { tag ->
+                val prompt = CallPolicy.prompt("", direction, languageTag = tag)
+                assertTrue("$tag $direction", prompt.contains(marker))
+                assertTrue(prompt.contains("Default spoken language for this call is Korean"))
+                listOf("존댓말", "반말", "여보세요", "네, 말씀하세요", "삼만 오천 원", "네, 알겠습니다. 안녕히 계세요.").forEach {
+                    assertTrue(it, prompt.contains(it))
+                }
+            }
+            // 다른 언어 지침에는 붙지 않는다
+            listOf(null, "zh-CN", "zh-Hant", "en", "ja", "es").forEach { tag ->
+                val prompt = CallPolicy.prompt("", direction, languageTag = tag)
+                assertFalse("$tag $direction", prompt.contains(marker))
+                assertFalse("$tag $direction", prompt.contains("여보세요"))
+            }
+        }
     }
 
     @Test fun spokenGreetingUsesEnglishFallbackForNonChineseLocale() {

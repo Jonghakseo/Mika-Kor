@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls.ui
 
 import com.wangzan101.mika.R
@@ -80,7 +81,9 @@ internal fun rememberCallVoiceBriefing(
                         voice.message != null -> R.string.calls_voice_briefing_stopped
                         else -> R.string.calls_voice_briefing_start
                     }))
-                    Text(stringResource(R.string.calls_voice_briefing_note, VoiceBriefingAuthorization.PHRASE))
+                    // 한국향 포크: 승인 문구를 앱 언어에 맞춘다(교대 대화에 넘기는 언어와 같은 값)
+                    Text(stringResource(R.string.calls_voice_briefing_note,
+                        VoiceBriefingAuthorization.phraseFor(com.wangzan101.mika.i18n.AppLanguage.resolved(context).tag)))
                     if (voice.assistantTranscript.isNotBlank()) Text("${profile.name}\n${voice.assistantTranscript}")
                     if (voice.ownerTranscript.isNotBlank() || voice.ownerPartial.isNotBlank())
                         Text("${stringResource(R.string.calls_record_brief)}\n${voice.ownerTranscript}\n${voice.ownerPartial}")

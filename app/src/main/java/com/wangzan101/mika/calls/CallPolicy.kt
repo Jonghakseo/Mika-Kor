@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 enum class CallAudioMode { DIRECT, REDIRECT }
@@ -316,6 +317,13 @@ internal object CallPolicy {
             }
             append("\nClosing: judge for yourself, from the context and the other party's responses, whether everything for this call has been covered; you need not wait for them to say goodbye. If it is settled with no open questions, wrap up naturally and briefly in $lang, ending with a short closing line, and ask no more questions in that turn. If the other party explicitly asks to hang up or says goodbye, reply only with a short polite goodbye in $lang. Keep listening through plain pauses, ordinary thanks while the matter is still open, or while they are still asking something; do not wrap up early.")
             append("\nCRITICAL LANGUAGE RULE: Default spoken language for this call is $lang. Do NOT speak Chinese unless the other party speaks Chinese first.")
+            // 한국향 포크: 한국어 통화에만 짧은 통화 예절을 덧붙인다. 위 영어 지침은 원본 그대로 둔다
+            if (java.util.Locale.forLanguageTag(languageTag.orEmpty()).language.equals("ko", ignoreCase = true)) {
+                append("\nKorean phone etiquette: always speak politely in 존댓말 (해요체 or 합쇼체); never use 반말.")
+                append(" If the other party only says \"여보세요\", do not introduce yourself again; just answer briefly, e.g. \"네, 말씀하세요.\"")
+                append(" Say phone numbers digit by digit, and amounts the natural Korean way (e.g. 35,000원 as \"삼만 오천 원\").")
+                append(" When ending the call, close briefly, e.g. \"네, 알겠습니다. 안녕히 계세요.\"")
+            }
         }
     }
 }

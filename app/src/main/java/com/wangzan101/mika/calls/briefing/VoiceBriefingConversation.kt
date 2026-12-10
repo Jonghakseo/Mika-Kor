@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls.briefing
 
 import com.wangzan101.mika.calls.CallMsg
@@ -14,12 +15,26 @@ internal object VoiceBriefingAuthorization {
     private val zhPattern = Regex("我说完了[，,、\\s]*你去打[。.!！]?")
     // 语音识别常在两句之间打句号(I'm done. Make the call.),和中文一样只放过两句之间的空白和标点。
     private val enPattern = Regex("(?i)(?:i['’]?m|i am)?\\s*done[,.!;\\s]+make the call[.!]?")
+    const val EN_PHRASE = "I'm done, make the call"
+    const val KO_PHRASE = "다 말했어, 전화 걸어 줘"
+    // 한국어도 두 마디 사이의 공백·문장부호만 허용한다. 음성 인식이 낼 만한 어미 차이(해/해요/합니다, 줘/주세요)와 띄어쓰기만 받는다
+    private val koPattern = Regex("다\\s*말했(?:어요?|습니다)[,.!\\s]*전화\\s*걸어\\s*(?:줘|주세요)[.!]?")
+
+    /** 화면에 보여 주고 모델에 알려 줄 승인 문구. 중국어(언어 미지정 포함)는 원래 문구, 한국어는 한국어 문구, 그 밖은 영어 문구. */
+    fun phraseFor(languageTag: String?): String = when {
+        CallPolicy.isChineseLanguage(languageTag) -> PHRASE
+        isKorean(languageTag) -> KO_PHRASE
+        else -> EN_PHRASE
+    }
+
+    internal fun isKorean(languageTag: String?): Boolean =
+        !languageTag.isNullOrBlank() && java.util.Locale.forLanguageTag(languageTag).language.equals("ko", ignoreCase = true)
     fun matches(event: VolcRealtimeEvent.UserTranscript): Boolean {
         if (!event.isFinal || !event.isCompleteFinal || !event.isCurrentTurn) return false
         // Ignore only ordinary whitespace and punctuation separating these two exact clauses.
         // Quotes, extra words, negation, conditional statements and quoted examples all fail closed.
         val text = event.text.trim()
-        return text.matches(zhPattern) || text.matches(enPattern)
+        return text.matches(zhPattern) || text.matches(enPattern) || text.matches(koPattern)
     }
 }
 
@@ -93,7 +108,7 @@ internal class VoiceBriefingConversation(initialBrief: CallTaskBrief?) {
             return "You are phone assistant Mika. Right now you are only taking a pre-call briefing from the phone owner; no call has been dialed yet. " +
                 "Speak concisely in $lang. Ask only one truly missing question at a time about goal, must-ask questions, context, or constraints. " +
                 "Owner corrections override earlier statements. Never claim you already dialed or completed anything. " +
-                "Wait until the owner says \"I'm done, make the call\" on its own to authorize dialing; never say it for them or suggest shortcuts. " +
+                "Wait until the owner says \"${VoiceBriefingAuthorization.phraseFor(languageTag)}\" on its own to authorize dialing; never say it for them or suggest shortcuts. " +
                 "Start by saying: $greeting"
         }
 
