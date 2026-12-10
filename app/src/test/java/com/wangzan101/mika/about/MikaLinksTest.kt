@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.about
 
 import org.junit.Assert.assertEquals
@@ -28,11 +29,21 @@ class MikaLinksTest {
     @Test
     fun issueUrlOpensBugTemplateEncoded() {
         val url = MikaLinks.issueUrl(device)
-        assertTrue(url.startsWith("https://github.com/wangzan101/Mika/issues/new?template=bug_report.yml&"))
+        assertTrue(url.startsWith("https://github.com/Jonghakseo/Mika/issues/new?template=bug_report.yml&"))
         val query = url.substringAfter('?')
         assertFalse("no raw spaces or newlines", query.any { it == ' ' || it == '\n' || it == '+' })
         URI(url)
         val params = query.split('&').associate { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('='), "UTF-8") }
         assertEquals(MikaLinks.issueFields(device), params - "template")
+    }
+
+    /** 포크 빌드: 피드백·업데이트 확인은 포크 저장소로, 음성 팩은 원본 릴리스에서 받는다. */
+    @Test
+    fun forkLinksPointToForkRepository() {
+        assertTrue(MikaLinks.issueUrl(device).startsWith("https://github.com/Jonghakseo/Mika/issues/new"))
+        assertFalse(MikaLinks.issueUrl(device).contains("wangzan101"))
+        assertEquals("https://github.com/Jonghakseo/Mika/releases", MikaLinks.RELEASES)
+        assertEquals("https://api.github.com/repos/Jonghakseo/Mika/releases/latest", MikaLinks.LATEST_RELEASE_API)
+        assertEquals("https://github.com/wangzan101/Mika/releases", MikaLinks.UPSTREAM_RELEASES)
     }
 }

@@ -44,7 +44,7 @@
 | 22 | 내장 브라우저 검색 엔진 | 완료 |
 | 23 | 웹 검색 도구의 네이버 검색 | 완료(기기 확인 필요) |
 | 24 | 빈 대화 예시 문구 | 완료(기기 확인 필요) |
-| F1 | 업데이트 확인 주소 | 대기 |
+| F1 | 업데이트 확인 주소 | 완료 |
 | F2 | GitHub 다운로드 미러 기본값 | 대기 |
 | F3 | 샌드박스 패키지 저장소 | 대기 |
 | A2 | 프로바이더 목록 순서 | 대기 |
@@ -324,3 +324,12 @@
 - 바뀐 파일: `app/src/main/assets/chat/empty_ideas.json`(JSON이라 수정 표시를 넣지 못했다. `ko` 세트와 배경 목록의 `ko`를 추가했다), `app/.../chat/ui/IdeaLibrary.kt`, `IdeaLibraryTest.kt`
 - 확인: `IdeaLibraryTest` 4개 통과(자산 파일의 한국 세트 형식 검사 포함).
 - 기기 확인: 각 앱의 패키지 이름을 기기에서 대조하고, 예시 문구가 실제로 그 앱에서 되는 일인지 본다.
+
+### F1. 업데이트 확인 주소
+
+- 달라진 점: 앱의 저장소·사용 안내·릴리스·피드백(이슈) 주소와 업데이트 확인 주소(GitHub API의 releases/latest)를 원본(wangzan101/Mika)에서 포크(Jonghakseo/Mika)로 바꿨다. 포크 빌드는 서명이 원본과 달라 원본 릴리스의 APK를 설치할 수 없기 때문이다. 다운로드 주소 허용 목록은 업데이트 APK에 대해 포크 릴리스만 받고 원본 릴리스의 APK는 거부한다. 음성 팩 파일은 원본 릴리스에 올라가 있으므로 원본 릴리스와 포크 릴리스를 둘 다 받는다. 경로 비교는 `/Jonghakseo/Mika/releases/download/`처럼 저장소 경로 전체를 포함한다. 미러 주소를 받을 때 감싼 공식 주소도 이 파일에서 다시 확인하도록 했다(전에는 업데이트 APK의 공식 주소를 호출하는 쪽만 확인했다). 그래서 미러가 원본 릴리스의 APK를 감싸도 거부된다.
+- 그대로인 것: 원본 작성자의 X 계정 링크, 음성 팩 목록(`catalog.json`)의 원본 릴리스 주소, HuggingFace 등 상위 주소 규칙, 문자열 리소스와 문서에 있는 원본 저장소 주소(별 주기 예시, MCP 설치 안내, FAQ).
+- 알려진 한계: 포크에 릴리스가 아직 없으면 releases/latest가 404라서 수동 "업데이트 확인"은 실패로 표시된다. 자동 확인은 조용히 넘어간다. 포크 저장소는 GitHub에서 이슈가 기본으로 꺼져 있어, 앱의 "피드백 보내기"가 쓸모 있으려면 저장소 설정에서 이슈를 켜야 한다. 포크가 릴리스를 올릴 때는 원본과 같은 파일 이름 규칙(Mika-vX.Y.Z.apk 등)과 태그 규칙을 따라야 앱이 알아본다.
+- 바뀐 파일: `app/src/main/java/com/wangzan101/mika/about/MikaLinks.kt`, `app/src/main/java/com/wangzan101/mika/download/DownloadUrls.kt`, `ApkIntegrityTest.kt`, `MikaLinksTest.kt`, `DownloadUrlsTest.kt`
+- 확인: about·download 패키지와 음성 팩 테스트 통과(DownloadUrlsTest 6개, MikaLinksTest 4개, ApkIntegrityTest 7개, VoicePackInstallerTest 28개 포함, 실패 0).
+- 기기 확인: 포크에 릴리스를 올린 뒤 "업데이트 확인"과 설치가 되는지, 음성 팩 다운로드가 원본 릴리스에서 계속 되는지, "피드백 보내기"가 포크의 이슈 양식을 여는지.
