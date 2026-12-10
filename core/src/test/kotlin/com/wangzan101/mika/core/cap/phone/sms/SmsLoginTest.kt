@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.phone.sms
 
 import com.wangzan101.mika.core.assembly.toolDispatcher
@@ -137,5 +138,33 @@ class SmsLoginTest {
         assertFalse(PhoneSmsLogin.available(toolDispatcher(FakeScreen(), smsLogin = port, runSpec = base.copy(parent = base.id)).ctx))
         assertFalse(PhoneSmsLogin.available(toolDispatcher(FakeScreen(), smsLogin = port,
             runSpec = base.copy(provenance = com.wangzan101.mika.core.run.RunProvenance(attendance = com.wangzan101.mika.core.run.Attendance.Unattended))).ctx))
+    }
+
+    private val koScope = SmsLoginScope("15880000", "예시서비스", "7788")
+    private val koBody = "[Web발신]\n[예시서비스] 7788 계정 로그인 인증번호 [246810] 5분 안에 입력해 주세요."
+    private fun koScreen() = ScreenSnapshot("p1", pkg, listOf(
+        UiElement("@e1", "TextView", "7788 계정으로 로그인", 0, 0, emptyList(), null, false, false, false),
+        UiElement("@e2", "EditText", "인증번호", 0, 0, emptyList(), rid, true, true, false, hint = true),
+    ), 1080, 2400)
+
+    @Test fun matchesKoreanLoginMessageWithOrWithoutCarrierTag() {
+        for (message in listOf(koBody, koBody.removePrefix("[Web발신]\n"), "[예시서비스] 7788 계정 로그인 인증번호는 246810입니다.")) {
+            val code = SmsLoginMatcher.code(koScope, koScope.sender, message)
+            try { assertArrayEquals(message, "246810".toCharArray(), code) } finally { code?.fill('\u0000') }
+        }
+        assertTrue(SmsLoginMatcher.target(koScreen(), pkg, rid, koScope))
+    }
+
+    @Test fun rejectsKoreanMessagesThatAreNotThisLogin() {
+        val rejected = listOf(
+            koBody.replace("예시서비스", "다른서비스"), koBody.replace("7788", "7799"),
+            koBody.replace("로그인", "결제"), koBody.replace("로그인", "회원가입"), koBody.replace("로그인", "비밀번호 재설정"),
+            koBody.replace("로그인 ", ""), koBody + " 송금 요청에는 알려주지 마세요", koBody + " 또는 135790",
+            koBody.replace("[Web발신]", "[국제발신]"), "광고 $koBody", koBody.replace("246810", "123456789"),
+        )
+        for (message in rejected) assertNull(message, SmsLoginMatcher.code(koScope, koScope.sender, message))
+        assertNull(SmsLoginMatcher.code(koScope, "15880001", koBody))
+        // 화면에 로그인이라는 말이나 계정 표시가 없으면 채우지 않는다
+        assertFalse(SmsLoginMatcher.target(koScreen().let { s -> s.copy(elements = s.elements.map { it.copy(name = it.name.replace("로그인", "본인 확인")) }) }, pkg, rid, koScope))
     }
 }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.phone.sms
 
 import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
@@ -24,19 +25,32 @@ class SmsLoginScope(val sender: String, val signature: String, val accountMarker
     }
 }
 
-/** Intentionally narrow: Chinese login messages with an exact sender, signature AND account marker. */
+/**
+ * Intentionally narrow: Chinese or Korean login messages with an exact sender, signature AND account marker.
+ * Korean messages may carry the carrier tag "[Web발신]" before the signature; "[국제발신]" is never accepted.
+ */
 object SmsLoginMatcher {
-    private val forbidden = Regex("支付|付款|转账|交易|扣款|提现|银行|改密|重置|找回|注册|绑定|解绑|注销|payment|transfer|reset|register", RegexOption.IGNORE_CASE)
+    private val forbidden = Regex(
+        "支付|付款|转账|交易|扣款|提现|银行|改密|重置|找回|注册|绑定|解绑|注销|payment|transfer|reset|register" +
+            "|결제|송금|이체|출금|거래|은행|변경|재설정|찾기|가입|등록|해지|해제|탈퇴",
+        RegexOption.IGNORE_CASE,
+    )
+    private val carrierTag = Regex("^\\[Web발신\\]\\s*")
     private val codeAfter = Regex("(?:验证码|校验码)[：:是为\\s]*([0-9]{4,8})(?![0-9])")
     private val codeBefore = Regex("(?<![0-9])([0-9]{4,8})[，,。\\s]*(?:是|为)?(?:您的)?(?:登录)?验证码")
-    private val otpField = Regex("验证码|校验码|verification.?code|otp", RegexOption.IGNORE_CASE)
+    // 한국어:「인증번호 [123456]」「인증번호는 123456」과「123456 로그인 인증번호」
+    private val codeAfterKo = Regex("(?:인증\\s?번호|인증\\s?코드|보안\\s?코드|확인\\s?코드)[：:\\s는은\\[(]*([0-9]{4,8})(?![0-9])")
+    private val codeBeforeKo = Regex("(?<![0-9])([0-9]{4,8})[\\])\\s]*(?:은|는|이|가)?\\s*(?:로그인\\s?)?(?:인증\\s?번호|인증\\s?코드)")
+    private val otpField = Regex("验证码|校验码|verification.?code|otp|인증\\s?번호|인증\\s?코드|보안\\s?코드", RegexOption.IGNORE_CASE)
+    private fun mentionsLogin(text: String) = text.contains("登录") || text.contains("로그인")
 
     fun code(scope: SmsLoginScope, sender: String, body: String): CharArray? {
         if (!scope.valid || sender != scope.sender || body.length !in 1..2000 || forbidden.containsMatchIn(body)) return null
-        if (!(body.startsWith("【${scope.signature}】") || body.startsWith("[${scope.signature}]"))) return null
-        if (!body.contains("登录") || !scope.accountMatches(body)) return null
-        val candidates = (codeAfter.findAll(body).map { it.groupValues[1] } +
-            codeBefore.findAll(body).map { it.groupValues[1] }).toList()
+        val signed = carrierTag.replaceFirst(body, "")
+        if (!(signed.startsWith("【${scope.signature}】") || signed.startsWith("[${scope.signature}]"))) return null
+        if (!mentionsLogin(body) || !scope.accountMatches(body)) return null
+        val candidates = listOf(codeAfter, codeBefore, codeAfterKo, codeBeforeKo)
+            .flatMap { re -> re.findAll(body).map { it.groupValues[1] } }
         if (candidates.size != 1 || candidates.single() == scope.accountMarker) return null
         // A second code-sized number without another label is ambiguous too.
         val numbers = Regex("(?<![0-9])[0-9]{4,8}(?![0-9])").findAll(body)
@@ -55,7 +69,7 @@ object SmsLoginMatcher {
         if (!field.editable || field.secret || "disabled" in field.states || field.role.contains("WebView", true)) return false
         if (!otpField.containsMatchIn(listOfNotNull(field.name, field.placeholder, resourceId.substringAfter(":id/")).joinToString(" "))) return false
         val text = screen.elements.joinToString(" ") { it.name }
-        return scope == null || scope.valid && scope.accountMatches(text) && text.contains("登录")
+        return scope == null || scope.valid && scope.accountMatches(text) && mentionsLogin(text)
     }
 }
 
