@@ -1,32 +1,34 @@
-## 1. 核心限额注入
+## 1. Core limit injection
 
-- [x] 1.1 `Attachments` 加 `AttachmentLimits(maxFileBytes, workspaceMaxBytes)` + `DEFAULT`（=现常量）；`importInto`/`withTaskFiles`/`roomFailure`/`copyOne` 增加 `limits` 参数（默认 DEFAULT，行为零变化）
-- [x] 1.2 `FeatureFlags` 加 `attachment_max_mb`（档位 200/512/1024/2048，默认 200）与 `workspace_max_gb`（档位 4/8/16/32，默认 4）读取/写入 + 档位外回落默认
-- [x] 1.3 接线三处调用方：`MikaApp.importAttachments`、`androidWechatImages` 的 room lambda、`PhoneTaskFiles.start`（前置 sum 检查与 room lambda）
+- [x] 1.1 Add `AttachmentLimits(maxFileBytes, workspaceMaxBytes)` + `DEFAULT` (= the current constants) to `Attachments`; add a `limits` parameter to `importInto`/`withTaskFiles`/`roomFailure`/`copyOne` (default DEFAULT, zero change in behavior)
+- [x] 1.2 Add reads/writes for `attachment_max_mb` (levels 200/512/1024/2048, default 200) and `workspace_max_gb` (levels 4/8/16/32, default 4) to `FeatureFlags` + fallback to the default for values outside the levels
+- [x] 1.3 Wire the three callers: `MikaApp.importAttachments`, the room lambda of `androidWechatImages`, `PhoneTaskFiles.start` (the up-front sum check and the room lambda)
 
-## 2. 设置 UI 与文案
+## 2. Settings UI and copy
 
-- [x] 2.1 `DuringWorkScreen` 加两行（单文件上限/工作区上限）+ 两个档位弹窗（照 `SandboxBudgetDialog` 模式），`SettingsScreen` 透传状态与回调
-- [x] 2.2 `chat_attach_too_large` 加 `%2$s` 实际档位占位符；渲染点（ChatScreen TOO_LARGE 分支）格式化当前档位；全部语言同步该串
-- [x] 2.3 新设置字符串（标题×2、档位文案）×12 语言，跑 i18n 检查
+- [x] 2.1 Add two rows (per-file limit/per-workspace limit) + two level dialogs to `DuringWorkScreen` (following the `SandboxBudgetDialog` pattern); `SettingsScreen` passes through the state and callbacks
+- [x] 2.2 Add a `%2$s` placeholder for the actual level to `chat_attach_too_large`; the render site (ChatScreen TOO_LARGE branch) formats the current level; sync the string across all languages
+- [x] 2.3 New settings strings (titles × 2, level copy) × 12 languages, run the i18n check
 
-## 3. 测试与验证
+## 3. Tests and verification
 
-- [x] 3.1 单测：FeatureLimits 档位解析（未设/档位内/档位外回落）；Attachments 注入小限额拒绝、DEFAULT 放行的 A/B；放宽工作区上限后 room 检查放行
-- [x] 3.2 本地全量：`./gradlew :core:test :core:cliTest :app:testDebugUnitTest` + relayTest（Go）+ i18n 检查全绿
-- [x] 3.3 真机走查：默认档位显示 → 调档回写 → 恢复默认；截屏取证入 evidence/
+- [x] 3.1 Unit tests: FeatureLimits level parsing (not set/within the levels/fallback outside the levels); A/B of Attachments rejecting with an injected small limit and passing with DEFAULT; the room check passes after the workspace limit is relaxed
+- [x] 3.2 Full local run: `./gradlew :core:test :core:cliTest :app:testDebugUnitTest` + relayTest (Go) + i18n check all green
+- [x] 3.3 On-device walkthrough: default level display → change the level and see it written back → restore the default; screenshots as evidence in evidence/
 
 ## 4. PR
 
-- [x] 4.1 推分支、建 PR（标题「现状 → 改动」句式、关联 #774、首屏实测证据、如实写明测试覆盖）
-- [x] 4.2 等 CI 四组全绿（app/cli/core/relay 四组 pass）
+- [x] 4.1 Push the branch and open the PR (title in the "current state → change" form, linked to #774, measured evidence at the top of the description, test coverage stated truthfully)
+- [x] 4.2 Wait for all four CI groups to go green (app/cli/core/relay all four pass)
 
-## 5. PR #797 review 返工（方案 A：档位只覆盖聊天附件与设备文件导入）
+## 5. PR #797 review rework (option A: the levels only cover chat attachments and device file imports)
 
-- [x] 5.1 rebase 到含 #800 的最新 main：`Attachments`/`AndroidDeviceFiles`/`TaskRun` 冲突按新结构解决（importOne 的 onCopied 重构与 limits 共存；设备导入收拢进 `DeviceWorkspaceImports`）
-- [x] 5.2 回退范围外接线：`WechatImageFiles`（room 检查回固定 `WORKSPACE_MAX`，去掉构造期档位快照）、`PhoneTaskFiles`（前置 sum 与 room 检查回固定值），两文件与 main 零差异
-- [x] 5.3 范围内新入口接线：`DeviceWorkspaceImports` 加 `limits: () -> AttachmentLimits` provider，`copy()` 逐次现取；`TaskRun` 构造点注入 FeatureFlags 档位
-- [x] 5.4 设置副标题两串 ×12 语言改写，写明「仅聊天附件与设备文件导入；微信/电脑保持固定限额」
-- [x] 5.5 单测：`DeviceWorkspaceImportsTest` 补「档位逐次现取、小限额拒绝/放宽放行」用例
-- [x] 5.6 本地全量（core/cli/app 单测 + i18n 检查）+ openspec validate——app 单测 3300+ 全绿（core/relay 与 main 零差异未重跑，CI 兜底）
-- [ ] 5.7 推送、更新 PR 描述、回复 review 评论、等 CI 四组全绿——前三项已完成（d920103e 已推、正文已改、范围决策与 CI 说明两条评论已发）；app/cli/relay 绿，core 红系 main 自身 `DocsConsistencyTest` 被维护者 2026-11-22 规划文档打红（本分支 core//docs/ 零改动，main 两个 tip 同款失败），main 转绿后 rebase 重推即闭环
+- [x] 5.1 Rebase onto the latest main that includes #800: resolve the `Attachments`/`AndroidDeviceFiles`/`TaskRun` conflicts according to the new structure (the onCopied refactor of importOne coexists with limits; device imports are consolidated into `DeviceWorkspaceImports`)
+- [x] 5.2 Revert the out-of-scope wiring: `WechatImageFiles` (room check back to the fixed `WORKSPACE_MAX`, construction-time level snapshot removed), `PhoneTaskFiles` (up-front sum and room check back to fixed values); both files have zero diff against main
+- [x] 5.3 Wire the new in-scope entry point: add a `limits: () -> AttachmentLimits` provider to `DeviceWorkspaceImports`, read fresh by `copy()` each time; the `TaskRun` construction site injects the FeatureFlags levels
+- [x] 5.4 Rewrite the two settings subtitle strings × 12 languages to state "only chat attachments and device file imports; WeChat/computer keep fixed limits"
+- [x] 5.5 Unit tests: add cases to `DeviceWorkspaceImportsTest` for "the level is read fresh each time, a small limit rejects / relaxing it passes"
+- [x] 5.6 Full local run (core/cli/app unit tests + i18n check) + openspec validate: app unit tests 3300+ all green (core/relay have zero diff against main and were not rerun; CI is the catch-all)
+- [ ] 5.7 Push, update the PR description, reply to the review comments, wait for all four CI groups to go green: the first three are done (d920103e pushed, description updated, two comments posted on the scope decision and the CI situation); app/cli/relay are green, core is red because main's own `DocsConsistencyTest` was turned red by the maintainer's 2026-11-22 planning documents (this branch has zero changes under core//docs/, and two main tips fail the same way); once main turns green, rebase and push again to close this out
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

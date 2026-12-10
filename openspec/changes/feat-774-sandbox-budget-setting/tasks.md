@@ -1,22 +1,24 @@
-## 1. core：守卫与透传
+## 1. core: guard and pass-through
 
-- [x] 1.1 `SandboxGuard.exhausted()` 消息按 `budgetMs` 动态输出分钟数；新增 `SandboxGuardTest`：默认/自定义预算下未满不拒、满则拒（error 码、usedMs、消息含实际分钟数）、`capTimeout` 压到剩余时间且不动合法请求
-- [x] 1.2 `SandboxCapability` 加 `budgetMs: Long = SANDBOX_BUDGET_MS` 构造参数并用于 `guard()`；`TaskTools.toolDispatcher` 加 `sandboxBudgetMs` 参数透传（默认值不变，其他调用方零改动）
-- [x] 1.3 `./gradlew :core:test` 全绿
+- [x] 1.1 `SandboxGuard.exhausted()` outputs the number of minutes in its message dynamically from `budgetMs`; add `SandboxGuardTest`: under the default/custom budget, no refusal before it is used up and refusal once it is (error code, usedMs, message containing the actual minutes), and `capTimeout` squeezes into the remaining time while leaving valid requests untouched
+- [x] 1.2 `SandboxCapability` gets a `budgetMs: Long = SANDBOX_BUDGET_MS` constructor parameter used in `guard()`; `TaskTools.toolDispatcher` gets a `sandboxBudgetMs` parameter passed through (default unchanged, zero changes for other callers)
+- [x] 1.3 `./gradlew :core:test` all green
 
-## 2. app：存储与接线
+## 2. app: storage and wiring
 
-- [x] 2.1 `FeatureFlags` 新增 `sandboxBudgetMinutes()`/`setSandboxBudgetMinutes()`（档位 30/60/120/240，0/非法=默认 30）；新增 `FeatureFlagsSandboxBudgetTest`：默认、档位往返、非法值回落
-- [x] 2.2 `TaskRun` 主任务与子任务两处 `toolDispatcher` 调用传入 `sandboxBudgetMs`
+- [x] 2.1 `FeatureFlags` gets `sandboxBudgetMinutes()`/`setSandboxBudgetMinutes()` (levels 30/60/120/240, 0/invalid = default 30); add `FeatureFlagsSandboxBudgetTest`: default, level round trip, invalid value fallback
+- [x] 2.2 The two `toolDispatcher` calls in `TaskRun`, for the main task and subtasks, pass in `sandboxBudgetMs`
 
-## 3. app：设置入口与文案
+## 3. app: settings entry point and text
 
-- [x] 3.1 `SettingsSubPages.DuringWorkScreen` 加参数、`ListRow`（显示当前档位分钟数）与 `SandboxBudgetDialog`（RadioRow 档位，无「不限制」）；`SettingsScreen` 接线状态与回调
-- [x] 3.2 `strings_settings.xml`（values + 全部语言目录）加 `settings_sandbox_budget`、`settings_sandbox_budget_sub`、plurals `settings_sandbox_budget_minutes_n`；`python3 tools/i18n/translations.py check` 通过
-- [x] 3.3 `./gradlew :app:testDebugUnitTest` 全绿
+- [x] 3.1 `SettingsSubPages.DuringWorkScreen` gets a parameter, a `ListRow` (showing the current level in minutes) and a `SandboxBudgetDialog` (RadioRow levels, no "No limit"); `SettingsScreen` wires the state and callback
+- [x] 3.2 `strings_settings.xml` (values + all language directories) gets `settings_sandbox_budget`, `settings_sandbox_budget_sub` and plurals `settings_sandbox_budget_minutes_n`; `python3 tools/i18n/translations.py check` passes
+- [x] 3.3 `./gradlew :app:testDebugUnitTest` all green
 
-## 4. 验证与交付
+## 4. Verification and delivery
 
-- [x] 4.1 本地全量：`:core:test :core:cliTest :app:testDebugUnitTest` + cli 组的 i18n 两项检查
-- [x] 4.2 真机冒烟：默认档行为不变 + 设 240 后新任务生效（logcat/运行记录取证，放 evidence/）
-- [ ] 4.3 `openspec validate`；分支、提交（中文）、PR（关联 #774，附测试结果与证据说明）
+- [x] 4.1 Full local run: `:core:test :core:cliTest :app:testDebugUnitTest` + the two i18n checks of the cli group
+- [x] 4.2 Real-device smoke test: default level behavior unchanged + after setting 240, it takes effect for new tasks (evidence from logcat/run records, put in evidence/)
+- [ ] 4.3 `openspec validate`; branch, commit (in Chinese), PR (linked to #774, with test results and a description of the evidence)
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

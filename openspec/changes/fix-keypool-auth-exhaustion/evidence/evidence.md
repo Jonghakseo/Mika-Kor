@@ -1,23 +1,25 @@
-# fix-keypool-auth-exhaustion 证据
+# fix-keypool-auth-exhaustion evidence
 
-## 2026-11-20 本地验证（JVM 层）
+## 2026-11-20 local verification (JVM layer)
 
-基线：`main` @ `0c258ac9`（#747 已入、未发版）；分支 `fix/keypool-auth-exhaustion`。
+Baseline: `main` @ `0c258ac9` (#747 merged, not yet released); branch `fix/keypool-auth-exhaustion`.
 
-1. **缺陷定位**
-   - `grep -rn markExhausted --include="*.kt" core/ app/`：生产代码零调用（仅 `KeyPoolManagerTest` 用到）。
-   - `ProviderStore.buildModel` 两处接线（OpenAiCompat/Gemini）对 429/401/403 一律 `markRateLimited`（60s 默认冷却），坏 key 到期复活、反复被轮询选中。
-   - #747 提交信息写明 "Automatically mark rate-limited **or exhausted** keys on HTTP 429, 401, 403"，耗尽语义从未接线。
+1. **Locating the defect**
+   - `grep -rn markExhausted --include="*.kt" core/ app/`: zero calls in production code (used only by `KeyPoolManagerTest`).
+   - The two wiring points in `ProviderStore.buildModel` (OpenAiCompat/Gemini) call `markRateLimited` (60s default cooldown) for 429/401/403 without exception, so a bad key revives when the cooldown expires and is picked by rotation again and again.
+   - The #747 commit message states "Automatically mark rate-limited **or exhausted** keys on HTTP 429, 401, 403", but the exhaustion semantics were never wired up.
 
-2. **修复后测试**（`./gradlew` 本地，JDK 17）
-   - `:core:test --tests …KeyPoolManagerTest --tests …OpenAiCompatModelTest --tests …GeminiModelTest`：通过（新增 5 个用例：401→耗尽不复活、403→耗尽、429→冷却可恢复、OpenAi 回调带状态+换 key、Gemini 回调带状态+换 key）。
-   - `:app:testDebugUnitTest --tests …ProviderStoreTest`：90/90 通过（新增真接线用例 `authFailureMarksKeyExhaustedThroughWiredModel`：MockWebServer 回 401/200，断言 `sk-bad` 标耗尽后 `getActiveKey` 只剩 `sk-good`、两笔请求 Authorization 分别是 sk-bad/sk-good）。
-   - 全量回归：`:core:test :app:testDebugUnitTest`、`:core:cliTest`、`python3 -m unittest discover -s tools/i18n`（12 OK）、`python3 tools/i18n/translations.py check`（3667 resources OK）全部通过。
+2. **Tests after the fix** (`./gradlew` locally, JDK 17)
+   - `:core:test --tests …KeyPoolManagerTest --tests …OpenAiCompatModelTest --tests …GeminiModelTest`: passed (5 new cases: 401→exhausted with no revival, 403→exhausted, 429→cooldown that recovers, OpenAi callback carries the status + switches key, Gemini callback carries the status + switches key).
+   - `:app:testDebugUnitTest --tests …ProviderStoreTest`: 90/90 passed (new case with the real wiring `authFailureMarksKeyExhaustedThroughWiredModel`: MockWebServer returns 401/200, and it asserts that after `sk-bad` is marked exhausted `getActiveKey` has only `sk-good` left, and that the Authorization headers of the two requests are sk-bad and sk-good respectively).
+   - Full regression: `:core:test :app:testDebugUnitTest`, `:core:cliTest`, `python3 -m unittest discover -s tools/i18n` (12 OK), `python3 tools/i18n/translations.py check` (3667 resources OK) all passed.
 
-3. **修复前行为复现**（同用例在 main 上的语义）
-   - main 上无任何测试覆盖该接线；修复前 401 只进 60s 冷却（`KeyPoolManagerTest.rateLimitedKeyBypassedAndAutoRecovers` 的行为对 401 同样成立），到期后 `getActiveKey` 复选坏 key。
+3. **Reproducing the behavior before the fix** (the semantics of the same cases on main)
+   - On main no test covers this wiring at all; before the fix a 401 only went into the 60s cooldown (the behavior of `KeyPoolManagerTest.rateLimitedKeyBypassedAndAutoRecovers` holds equally for 401), and after it expires `getActiveKey` picks the bad key again.
 
-## 说明
+## Notes
 
-- 模型 HTTP 层为纯 JVM 代码，无设备特定行为，未做真机专项（真机 provider 配置属用户日常数据，按惯例不动）。
-- 与开放 PR #758（`requestWithKeyRotation` 重构）改动同区不重叠：其保持两参回调、未做状态分流；若其先合入需小 rebase。
+- The model HTTP layer is pure JVM code with no device-specific behavior, so no dedicated real-device check was done (the provider configuration on a real device is the user's everyday data and by convention is left untouched).
+- It changes the same area as open PR #758 (the `requestWithKeyRotation` refactor) without overlapping: that PR keeps the two-parameter callback and does no routing by status; if it is merged first, a small rebase is needed.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

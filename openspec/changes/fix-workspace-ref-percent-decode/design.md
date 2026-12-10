@@ -1,61 +1,63 @@
-# 设计：产出引用链接目标的百分号解码
+# Design: percent-decoding the link targets of output refs
 
 ## Context
 
-- 产出引用链路：`MarkdownModel.workspaceRefs`（commonmark-java 遍历 Link/Image 目标）→
-  `outputRefsParsed`（`SandboxPaths.normalize` 过滤越界）→ `AttachmentMessage.Item(path)` →
-  卡片名 / 缩略图（`AttachImage.Sent` → `AttachFiles.relative` + 文件闸门）/ 点开
-  （`AttachFiles.openSent` 同一闸门）。
-- 实证（本机 JDK + 项目所用 commonmark-java 0.30.1）：`[x](/workspace/my%20file.csv)` 的
-  destination 原样返回 `my%20file.csv`，`[](<...>)` 裸形式原样返回——解析器不负责解码，
-  应用层拿到什么就用什么。当前代码没有解码，编码目标与真实文件名对不上。
-- 仓库先例：`ProxyAddress.decodeCredential` 用 `URLDecoder.decode(v.replace("+", "%2B"),
-  "UTF-8")`；`WebUrlPolicy`/`SearchEngine` 用 `runCatching { URLDecoder.decode(...) }` 容错。
+- Output ref pipeline: `MarkdownModel.workspaceRefs` (commonmark-java walks Link/Image targets) ->
+  `outputRefsParsed` (`SandboxPaths.normalize` filters out-of-bounds paths) -> `AttachmentMessage.Item(path)` ->
+  card name / thumbnail (`AttachImage.Sent` -> `AttachFiles.relative` + file gate) / opening
+  (`AttachFiles.openSent`, same gate).
+- Evidence (local JDK + commonmark-java 0.30.1, the version the project uses): for `[x](/workspace/my%20file.csv)` the
+  destination is returned verbatim as `my%20file.csv`, and the bare `[](<...>)` form is returned verbatim too. The parser does not decode;
+  the application layer uses whatever it gets. The current code does not decode, so encoded targets do not match the real file names.
+- Precedent in the repository: `ProxyAddress.decodeCredential` uses `URLDecoder.decode(v.replace("+", "%2B"),
+  "UTF-8")`; `WebUrlPolicy`/`SearchEngine` use `runCatching { URLDecoder.decode(...) }` for fault tolerance.
 
 ## Goals / Non-Goals
 
 **Goals:**
-- 模型按 CommonMark/URL 习惯写的 `%20`、`%E6%8A%A5` 等转义引用能显示正确文件名、能点开、
-  缩略图能加载。
-- 文件名里字面 `+`、字面非法 `%` 序列不被破坏。
+- Refs that the model writes with escapes such as `%20` and `%E6%8A%A5`, following CommonMark/URL conventions, show the correct file name, can be opened,
+  and their thumbnails load.
+- A literal `+` or a literal invalid `%` sequence in a file name is not mangled.
 
 **Non-Goals:**
-- 不改 `openSent`/缩略图的路径解析（它们拿到的已是最终路径，无需双候选回退）。
-- 不处理 `/opt/mika/skills` 引用可渲染不可打开的边界（另一件事，本变更不碰）。
+- No change to the path resolution of `openSent`/thumbnails (what they receive is already the final path; no two-candidate fallback is needed).
+- The edge case where a `/opt/mika/skills` ref renders but cannot be opened is not handled (a separate matter that this change does not touch).
 
 ## Decisions
 
-1. **解码点放在 `workspaceRefs` 抽出处**（而非 `outputRefsParsed` 或更下游）。
-   理由：单一调用方（`WorkspaceRef.kt`），一处解码全链路（名字、分类、缩略图、打开）自然
-   拿到正确路径；且去重也在解码后做，`a%20b` 与 `a b` 不会重复计两张卡。
-2. **用 `java.net.URLDecoder` + `+` 预替换，失败保留原串**，照 `ProxyAddress` 先例：
-   `runCatching { URLDecoder.decode(dest.replace("+", "%2B"), "UTF-8") }.getOrDefault(dest)`。
-   - `+` 必须保护：文件名可含字面 `+`，URLDecoder 会把它当空格。
-   - 失败（非法 `%` 序列抛 IllegalArgumentException）保留原串：文件名字面含 `%`（如
-     `100%.csv`）仍可用 `[](<...>)` 裸引用，不会被整个丢弃。
-3. **解码先于 `SandboxPaths.normalize`**：`%2F` 解出 `/` 会按路径分隔符参与规范化，仍被
-   圈在 `/workspace` 内，无越界新增面。
-4. **主回答接线照 `FinishedReply` 的样子补在 `StatusCard`**：`Done` 的回答与
-   `Cancelled` 的交代（summary）都是「回答样文本」，在 `MarkdownText` 下、操作区
-   （`ReplyActions`）上画 `OutputRefs`，点开照抄 `FinishedReply` 的
-   `AttachFiles.openSent` + 失败 toast。`conversationId` 作为 `StatusCard` 新参从
-   `exchange()` 传入（该值在那里已存在）。`Failed.reason` 是失败原因不是回答，不接；
-   流式草稿（`DraftText`）不接（`FinishedReply` 也只在说完后画）。
-   测试口径照维护者本功能的先例（7edc0747）：解析层 JVM 单测 + 真机走查，渲染层不加
-   Compose 测试。
+1. **The decode point is where `workspaceRefs` extracts targets** (not `outputRefsParsed` or further downstream).
+   Reason: it has a single caller (`WorkspaceRef.kt`), so decoding in one place gives the whole pipeline (name, classification, thumbnail, opening) the correct path
+   naturally; dedup also happens after decoding, so `a%20b` and `a b` are not counted as two cards.
+2. **Use `java.net.URLDecoder` with `+` pre-replaced, keeping the original string on failure**, following the `ProxyAddress` precedent:
+   `runCatching { URLDecoder.decode(dest.replace("+", "%2B"), "UTF-8") }.getOrDefault(dest)`.
+   - `+` must be protected: a file name can contain a literal `+`, and URLDecoder would treat it as a space.
+   - On failure (an invalid `%` sequence throws IllegalArgumentException) the original string is kept: a file name that literally contains `%` (such as
+     `100%.csv`) can still be referenced with the bare `[](<...>)` form instead of being dropped entirely.
+3. **Decoding comes before `SandboxPaths.normalize`**: a `/` decoded from `%2F` takes part in normalization as a path separator and is still
+   confined to `/workspace`, so no new out-of-bounds surface is added.
+4. **The main-answer wiring is added to `StatusCard` the way `FinishedReply` does it**: the answer of `Done` and the
+   wrap-up note (summary) of `Cancelled` are both "answer-like text", so below `MarkdownText` and above the action area
+   (`ReplyActions`) `OutputRefs` is drawn, and opening copies `FinishedReply`'s
+   `AttachFiles.openSent` + failure toast. `conversationId` is passed as a new parameter of `StatusCard` from
+   `exchange()` (the value already exists there). `Failed.reason` is a failure reason, not an answer, so it is not wired;
+   the streaming draft (`DraftText`) is not wired (`FinishedReply` also draws only after the reply is complete).
+   Test scope follows the maintainer's precedent for this feature (7edc0747): JVM unit tests for the parsing layer + a walkthrough on a real device, no
+   Compose tests for the rendering layer.
 
 ## Risks / Trade-offs
 
-- [字面 `%20` 文件名经 `<>` 裸引用会被误解码成空格] → 接受：链接目标里 `%` 按 URI 语义就是
-  转义符（与浏览器一致）；模型生成字面 `%` 文件名的概率远低于按规则编码空格/中文的概率。
-  设计与测试里记录该边界。
-- [解码后 `Item.path` 变了，历史会话里已渲染的旧卡会不会失效] → 旧卡来自旧版本渲染，本就
-  受同一缺陷影响（打不开）；解码后重渲染反而从打不开变成打得开，无回退面。
+- [A file name with a literal `%20`, referenced through the bare `<>` form, is wrongly decoded to a space] -> Accepted: in a link target, `%` is
+  an escape character by URI semantics (consistent with browsers); the chance of the model producing a file name with a literal `%` is far lower than the chance of it encoding spaces/Chinese by the rules.
+  The edge case is recorded in the design and the tests.
+- [After decoding, `Item.path` changes; will old cards already rendered in past conversations break?] -> Old cards came from rendering by the old version and were already
+  affected by the same defect (they could not be opened); re-rendering after decoding instead turns them from unopenable into openable, so there is no regression surface.
 
 ## Migration Plan
 
-单提交修复 + 单测；无数据迁移。回滚即还原 `workspaceRefs` 一处。
+A single-commit fix + unit tests; no data migration. Rolling back means reverting the one place in `workspaceRefs`.
 
 ## Open Questions
 
-（无）
+(None)
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

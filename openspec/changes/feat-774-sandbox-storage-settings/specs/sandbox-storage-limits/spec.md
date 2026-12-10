@@ -1,53 +1,55 @@
 ## ADDED Requirements
 
-### Requirement: 单个上传文件体积上限可由用户设置
+### Requirement: The size limit for a single uploaded file can be set by the user
 
-用户往沙箱工作区导入单个文件（聊天附件、设备文件导入）的体积上限 SHALL 由用户在设置里从固定档位（200、512、1024、2048 MiB）中选择，默认 200 MiB（与既有行为一致）。档位 SHALL 仅约束聊天附件与设备文件导入（SAF 授权目录、手机助手）两条入口，且每次导入 SHALL 现取当前档位；微信图片与电脑发任务带文件 SHALL 保持固定限额，不受此设置影响。存储里出现档位外的值时 SHALL 按默认 200 MiB 处理。设备剩余空间安全线（500 MiB）SHALL 不受此设置影响、始终生效。
+The size limit for a single file the user imports into the sandbox workspace (chat attachments, device file imports) SHALL be chosen by the user in settings from fixed levels (200, 512, 1024, 2048 MiB), with a default of 200 MiB (consistent with the existing behavior). The levels SHALL only constrain the two entry points of chat attachments and device file imports (SAF-granted folders, phone helper), and each import SHALL read the current level fresh; WeChat images and files sent with a task from the computer SHALL keep fixed limits and are not affected by this setting. When storage contains a value outside the levels, it SHALL be treated as the default 200 MiB. The device free-space safety line (500 MiB) SHALL NOT be affected by this setting and always applies.
 
-#### Scenario: 默认与现状一致
+#### Scenario: The default matches the current behavior
 
-- **WHEN** 用户从未设置过单文件上限，向聊天附加一个 300 MiB 的文件
-- **THEN** 该文件被拒绝导入，失败原因与提示与设置项引入前一致
+- **WHEN** the user has never set the per-file limit and attaches a 300 MiB file to the chat
+- **THEN** the file is rejected from import, with the same failure reason and message as before the setting was introduced
 
-#### Scenario: 调高档位后放行更大的文件
+#### Scenario: A larger file is accepted after raising the level
 
-- **WHEN** 用户把单文件上限调到 1024 MiB 档，再向聊天附加同一个 300 MiB 的文件
-- **THEN** 该文件成功导入工作区 inbox/
+- **WHEN** the user raises the per-file limit to the 1024 MiB level and then attaches the same 300 MiB file to the chat
+- **THEN** the file is imported into the workspace inbox/ successfully
 
-#### Scenario: 存了非法值回落默认
+#### Scenario: An invalid stored value falls back to the default
 
-- **WHEN** 存储里的单文件上限被写成档位外的值（如 300）
-- **THEN** 读取按 200 MiB 处理，设置页显示默认档位
+- **WHEN** the per-file limit in storage has been written as a value outside the levels (such as 300)
+- **THEN** it is read as 200 MiB, and the settings page shows the default level
 
-### Requirement: 工作区空间上限可由用户设置
+### Requirement: The workspace space limit can be set by the user
 
-单个工作区（对话沙箱目录）的空间上限 SHALL 由用户在设置里从固定档位（4、8、16、32 GB）中选择，默认 4 GB（与既有行为一致）。聊天附件与设备文件导入的余量检查 SHALL 使用当前档位；微信图片与电脑发任务带文件的余量检查 SHALL 保持固定 4 GB。存储里出现档位外的值时 SHALL 按默认 4 GB 处理。
+The space limit of a single workspace (the conversation's sandbox directory) SHALL be chosen by the user in settings from fixed levels (4, 8, 16, 32 GB), with a default of 4 GB (consistent with the existing behavior). The remaining-room checks for chat attachments and device file imports SHALL use the current level; the remaining-room checks for WeChat images and files sent with a task from the computer SHALL keep the fixed 4 GB. When storage contains a value outside the levels, it SHALL be treated as the default 4 GB.
 
-#### Scenario: 默认与现状一致
+#### Scenario: The default matches the current behavior
 
-- **WHEN** 用户从未设置过工作区上限，某工作区已占 4 GB 以上
-- **THEN** 新文件不再导入该工作区，提示工作区已达上限，行为与设置项引入前一致
+- **WHEN** the user has never set the workspace limit and a workspace already uses more than 4 GB
+- **THEN** new files are no longer imported into that workspace, a message says the workspace has reached its limit, and the behavior is the same as before the setting was introduced
 
-#### Scenario: 调高档位后继续导入
+#### Scenario: Importing continues after raising the level
 
-- **WHEN** 工作区已占 4.2 GB，用户把上限调到 8 GB 档
-- **THEN** 新文件可以继续导入该工作区，直到占用超过 8 GB
+- **WHEN** the workspace already uses 4.2 GB and the user raises the limit to the 8 GB level
+- **THEN** new files can continue to be imported into the workspace until usage exceeds 8 GB
 
-#### Scenario: 存了非法值回落默认
+#### Scenario: An invalid stored value falls back to the default
 
-- **WHEN** 存储里的工作区上限被写成档位外的值（如 6）
-- **THEN** 读取按 4 GB 处理，设置页显示默认档位
+- **WHEN** the workspace limit in storage has been written as a value outside the levels (such as 6)
+- **THEN** it is read as 4 GB, and the settings page shows the default level
 
-### Requirement: 失败提示反映实际上限
+### Requirement: The failure message reflects the actual limit
 
-单文件超限的失败提示 SHALL 写明实际配置的上限值，不得硬编码 200 MiB。
+The failure message for a file over the per-file limit SHALL state the actually configured limit value, and SHALL NOT hardcode 200 MiB.
 
-#### Scenario: 范围外入口不受档位影响
+#### Scenario: Entry points out of scope are not affected by the levels
 
-- **WHEN** 单文件上限调到 1024 MiB 档后，用户从电脑发送一个 201 MiB 的任务附件文件
-- **THEN** 电脑传输路径仍按固定 200 MiB 拒绝，微信图片仍按协议层固定 10 MiB 限制，行为与设置项引入前一致
+- **WHEN** after the per-file limit is raised to the 1024 MiB level, the user sends a 201 MiB task attachment file from the computer
+- **THEN** the computer transfer path still rejects it at the fixed 200 MiB, WeChat images are still limited by the protocol layer's fixed 10 MiB, and the behavior is the same as before the setting was introduced
 
-#### Scenario: 512 MiB 档位的提示
+#### Scenario: The message at the 512 MiB level
 
-- **WHEN** 上限为 512 MiB 档时用户附加一个 600 MiB 的文件
-- **THEN** 聊天里该文件的失败提示写明 512 MiB（或等价的可读容量），而不是 200 MiB
+- **WHEN** the limit is at the 512 MiB level and the user attaches a 600 MiB file
+- **THEN** the failure message for that file in chat states 512 MiB (or an equivalent readable size), not 200 MiB
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

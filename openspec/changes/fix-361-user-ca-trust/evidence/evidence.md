@@ -1,29 +1,31 @@
-# fix-361-user-ca-trust 真机验证记录
+# fix-361-user-ca-trust real-device verification record
 
-日期：2026-11-11 · 设备：华为 Mate X2（TET-AN50，API 31，未锁屏）· 分支：`fix/361-user-ca-trust`（基于 origin/main c8178d21）
+Date: 2026-11-11 · Device: Huawei Mate X2 (TET-AN50, API 31, not screen-locked) · Branch: `fix/361-user-ca-trust` (based on origin/main c8178d21)
 
-## 方法
+## Method
 
-模拟 issue #361 的企业内网场景，全程在真机上：
+Simulate the corporate intranet scenario of issue #361, entirely on a real device:
 
-1. 电脑上用 openssl 造「公司内部 CA」（`CN=Mika Test Internal CA`，指纹见 ca-fingerprint.txt）+ 由它签发的服务器证书（SAN: IP 127.0.0.1），mock-endpoint.py 起一个 OpenAI 兼容 HTTPS 端点（GET /v1/models、POST /v1/chat/completions）监听 127.0.0.1:8443。
-2. `adb reverse tcp:8443 tcp:8443`，手机上 Mika 以 `https://127.0.0.1:8443/v1` 添加自定义服务商，链路不依赖 WiFi。
-3. 对照变量只有一个：用户 CA 装没装（系统设置 › 安全 › 更多安全设置 › 加密和凭据 › 从存储设备安装）。
+1. On a computer, use openssl to create a "company internal CA" (`CN=Mika Test Internal CA`, fingerprint in ca-fingerprint.txt) + a server certificate issued by it (SAN: IP 127.0.0.1); mock-endpoint.py starts an OpenAI-compatible HTTPS endpoint (GET /v1/models, POST /v1/chat/completions) listening on 127.0.0.1:8443.
+2. `adb reverse tcp:8443 tcp:8443`; on the phone, Mika adds a custom provider with `https://127.0.0.1:8443/v1`, so the link does not depend on Wi-Fi.
+3. There is only one variable between the compared runs: whether the user CA is installed or not (system Settings > Security > More security settings > Encryption & credentials > Install from storage).
 
-## 时间线
+## Timeline
 
-| 时间 | 步骤 | 结果 |
+| Time | Step | Result |
 |---|---|---|
-| 15:14 | 构建含修复的 debug 包装机，添加服务商指向自签端点（**未装 CA**） | **「连接失败：连不上这个地址,请检查网络和接口地址」**，服务端无 HTTP 请求（TLS 握手被拒）。截图 `02-before-ca-install.png` |
-| 15:18 | 在系统设置安装测试 CA，凭据列表出现 `cn=mika test internal ca`（用户凭据） | — |
-| 15:20 | 同一 App、同一地址重新「测试并保存」 | **「已连接 · 1 个模型」**，服务商保存成功；服务端收到 `GET /v1/models` 与 `POST /v1/chat/completions`（TLS 信任链通）。提示「internal-test-model 没测试通过：它不会调用工具」系当时 mock 还不会回 tool_calls，属模型能力校验，与证书无关；升级 mock 后终态仍为已连接。截图 `03-fixed-apk-ca-installed-connected.png` |
-| 15:26 | （补充对照）构建删掉 `<certificates src="user"/>` 的同源 APK 装机，重放添加流程 | Compose 表单的自动化 tap 多次未命中「测试并保存」，未取得稳定 UI 结论；该对照未纳入证据链。装回修复包终态复验「已连接」。注：「显式声明 system 锚点即拒用户 CA」是 Android 平台文档化行为，issue 作者亦已实测，可信不依赖本对照 |
+| 15:14 | Build a debug package with the fix and install it, add a provider pointing at the self-signed endpoint (**CA not installed**) | **"Connection failed: Couldn't reach this address, check the network and the base URL"**, and the server received no HTTP request (TLS handshake rejected). Screenshot `02-before-ca-install.png` |
+| 15:18 | Install the test CA in the system settings; `cn=mika test internal ca` appears in the credentials list (user credentials) | — |
+| 15:20 | Same app, same address, "Test and save" again | **"Connected · 1 model"**, the provider is saved; the server receives `GET /v1/models` and `POST /v1/chat/completions` (the TLS trust chain works). The notice "internal-test-model didn't pass the test: it doesn't call tools" was because the mock could not yet return tool_calls at that point; it is a check of model capability and has nothing to do with certificates. After upgrading the mock, the end state was still Connected. Screenshot `03-fixed-apk-ca-installed-connected.png` |
+| 15:26 | (Additional control) Build an APK from the same source with `<certificates src="user"/>` removed, install it and replay the add flow | Automated taps on the Compose form missed "Test and save" several times, so no stable UI conclusion was obtained; this control was not included in the chain of evidence. After reinstalling the fixed package, the end state was re-verified as "Connected". Note: "explicitly declaring a system anchor rejects user CAs" is documented Android platform behavior, and the issue author has also tested it, so the conclusion does not depend on this control |
 
-## 结论
+## Conclusion
 
-- 修复包上，装 CA 前后唯一变量是用户信任区多了测试 CA，行为从「连接失败」翻转为「已连接」，服务端日志同步印证——`base-config` 增加 `<certificates src="user"/>` 后企业内部 CA 签发的端点免 root 可连。
-- 公共端点回归：装 CA 前后用户的「智谱 Coding Plan」服务商始终「已连接 · 12 个模型」，未受影响。
+- On the fixed package, the only variable before and after installing the CA was the extra test CA in the user trust store, and the behavior flipped from "Connection failed" to "Connected", confirmed by the server log at the same time: after `<certificates src="user"/>` is added to `base-config`, endpoints issued by a corporate internal CA can be reached without root.
+- Regression on public endpoints: before and after installing the CA, the user's "Zhipu Coding Plan" provider stayed "Connected · 12 models" and was not affected.
 
-## 现场清理（已完成）
+## Cleanup on the device (done)
 
-测试服务商已删（服务商列表仅剩用户原有项）；测试 CA 已从用户凭据移除；`/sdcard/Download/mika-test-ca.crt` 已删；`adb reverse` 已移除；mock 端点已停。CA 私钥仅存于本机 /tmp，未入库。
+The test provider has been deleted (the provider list only has the user's original entries); the test CA has been removed from the user credentials; `/sdcard/Download/mika-test-ca.crt` has been deleted; the `adb reverse` has been removed; the mock endpoint has been stopped. The CA private key exists only in /tmp on the computer and was not committed to the repository.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

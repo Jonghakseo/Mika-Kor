@@ -1,27 +1,29 @@
 ## ADDED Requirements
 
-### Requirement: 展开动效在有限时间内到达终态
-悬浮胶囊浮层的展开动效（卡片展开、边窗出现）SHALL 在有限时间内到达终态：动画值到达 1、展开完成回调已调用。帧时钟停摆（等待帧的挂起点不再返回）MUST NOT 使展开状态停留在中间值或使展开完成回调永远不执行。
+### Requirement: The open motion reaches its end state within a bounded time
+The open motion of the floating capsule overlay (card opening, edge window appearing) SHALL reach its end state within a bounded time: the animation value reaches 1 and the open-complete callback has been called. A stalled frame clock (the suspension point that waits for a frame never returns) MUST NOT leave the open state at an intermediate value or keep the open-complete callback from ever running.
 
-#### Scenario: 帧停时展开仍落位
-- **WHEN** 浮层展开过程中帧时钟停摆（等待帧的挂起点不再恢复）
-- **THEN** 超过按动画时长与系统动画速度倍率换算的时限后，动画值直接归位到 1，展开完成回调被调用恰好一次
+#### Scenario: The open still settles when frames stall
+- **WHEN** the frame clock stalls while the overlay is opening (the suspension point that waits for a frame never resumes)
+- **THEN** once the time limit derived from the animation duration and the system animation speed multiplier has passed, the animation value snaps straight to 1 and the open-complete callback is called exactly once
 
-#### Scenario: 正常展开不受影响
-- **WHEN** 帧时钟正常、系统未减速
-- **THEN** 展开动画按原时长自然播完，动画值到达 1，展开完成回调在动画起步前照常调用，无兜底介入
+#### Scenario: A normal open is not affected
+- **WHEN** the frame clock is normal and the system has not slowed animations down
+- **THEN** the open animation plays to the end naturally with its original duration, the animation value reaches 1, the open-complete callback is called as usual before the animation starts, and the catch-all does not step in
 
-#### Scenario: 系统慢动作下有足够时间
-- **WHEN** 系统动画速度倍率大于 1（慢动作）
-- **THEN** 兜底时限按倍率换算（极大倍率最多按 10 倍计），正常慢动作展开不被兜底打断
+#### Scenario: Enough time under system slow motion
+- **WHEN** the system animation speed multiplier is greater than 1 (slow motion)
+- **THEN** the catch-all time limit is scaled by the multiplier (a very large multiplier counts as 10x at most), and a normal slow-motion open is not interrupted by the catch-all
 
-#### Scenario: 关闭动画时直接就位
-- **WHEN** 系统关闭了动画（reduce motion）
-- **THEN** 展开不播动画、直接就位并调用展开完成回调，不走超时路径
+#### Scenario: In place immediately when animations are turned off
+- **WHEN** the system has turned animations off (reduce motion)
+- **THEN** the open plays no animation, goes straight into place and calls the open-complete callback, without taking the timeout path
 
-### Requirement: 展开终态的卡片几何完整
-卡片展开完成后的可见状态 SHALL 与设计几何一致：卡片按缩放档位取完整宽度、水平居中于主屏，无贴边裁切或停留在半开缩放。
+### Requirement: The card geometry is complete in the open end state
+The visible state of the card after it has finished opening SHALL match the designed geometry: the card takes the full width for its scale level, is horizontally centered on the main screen, and is neither clipped at the edge nor left at a half-open scale.
 
-#### Scenario: 展开后卡片完整居中
-- **WHEN** 主屏竖屏、默认缩放档位下点开悬浮胶囊的卡片并等待展开完成
-- **THEN** 卡片区域整体在屏幕内，左右留边大体对称（居中），可见高度不小于该档位预期高度的下限
+#### Scenario: The card is complete and centered after opening
+- **WHEN** with the main screen in portrait and the default scale level, the floating capsule's card is opened and the open is allowed to finish
+- **THEN** the whole card area is within the screen, the left and right margins are roughly symmetric (centered), and the visible height is not below the lower bound of the expected height for that level
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
