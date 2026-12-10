@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.vendors
 
 import com.wangzan101.mika.core.model.ModelError
@@ -253,7 +254,7 @@ internal object VendorTts {
     // ---- Azure ----
 
     fun azureSsml(text: String, voice: String, speed: Float): String {
-        val lang = voice.split('-').take(2).joinToString("-").ifBlank { "zh-CN" }
+        val lang = voice.split('-').take(2).joinToString("-").ifBlank { "ko-KR" }
         val escaped = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         val rate = ((speed - 1f) * 100).toInt()
         return "<speak version='1.0' xml:lang='$lang'><voice name='$voice'>" +

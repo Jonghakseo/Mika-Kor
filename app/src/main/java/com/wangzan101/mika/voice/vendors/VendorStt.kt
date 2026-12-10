@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.vendors
 
 import com.wangzan101.mika.core.model.ModelError
@@ -63,12 +64,17 @@ internal object VendorStt {
     fun parseDeepgram(root: JsonObject): String =
         root.path("results", "channels", 0, "alternatives", 0, "transcript").string().orEmpty().trim()
 
-    /** Azure needs a full locale; a bare or missing tag falls back to Chinese (the default UI audience). */
+    /**
+     * Azure needs a full locale; a missing tag falls back to Korean (this fork's default audience; upstream used zh-CN).
+     * 지역이 언어 코드와 다른 말(ko-KR, ja-JP)은 따로 적는다. 아래 일반 규칙은 「ko」를 「ko-KO」로 만든다.
+     */
     fun azureLocale(language: String?): String = when {
-        language == null -> "zh-CN"
+        language == null -> "ko-KR"
         language.contains('-') -> language
         language == "en" -> "en-US"
         language == "zh" -> "zh-CN"
+        language == "ko" -> "ko-KR"
+        language == "ja" -> "ja-JP"
         else -> "$language-${language.uppercase()}"
     }
 

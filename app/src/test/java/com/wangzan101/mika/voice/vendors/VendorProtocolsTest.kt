@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.vendors
 
 import com.wangzan101.mika.core.model.ModelError
@@ -110,14 +111,21 @@ class VendorProtocolsTest {
         assertEquals("hello", VendorStt.parseAzure(obj("""{"RecognitionStatus":"Success","DisplayText":"hello"}""")))
         assertEquals("", VendorStt.parseAzure(obj("""{"RecognitionStatus":"NoMatch"}""")))
         assertEquals("hi", VendorStt.parseDeepgram(obj("""{"results":{"channels":[{"alternatives":[{"transcript":"hi"}]}]}}""")))
-        assertEquals("zh-CN", VendorStt.azureLocale(null))
+        assertEquals("ko-KR", VendorStt.azureLocale(null))
         assertEquals("en-US", VendorStt.azureLocale("en"))
+        // 언어 코드만 있을 때: 지역이 언어 코드와 다른 말은 따로 맞춘다(ko-KO, ja-JA는 없는 로캘이다)
+        assertEquals("ko-KR", VendorStt.azureLocale("ko"))
+        assertEquals("ja-JP", VendorStt.azureLocale("ja"))
+        assertEquals("zh-CN", VendorStt.azureLocale("zh"))
+        assertEquals("fr-FR", VendorStt.azureLocale("fr"))
+        assertEquals("zh-TW", VendorStt.azureLocale("zh-TW"))
     }
 
     @Test fun `azure ssml escapes text and takes locale from voice`() {
         val ssml = VendorTts.azureSsml("a<b", "en-US-JennyNeural", 1f)
         assertTrue(ssml.contains("xml:lang='en-US'"))
         assertTrue(ssml.contains("a&lt;b"))
+        assertTrue(VendorTts.azureSsml("안녕하세요", "ko-KR-SunHiNeural", 1f).contains("xml:lang='ko-KR'"))
     }
 
     @Test fun `long text is cut at sentence marks within the limit`() {

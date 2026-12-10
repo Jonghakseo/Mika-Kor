@@ -36,7 +36,7 @@
 | 14 | 답변 수치 검증의 한국어 단위·날짜 | 완료 |
 | 15 | 채널 중지 명령 | 완료 |
 | 16 | 음성 인식 조각 붙이기 | 완료(실측 못 함) |
-| 17 | 한국어 목소리와 기본 언어 | 대기 |
+| 17 | 한국어 목소리와 기본 언어 | 완료 |
 | 18 | AI 전화 한국어 지침 | 대기 |
 | 19 | 전화번호 규칙 | 대기 |
 | 20 | 수신 전화 분류 | 대기 |
@@ -236,3 +236,15 @@
 - 바뀐 파일: `app/.../voice/LiveAsr.kt`, `LiveSpeechTest.kt`
 - 확인: `LiveSpeechTest` 10개, `BailianProtocolTest` 10개, `FunAsrProtocolTest` 14개 통과.
 - 기기 확인: 백련의 한국어 실시간 인식으로 여러 문장을 말해 띄어쓰기가 맞는지.
+
+### 17. 한국어 목소리와 기본 언어
+
+- 조사한 것: 음성 인식에 넘기는 언어는 이미 앱 언어를 따른다(한국어면 `ko-KR`). Azure 목소리도 서비스에서 목록을 받아 오면 휴대폰 언어의 목소리가 먼저 온다. 남은 틈은 목록을 받아 오기 전의 기본값과, 언어가 비었을 때의 대체값이 중국어였다는 점이다.
+- 달라진 점:
+  - Azure 읽어 주기의 기본 목소리를 한국어(`ko-KR-SunHiNeural`)로 하고 `ko-KR-InJoonNeural`을 목록에 넣었다. 중국어·영어 목소리는 그대로 고를 수 있다.
+  - Azure 음성 인식에 언어가 비어 올 때의 대체값을 `zh-CN`에서 `ko-KR`로 바꿨다.
+  - 언어 코드만 올 때 "ko"가 "ko-KO", "ja"가 "ja-JA"라는 없는 로캘이 되던 것을 `ko-KR`, `ja-JP`로 고쳤다.
+- 건드리지 않은 것: Deepgram 읽어 주기(영어 목소리뿐이고 한국어를 지원하지 않는다), Groq 읽어 주기(영어 목소리), 중국 서비스(화산, MiniMax, 즈푸 등)의 목소리 목록. ElevenLabs와 OpenAI는 다국어 모델이라 그대로 한국어를 읽는다.
+- 바뀐 파일: `app/.../voice/model/VoiceVendors.kt`, `app/.../voice/vendors/VendorStt.kt`, `app/.../voice/vendors/VendorTts.kt`, `VendorProtocolsTest.kt`, `VoiceVendorsTest.kt`
+- 확인: `VendorProtocolsTest` 17개, `VoiceVendorsTest` 8개, voice 패키지 테스트 850개 통과.
+- 기기 확인: 금고에 있는 ElevenLabs·Groq 키로 한국어 듣기·말하기가 실제로 자연스러운지. Azure 키는 없어 목소리 이름을 실제 서비스에서 확인하지 못했다.

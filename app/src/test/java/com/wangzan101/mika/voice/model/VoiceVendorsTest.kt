@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.model
 
 import org.junit.Assert.assertEquals
@@ -78,5 +79,13 @@ class VoiceVendorsTest {
         assertEquals("k", volc.plan(mapOf(VoiceVendors.F_API_KEY to "k")).credentials?.apiKey)
         assertEquals("t", volc.plan(mapOf(VoiceVendors.F_APP_ID to "a", VoiceVendors.F_ACCESS_TOKEN to "t")).credentials?.accessKey)
         assertThrows(VoiceModelError::class.java) { volc.plan(mapOf(VoiceVendors.F_APP_ID to "a")) }
+    }
+
+    @Test fun `azure preset speaks Korean before the voice list is fetched`() {
+        val tts = VoiceVendors.forService("azure:koreacentral")!!.preview.mapNotNull { it.tts }.single()
+        assertEquals("ko-KR-SunHiNeural", tts.voice)
+        assertTrue("ko-KR-InJoonNeural" in tts.voices)
+        // 다른 언어의 목소리도 고를 수 있게 남아 있다
+        assertTrue("en-US-JennyNeural" in tts.voices && "zh-CN-XiaoxiaoNeural" in tts.voices)
     }
 }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.model
 
 import com.wangzan101.mika.calls.OpenAiCallProtocol
@@ -345,7 +346,8 @@ object VoiceVendors {
     }
 
     private fun azureModels(service: String, region: String): List<VoiceModel> {
-        val voices = listOf("zh-CN-XiaoxiaoNeural", "zh-CN-YunxiNeural", "zh-CN-XiaoyiNeural", "en-US-JennyNeural", "en-US-GuyNeural")
+        // 한국향 포크: 목소리 목록을 서비스에서 받아 오기 전의 기본값을 한국어 목소리로 둔다(원본은 zh-CN이 맨 앞이었다)
+        val voices = listOf("ko-KR-SunHiNeural", "ko-KR-InJoonNeural", "zh-CN-XiaoxiaoNeural", "zh-CN-YunxiNeural", "zh-CN-XiaoyiNeural", "en-US-JennyNeural", "en-US-GuyNeural")
         return listOf(
             stt(service, "speech-to-text", "Speech to Text", SttBinding(SttProtocol.AzureShortAudio, region = region)),
             tts(service, "neural-tts", "Neural TTS", TtsBinding(TtsProtocol.AzureSpeech, region = region, voice = voices.first(), voices = voices)),
