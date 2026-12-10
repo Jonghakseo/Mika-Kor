@@ -23,6 +23,8 @@ cli() {
   "$PY" -m unittest discover -s tools/mcp/tests -p 'test_*.py' -v
   "$PY" -m unittest discover -s tools/sandbox -p 'test_*.py' -v
   "$PY" -m unittest discover -s tools/release -p 'test_*.py' -v
+  # The fork's translation sync tools (tools/ko-fork/en-sync/README.md).
+  "$PY" -m unittest discover -s tools/ko-fork/en-sync -p 'test_*.py' -v
 }
 
 app() {

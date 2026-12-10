@@ -1,0 +1,361 @@
+任务	task	class TaskRun/TaskService; UI personal_tab_tasks
+模型	model	ChatModel, ModelCaller
+对话	conversation	class Conversation; UI storage_conversations. In UI-like phrases use "chat" (新对话 New chat, capsule_arc_new_chat)
+工具	tool	core/tool/AgentTool
+运行	run	core/run (RunSpec, RunHandle)
+前台	front desk; foreground	core/frontdesk/FrontDesk.kt; UI calls_msg_desk_result_failed "call desk". "front desk" = the conversational layer that talks with the user and dispatches tasks; "foreground" for Android apps/processes/services/Activity
+会话	conversation; session	UI file_library_current "Current conversation". Use "conversation" when it means a chat thread; "session" for protocol/network/speech/screen sessions (SpeechSession, ScreenSession, WebSocket session)
+窗口	window	UI plans_error_window; covers UI windows, context window and trigger windows
+助手	assistant; helper	UI drawer_personal "Personal Assistant", selfcheck_check_helper "Built-in helper". "assistant" for Mika / Android digital assistant role (app/assistant); "helper" for the built-in shell helper (内置助手, 手机助手)
+回答	answer	UI export_label_answer "Answer"
+编号	ID; ref; number	UI calls_speaker "Voice ID". Records/runs/tasks = "ID"; screen elements = "ref" (UI dev_screen_tables_sub "Element refs"); ordinal numbering = "number"; 运行编号 run ID, 任务编号 task ID, 对话编号 conversation ID
+服务商	provider	UI models_providers "Providers"; ProviderStore
+入口	entry point; shortcut; entry tool	UI capsule_entries_title "Capsule shortcuts", skill_section_entry "Entry"; AgentTool.entry. Capsule arc items = "shortcut"; tool-group 入口 = "entry tool"; otherwise "entry point"
+归纳	digest; learn	UI proactive_learn_day_today "Today's digest", proactive_learn_day_make_action "Sum up", proactive_learn_never "nothing learned yet". Proactive digests = "digest"; the process = "learn/sum up"
+不算	does not count (as)	fixed phrase; e.g. 不算失败 = does not count as a failure
+来源	source	core/safety/verify/AnswerSources; UI source_label "Source"
+通话	call	app/voicecall, app/calls; UI voicecall_log_live "On a call"
+配对	pair; pairing	UI phone_submit "Pair", phone_channel "Pairing"
+能力	capability	core/capability/Capability; UI settings_capabilities "Capabilities"
+小应用	mini app	app/miniapp, core/miniapp (MiniApp*); UI miniapp_flag_title "Mini apps"
+胶囊	capsule	app/capsule/ (CapsuleController); UI capsule_edge_reveal "Show capsule"
+技能	skill	core/learn/skills; UI memory_skills "Skills"
+一轮	one turn; this turn	core/agent/TurnPolicy, Turn; UI personal_system_too_many_actions "This turn"
+恢复	resume; restore; recover	features.en "Resume Mika"; UI about_mirrors_reset "Restore presets"; RunRecovery. Paused things = "resume"; settings/versions/backups = "restore"; after a crash = "recover"
+登录	sign in	UI chatgpt_sign_out "Sign out", account_fail_network "sign-in service". Prefer "sign in"; features.en sometimes says "log in"
+回复	reply	UI action_reply "Reply"
+此刻	at this moment; current	fixed phrase
+输入框	composer; input field	the chat input at the bottom of the chat screen is the composer; a text field on another app's screen is an input field
+本机	this phone; on this phone; local	the code runs on the phone: never "this machine". "local" for local-only data or services
+主屏	main screen	features.en "the app moves to your main screen"; the user's physical display. Not the launcher (see 桌面)
+画面	frame; screen image	core/screen/visual/FrameGrid; UI storage_clear_screens_body "screens". Captured visuals of a screen; "live view" when it is the streamed preview
+主模型	main model	UI role_main "Main model"; model_fallback_primary_badge shows "Primary" only as a badge
+照常	as usual	UI teach_step2 "Do it once as usual", voice_pack_status_update "still works"
+原样	as is; verbatim; unchanged	UI task_fail_guard_sandbox_loop "repeated unchanged", task_fail_tool_call_as_text "returned it as text"
+收尾	finish; wrap up	RunPhase.Finishing; UI personal_status_finishing "Finishing", calls_msg_farewell_ending "Call wrapped up"
+登记	register; record	coined in general sense; "registered" when entered in a registry
+核对	check; cross-check	UI calls_task_review "Review", tool_mika_confirm_login "Confirm sign-in". Light checking of a value against what is expected
+照样	still; just the same	fixed phrase
+清单	checklist; manifest; list	UI checklist_save_reply "Save to checklist", calls_checklist_title "Setup checklist"; core/miniapp/MiniAppManifest. Saved reply lists = "checklist"; mini-app/plugin/Slack app definitions = "manifest"
+障碍	obstacle	core/general/HandleObstacle; UI tag_barrier "Hit an obstacle". Not in 无障碍
+工作区	workspace	core/workspace; UI storage_workspaces "Conversation workspaces"
+提醒	reminder; notice	UI pill: plans reminder; features.en "reminders". As a nudge to the model (TurnPolicy) = "reminder"
+读屏	read the screen; screen reading	UI metrics_observe "Reading the screen"
+展开	expand; open (a tool group)	UI chat_expand_steps "Show steps"; Entry.Opens, ToolDispatcher.offeredNow. Tool groups: "open"/"expand"; UI panels: "expand"
+无障碍	accessibility service	app/a11y/MikaAccessibilityService; UI pause_a11y_label "Accessibility service"
+照旧	as before	UI skin_accent_follow_sub "as before"
+令牌	token	UI discord_entry_auth_failed "Invalid token"; bot/access token
+沙箱	sandbox	app/sandbox/SandboxService; UI selfcheck_check_sandbox
+接管	take over; takeover	app/takeover/Takeover; features.en "asking you to take over"
+无线调试	Wireless debugging	Android setting name; capitalised in prose as well
+包名	package name	UI appaccess_search "Search name or package"
+真机	real device; on-device	CONTRIBUTING.md "on-device evaluation" (真机评测)
+渠道	channel	core/run/Channel; UI slack_unbind_confirm "this channel"
+记忆	memory	core/learn/memory; UI memory_memory
+原话	the user's own words; verbatim	UI memory_auto_sub "your own words"; core/agent/UserWords
+计划	plan	UI plans_copy "Copy as new plan"; core/trigger/PlanEditor. One scheduled/conditional entry
+验证	verify; verification	UI call_think_test_section "Verify", voice_catalog_verified "Verified"; dev README.en "verification record"
+判定	judgment; triage	UI proactive_triage_failed "Triage failed" (proactive notifications). Elsewhere "judgment"/"decision"
+密钥	key; secret	UI mcp_connect_auth_fields "API key"; signing key = "release key" (dev README.en)
+引用	quote	core/agent/QuoteMessage
+话题	topic	UI proactive_know_topics "Topics"; TopicPool
+定时	scheduled; schedule	tool schedule_task (ScheduleTask)
+插话	steer; add to the task	core/run/SteerSignal, RunInput.Steer; UI voice_placeholder_busy "Type to the task", capsule_voice_steered "Told the task". Dev text: "steer (message)"; user docs: "add to/correct a running task"
+电话	phone call; calls	UI drawer "AI calls"; calls page = "Calls page" (calls_msg_standby_start_on_calls_page)
+看图	vision; view image	UI cap_vision "Vision", tool_view_image "View image"
+步骤	step	UI workflow_steps "Steps"
+读不到	can't read; not readable	UI selfcheck_advice_read "couldn't be read"
+同意	approve; approval	UI action_approve "Approve", tag_approved "You approved"
+虚拟屏	virtual display	UI selfcheck_check_display "Virtual display"; Android VirtualDisplay. Never "virtual screen"
+运行记录	run record	UI dev_run_log "Run records"
+数据来源	data source	UI miniapp_menu_feeds "Data sources"; MiniAppFeeds (feed)
+提示词	prompt	core/prompt/Prompts; UI persona_preview "Preview the full prompt"
+账本	ledger; expense tracker	DeskLedger, EvidenceLedger, UsageLedger; UI dev_miniapp_samples_sub "ledger". The mini-app bookkeeping example is "expense tracker" (features.en)
+排队	queue	UI follow_up_queue "Queue", chat_queued "Queued"; FollowUpQueue
+只认	only accepts; only recognizes	fixed phrase
+上下文	context	core/agent/ContextBuilder; UI models_group_member_context
+退回	send back	UI verify_returned "Sent back by the check"; returning a reply to the model for another try
+实时	realtime	UI call_mode_realtime_model "Realtime model"; user-facing prose may use "real-time"/"live"
+一律	always; without exception	fixed phrase
+扇形	arc	app/capsule/CapsuleArc; features.en "arc of shortcuts"; dev README.en "arc launcher". The fan of shortcuts that opens from the capsule
+凭据	credentials	UI speech_doubao_credentials "Credentials"; 凭证 is the same term
+备援	fallback	UI main_fallback_clear "No fallback"; core/agent/Failover. Model fallback only; for a last-resort code path see 兜底
+条件	condition	core/trigger/ConditionCheck
+桌面	home screen	features.en "Add one to the home screen"; launcher. 主屏幕键 = home button
+档位	level	UI model_reasoning_high "High", proactive_learn_tier_title "Source level", settings_pace_per_app_remove "global pace". Discrete setting step (effort level, proactive tier, pace level)
+预设	preset	UI about_mirrors_reset "Restore presets"
+控件	control	UI tool_find_element "Find on screen"; a UI widget on a page
+知识	knowledge	core/learn/knowledge; UI chat_context_references
+联系人	contact	features.en "contacts"; proactive UI uses "People and groups" (proactive_learn_contacts)
+侧栏	sidebar	UI personal_open_sidebar "Open sidebar"; the drawer that slides in from the left of the chat screen
+付款	payment; pay	UI confirm_pay "Pay", takeover_reason_payment "Payment"
+核查	check; verification	core/safety/verify/Verifier; UI timeline_check "Check", verify_returned "Sent back by the check"
+收下	accept	UI skills_accept_try "Accept and try", teach_step3 "Accept it"
+触发	trigger	core/trigger (Triggers); UI plans_preview "Next runs"
+用途	role	UI models_roles "Roles"; RoleChoices. The job a model is assigned to (main, vision, light, speech...)
+结局	outcome	core/agent/OutcomeJudge, RunOutcome
+读不出来	can't be read	UI skin_failed "Couldn't read that image"
+办成	get done; succeed	RunOutcome.Done; UI skills_trial "no task done with it yet"
+路线	route	core/learn/replay/Route; UI routes_list "Routes"
+预算	budget	UI timeline_token_budget "Token budget"
+流式	streaming	UI voice_streaming "Stream playback"; StreamingAsr
+内置助手	built-in helper	UI selfcheck_check_helper; the ADB/shell helper process (BuiltinShell*). Not the Personal Assistant
+冷却	cooldown	UI plans_cooldown "Within cooldown"; cooldownMs
+语音包	voice pack	UI voice_packs_title "Offline voice packs"
+微信	WeChat	README.md; app/wechat
+用量	usage	core/agent/UsageMeter; UI usage_by_provider
+主人	owner	UI discord_owner_label "Paired owner"; same as 机主
+对话页	chat screen	dev README.en "chat screen"
+朗读	read aloud	UI voice_cap_tts "Read aloud", voice_hub_tts "Read replies aloud"
+转写	transcribe; transcript	UI tool_audio_transcribe "Transcribe audio"; Transcriber
+合成	synthesis	UI voice_tts_engine "TTS engine"; speech synthesis (TTS)
+免得	so that ... doesn't; to avoid	fixed phrase
+做法	how-to; way of doing it	MemoryKind.procedure; UI memory_procedures "How-tos". Memory item kind = "how-to"; in general prose "approach/way of doing it" (UI dev_replay "Repeat what worked last time")
+对不上	doesn't match	UI miniapp_market_download_failed "doesn't match"
+开局	at the start (of a run)	ContextBuilder.start; coined
+兜底	catch-all; last-resort fallback	the path taken when nothing else applies. Keep it distinct from 备援 (model fallback)
+当场	immediately; right then	fixed phrase
+地方	place	Place (App, Site, Page, Command, File) in Observation.kt; elsewhere "place/spot"
+汇报	report	core/frontdesk/ReportPolicy
+截断	truncate; cut off	UI export_preview_truncated "Preview truncated", verify_why_truncated "cut off on screen"
+网关	gateway	core/remote/RelayGateway; UI mcp_task_log_via_relay "Remote gateway"
+压缩	compaction	core/agent/ContextCompressor, CompactionPolicy; UI model_context_title "Context and compaction". For files/images/audio use "compression"; 上下文窗口 = context window
+工具调用	tool call; tool calling	UI cap_tools "Tool calling"
+前缀	prefix	UI models_group_sticky_note "prompt prefix"; request/prompt prefix for caching
+停留	dwell	PageDwell, AppDwell
+人格	persona	UI persona_title "Persona"; core/prompt/PersonaPrompt
+主动能力	Proactive	UI proactive_title "Proactive"; core/proactive
+悬浮胶囊	floating capsule	UI capsule_settings_title "Floating capsule"
+落盘	persist to disk	coined; "write to disk"/"persisted"; 写盘 likewise = write to disk
+核实	verify	UI verify_unverified "Couldn't verify", task_verifying "Checking the result"
+回放	replay; playback	core/learn/replay/Replayer, RouteReplay; UI playback_title "Operation replay". Route replay = "replay"; watching a recorded screen = "playback"
+轻量模型	light model	UI role_light "Light model"
+流程	multi-step task; workflow	UI workflows_title "Multi-step tasks"; app/workflow/WorkflowRuntime. User-facing = "multi-step task"; code/dev = "workflow"
+试用	trial	UI skills_trial "On trial", skills_accept_try "Accept and try"
+节奏	pace; pacing	core/cap/phone/AppPacing, OperatingPace; UI settings_pace "Operating pace"
+认不出	can't recognize	fixed phrase
+评测	evaluation; eval	core/eval; CONTRIBUTING.md
+派出	dispatch	tool dispatch_task
+额度	allowance; quota	UI usage_allowance_title "Current allowance"; "quota" when it has run out (model_list_fail_quota "quota is used up")
+要你处理	needs you	UI personal_status_needs_you "Needs you", takeover_title
+读回	read back	ActionEffect input read-back
+定时任务	scheduled task	UI drawer_plans "Scheduled tasks"
+验收	acceptance	dev README.en "Mini apps acceptance", "device acceptance"
+手机操作	phone control	UI phone_bar_title "Phone control"; 设置手机操作 = "Set up phone control"
+子任务	subtask	UI tool_spawn_agent "Start a subtask"; core/general/SpawnAgent; dev README.en "sub-tasks"
+配对码	pairing code	UI relay_code
+局域网	local network	UI mcp_servers_allow_local_http "local/private servers"; mcp_task_log_via_network "Wi-Fi / VPN"
+插件	plugin	app/plugin; UI plugins_title
+折叠	fold	Capability.folds; folded tool groups; folded history steps ("Earlier steps (compressed)")
+照实	truthfully; as it actually is	fixed phrase; 照实说 = say plainly what happened
+音色	voice	UI voice_voice "Voice"; 音色编号 = Voice ID
+守卫	guard	core/safety/guard/OperationGuards; UI guard_stop "Guard stopped", guard_warn "Guard warning"
+自检	self-check	core/selfcheck/SelfCheck; UI selfcheck_title "Compatibility self-check"
+间隔	interval; spacing	UI plans_repeat_interval "Interval"; modes.en "spacing between items"; OutwardPacing
+备援链	fallback chain	UI task_fail_chain "fallback chain"; UI call_think_use_fallback says "failover chain" (inconsistent)
+不可逆	irreversible	core/safety/gate/IrreversibleDetector
+个人技能	personal skill	core/learn/skills/PersonalSkills; UI plus_skills_empty "No personal skills yet"
+语音通话	voice call	UI capsule_arc_voice_call "Voice call"
+观察	observation	core/screen/observation/Observation
+交还	hand back	RunInput.HandBack; UI calls_msg_multiple_calls "handed back to the system dialer"
+关卡	gate; checkpoint	core/safety/gate/ConfirmationGate. The confirmation/approval gate in the action path
+运行环境	runtime environment	UI settings_runtime "Runtime", terminal_revoked "The environment"; the sandbox's bundled environment
+不可信	untrusted	core/screen/observation/Untrusted (<untrusted> marker)
+待确认	to review; pending	UI memory_pending "To review"; MemoryStatus.pending. Call summary state = "Unknown" (calls_summary_unknown)
+到期	due; expire	UI call_instructions_expired "Expired". Trigger time = "due"; data/records = "expire"
+询问	Ask (mode)	modes.en "Ask"; only as the mode name. Elsewhere 询问 = "ask"
+起草	draft	core/learn/skills/SkillDrafter
+账号登录	account sign-in	dev README.en "signing in to model providers with an account"; UI mcp_connect_auth_oauth "Sign in with your account"
+没办成	didn't get done	UI tool_explain_failure "Explain why it didn't work"
+语音输入	voice input	UI voice_hub_stt "Voice input"; app/voice/VoiceInput
+接手	take over; pick up	UI tool_takeover "Ask you to take over", chip_take_over. Mika picking up an app from the user's screen = "pick up"
+交代	instructions; brief; wrap-up note	UI call_instructions_title "Call instructions", calls_voice_briefing_start "Describe task by voice". Call setup = "instructions/brief"; after stop (StopSummary) = "wrap-up note"
+常用任务	saved task	UI recommendations_title "Saved tasks"
+送达	deliver; delivery	core/run/Outbox; UI plans_delivered "Delivered"
+拉起	start; bring up	coined; starting a service/process again
+通知原文	notification text	UI proactive_know_raw_off "The notification text"
+收件箱	inbox	core/run/RunInbox
+派活	dispatch; hand off	tool dispatch_task; UI desk_tasks_empty "handed off"; 派单 likewise = dispatch
+子对话	child conversation	coined; the conversation the front desk opens for each dispatched task
+追问	ask the user; follow-up question	core/agent/UserExchange; UI telegram_cap_text "follow-up replies", wechat_capability_replies "Mika questions"
+自主	Autonomous (mode)	modes.en "Autonomous"
+系统提示词	system prompt	core/agent/SystemPrompt; UI plugins_disclosure_prompt
+脱敏	redact	core/run/record/Redactor; UI trace_attach "Include redacted text"
+前台服务	foreground service	Android foreground service (ServiceForeground.kt)
+熄屏	screen off	UI plans_screen_off_title "Run with the screen off", selfcheck_screen_off_start
+示范	demonstration	UI teach_start "Start demonstration"
+模型组	model group	core/model/ModelGroup; UI models_groups
+亮屏	wake the screen	UI device_access_group "Remote wake and unlock"
+应用访问	app access	UI appaccess_title "App access"; core/device/access/AppAccess
+后台任务	background task	features.en; UI quit_row_sub "background tasks"
+反馈	feedback	core/prompt/Feedback; UI metrics_first_feedback_at "first feedback"
+采集	capture; collect	UI tool_collect "Collect across screens"; teach recording = "capture"
+看图模型	vision model	UI role_vision "Vision model"
+验证码	verification code; CAPTCHA	features.en "verification codes" (SMS/one-time codes); UI takeover_reason_captcha "CAPTCHA" only for an image/slider challenge
+执行入口	execution entry point	core/action/ActionExecutor ("唯一执行入口" = single execution entry point). coined
+保活	keep-alive	app/channel/ChannelKeepAliveService
+App 知识	app knowledge	UI skills_app_knowledge "App knowledge"; ContextKind.AppKnowledge; APP.md
+正式	regular use; verified	UI skill_verified "now in regular use". 转正式 = move to regular use
+电脑连接	computer connection; computer access	UI channel_computer "Computer connection"; dev README.en "computer access" (inconsistent)
+内置浏览器	built-in browser	UI selfcheck_check_browser "Built-in browser"
+补收	catch up	DiscordChannel.catchUp, SlackChannel.catchUp; fetching messages missed while offline
+对外动作	outward action	core/action/OutwardPacing; activity flag outward. Sending/submitting/contacting someone
+终端	terminal	UI terminal_title
+AI 电话	AI calls	features.en "AI calls"
+外壳	shell	the built-in shell helper process (IMikaShell, ShellService, BuiltinShell*): 外壳服务 = shell service. Say "wrapper" only when it clearly means an outer envelope around content
+小画面	small view	UI pip_close "small view"; the picture-in-picture view of a background screen (code: PiP, pip_*)
+界面状态	UI state	core/screen/uistate
+装配	assembly; assemble	core/assembly (RunAssembler)
+百炼	Bailian	UI speech_bailian_tab "Bailian"; one UI string says "Model Studio (Bailian)"
+任务板	task board	core/frontdesk/DeskBoard
+按住说话	hold to talk	UI voice_hold_to_talk; app/voice/HoldToTalk
+下一件	next one (in the queue)	UI steer_next "queued as the next one"
+条件检查	condition check	UI task_condition_interrupted "Condition check interrupted"
+机主	owner	channel_send_owner, ChannelOwnerSender; UI telegram_owner_label "Paired owner"
+派发	fire; dispatch	TriggerEngine.fire; trigger dispatcher
+分发器	dispatcher	core/tool/ToolDispatcher
+手机座位	phone seat	app/task/PhoneSeats; 座位 alone = seat
+手机助手	phone helper	UI pause_helper_label; user-facing name of the built-in helper
+认领	claim	trigger slot claim (claimNext, slotTaken)
+主循环	main loop	core/agent/AgentLoop; dev README.en "main loop"
+审批	approval	core/action/Approval (ApprovalPolicy)
+时段	window	UI plans_execution_window "Execution window"; trigger slot
+网络代理	network proxy	UI net_proxy "Network proxy"; core/net/NetProxy
+小结	summary	UI storage_clear_screens_body "summaries"; the one-line run summary
+后台屏	background screen	UI drawer_screens "Background screens"; features.en
+飞书	Feishu	docs/feishu.en.md; international tenants are "Lark", which the connector does not support
+叫停	stop	UI guard_stop "Guard stopped"; a guard ending the task
+控件树	UI tree	core/screen/uistate/UiTree; UI dev_screen_tables_sub "full tree"
+闸门	gate	core/workspace/WorkspaceFileGate. Mostly the workspace file gate
+变化记录	change log	UI miniapp_menu_log "Change log"
+金样	golden file	core test SystemPromptTest (UPDATE_GOLDEN, test/resources/prompts/golden); also loop-snapshots. A checked-in expected output that tests compare against
+教 Mika	Teach Mika	features.en "Teach Mika"; app/teach
+通知使用权	notification access	UI miniapp_feed_grant "Turn on notification access"
+证据账本	evidence ledger	core/safety/verify/EvidenceLedger
+环境变量	environment variables	UI env_vars_title
+用户在场	user present	RunProvenance Attendance.Present
+默认数字助理	default digital assistant	docs/dev/README.en.md (assistant.md); app/assistant/AssistantRole
+元素表	element table	core/agent/ScreenElementTable; UI dev_screen_tables "Compact new screen elements"; 元素 alone = element
+出处	provenance; source	core/run/RunProvenance; Observation source
+待命	standby	UI calls_auto_standby_short "Standing by", calls_step_standby "Background standby"
+星云	nebula	features.en "a nebula of the apps you use"
+备用	backup	UI model_fallback_backup_badge "Backup #%1$d"
+小红书	Xiaohongshu	README.md "Xiaohongshu (RED)"
+个人助手	Personal Assistant	UI drawer_personal; core/personal/PersonalAgent; dev README.en (personal-agent.md)
+接听	answer	features.en "Answer"; auto-answer
+提醒一次	remind once	TurnPolicy; fixed phrase
+步数上限	step limit	UI settings_step_limit "Step limit per task"
+运行过程	run timeline; "How it went"	UI timeline_title "How it went" is the screen name; in prose say run timeline
+意图判断	intent check	core/agent/IntentGate
+暂停 Mika	Pause Mika	features.en "Pause Mika"; app/settings/MikaPause
+屏图	screen map	core/screen/map (ScreenMap, ScreenMapBuilder); ContextKind.ScreenMap
+自学	self-learning; learn from past tasks	features.en "Learn from past tasks"; RunLearning. coined noun
+语音转文字	speech to text	UI role_speech "Speech to text"
+退回一次	send back once	TurnPolicy; fixed phrase
+内置技能	built-in skill	UI skill_builtin_name "A built-in skill"
+敏感类推断	sensitive inferences	UI proactive_learn_sensitive
+基准	baseline	baselineValue (core/trigger)
+豆包	Doubao	README.md; UI speech_doubao_missing
+通用工具	general tools	core/general (GeneralGroup)
+样板	sample	UI dev_miniapp_samples "Install sample mini apps"
+自主模式	Autonomous mode	UI dev_autonomy "Autonomous mode"; modes.en
+网站知识	site knowledge	ContextKind.SiteKnowledge; UI tool_find_knowledge "app/site knowledge"; knowledge-format.en / dev README.en say "website knowledge"
+听写	listening (speech-to-text)	UI calls_msg_pick_listen_model "listening model"
+无人在场	unattended	RunProvenance Attendance.Unattended
+做不成	can't be done	end_not_done; FailKind.GaveUp
+磁贴	tile	app/capsule/CapsuleTileService; features.en "Quick Settings tile"
+登记处	registry	app/frontdesk/DeskRegistry, app/task/TaskRegistry
+手机数据	phone data	UI phone_data_group "Phone data"
+只追加	append-only	context history rule (ContextBuilder)
+现读	read fresh each time	coined
+通话方式	call mode	UI voice_hub_call_mode "Call mode"
+开局上下文	opening context	coined; the start-of-run context block (ContextLayer.Task/Knowledge)
+处理好了	Done	UI action_hand_back "Done"
+善后	aftercare; recovery	RunPhase.Aftercare; app/task/RunRecovery
+文件库	file library	features.en "The file library"
+入口工具	entry tool	AgentTool.entry, Entry.Opens/Entry.Alone (core/tool/ToolGroups.kt)
+思考强度	thinking effort	UI model_reasoning_title
+确认卡片	confirmation card	coined; the card in chat/capsule asking the user to approve a step
+激进程度	How far Mika goes	UI proactive_learn_level
+荣耀	Honor	company name
+工作流	workflow	app/workflow/WorkflowRuntime; UI pause_blocked_workflow
+人格层	persona layer	coined; the persona section of a prompt
+快捷设置	Quick Settings	UI capsule_tile_enabled "Available in Quick Settings"
+经验路线	learned route	core/learn/replay (RouteRecorder); coined; a recorded successful route
+小米	Xiaomi	README.md; faq.en
+回合	turn	Turn, DeskTurn, NoticeTurn
+子代理	subagent	UI skill_fix_claude_agent "subagent"
+开屏广告	splash ad	UI settings_splash_skip "Skip splash ads"; core/cap/phone/SplashAd
+千问	Qwen	dev README.en "Qwen live speech recognition"; UI speech_funasr_service
+我来处理	I'll handle it	UI action_take_over "I’ll handle it"
+结局判定	outcome judgment	features.en "outcome judgment"; OutcomeJudge
+消息渠道	Messaging channels	UI messaging_channels_title
+私有网络	private network	UI mcp_network_title "Wi-Fi and private networks"
+一次多步	multi-step batch	tool do_steps; core/agent/BatchRunner, AgentLoopBatch. coined phrasing from identifiers
+风控	risk control; anti-bot check	README.md "risk controls"; features.en "anti-bot block pages"; UI takeover_reason_access_blocked "Security check"
+结果不明	uncertain	Outbox state Uncertain
+补跑	run late; catch-up run	coined; running a missed scheduled slot afterwards
+远程解锁	remote unlock	UI telegram_cap_phone "remote unlock"
+成批	batch	features.en "Batch jobs"
+备援模型	fallback model	UI main_fallback_name "Fallback model"; UI call_think_backups_title says "Backup models" (inconsistent)
+自托管	self-hosted	UI usage_allowance_self_hosted "Self-hosted connection"
+一加	OnePlus	company name
+技能市场	Skill market	UI market_title
+华为	Huawei	company name
+可信度	trust level	ContextKind trust (Trust enum)
+拨打	dial; place a call	features.en "Dial"
+阿里云	Alibaba Cloud	UI speech_funasr_choose_note
+详细过程	full details; full process	UI desk_tray_detail "See the full process"; features.en "full details"
+画像	profile	core/learn/memory/ProfileStore, general/ProfileEdit
+锁屏凭据	screen lock credential	UI device_access_credential; 锁屏 alone = lock screen (noun) / screen lock (setting)
+提示词钩子	prompt hook	UI env_vars_empty_sub "prompt hooks"
+中继	relay	core/remote/RelayClient; features.en "shared relay server"
+淘宝	Taobao	company name
+美团	Meituan	README.md
+轻模型	light model	UI call_mode_think_light; short form of 轻量模型
+动作效果	action effect	core/screen/uistate/ActionEffect
+阿里云百炼	Alibaba Cloud Bailian	UI speech_bailian_provider; models.en
+大众点评	Dianping	README.md
+钉着	pinned	test pins a behaviour (…Test 钉着 = pinned by a test); UI miniapp_pin_capsule "Pin to capsule"
+模型来源	model source	UI call_think_source_label
+思考程度	thinking effort	UI chat_thinking_title "Thinking effort for this chat"
+主对话	main conversation	dev README.en (personal-agent.md) "personal main conversation"
+京东	JD.com	company name
+百度	Baidu	company name
+自定模型	own model	UI call_think_source_own "Own model"
+操作保护	action safeguard	UI task_fail_guard_other "an action safeguard was triggered"
+待发栏	draft	UI file_library_add "Add to draft", file_library_view_draft "View draft"
+真相来源	source of truth	coined; 唯一的真相来源 = single source of truth; 真源 is the short form
+火山方舟	Volcano Ark	models.en "Volcano Ark"; README.md "Volcengine Ark"
+哔哩哔哩	Bilibili	company name
+腾讯	Tencent	company name
+本次任务内都允许	Allow for this task	UI confirm_allow_task
+短信验证码登录	SMS login	UI sms_login_title "SMS login"; dev README.en "SMS code sign-in"
+鸿蒙	HarmonyOS	company name
+智谱	Zhipu	models.en "Zhipu"
+讯飞	iFlytek	models.en "iFlytek"
+故障转移	failover	UI call_think_failover_section "Failover"
+免打扰	quiet hours; Do Not Disturb	UI settings_scheduled_quiet "Scheduled task quiet hours"; the Android system mode = "Do Not Disturb"
+支付宝	Alipay	company name
+美团外卖	Meituan Waimai	coined from company branding (food delivery app)
+抖音	Douyin	company name (not TikTok)
+火山引擎	Volcano Engine	models.en "Volcano Engine"; README.md and UI speech_doubao_provider say "Volcengine" (inconsistent)
+硅基流动	SiliconFlow	models.en "SiliconFlow"
+人设	persona	same as 人格; UI persona_*
+自定义指令	custom instructions	dev README.en "Named custom instructions (persona)"
+高德	Amap	company name (高德地图 Amap)
+BOSS直聘	BOSS Zhipin	company name
+饿了么	Ele.me	company name
+确认卡	confirmation card	UI confirm_*; the card that asks the user to approve an action
+机主原话	the owner's own words	see 原话
+暂停回复	reply sent while paused	the canned reply a channel sends when Mika is paused; not "pause replies"
+收着	folded	Capability.folds: a capability whose tools stay folded until the model opens the group; 收起 = fold, 展开 = open
+消息列	thread	Slack/Discord thread under a message
+你在操作	"You control" (screen takeover); "You're using the page" (browser)	two UI strings: takeover_* for a background screen the user took over, browser_* for the built-in browser
+来电待命	incoming-call standby	calls: waiting to answer incoming calls
+一颗	the ball	the collapsed form of the floating capsule (code: BALL_DP); the expanded form is "the capsule", not "pill" or "dot"
+小应用目录	mini app directory	UI miniapp_directory "Directory"; the browsable list of mini apps to install. Not "catalog"
+试跑	probe run	code: probeMode, WebUiProbe; running a mini app page once to check it
+分段归纳	segment digest	proactive learning: the digest of one segment of the day; 句子 there = line (one line of a digest)
+不可逆判定	irreversibility judgment	IrreversibleDetector: judging whether an action is irreversible. Not "irreversible judgment"
+完全退出	fully quit; full quit	MikaQuit: the user quits Mika completely; 退出后恢复 = when Mika is reopened after a full quit
