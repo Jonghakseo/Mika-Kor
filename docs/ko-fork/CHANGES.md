@@ -366,9 +366,16 @@
 
 ### A3. 한국 앱·사이트 최소 지식
 
-- 달라진 점: 한국 앱 14개(카카오톡, 네이버, 네이버 지도, 카카오맵, TMAP, 카카오 T, 쿠팡, 쿠팡이츠, 배달의민족, 요기요, 토스, 카카오뱅크, 당근, 코레일톡)와 사이트 6개(naver.com, map.naver.com, map.kakao.com, coupang.com, daum.net, namu.wiki)의 지식 파일을 새로 만들었다. "카톡", "배민", "당근마켓"처럼 한국어로 불러도 앱의 패키지를 찾고, 그 앱이나 사이트에 들어가면 무엇인지, 어떤 기능이 있는지, 검색 주소 같은 기본 사실이 모델에 주어진다. 내장 스킬 messaging의 대상 앱에 kakaotalk을, info-research의 대상에 naver 앱과 naver.com, namu.wiki 사이트를 더했다.
+- 달라진 점: 한국 앱 14개(카카오톡, 네이버, 네이버 지도, 카카오맵, TMAP, 카카오 T, 쿠팡, 쿠팡이츠, 배달의민족, 요기요, 토스, 카카오뱅크, 당근, 코레일+)와 사이트 6개(naver.com, map.naver.com, map.kakao.com, coupang.com, daum.net, namu.wiki)의 지식 파일을 새로 만들었다. "카톡", "배민", "당근마켓"처럼 한국어로 불러도 앱의 패키지를 찾고, 그 앱이나 사이트에 들어가면 무엇인지, 어떤 기능이 있는지, 검색 주소 같은 기본 사실이 모델에 주어진다. 내장 스킬 messaging의 대상 앱에 kakaotalk을, info-research의 대상에 naver 앱과 naver.com, namu.wiki 사이트를 더했다.
+- 사실 대조(2026-12-10): 처음 쓴 내용을 플레이 스토어의 앱 설명, 공식 공지, 실제 주소와 대조해 고쳤다.
+  - 코레일톡은 2026년 8월에 코레일+로 바뀌었고 KTX와 SRT를 한 앱에서 예매한다. 옛 버전은 2026년 10월 21일부터 막혔다. 앱이 단말 무결성을 검사한다는 공지도 지식에 적었다. 폴더 이름은 `korail-talk` 그대로다.
+  - 네이버 증권 주소는 finance.naver.com에서 stock.naver.com으로 옮겨졌다(옛 주소는 넘어간다).
+  - 배달의민족은 포장 주문을 "픽업"이라고 부른다. 카카오맵은 장소 저장을 "즐겨찾기"라고 부른다. 당근은 "동네 인증을 한 지역의 글이 보인다"고 썼던 것을 스토어 설명대로 "거래하려면 동네 인증이 필요하다"로 고쳤다.
+  - 스토어 설명에 있는 기능을 더했다: 당근페이, 쿠페이, 배민B마트와 장보기·쇼핑, 카카오 T의 예매, TMAP의 대중교통·대리운전·주차 등.
+  - 이 맥에서 curl로 열면 coupang.com은 접근 거부(403), namu.wiki는 Cloudflare 보안 확인 화면(403)이 돌아온다. "브라우저가 아닌 요청"에 한정해 지식에 적었다. 폰의 내장 브라우저에서 어떤지는 확인하지 못했다.
+- 흔한 낱말과 같은 이름: "다음"(다음 주), "당근"(채소), "토스"(토스트)는 과제 문장에 다른 뜻으로 들어 있어도 지식이 걸렸다. "다음 주 회의 일정 알려 줘"에 다음 포털의 지식과 채널 안내가 붙는 식이다. `KnowledgeStore.kt`에 규칙을 넣어 고쳤다. "다음"과 "당근"은 바로 뒤에 "에서", "앱", "어플"이 붙을 때만 건다. "토스"는 바로 뒤에 한글이 이어지면 조사일 때만 건다. 토스뱅크, 토스증권, 토스페이는 별칭으로 따로 넣었다. 이름을 그대로 주고 패키지를 찾는 것(`packageFor`)은 전과 같다.
 - 일부러 넣지 않은 것: 화면 구성(하단 탭 이름, 버튼 위치), 메뉴 경로, 자주 쓰는 흐름, 가격, 정책. 실기기에서 확인하지 않은 사실은 쓰지 않았다. 앱의 바로가기 링크(links)와 이용 속도 제한(pace) 표시도 넣지 않았다.
-- 알려진 한계: 본문이 짧아서 화면을 다루는 데는 도움이 적다. 패키지 이름은 실기기에서 대조하지 않았다.
-- 바뀐 파일: `core/src/main/resources/knowledge/apps/`와 `core/src/main/resources/knowledge/sites/` 아래 새 폴더 20개, `core/src/main/resources/skills/messaging/SKILL.md`, `core/src/main/resources/skills/info-research/SKILL.md`(이 두 파일은 머리말이 있어 수정 표시를 넣지 않았다), `BundledKnowledgeTest.kt`(내장 지식 개수를 앱 63, 사이트 35, 합계 98로 맞췄다), `KnowledgeStoreTest.kt`, 그리고 생성 구간이 다시 만들어진 `README.md`와 `docs/readme/README.zh-CN.md`(수정 표시 없음).
-- 확인: 지식 검사 테스트(KnowledgeIndexTest 6개, BundledKnowledgeTest 15개, KnowledgeStoreTest 22개) 통과. 한국어 테스트로 "카톡", "배민", "당근마켓", "쿠팡", "쿠팡이츠"의 패키지 찾기, search.naver.com과 blog.naver.com이 naver.com 지식으로, map.naver.com이 네이버 지도 지식으로 가는 것, "카톡으로 엄마한테 메시지 보내 줘"의 첫 결과가 kakaotalk인 것을 본다. repoTest 통과, core 전체 테스트 5368개 통과.
-- 기기 확인: 화면 구성은 일부러 쓰지 않았다. 실기기에서 각 앱의 화면 구성과 자주 쓰는 흐름을 확인해 채워야 한다. 패키지 이름은 기기에서 pm list packages로 대조해야 한다(특히 배달의민족의 com.sampleapp, TMAP의 com.skt.tmap.ku, 카카오 T의 com.kakao.taxi).
+- 알려진 한계: 본문이 짧아서 화면을 다루는 데는 도움이 적다. "당근 채팅 확인해 줘"처럼 "에서"나 "앱" 없이 부르면 당근 지식이 처음부터 붙지는 않는다(앱에 들어가면 패키지로 붙는다). 설치된 앱의 이름으로 후보를 주는 쪽(`AppCandidates.kt`)은 고치지 않아서, 토스가 깔린 폰에서 "토스트"라고 하면 토스가 후보로 나올 수 있다.
+- 바뀐 파일: `core/src/main/resources/knowledge/apps/`와 `core/src/main/resources/knowledge/sites/` 아래 새 폴더 20개, `core/src/main/kotlin/com/wangzan101/mika/core/learn/knowledge/KnowledgeStore.kt`, `core/src/main/resources/skills/messaging/SKILL.md`, `core/src/main/resources/skills/info-research/SKILL.md`(이 두 파일은 머리말이 있어 수정 표시를 넣지 않았다), `BundledKnowledgeTest.kt`(내장 지식 개수를 앱 63, 사이트 35, 합계 98로 맞췄다), `KnowledgeStoreTest.kt`, 그리고 생성 구간이 다시 만들어진 `README.md`와 `docs/readme/README.zh-CN.md`(수정 표시 없음).
+- 확인: 지식 검사 테스트(KnowledgeIndexTest 6개, BundledKnowledgeTest 15개, KnowledgeStoreTest 24개) 통과. 한국어 테스트로 "카톡", "배민", "당근마켓", "쿠팡", "쿠팡이츠"의 패키지 찾기, search.naver.com과 blog.naver.com이 naver.com 지식으로, map.naver.com이 네이버 지도 지식으로 가는 것, "카톡으로 엄마한테 메시지 보내 줘"의 첫 결과가 kakaotalk인 것을 본다. 흔한 낱말 규칙은 고치기 전에 실패하는 것을 먼저 확인했다("다음에서 날씨 검색"은 걸리고 "다음 주 회의"는 안 걸린다, "당근에서 자전거"는 걸리고 "쿠팡에서 당근 1kg"은 안 걸린다, "토스로 보내 줘"는 걸리고 "토스트 맛집"은 안 걸린다).
+- 기기 확인: 화면 구성은 일부러 쓰지 않았다. 실기기에서 각 앱의 화면 구성과 자주 쓰는 흐름을 확인해 채워야 한다. 패키지 이름 14개는 플레이 스토어와 대조했고, 기기에서 pm list packages로 한 번 더 본다. 코레일+처럼 무결성을 검사하는 앱이 무선 디버깅이 켜진 폰에서 실행되는지도 본다.

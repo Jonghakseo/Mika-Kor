@@ -199,4 +199,42 @@ class KnowledgeStoreTest {
         assertEquals("map.naver.com", store.byDomain("map.naver.com")!!.name)
         assertNull(store.byDomain("notnaver.com"))
     }
+
+    /** 다른 뜻으로 더 흔히 쓰이는 이름(다음, 당근)은 「에서」「앱」이 붙어 서비스를 가리킬 때만 걸린다. */
+    @Test fun koreanNamesThatAreAlsoEverydayWordsNeedANamingSuffix() {
+        val store = KnowledgeStore(bundled)
+        fun names(text: String) = store.matchTask(text, 10).map { it.name }
+        // 다음: 포털 이름이자 「다음 주」의 다음
+        assertTrue("daum.net" in names("다음에서 오늘 날씨 검색해 줘"))
+        assertTrue("daum.net" in names("Daum에서 뉴스 봐 줘"))
+        assertTrue("daum.net" in names("https://www.daum.net 열어 줘"))
+        assertTrue("daum.net" !in names("다음 주 회의 일정 알려 줘"))
+        assertTrue("daum.net" !in names("다음 달 카드값이 얼마인지 알려 줘"))
+        assertTrue("daum.net" !in names("이건 다음에 하고 다음으로 넘어가 줘"))
+        // 당근: 앱 이름이자 채소
+        assertTrue("karrot" in names("당근에서 우리 동네 자전거 매물 찾아 줘"))
+        assertTrue("karrot" in names("당근 앱 열어 줘"))
+        assertTrue("karrot" in names("당근마켓에 올린 글 확인해 줘"))
+        assertTrue("karrot" !in names("당근 케이크 레시피 찾아 줘"))
+        names("쿠팡에서 당근 1kg 주문해 줘").let { hit ->
+            assertTrue("coupang" in hit)
+            assertTrue("karrot" !in hit)
+        }
+        // 이름을 그대로 주고 패키지를 찾는 것은 전과 같다
+        assertEquals("com.towneers.www", store.packageFor("당근"))
+    }
+
+    /** 「토스」는 「토스트」의 앞부분이기도 하다: 바로 뒤에 한글이 이어지면 조사일 때만 걸린다. */
+    @Test fun koreanNameAtTheStartOfALongerWordIsNotAHit() {
+        val store = KnowledgeStore(bundled)
+        fun names(text: String) = store.matchTask(text, 10).map { it.name }
+        assertTrue("toss" in names("토스로 엄마한테 5만 원 보내 줘"))
+        assertTrue("toss" in names("토스 송금 내역 보여 줘"))
+        assertTrue("toss" in names("토스에서 이번 달 카드값 확인해 줘"))
+        assertTrue("toss" in names("이번 달 카드값 얼마인지 봐 줘, 토스"))
+        assertTrue("toss" in names("토스뱅크 잔액 알려 줘"))
+        assertTrue("toss" !in names("근처 토스트 맛집 찾아 줘"))
+        assertTrue("toss" !in names("이삭토스트 메뉴 알려 줘"))
+        assertEquals("viva.republica.toss", store.packageFor("토스"))
+    }
 }

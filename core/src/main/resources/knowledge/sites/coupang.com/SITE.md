@@ -16,4 +16,4 @@ mode: desktop
 - 상품: `https://www.coupang.com/vp/products/<상품번호>` 꼴이다.
 
 ## 알아 둘 점
-주문 목록과 장바구니는 로그인해야 보인다.
+주문 목록과 장바구니는 로그인해야 보인다. 브라우저가 아닌 요청(샌드박스의 curl 등)에는 접근 거부(HTTP 403, Access Denied)가 돌아온다.
