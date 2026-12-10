@@ -11,7 +11,10 @@ import java.math.BigDecimal
  * - 결제 수단 이름(간편결제, 카드결제, 계좌이체)과 목록 들머리(최근 주문, 배달주문)는 명사로 끝나도 동작이 아니다.
  * - 「주문」「구매」「예매」는 탭 이름으로도 흔해서, 앞에 다른 말이나 금액이 붙을 때만 동작으로 본다(바로구매, 12,000원 주문).
  * - 긴 문장은 문장의 마지막 낱말이 「명사 + 하기…」꼴일 때만 본다. 문장 속의 「결제」 한 낱말이나 제목 중간의 「송금하기」는 동작이 아니다.
- * - 이름에 금액이 붙어 있으면 버튼으로 본다(주문 23,000원, 50,000원 보내기). 건수·배지(주문 3건, 구매 1)는 금액이 아니다.
+ *   확인 창의 물음은 목적어와 동사가 따로 오기도 한다(결제를 진행하시겠습니까, 주문을 취소할까요): 마지막 두 낱말을 함께 본다.
+ * - 이름에 금액이 붙어 있으면 버튼으로 본다(주문 23,000원, 50,000원 보내기). 뒤에 붙은 건수·배지(주문 3건, 구매 1)는 금액이 아니다.
+ *   금액이 붙은 「~하기」 버튼은 모르는 동사여도 주문으로 본다(12,000원 선물하기). 혜택을 받거나 보기만 하는 말은 뺀다.
+ * - 보내기·올리기·신청은 목적어가 앞에 온다(메시지 보내기, 리뷰 등록하기, 대출 신청하기): 끝을 본다.
  *
  * 애매하면 거는 쪽을 고른다. 걸리면 모델이 사용자에게 확인을 한 번 받고 이어 갈 수 있지만, 놓치면 돈이 나간다.
  */
@@ -34,9 +37,19 @@ internal object KoreanIrreversible {
 
     /** 명사 뒤에 붙어 「하겠다」는 뜻이 되는 말. 낱말 하나만 볼 때도 인정한다. */
     private val VERBAL = listOf("하기", "할게요", "할래요", "하겠습니다", "합니다", "해요", "하세요", "하시겠습니까", "하시겠어요", "할까요", "하러가기")
-    /** 이름 전체가 짧을 때만 인정하는 꼬리(환불 요청, 반품 신청, 결제 진행, 예약 확정). 문장 속 낱말로는 보지 않는다. */
-    private val NOMINAL = listOf("요청", "신청", "진행", "확정", "확정하기")
-    private val WHOLE_TAILS = listOf("") + VERBAL + NOMINAL
+    /**
+     * 명사와 「하기」 사이에 끼는 말. 그 말로 끝나도 동작이다(환불 요청, 반품 신청, 결제 진행, 예약 확정, 이체 실행, 정기결제 시작).
+     * 「하기…」가 붙은 꼴도 같다(결제 진행하기, 환불 신청하기). 이름 전체가 짧을 때만 본다.
+     */
+    private val LIGHT = listOf("요청", "신청", "진행", "확정", "실행", "시작")
+    /** 「하기…」가 붙어야만 동작인 것(결제 계속하기, 주문 완료하기). 그 말로 끝나면 상태다(결제 완료). */
+    private val LIGHT_VERBAL_ONLY = listOf("계속", "완료")
+    /** 결제 명사 뒤에서만 인정하는 꼬리: 「예매 시작 12/20」은 안내 문구다. */
+    private val PAY_ONLY_TAILS = setOf("시작")
+    private val LIGHT_VERBAL = (LIGHT + LIGHT_VERBAL_ONLY).flatMap { l -> VERBAL.map { l + it } }
+    private val WHOLE_TAILS = listOf("") + VERBAL + LIGHT + LIGHT_VERBAL
+    /** 확인 창의 물음에서 목적어 다음에 따로 오는 말(결제를 진행하시겠습니까, 주문을 취소할까요). */
+    private val QUESTION_LIGHTS = LIGHT + LIGHT_VERBAL_ONLY + "취소"
 
     /**
      * 결제 수단·방식·상태 이름: 이 말 뒤의 「결제」「이체」「납부」는 고르는 항목이나 상태지 결제 동작이 아니다.
@@ -44,6 +57,7 @@ internal object KoreanIrreversible {
      */
     private val METHOD_PREFIXES = listOf(
         "자동", "정기", "간편", "카드", "휴대폰", "계좌", "무통장", "미", "해외", "분할", "복합", "현장", "만나서", "후불", "선", "착불",
+        "안심", "일반",
     )
     /** 목록·탭 이름: 이 말 뒤의 「주문」「구매」「예매」는 들머리다. */
     private val ENTRY_PREFIXES = listOf(
@@ -52,6 +66,8 @@ internal object KoreanIrreversible {
 
     /** 그 말 자체일 때만 거는 것. */
     private val SUBMIT = setOf("제출", "제출하기", "신청하기", "접수하기", "지원하기", "즉시지원", "입사지원", "간편지원", "바로지원")
+    /** 목적어가 앞에 온 신청·제출(대출 신청하기, 과제 제출하기). 「하기」가 붙은 꼴만 본다: 「수강신청」「미제출」「고객 지원」은 메뉴와 상태다. */
+    private val SUBMIT_TAILS = listOf("신청하기", "제출하기", "접수하기", "지원하기")
     private val BOOKING = setOf("바로예약", "지금예약")
     /** 돈이 나가는 말이지만 다른 뜻으로도 쓰는 것(배터리 충전, 후원 탭): 「하기」가 붙거나 금액이 같이 있을 때만 건다. */
     private val PAY_VERBS = listOf("충전", "출금", "후원", "기부")
@@ -65,8 +81,23 @@ internal object KoreanIrreversible {
      * 「구매」 버튼 하나로 바로 결제되는 창(앱 내 구매, 스토어 결제 창의 「구독」)을 놓치지 않기 위해서다.
      */
     private val CONTEXTUAL = setOf("주문", "구매", "예매", "예약", "충전", "출금", "후원", "기부", "구독", "구독하기", "정기구독")
+    /** 「이체 확인」「결제 확인」: 마지막 단계의 버튼일 수도, 조회 메뉴일 수도 있어 [CONTEXTUAL]처럼 같은 화면의 근거를 본다. */
+    private val CONFIRMED_NOUNS = listOf("결제", "송금", "이체", "납부", "주문", "구매", "예매", "예약", "환불")
     /** 그 말이거나 뒤에 문장부호만 붙은 경우. 「댓글 23」은 들머리와 개수라서 아니다. */
     private val PUNCT_SEND = listOf("댓글", "답글", "답장")
+    /** 목적어가 앞에 온 보내기(메시지 보내기, 사진 전송하기). 「내보내기」는 파일로 저장하는 것이라 아니다. */
+    private val OBJECT_SEND_TAILS = listOf("보내기", "보낼게요", "전송하기", "게시하기", "발송하기")
+    /** 남에게 보이는 글·사진을 올리는 말(리뷰 등록하기, 게시글 올리기). 「등록」「올리기」는 뜻이 넓어(카드 등록, 볼륨 올리기) 이 목적어 뒤에서만 본다. */
+    private val POST_OBJECTS = listOf("리뷰", "후기", "댓글", "답글", "게시글", "게시물", "글", "문의", "질문", "답변", "상품평", "한줄평", "사진", "영상", "스토리")
+    private val POST_TAILS = listOf("등록", "등록하기", "올리기", "전송", "게시")
+    /**
+     * 금액이 붙은 「~하기」 버튼이어도 돈이 나가지 않는 것: 혜택을 받거나(쿠폰, 할인, 적립) 보기·고르기만 하는 말.
+     * 이 말이 없으면 모르는 동사여도 주문으로 본다(12,000원 선물하기, 월 9,900원으로 시작하기): 놓치면 돈이 나간다.
+     */
+    private val HARMLESS_WITH_AMOUNT = listOf(
+        "쿠폰", "할인", "적립", "포인트", "캐시백", "혜택", "상품권", "무료", "확인", "조회", "비교", "계산", "검색", "구경", "공유", "설정", "입력",
+        "선택", "복사", "저장",
+    )
     private const val SEND_SLACK = 4
     private const val MAX_LEN = 12
 
@@ -78,7 +109,15 @@ internal object KoreanIrreversible {
     private val SENTENCE_END = Regex("[.?!。？！\\n]+")
 
     /** 송금 확인 화면의 말(「50,000원을 보낼까요?」)과 금액 칸 이름(「보낼 금액」). */
-    private val TRANSFER_QUESTION = Regex("원\\s?을?\\s?(?:보낼까요|보내시겠|보낼게요|송금할까요|이체할까요)")
+    /** 금액과 동사 사이에 받는 사람이 낄 수 있다(50,000원을 홍길동님께 보낼까요?). */
+    private const val TRANSFER_HEAD = "원\\s*을?\\s*(?:\\S+(?:에게|께|한테)\\s*)?"
+    private const val TRANSFER_ASKING = "보낼까요|보내시겠|송금할까요|송금하시겠|이체할까요|이체하시겠"
+    private val TRANSFER_QUESTION = Regex(TRANSFER_HEAD + "(?:" + TRANSFER_ASKING + "|보낼게요|송금할게요|이체할게요)")
+    /**
+     * 여러 조각으로 나뉜 물음(「50,000원을」「보낼까요?」)을 이어 붙여 볼 때 쓴다. 묻는 말만 본다:
+     * 「보낼게요」까지 넣으면 채팅방의 이웃한 말풍선(「5만원」「보낼게요」)이 송금 화면으로 보인다.
+     */
+    private val TRANSFER_SPLIT_QUESTION = Regex(TRANSFER_HEAD + "(?:" + TRANSFER_ASKING + ")")
     private val TRANSFER_AMOUNT_LABEL = Regex("(?:보낼|이체|송금)\\s?금액")
 
     private val UNIT = mapOf("억" to BigDecimal(100_000_000), "만" to BigDecimal(10_000), "천" to BigDecimal(1_000))
@@ -87,13 +126,25 @@ internal object KoreanIrreversible {
 
     private fun hangul(c: Char) = c in '\uAC00'..'\uD7A3'
 
-    /** [letters]: 금액·개수를 뗀 글자만(공백·문장부호·숫자 제외). [won]: 금액이 있었다. [count]: 금액이 아닌 숫자(건수·배지)가 있었다. */
-    private class Name(val letters: String, val won: Boolean, val count: Boolean)
+    /**
+     * [letters]: 금액·개수를 뗀 글자만(공백·문장부호·숫자 제외). [won]: 금액이 있었다.
+     * [rest]: 금액만 뗀 이름. 금액이 아닌 숫자(건수·배지)가 낱말 뒤에 붙었는지 볼 때 쓴다.
+     */
+    private class Name(val letters: String, val won: Boolean, val rest: String)
 
     private fun name(label: String): Name {
         val lower = label.lowercase()
         val rest = WON.replace(lower, " ")
-        return Name(NUMBER.replace(rest, " ").filter(Char::isLetter), WON.containsMatchIn(lower), rest.any(Char::isDigit))
+        return Name(NUMBER.replace(rest, " ").filter(Char::isLetter), WON.containsMatchIn(lower), rest)
+    }
+
+    /**
+     * [noun] 뒤에 금액이 아닌 숫자가 붙어 있다: 건수·배지다(결제 2건, 송금 0, 결제 (2)).
+     * 앞에 온 숫자는 고른 물건·사람의 수라서 건수가 아니다(3개 결제, 3명에게 송금).
+     */
+    private fun countAfter(noun: String, n: Name): Boolean {
+        val at = n.rest.lastIndexOf(noun)
+        return (if (at < 0) n.rest else n.rest.substring(at + noun.length)).any(Char::isDigit)
     }
 
     /** 이름이 결제·주문·삭제 같은 동작으로 끝난다. 아니면 null. */
@@ -112,6 +163,7 @@ internal object KoreanIrreversible {
             val end = noun + tail
             if (!t.endsWith(end)) continue
             if (tail.isEmpty() && !bareCounts(noun, action, t.dropLast(end.length), n)) continue
+            if (tail in PAY_ONLY_TAILS && action != IrrevAction.pay) continue
             return action
         }
         return null
@@ -123,7 +175,7 @@ internal object KoreanIrreversible {
         n.won -> true
         noun in TAIL_ONLY -> false
         // 「결제 2건」「송금 0」은 건수다
-        action == IrrevAction.pay -> !n.count && METHOD_PREFIXES.none(head::endsWith)
+        action == IrrevAction.pay -> !countAfter(noun, n) && METHOD_PREFIXES.none(head::endsWith)
         noun in BARE_NEEDS_CONTEXT -> head.isNotEmpty() && ENTRY_PREFIXES.none(head::endsWith)
         else -> true
     }
@@ -133,9 +185,22 @@ internal object KoreanIrreversible {
      * 마지막 낱말만 보는 까닭: 글·영상 제목(「토스로 송금하기 꿀팁」「멤버십 해지하기 방법」)은 뒤에 다른 말이 이어진다.
      */
     private fun pieces(label: String): IrrevAction? = label.split(SENTENCE_END).firstNotNullOfOrNull { sentence ->
-        val t = name(sentence.trim().split(SPACES).last()).letters
+        val words = sentence.trim().split(SPACES)
+        val t = name(words.last()).letters
         if (t.isEmpty() || t.length > MAX_LEN) null
-        else NOUNS.firstOrNull { (noun, _) -> VERBAL.any { t.endsWith(noun + it) } }?.second
+        else NOUNS.firstOrNull { (noun, _) -> (VERBAL + LIGHT_VERBAL).any { t.endsWith(noun + it) } }?.second
+            ?: words.getOrNull(words.size - 2)?.let { question(name(it).letters, t) }
+    }
+
+    /**
+     * 확인 창의 물음: 목적어([objectWord], 「결제를」「탈퇴를」「주문」)와 「진행·취소·확정…+하시겠습니까」([last])가 따로 온다.
+     * 「취소」는 「주문취소」처럼 명사표에 있는 것만 본다(「삭제를 취소하시겠습니까」는 지우지 않겠다는 말이다).
+     */
+    private fun question(objectWord: String, last: String): IrrevAction? {
+        val light = QUESTION_LIGHTS.firstOrNull { l -> VERBAL.any { last == l + it } } ?: return null
+        val thing = objectWord.removeSuffix("을").removeSuffix("를")
+        NOUNS.firstOrNull { (noun, _) -> (thing + light).endsWith(noun) }?.let { return it.second }
+        return if (light == "취소") null else NOUNS.firstOrNull { (noun, _) -> thing.endsWith(noun) }?.second
     }
 
     /**
@@ -147,19 +212,33 @@ internal object KoreanIrreversible {
         val name = name(raw)
         val t = name.letters
         return when {
-            t in SUBMIT -> IrrevAction.submit
+            t in SUBMIT || (t.length <= MAX_LEN && SUBMIT_TAILS.any { t.endsWith(it) }) -> IrrevAction.submit
             t in BOOKING -> IrrevAction.order
             PAY_VERBS.any { w -> t == w + "하기" || t == "바로$w" || t == "지금$w" || t == "즉시$w" || (t == w && name.won) } -> IrrevAction.pay
             PUNCT_SEND.any { w -> n.startsWith(w) && n.drop(w.length).none { it.isLetterOrDigit() } } -> IrrevAction.send
-            // 금액이 붙은 보내기·전송은 돈을 보내는 것이다(50,000원 보내기)
-            name.won && t in SEND -> IrrevAction.pay
-            sendWord(n) -> if (transfer()) IrrevAction.pay else IrrevAction.send
+            // 금액이 붙은 보내기·전송은 돈을 보내는 것이다(50,000원 보내기, 12,000원 선물 보내기)
+            name.won && (t in SEND || objectSend(t)) -> IrrevAction.pay
+            t == "돈보내기" -> IrrevAction.pay
+            sendWord(n) || objectSend(t) -> if (transfer()) IrrevAction.pay else IrrevAction.send
+            // 금액이 붙은 「~하기」: 모르는 말이어도 돈이 나가는 단계로 본다. 위에서 결제로 본 것(충전하기)은 여기까지 오지 않는다
+            name.won && t.length <= MAX_LEN && VERBAL.any(t::endsWith) && HARMLESS_WITH_AMOUNT.none { it in t } -> IrrevAction.order
             else -> null
         }
     }
 
+    /** 목적어가 앞에 온 보내기·올리기다([OBJECT_SEND_TAILS], [POST_OBJECTS]). [t]는 금액·개수를 뗀 글자다. */
+    private fun objectSend(t: String): Boolean {
+        if (t.length > MAX_LEN) return false
+        OBJECT_SEND_TAILS.firstOrNull { t.endsWith(it) && t.length > it.length }?.let { tail -> return !t.dropLast(tail.length).endsWith("내") }
+        return POST_TAILS.any { tail -> POST_OBJECTS.any { t.endsWith(it + tail) } }
+    }
+
     /** 같은 화면에 근거가 있을 때만 동작으로 볼 이름이다([CONTEXTUAL]). */
-    fun contextual(label: String): Boolean = label.any(::hangul) && name(label).letters in CONTEXTUAL
+    fun contextual(label: String): Boolean {
+        if (label.none(::hangul)) return false
+        val t = name(label).letters
+        return t in CONTEXTUAL || CONFIRMED_NOUNS.any { t == it + "확인" }
+    }
 
     private val TOTAL_LABEL = Regex("(?:총|최종)?\\s*결제\\s*(?:예정\\s*|할\\s*)?금액")
     private val PAREN_NOTE = Regex("^[(（][^)）]*[)）]\\s*")
@@ -184,8 +263,10 @@ internal object KoreanIrreversible {
     fun sendWord(n: String): Boolean =
         SEND.any { w -> n.startsWith(w) && n.length <= w.length + SEND_SLACK && n.drop(w.length).none(Char::isLetter) }
 
-    /** 화면의 글자가 송금 확인 화면의 것이다. */
-    fun transferContext(text: String): Boolean = TRANSFER_QUESTION.containsMatchIn(text) || TRANSFER_AMOUNT_LABEL.containsMatchIn(text)
+    /** 화면의 글자([names]: 요소 이름들, 화면 순서)가 송금 확인 화면의 것이다. 물음이 여러 요소로 나뉘어 있어도 본다. */
+    fun transferContext(names: List<String>): Boolean =
+        names.any { TRANSFER_QUESTION.containsMatchIn(it) || TRANSFER_AMOUNT_LABEL.containsMatchIn(it) } ||
+            TRANSFER_SPLIT_QUESTION.containsMatchIn(names.joinToString(" "))
 
     /** 「5만원」「1만 2천원」「1억 2000만 원」을 숫자만으로 바꾼다(「50000원」). 천 단위 쉼표는 미리 뺀 글자에 쓴다. */
     fun plainWon(text: String): String = UNIT_AMOUNT.replace(text) { m ->

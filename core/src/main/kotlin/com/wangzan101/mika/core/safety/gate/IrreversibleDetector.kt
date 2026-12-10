@@ -343,7 +343,7 @@ object IrreversibleDetector {
         if (n in RED_PACKET) return IrrevAction.pay
         if (EXACT_PAY.any { w -> EXACT_PAY_PREFIXES.any { n == it + w } }) return IrrevAction.pay
         strong(raw)?.let { return it }
-        KoreanIrreversible.named(raw, n) { screen?.elements?.any { KoreanIrreversible.transferContext(it.name) } == true }?.let { return it }
+        KoreanIrreversible.named(raw, n) { screen?.let { s -> KoreanIrreversible.transferContext(s.elements.map { it.name }) } == true }?.let { return it }
         for ((action, words) in PREFIX_WORDS) for (w in words) {
             if (n.startsWith(w) && n.length <= w.length + PREFIX_SLACK) return action
         }

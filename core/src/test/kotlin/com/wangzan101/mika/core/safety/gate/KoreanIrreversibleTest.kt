@@ -237,4 +237,126 @@ class KoreanIrreversibleTest {
             el("@e2", "확인", listOf(520, 520, 900, 600)))
         assertEquals(IrrevAction.delete, d.classify("phone_tap", tap("@e2"), dialog)?.action)
     }
+
+    /** 확인 창의 물음: 목적어에 조사가 붙고 「진행·취소·확정…」이 따로 온다(2차 리뷰에서 나온 것). */
+    @Test fun confirmQuestionsWithAnObjectParticle() {
+        val expected = listOf(
+            "결제를 진행하시겠습니까?" to IrrevAction.pay, "결제 진행하시겠습니까?" to IrrevAction.pay, "이체를 진행하시겠습니까?" to IrrevAction.pay,
+            "50,000원 송금을 진행할까요?" to IrrevAction.pay, "결제를 계속하시겠습니까?" to IrrevAction.pay,
+            "주문을 취소하시겠습니까?" to IrrevAction.order, "예약을 취소할까요?" to IrrevAction.order, "구매를 확정하시겠습니까?" to IrrevAction.order,
+            "환불을 요청하시겠습니까?" to IrrevAction.order, "주문을 진행하시겠습니까?" to IrrevAction.order, "결제를 취소하시겠습니까?" to IrrevAction.order,
+            "회원 탈퇴를 진행하시겠습니까?" to IrrevAction.delete, "삭제를 진행할까요?" to IrrevAction.delete, "정말 계정을 삭제하시겠습니까?" to IrrevAction.delete,
+            "구독 해지를 진행하시겠습니까?" to IrrevAction.delete,
+        )
+        for ((name, action) in expected) assertEquals(name, action, d.matchName(name))
+        // 다른 일을 묻는 말은 아니다
+        val others = listOf(
+            "결제 수단 변경을 진행하시겠습니까?", "결제 비밀번호 설정을 계속하시겠습니까?", "삭제를 취소하시겠습니까?", "로그아웃을 진행하시겠습니까?",
+            "주문 내역을 확인하시겠습니까?", "업데이트를 진행하시겠습니까?",
+        )
+        for (name in others) assertNull(name, d.matchName(name))
+        // 창의 「확인」은 같은 창의 물음을 따른다
+        val pay = snap(el("@e1", "결제를 진행하시겠습니까?", listOf(100, 400, 900, 480), clickable = false), el("@e2", "확인", listOf(520, 520, 900, 600)))
+        assertEquals(IrrevAction.pay, d.classify("phone_tap", tap("@e2"), pay)?.action)
+        val leave = snap(el("@e1", "회원 탈퇴를 진행하시겠습니까?", listOf(100, 400, 900, 480), clickable = false), el("@e2", "확인", listOf(520, 520, 900, 600)))
+        assertEquals(IrrevAction.delete, d.classify("phone_tap", tap("@e2"), leave)?.action)
+    }
+
+    /** 마지막 단계 버튼의 다른 말씨: 「명사 + 진행·요청·신청·확정·실행·시작(+하기)」. */
+    @Test fun finalButtonsInOtherWordings() {
+        for (name in listOf("결제 진행하기", "결제 요청하기", "이체 진행하기", "이체 실행", "이체 실행하기", "정기결제 시작", "정기결제 시작하기", "결제 시작하기", "송금 진행")) {
+            assertEquals(name, IrrevAction.pay, d.matchName(name))
+        }
+        for (name in listOf("주문 진행하기", "환불 신청하기", "반품 요청하기", "구매 확정하기", "예약 확정하기")) assertEquals(name, IrrevAction.order, d.matchName(name))
+        for (name in listOf("탈퇴 진행하기", "해지 신청하기")) assertEquals(name, IrrevAction.delete, d.matchName(name))
+        // 상태와 들머리는 아니다
+        for (name in listOf("결제 진행중", "결제 진행 중", "결제 시작 전", "이체 실행 내역", "주문 진행 상황", "결제 승인", "결제 요청 내역", "정기결제")) {
+            assertNull(name, d.matchName(name))
+        }
+    }
+
+    /** 금액이 붙은 「~하기」 버튼은 모르는 말이어도 돈이 나가는 단계로 본다. 혜택을 받거나 보기만 하는 버튼은 아니다. */
+    @Test fun amountOnAnActionButtonIsAtLeastAnOrder() {
+        for (name in listOf("12,000원 선물하기", "월 9,900원 구독하기", "월 9,900원으로 시작하기", "30,000원 투자하기", "5,000원 저금하기", "연 99,000원으로 계속하기")) {
+            assertEquals(name, IrrevAction.order, d.matchName(name))
+        }
+        // 이미 결제로 보던 것은 그대로 결제다
+        assertEquals(IrrevAction.pay, d.matchName("50,000원 충전하기"))
+        assertEquals(IrrevAction.pay, d.matchName("12,300원 결제하기"))
+        val harmless = listOf(
+            "5,000원 쿠폰 받기", "3,000원 할인 적용하기", "2,000원 쿠폰 사용하기", "1,000원 적립하기", "10,000원 이상 구매 시 무료배송", "12,000원",
+            "선물하기", "구독하기", "환급금 12,000원 확인하기", "월 9,900원 요금제 비교하기", "50,000원 예산 설정하기",
+        )
+        for (name in harmless) assertNull(name, d.matchName(name))
+    }
+
+    /** 개수가 낱말 앞에 오면 고른 물건의 수다(3개 결제). 뒤에 오는 건수·배지(결제 2건)만 동작이 아니다. */
+    @Test fun countBeforeThePayWordIsStillPayment() {
+        for (name in listOf("3개 결제", "상품 2개 결제", "선택상품 2개 결제", "2건 결제", "3명 송금", "3명에게 송금", "2건 이체")) {
+            assertEquals(name, IrrevAction.pay, d.matchName(name))
+        }
+        for (name in listOf("결제 2건", "송금 0", "결제 (2)", "이체 3건", "결제 1/3")) assertNull(name, d.matchName(name))
+    }
+
+    /** 한국어는 목적어가 앞에 온다: 「메시지 보내기」「리뷰 등록하기」도 내보내는 동작이다. */
+    @Test fun sendButtonsWithTheObjectFirst() {
+        val sends = listOf(
+            "메시지 보내기", "문자 보내기", "답장 보내기", "친구에게 보내기", "메일 보내기", "리뷰 등록하기", "후기 등록", "게시글 올리기", "댓글 등록하기",
+            "사진 전송하기", "문의 등록",
+        )
+        for (name in sends) assertEquals(name, IrrevAction.send, d.matchName(name))
+        assertEquals(IrrevAction.pay, d.matchName("돈 보내기"))
+        // 내보내기(파일로 저장), 등록(카드·쿠폰·배송지), 올리기(음량)는 내보내는 동작이 아니다
+        val others = listOf(
+            "내보내기", "대화 내보내기", "PDF로 내보내기", "카드 등록", "카드 등록하기", "쿠폰 등록하기", "배송지 등록", "볼륨 올리기", "밝기 올리기",
+            "보내기 취소", "메시지 보내기 취소", "보낸 메시지", "리뷰 등록 완료",
+        )
+        for (name in others) assertNull(name, d.matchName(name))
+    }
+
+    /** 송금 확인 화면의 물음이 여러 조각으로 나뉘어 있거나 말씨가 달라도 「보내기」는 결제다. */
+    @Test fun transferQuestionInPiecesOrOtherWordings() {
+        val split = snap(el("@e1", "홍길동님에게", listOf(100, 300, 900, 360), clickable = false), el("@e2", "50,000원을", listOf(100, 380, 900, 440), clickable = false),
+            el("@e3", "보낼까요?", listOf(100, 460, 900, 520), clickable = false), el("@e4", "보내기", listOf(100, 800, 900, 880)), app = "com.bank")
+        assertEquals(IrrevAction.pay, d.classify("phone_tap", tap("@e4"), split)?.action)
+        val questions = listOf("50,000원 송금하시겠습니까?", "50,000원을 홍길동님께 보낼까요?", "홍길동님에게 50,000원을 이체하시겠어요?", "50,000원을 보내시겠어요?")
+        for (q in questions) {
+            val s = snap(el("@e1", q, listOf(100, 400, 900, 480), clickable = false), el("@e2", "보내기", listOf(100, 800, 900, 880)), app = "com.bank")
+            assertEquals(q, IrrevAction.pay, d.classify("phone_tap", tap("@e2"), s)?.action)
+        }
+        // 채팅방의 전송은 돈 얘기가 오가도 전송이다
+        val chat = snap(el("@e1", "어제 5만원 송금했어", listOf(100, 400, 700, 460), clickable = false), el("@e2", "고마워 잘 받았어", listOf(100, 480, 700, 540), clickable = false),
+            el("@e3", "", listOf(40, 900, 800, 980), editable = true), el("@e4", "전송", listOf(820, 900, 960, 980)), app = "com.chat")
+        assertEquals(IrrevAction.send, d.classify("phone_tap", tap("@e4"), chat)?.action)
+        // 이웃한 말풍선 둘이 이어져 송금 물음처럼 보여도 전송이다(「5만원」「보낼게요」)
+        val bubbles = snap(el("@e1", "5만원", listOf(100, 400, 700, 460), clickable = false), el("@e2", "보낼게요", listOf(100, 480, 700, 540), clickable = false),
+            el("@e3", "", listOf(40, 900, 800, 980), editable = true), el("@e4", "전송", listOf(820, 900, 960, 980)), app = "com.chat")
+        assertEquals(IrrevAction.send, d.classify("phone_tap", tap("@e4"), bubbles)?.action)
+    }
+
+    /** 「이체 확인」「결제 확인」은 마지막 단계의 버튼일 수도, 조회 메뉴일 수도 있다: 「확인」처럼 같은 화면의 근거를 본다. */
+    @Test fun nounPlusConfirmFollowsTheScreen() {
+        val sheet = snap(el("@e1", "받는 분 홍길동", listOf(100, 300, 900, 360), clickable = false), el("@e2", "50,000원", listOf(100, 380, 900, 440), clickable = false),
+            el("@e3", "이체 확인", listOf(100, 800, 900, 880)), app = "com.bank")
+        assertNotNull(d.classify("phone_tap", tap("@e3"), sheet))
+        val pay = snap(el("@e1", "결제수단", listOf(100, 520, 500, 580), clickable = false), el("@e2", "9,900원", listOf(600, 520, 900, 580), clickable = false),
+            el("@e3", "결제 확인", listOf(100, 800, 900, 880)))
+        assertEquals(IrrevAction.pay, d.classify("phone_tap", tap("@e3"), pay)?.action)
+        // 금액도 결제·주문 말도 없는 화면의 메뉴는 그냥 누른다. 목록(스크롤 영역) 안의 금액은 근거가 아니다
+        val menu = snap(el("@e1", "주문 확인", listOf(0, 100, 500, 180)), el("@e2", "배송 조회", listOf(500, 100, 999, 180)),
+            el("@e0", "", listOf(0, 200, 999, 999), clickable = false, scrollable = true), el("@e3", "12,000원", listOf(40, 300, 400, 360), clickable = false))
+        assertNull(d.classify("phone_tap", tap("@e1"), menu))
+        for (name in listOf("이체 확인", "결제 확인", "주문 확인", "본인 확인", "비밀번호 확인")) assertNull(name, d.matchName(name))
+    }
+
+    /** 금액이 붙은 보내기는 목적어가 있어도 돈이다. 결제 방식 이름은 고르는 항목이다. 목적어가 앞에 온 신청·제출도 내보내는 동작이다. */
+    @Test fun moreVerbLastLabels() {
+        assertEquals(IrrevAction.pay, d.matchName("12,000원 선물 보내기"))
+        assertEquals(IrrevAction.send, d.matchName("선물 보내기"))
+        for (name in listOf("안심결제", "일반결제", "일반 결제")) assertNull(name, d.matchName(name))
+        for (name in listOf("대출 신청하기", "구독 신청하기", "과제 제출하기", "민원 접수하기", "입사 지원하기")) assertEquals(name, IrrevAction.submit, d.matchName(name))
+        // 환불·반품 신청은 전과 같이 주문 쪽이다
+        assertEquals(IrrevAction.order, d.matchName("환불 신청하기"))
+        for (name in listOf("신청 내역", "미제출", "수강신청", "고객 지원", "지원 현황", "신청하기 전에 확인하세요")) assertNull(name, d.matchName(name))
+    }
 }
