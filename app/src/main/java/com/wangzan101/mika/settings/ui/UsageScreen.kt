@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import com.wangzan101.mika.R
@@ -157,6 +158,12 @@ object UsageCopy {
             if (wan < BigDecimal(10_000)) return "${wan.stripTrailingZeros().toPlainString()} ${if (hant) "萬" else "万"}"
             val yi = round3(BigDecimal(n).divide(BigDecimal(100_000_000)))
             return "${yi.stripTrailingZeros().toPlainString()} ${if (hant) "億" else "亿"}"
+        }
+        // 한국향 포크: 한국어도 만·억으로 끊어 쓴다(1.23만, 1.5억). 수와 단위는 붙여 쓴다
+        if (locale.language == "ko") {
+            if (wan < BigDecimal(10_000)) return "${wan.stripTrailingZeros().toPlainString()}만"
+            val eok = round3(BigDecimal(n).divide(BigDecimal(100_000_000)))
+            return "${eok.stripTrailingZeros().toPlainString()}억"
         }
         return formatMetricTokens(n, ::round3)
     }

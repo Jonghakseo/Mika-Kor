@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.personal
 
 import android.graphics.Bitmap
@@ -86,7 +87,7 @@ class PersonalRuntime(private val app: MikaApp) {
         }
         override fun remember(text: String, quote: String): String {
             require(app.memory.settings().switches.value.useMemory) { "记忆已关闭，可在记忆与技能里开启。" }
-            require(Regex("记住|记一下|记下来|别忘|remember", RegexOption.IGNORE_CASE).containsMatchIn(quote)) { "只有明确要求记住的内容才会存入长期记忆。" }
+            require(personalAsksToRemember(quote)) { "只有明确要求记住的内容才会存入长期记忆。" }
             val source = MemorySource("user_said", quote.take(4000), "personal-main", System.currentTimeMillis())
             val result = app.memory.store().add(MemoryKind.preference, text, emptyList(), source).getOrThrow()
             return "已保存：" + result.item.content
@@ -223,3 +224,12 @@ internal fun personalMemoryText(items: List<MemoryItem>, max: Int = PERSONAL_MEM
 internal const val PERSONAL_INFERRED_MARK = "(Mika 自己归纳的,不是用户说的)"
 private const val PERSONAL_MEMORY_ITEMS = 40
 private const val PERSONAL_MEMORY_CHARS = 6500
+
+private val REMEMBER_ZH_EN = Regex("记住|记一下|记下来|别忘|remember", RegexOption.IGNORE_CASE)
+
+/**
+ * 사용자의 말([quote])이 기억해 달라는 요청인가. 원본은 중국어·영어 낱말만 봤다.
+ * 한국향 포크: 한글이 든 말은 core의 언어별 말씨(기억해 줘, 저장해 줘, 잊지 마)로 판정한다. 「기억나?」「기억하지 마」는 요청이 아니다.
+ */
+internal fun personalAsksToRemember(quote: String): Boolean =
+    REMEMBER_ZH_EN.containsMatchIn(quote) || (quote.any { it in '\uAC00'..'\uD7A3' } && com.wangzan101.mika.core.general.asksToRemember(quote))

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import org.junit.Rule
@@ -89,6 +90,18 @@ class UsageCopyTest {
         assertEquals("进位到一亿时改写成亿", "1 亿", UsageCopy.tokens(99_999_999))
         assertEquals("1.5 亿", UsageCopy.tokens(150_000_000))
         assertEquals("12.3 亿", UsageCopy.tokens(1_234_567_890))
+    }
+
+    /** 한국어 화면에서는 만·억으로 쓴다(수와 단위를 붙여 쓴다). 대화 화면의 K/M/B 표기는 모든 언어에서 같다. */
+    @Test fun koreanTokensUseManAndEok() {
+        UiText.source = ResFileTexts.korean
+        assertEquals("9999", UsageCopy.tokens(9_999))
+        assertEquals("1만", UsageCopy.tokens(10_000))
+        assertEquals("1.23만", UsageCopy.tokens(12_345))
+        assertEquals("123만", UsageCopy.tokens(1_234_567))
+        assertEquals("1억", UsageCopy.tokens(99_999_999))
+        assertEquals("1.5억", UsageCopy.tokens(150_000_000))
+        assertEquals("1.2K", UsageCopy.compactTokens(1_249))
     }
 
     @Test fun traditionalTokensUseTraditionalUnits() {

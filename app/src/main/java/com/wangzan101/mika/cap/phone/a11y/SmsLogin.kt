@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import android.view.accessibility.AccessibilityNodeInfo
@@ -37,7 +38,7 @@ internal class SmsLogin(private val screen: AndroidScreen) {
         val editor = s.elements.single { it.resourceId == p.codeField }
         if (editor.name.filter(Char::isDigit) != String(code)) return@withContext false
         val button = s.elements.filter { it.resourceId == p.loginButton }.singleOrNull() ?: return@withContext false
-        if (!Regex("^(?:登录|登 录|登入|sign in|log in)$", RegexOption.IGNORE_CASE).matches(button.name.trim())) return@withContext false
+        if (!com.wangzan101.mika.core.cap.phone.sms.SmsLoginEvidence.logsIn(button.name)) return@withContext false
         val (node, relocated) = screen.resolve(button.ref, s.snapshotId) ?: return@withContext false
         if (relocated != null || screen.inWebView(node) || node.packageName?.toString() != p.app || node.viewIdResourceName != p.loginButton) return@withContext false
         authorize { node.refresh() && node.isEnabled && node.isVisibleToUser && node.isClickable && node.performAction(AccessibilityNodeInfo.ACTION_CLICK) }
@@ -86,8 +87,7 @@ internal class SmsLogin(private val screen: AndroidScreen) {
         val current = profileLoginScreen(p) ?: return@withContext false
         if (!sendButtonId.startsWith("$pkg:id/")) return@withContext false
         val button = current.elements.filter { it.resourceId == sendButtonId }.singleOrNull() ?: return@withContext false
-        if (!button.clickable || button.editable || !Regex("获取验证码|发送验证码|重新获取|重新发送|send.?code|resend", RegexOption.IGNORE_CASE)
-                .containsMatchIn(button.name)) return@withContext false
+        if (!button.clickable || button.editable || !com.wangzan101.mika.core.cap.phone.sms.SmsLoginEvidence.requestsCode(button.name)) return@withContext false
         val (node, relocated) = screen.resolve(button.ref, current.snapshotId) ?: return@withContext false
         if (relocated != null || screen.inWebView(node) || node.packageName?.toString() != pkg || node.viewIdResourceName != sendButtonId) return@withContext false
         authorize {

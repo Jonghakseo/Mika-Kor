@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task.ui
 
 import com.wangzan101.mika.core.miniapp.PageValues
@@ -26,6 +27,12 @@ object TaskReportExport {
                 add("[¥￥$€]\\s?\\d[\\d,.]*(?:元)?|\\d[\\d,.]*\\s?(?:元|人民币)")
             if (Regex("时间|日期|车|票|酒店|行程|出发|到达|预订|几点|周末|旅行|攻略|time|date|train|hotel|schedule", RegexOption.IGNORE_CASE).containsMatchIn(goal))
                 add("(?:\\d{4}年)?\\d{1,2}月(?:\\d{1,2}日)?|\\d{1,2}[:：]\\d{2}|[GDKTZC]\\d{2,5}")
+            // 한국향 포크: 한국어 과제. 값을 물었으면 원화 금액을, 시간·일정을 물었으면 날짜·시각과 KTX·SRT 열차 번호를 굵게 한다.
+            // 「3시간」은 걸린 시간이라 시각으로 보지 않는다
+            if (Regex("가격|요금|예산|비용|얼마|최저가|호텔|숙소|항공권|승차권|티켓|운임").containsMatchIn(goal))
+                add("[₩￦]\\s?\\d[\\d,.]*|\\d[\\d,.]*\\s?(?:만|천)?\\s?원(?!칙)")
+            if (Regex("시간|날짜|일정|몇\\s?시|언제|기차|열차|KTX|SRT|버스|항공|비행기|호텔|숙소|출발|도착|예매|예약|주말|여행", RegexOption.IGNORE_CASE).containsMatchIn(goal))
+                add("(?:KTX|SRT)\\s?\\d{2,4}|(?:\\d{4}년\\s?)?\\d{1,2}월(?:\\s?\\d{1,2}일)?|(?:오전|오후)\\s?\\d{1,2}시(?:\\s?\\d{1,2}분)?|\\d{1,2}시\\s?\\d{1,2}분|\\d{1,2}[:：]\\d{2}")
         }.takeIf { it.isNotEmpty() }?.let { Regex(it.joinToString("|")) }
         fun normalize(text: String): String {
             val repaired = Regex("\\*\\*([^*\\n]+)\\*\\*").replace(text) { match ->

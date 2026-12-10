@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.i18n
 
 import com.wangzan101.mika.R
@@ -61,6 +62,8 @@ class ResFileTexts(folder: String, private val locale: Locale) : UiTexts {
         val chinese by lazy { ResFileTexts("values-zh", Locale.SIMPLIFIED_CHINESE) }
         val traditional by lazy { ResFileTexts("values-b+zh+Hant", Locale.TRADITIONAL_CHINESE) }
         val english: ResFileTexts by lazy { ResFileTexts("values", Locale.ENGLISH) }
+        /** 한국향 포크: 한국어 화면의 문구로 단언하는 테스트용. */
+        val korean: ResFileTexts by lazy { ResFileTexts("values-ko", Locale.KOREAN) }
 
         fun resFiles(folder: String): List<File> =
             (File("src/main/res/$folder").listFiles { f -> f.name.startsWith("strings") && f.name.endsWith(".xml") } ?: emptyArray())
@@ -129,6 +132,19 @@ class EnglishTexts : ExternalResource() {
     override fun before() {
         previous = UiText.source
         UiText.source = ResFileTexts.english
+    }
+
+    override fun after() {
+        UiText.source = previous
+    }
+}
+
+/** 테스트에서 화면 문구를 한국어로 바꾼다(한국향 포크). */
+class KoreanTexts : ExternalResource() {
+    private var previous: UiTexts? = null
+    override fun before() {
+        previous = UiText.source
+        UiText.source = ResFileTexts.korean
     }
 
     override fun after() {

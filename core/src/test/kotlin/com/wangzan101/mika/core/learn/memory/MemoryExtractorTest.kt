@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.memory
 
 import com.wangzan101.mika.core.agent.FakeModel
@@ -120,5 +121,39 @@ class MemoryExtractorTest {
         assertEquals("用户本次说的话:\n1. 帮我点外卖\n2. 要辣的\n\n已有的相关记忆:\n#1 [preference] 用户点外卖不要香菜", texts)
         assertTrue(model.offeredTools.single().isEmpty())
         assertFalse(texts.contains("phone_observe"))
+    }
+
+    /** 한국어로 「잊어 줘」라고 한 말로 기억을 지우고, 그런 말이 없으면 지우지 않는다. */
+    @Test fun koreanForgetWording() {
+        fun forget(quote: String, said: String): Pair<List<Change>, MemoryStore> {
+            val store = memStore().apply { add(MemoryKind.fact, "사용자는 배달을 회사로 받는다", listOf("배달"), MemorySource("manual", atMs = 0)).getOrThrow() }
+            return run("""{"ops":[{"op":"forget","target":"#1","quote":"$quote"}]}""", listOf(said), store)
+        }
+        for (quote in listOf("회사로 받는 건 잊어 줘", "회사 배달 주소는 이제 지워 줘", "배달을 회사로 받는다는 건 기억하지 마", "회사 배달은 더 기억할 필요 없어")) {
+            val (changes, store) = forget(quote, "배달은 집으로 보내 줘. $quote")
+            assertTrue(quote, changes.single() is Change.Forgot)
+            assertTrue(quote, store.items.value.isEmpty())
+        }
+        val (changes, store) = forget("배달은 집으로 보내 줘", "배달은 집으로 보내 줘")
+        assertTrue(changes.isEmpty()); assertEquals(1, store.items.value.size)
+    }
+
+    /** 「이번에는」「오늘만」처럼 이번 한 번에 한정한 말로는 오래 쓰는 취향을 바꾸지 않는다. 「앞으로는」은 바꾼다. */
+    @Test fun koreanOneOffWordingDoesNotChangeAPreference() {
+        fun update(quote: String): Pair<List<Change>, MemoryStore> {
+            val store = memStore().apply { add(MemoryKind.preference, "사용자는 기차에서 통로 자리를 좋아한다", listOf("기차"), MemorySource("manual", atMs = 0)).getOrThrow() }
+            return run("""{"ops":[{"op":"update","target":"#1","content":"사용자는 기차에서 창가 자리를 좋아한다","quote":"$quote"}]}""",
+                listOf("기차표 예매해 줘. $quote"), store)
+        }
+        for (quote in listOf("이번에는 기차 창가 자리로 해 줘", "이번엔 기차 창가 자리로", "이번만 기차 창가 자리로 해 줘", "오늘만 기차 창가 자리로", "오늘은 기차 창가 자리로 해 줘")) {
+            val (changes, store) = update(quote)
+            assertTrue(quote, changes.isEmpty())
+            assertEquals(quote, "사용자는 기차에서 통로 자리를 좋아한다", store.items.value.single().content)
+        }
+        for (quote in listOf("앞으로는 기차 창가 자리로 해 줘", "오늘부터는 기차 창가 자리로 해 줘")) {
+            val (changes, store) = update(quote)
+            assertTrue(quote, changes.single() is Change.Updated)
+            assertEquals(quote, "사용자는 기차에서 창가 자리를 좋아한다", store.items.value.single().content)
+        }
     }
 }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.general
 
 /**
@@ -682,3 +683,9 @@ private const val ID_GAP = "(?:(?:ini|itu|semua|semuanya|dia|mereka|nya|hal|yang
 /** 「biarkan saja」(就这样吧)、「pertahankan」(保留):不让改、不让删的通用说法。 */
 private const val ID_KEEP =
     "biarkan\\s+saja|biar\\s+saja|tetap\\s+(?:disimpan|ada|seperti|sama|begitu|dipertahankan)|simpan\\s+saja|pertahankan|${W0}jangan\\s+di-?apa-?apa-?kan|${W0}jangan\\s+di-?ubah"
+
+/**
+ * 한국향 포크: 이 한 마디가 기억해 달라는 요청인가. [MemoryRequests]의 언어별 말씨(한국어 포함)를 app 쪽에서도 쓰게 연 통로다.
+ * Personal 화면의 기억 도구가 쓴다.
+ */
+fun asksToRemember(text: String): Boolean = MemoryRequests.asksToRemember(text)

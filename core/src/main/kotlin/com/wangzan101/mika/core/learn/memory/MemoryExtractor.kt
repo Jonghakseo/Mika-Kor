@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.memory
 
 import com.wangzan101.mika.core.model.Author
@@ -101,8 +102,13 @@ class MemoryExtractor(private val model: ChatModel) {
     companion object {
         const val MAX_OPS = 5
         const val MAX_RELATED = 10
-        private val FORGET = Regex("忘|别记|删|不用记|forget", RegexOption.IGNORE_CASE)
-        private val ONE_OFF = Regex("这次|这一次|今天先|this time", RegexOption.IGNORE_CASE)
+        // 한국어: 「잊어 줘」「지워 줘」「기억하지 마」「기억할 필요 없어」
+        private val FORGET = Regex(
+            "忘|别记|删|不用记|forget|잊어|잊으|잊고|지워|지우|삭제|기억하지\\s*마|기억\\s*안\\s*해도|기억할\\s*필요\\s*(?:는|가)?\\s*없",
+            RegexOption.IGNORE_CASE,
+        )
+        // 한국어: 「이번에는」「이번만」「오늘만」「오늘은」. 「오늘부터는」「앞으로는」은 이번 한 번이 아니다
+        private val ONE_OFF = Regex("这次|这一次|今天先|this time|이번에는|이번엔|이번만|이번\\s*한\\s*번|오늘만|오늘은", RegexOption.IGNORE_CASE)
 
         val PROMPT: String by lazy { Prompts.role("memory_extract") }
 

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat
 
 import com.wangzan101.mika.core.agent.Turn
@@ -108,6 +109,9 @@ class ConversationTitlerTest {
         assertEquals("附近的川菜", ConversationTitler.clean("「附近的川菜」"))
         assertEquals("附近的川菜", ConversationTitler.clean("标题：附近的川菜。"))
         assertEquals("Book train", ConversationTitler.clean("\"Book train\"\n多余的解释"))
+        // 한국어 답의 「제목:」 머리말도 뗀다. 제목이 그 말로 시작할 뿐인 것은 그대로다
+        assertEquals("부산 여행 준비", ConversationTitler.clean("제목: 부산 여행 준비"))
+        assertEquals("제목 없는 문서 정리", ConversationTitler.clean("제목 없는 문서 정리"))
         assertEquals(16, ConversationTitler.clean("一".repeat(40))!!.length)
         assertNull(ConversationTitler.clean("  \n "))
         assertNull(ConversationTitler.clean("「」"))

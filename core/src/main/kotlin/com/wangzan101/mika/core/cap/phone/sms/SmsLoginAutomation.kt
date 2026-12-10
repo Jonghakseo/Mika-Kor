@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.phone.sms
 
 import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
@@ -82,10 +83,28 @@ object SmsLoginEvidence {
         val text = screen.elements.joinToString(" ") { it.name + " " + it.placeholder.orEmpty() } + screen.windows.toString()
         if (Regex("验证码错误|验证码已过期|验证码失效|登录失败|incorrect code|invalid code|expired code", RegexOption.IGNORE_CASE).containsMatchIn(text)) return SmsLoginOutcome.Rejected
         if (Regex("支付|付款|转账|改密|重置密码|找回密码|身份核验|安全验证|风险验证|payment|password reset", RegexOption.IGNORE_CASE).containsMatchIn(text)) return SmsLoginOutcome.Unsafe
+        // 한국향 포크: 한국어 화면의 같은 문구
+        if (REJECTED_KO.containsMatchIn(text)) return SmsLoginOutcome.Rejected
+        if (UNSAFE_KO.containsMatchIn(text)) return SmsLoginOutcome.Unsafe
         if (screen.elements.any { it.resourceId == profile.codeField || it.resourceId == profile.loginButton || it.secret } || containsCode(text, code)) return SmsLoginOutcome.Pending
         val success = screen.elements.filter { it.resourceId == profile.successView }.singleOrNull()
         val account = screen.elements.filter { it.resourceId == profile.successAccountView }.singleOrNull()
         return if (success?.name == profile.successText && account != null && profile.scope.accountMatches(account.name)) SmsLoginOutcome.Verified else SmsLoginOutcome.Pending
     }
     fun containsCode(text: String, code: CharArray): Boolean = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKC).filter(Char::isDigit).contains(String(code))
+
+    private val REJECTED_KO = Regex("인증\\s?번호(?:가|를)?\\s?(?:일치하지|올바르지|틀렸|틀립|잘못|만료)|인증\\s?시간(?:이)?\\s?(?:초과|만료)|로그인(?:에)?\\s?실패")
+    private val UNSAFE_KO = Regex("결제|송금|이체|비밀번호\\s?(?:재설정|변경|찾기)|본인\\s?인증|추가\\s?인증|보안\\s?인증")
+    private val REQUEST_BUTTON = Regex(
+        "获取验证码|发送验证码|重新获取|重新发送|send.?code|resend|" +
+            "인증\\s?번호\\s?(?:받기|요청|전송|발송|재전송|재발송|다시\\s?받기)|인증\\s?요청|재전송|재발송|다시\\s?받기",
+        RegexOption.IGNORE_CASE,
+    )
+    private val LOGIN_BUTTON = Regex("^(?:登录|登 录|登入|sign in|log in|로그인)$", RegexOption.IGNORE_CASE)
+
+    /** 인증번호를 보내 달라는 버튼의 이름이다. 원본의 중국어·영어 이름(app의 SmsLogin에 있던 것)에 한국어를 더했다. */
+    fun requestsCode(name: String): Boolean = REQUEST_BUTTON.containsMatchIn(name)
+
+    /** 로그인 버튼의 이름이다. 그 말 자체일 때만 인정한다(「간편 로그인」「로그인 유지」는 아니다). */
+    fun logsIn(name: String): Boolean = LOGIN_BUTTON.matches(name.trim())
 }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.phone.sms
 
 import com.wangzan101.mika.core.tool.FakeScreen
@@ -108,5 +109,22 @@ class SmsLoginAutomationTest {
         assertFalse(safe.toString().contains("246810")); assertFalse(safe.toString().contains("2 4 6 8 1 0"))
         assertNull(screen.screenshotPng())
         screen.close()
+    }
+
+    /** 한국어 화면: 인증번호를 요청하는 버튼과 로그인 버튼의 이름, 그리고 거절·위험 화면의 문구. */
+    @Test fun koreanButtonsAndResultScreens() {
+        for (name in listOf("인증번호 받기", "인증번호 요청", "인증번호 전송", "인증 요청", "인증번호 재전송", "인증번호 다시 받기", "获取验证码", "Send code", "Resend"))
+            assertTrue(name, SmsLoginEvidence.requestsCode(name))
+        for (name in listOf("인증번호", "인증번호 입력", "인증번호 확인", "로그인", "확인", "휴대폰 번호"))
+            assertFalse(name, SmsLoginEvidence.requestsCode(name))
+        for (name in listOf("로그인", " 로그인 ", "登录", "Sign in", "log in")) assertTrue(name, SmsLoginEvidence.logsIn(name))
+        for (name in listOf("로그인 유지", "간편 로그인", "로그인하기 전에", "회원가입", "다음", "확인")) assertFalse(name, SmsLoginEvidence.logsIn(name))
+        val p = profile(); val code = "246810".toCharArray(); val s = landing()
+        for (text in listOf("인증번호가 일치하지 않습니다", "인증번호가 올바르지 않아요", "인증번호가 만료되었습니다", "인증 시간이 초과되었습니다", "로그인에 실패했습니다"))
+            assertEquals(text, SmsLoginOutcome.Rejected, SmsLoginEvidence.outcome(p, s.copy(elements = s.elements + element("toast", text)), code))
+        for (text in listOf("결제 확인", "송금하기", "계좌 이체", "비밀번호 재설정", "비밀번호 변경", "비밀번호 찾기", "본인인증이 필요합니다", "추가 인증"))
+            assertEquals(text, SmsLoginOutcome.Unsafe, SmsLoginEvidence.outcome(p, s.copy(elements = s.elements + element("more", text)), code))
+        // 로그인한 뒤의 평범한 화면 글자는 그대로 성공이다
+        assertEquals(SmsLoginOutcome.Verified, SmsLoginEvidence.outcome(p, s.copy(elements = s.elements + element("menu", "주문 내역")), code))
     }
 }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task.ui
 
 import org.junit.Assert.*
@@ -65,6 +66,19 @@ class TaskReportExportTest {
         assertFalse(display.contains("****"))
     }
 
+    /** 한국어 과제: 값을 물었으면 원화 금액을, 시간·일정을 물었으면 날짜·시각·열차 번호를 굵게 한다. 묻지 않았으면 그대로 둔다. */
+    @Test fun koreanFactsAreEmphasizedWhenTheGoalAsksForThem() {
+        val source = "**결론:** KTX 107이 가장 싸요. 12월 25일 오전 9시 30분 출발, 59,800원이에요. [링크](https://example.com/09:30)"
+        val display = TaskReportExport.displayMarkdown(source, "부산 가는 기차표 가격이랑 출발 시간 알려 줘")
+        assertTrue(display, display.contains("**KTX 107**"))
+        assertTrue(display, display.contains("**12월 25일** **오전 9시 30분**"))
+        assertTrue(display, display.contains("**59,800원**"))
+        assertTrue(display.contains("https://example.com/09:30"))
+        assertFalse(display.contains("****"))
+        // 걸린 시간(3시간)은 시각이 아니다. 값이나 일정을 묻지 않은 과제에서는 아무것도 굵게 하지 않는다
+        assertFalse(TaskReportExport.displayMarkdown("서울에서 부산까지 3시간 걸려요", "부산 가는 기차 시간 알려 줘").contains("**"))
+        assertEquals(source.replace("**결론:**KTX", "**결론:** KTX"), TaskReportExport.displayMarkdown(source, "메모 정리해 줘"))
+    }
 
     /** 复制、分享、存文件拿出 App 的目标是原字:小应用页面值的标记去掉。 */
     @Test fun exportedGoalDropsPageValueMarks() {

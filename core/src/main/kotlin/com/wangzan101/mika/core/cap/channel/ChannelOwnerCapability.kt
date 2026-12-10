@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.channel
 
 import com.wangzan101.mika.core.capability.Capability
@@ -36,11 +37,17 @@ data class ChannelOwnerResult(val status: Status, val message: String? = null) {
     enum class Status { Delivered, Uncertain, Failed, Unavailable }
 }
 
-/** 一种语言的闸门模式:发送动词与机主渠道目标都出现、且动词之前没有否定词,才算明确要发。 */
-private class GatePattern(val verb: Regex, val target: Regex, val negation: Regex)
+/**
+ * 一种语言的闸门模式:发送动词与机主渠道目标都出现、且动词之前没有否定词,才算明确要发。
+ * [negationAnywhere]: 한국어처럼 부정이 동사 뒤에 붙는 말(보내지 마)은 부정이 문장 어디에 있든 요청이 아닌 것으로 본다.
+ */
+private class GatePattern(val verb: Regex, val target: Regex, val negation: Regex, val negationAnywhere: Boolean = false)
 
 /** 渠道名:微信、Telegram(电报)、Discord、Slack。以后加渠道在这里添。 */
 private const val CHANNEL_NAMES = "微信|wechat|telegram|电报|discord|slack"
+
+/** 한국어에서 부르는 채널 이름(영문 표기도 받는다). */
+private const val CHANNEL_NAMES_KO = "텔레그램|디스코드|슬랙|위챗|telegram|discord|slack|wechat"
 
 /** 各语言的显式意图模式表;以后加语言在这里添一行。 */
 private val GATE_PATTERNS = listOf(
@@ -54,6 +61,20 @@ private val GATE_PATTERNS = listOf(
         target = Regex("\\bmy (?:wechat|telegram|discord|slack)\\b", RegexOption.IGNORE_CASE),
         negation = Regex("\\b(?:don't|do not|never)\\b", RegexOption.IGNORE_CASE),
     ),
+    // 한국향 포크: 한국어. 「내 텔레그램으로 보내 줘」「제 슬랙에 올려 주세요」「나한테 디스코드로 보내 줘」.
+    // 채널 이름 뒤에 「으로·로·에」가 붙어 보낼 곳으로 쓰였을 때만 본다(「내 텔레그램 메시지 읽어 줘」는 아니다)
+    GatePattern(
+        verb = Regex("보내|보낼|전송|전달|발송|올려|남겨"),
+        target = Regex(
+            "(?:(?:내|제|나의|저의)\\s*(?:" + CHANNEL_NAMES_KO + ")|(?:나한테|저한테|나에게|저에게|내게|제게)\\s*(?:" + CHANNEL_NAMES_KO + "))\\s*(?:으로|로|에)",
+            RegexOption.IGNORE_CASE,
+        ),
+        negation = Regex(
+            "(?:보내|전송하|전달하|발송하|올리|남기)지\\s*(?:마|말|않)|안\\s*(?:보내|전송|전달|발송|올려|남겨)|" +
+                "(?:보낼|전송할|전달할|발송할|올릴|남길)\\s*필요\\s*(?:는|가)?\\s*없",
+        ),
+        negationAnywhere = true,
+    ),
 )
 
 /**
@@ -64,7 +85,7 @@ private val GATE_PATTERNS = listOf(
 fun explicitOwnerChannelRequest(goal: String): Boolean = GATE_PATTERNS.any { p ->
     val verb = p.verb.find(goal) ?: return@any false
     if (!p.target.containsMatchIn(goal)) return@any false
-    p.negation.find(goal)?.let { it.range.first < verb.range.first } != true
+    p.negation.find(goal)?.let { p.negationAnywhere || it.range.first < verb.range.first } != true
 }
 
 /**
