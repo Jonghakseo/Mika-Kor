@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import com.wangzan101.mika.core.safety.gate.IrreversibleDetector
@@ -17,6 +18,7 @@ internal object ClickFallback {
 
     private val CONFIRM_WORDS = setOf(
         "确认", "确定", "完成", "好", "好的", "允许", "同意",
+        "확인", "완료", "네", "예", "허용", "동의", "알겠습니다",
         "ok", "okay", "confirm", "done", "yes", "allow", "agree",
     )
     private val OUTWARD_ID_WORDS = setOf(
@@ -32,6 +34,15 @@ internal object ClickFallback {
     private val STATEFUL_EN = setOf(
         "follow", "following", "unfollow", "like", "liked", "favorite", "favourite",
         "subscribe", "subscribed", "mute", "muted",
+    )
+    /**
+     * 한국어 개폐 버튼. 뒤에 개수만 붙거나(「좋아요 12」) 앞에 대상이 붙는(「게시물 좋아요」) 것까지 본다.
+     * 포함으로 보지 않는 까닭:「찜」은 음식 이름(찜닭, 갈비찜)에 흔하고,「구독」은「구독 혜택 안내」같은 메뉴에도 들어 있다.
+     */
+    private val STATEFUL_KO = setOf("좋아요", "팔로우", "팔로잉", "구독", "즐겨찾기", "북마크", "스크랩", "음소거")
+    /** 한 글자이거나 뒤에 다른 말이 붙으면 뜻이 달라지는 것: 그 말 자체이거나 뒤에 개수만 붙을 때만 본다. */
+    private val STATEFUL_KO_EXACT = setOf(
+        "찜", "찜하기", "구독중", "좋아요취소", "구독취소", "팔로우취소", "전화받기", "전화걸기", "통화종료",
     )
     private val ID_SPLIT = Regex("(?=[A-Z])|[/_\\-.:]+")
 
@@ -71,7 +82,7 @@ internal object ClickFallback {
         if (short) {
             val norm = Hant.fold(trimmed).filterNot(Char::isWhitespace).lowercase().trimEnd { !it.isLetterOrDigit() }
             if (norm in CONFIRM_WORDS) return true
-            if (STATEFUL_CJK.any { it in norm } || norm in STATEFUL_EN) return true
+            if (STATEFUL_CJK.any { it in norm } || norm in STATEFUL_EN || statefulKorean(norm)) return true
         }
         if (!resourceId.isNullOrBlank()) {
             val tail = resourceId.substringAfterLast('/')
@@ -79,6 +90,11 @@ internal object ClickFallback {
             if (words.any { it in OUTWARD_ID_WORDS || it in STATEFUL_EN }) return true
         }
         return false
+    }
+
+    private fun statefulKorean(norm: String): Boolean {
+        fun own(w: String) = norm == w || (norm.startsWith(w) && norm.drop(w.length).none(Char::isLetter))
+        return STATEFUL_KO_EXACT.any(::own) || STATEFUL_KO.any { own(it) || norm.endsWith(it) }
     }
 
     /**

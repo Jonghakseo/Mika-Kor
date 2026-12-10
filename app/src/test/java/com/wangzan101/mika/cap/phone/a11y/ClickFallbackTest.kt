@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import org.junit.Assert.assertEquals
@@ -61,5 +62,19 @@ class ClickFallbackTest {
 
         assertFalse(ClickFallback.mayBeOutward("刷新", "com.app:id/refresh"))
         assertFalse(ClickFallback.mayBeOutward("Repositories", null))
+    }
+
+    @Test fun koreanConfirmAndToggleButtonsAreNotRetried() {
+        for (label in listOf("확인", "완료", "허용", "동의", "네", "좋아요", "좋아요 12", "게시물 좋아요", "팔로우", "팔로잉", "구독", "구독중",
+            "찜", "찜하기", "찜 (3)", "즐겨찾기", "음소거", "통화 종료")) {
+            assertTrue(label, ClickFallback.mayBeOutward(label, null))
+        }
+    }
+
+    @Test fun koreanOrdinaryLabelsAreRetried() {
+        // 음식 이름의 찜, 메뉴 이름에 든 구독·확인, 문장은 개폐 버튼이 아니다
+        for (label in listOf("안동찜닭", "갈비찜", "구독 혜택 안내", "확인 필요 항목", "새로고침", "설정", "더보기", "분위기가 좋아요라는 후기가 많아요")) {
+            assertFalse(label, ClickFallback.mayBeOutward(label, null))
+        }
     }
 }
