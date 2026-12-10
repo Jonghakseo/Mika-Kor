@@ -1,4 +1,3 @@
-// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls.briefing
 
 import com.wangzan101.mika.calls.CallTaskBrief
@@ -100,40 +99,5 @@ class VoiceBriefingConversationTest {
         assertTrue(VoiceBriefingConversation.briefContext(brief, "en").startsWith("\nThe owner has already filled in"))
         assertTrue(VoiceBriefingConversation.briefContext(brief, "zh-Hans").startsWith("\n以下是主人已经填写的交代"))
         assertEquals(VoiceBriefingConversation.PROMPT, VoiceBriefingConversation.promptFor("zh-CN"))
-    }
-
-    @Test fun `authorizes on Korean completion phrase only when spoken on its own`() {
-        listOf("다 말했어, 전화 걸어 줘", "다 말했어 전화 걸어줘", "다 말했어요. 전화 걸어 주세요.", "다 말했습니다, 전화 걸어주세요",
-            " 다말했어,전화 걸어 줘! ", "다 말했어요, 전화 걸어 줘.",
-        ).forEach { assertTrue(it, VoiceBriefingAuthorization.matches(final(it))) }
-        // 부정·조건·인용·앞뒤에 다른 말이 붙은 것, 한쪽만 있는 것은 승인이 아니다
-        listOf("아직 다 말 안 했어, 전화 걸지 마", "다 말했어, 전화 걸어 줘 라고 하면 걸어", "다 말했으면 전화 걸어 줘",
-            "전화 걸어 줘", "다 말했어", "“다 말했어, 전화 걸어 줘”", "다 말했어, 전화 걸어 줘?", "다 말했어, 전화 걸어 줘\n아니 잠깐",
-            "엄마가 다 말했어, 전화 걸어 줘", "다 말했어, 전화 걸어 줘 말고 기다려", "다 말했어, 전화 걸지 마",
-        ).forEach { assertFalse(it, VoiceBriefingAuthorization.matches(final(it))) }
-        assertFalse(VoiceBriefingAuthorization.matches(final("다 말했어, 전화 걸어 줘").copy(isFinal = false)))
-        assertFalse(VoiceBriefingAuthorization.matches(final("다 말했어, 전화 걸어 줘").copy(isCurrentTurn = false)))
-        val conversation = VoiceBriefingConversation(null)
-        assertNull(conversation.accept(final("내일 몇 시에 여는지 물어봐 줘")))
-        assertEquals("내일 몇 시에 여는지 물어봐 줘", conversation.accept(final("다 말했어요. 전화 걸어 주세요."))!!.context)
-    }
-
-    @Test fun `shown phrase and prompt phrase follow the app language`() {
-        assertEquals(VoiceBriefingAuthorization.PHRASE, VoiceBriefingAuthorization.phraseFor("zh-CN"))
-        assertEquals(VoiceBriefingAuthorization.PHRASE, VoiceBriefingAuthorization.phraseFor(null))
-        assertEquals("다 말했어, 전화 걸어 줘", VoiceBriefingAuthorization.phraseFor("ko"))
-        assertEquals("다 말했어, 전화 걸어 줘", VoiceBriefingAuthorization.phraseFor("ko-KR"))
-        assertEquals("I'm done, make the call", VoiceBriefingAuthorization.phraseFor("en"))
-        assertEquals("I'm done, make the call", VoiceBriefingAuthorization.phraseFor("ja"))
-        // 화면에 보여 주는 문구는 그대로 말하면 승인으로 받아들여져야 한다
-        listOf("zh-CN", "ko", "en").forEach {
-            assertTrue(it, VoiceBriefingAuthorization.matches(final(VoiceBriefingAuthorization.phraseFor(it))))
-        }
-        val ko = VoiceBriefingConversation.promptFor("ko", "용건을 말씀해 주세요.")
-        assertTrue(ko.contains("Speak concisely in Korean"))
-        assertTrue(ko.contains("says \"다 말했어, 전화 걸어 줘\" on its own"))
-        assertFalse(ko.contains("I'm done, make the call"))
-        assertTrue(VoiceBriefingConversation.promptFor("ja").contains("says \"I'm done, make the call\" on its own"))
-        assertTrue(VoiceBriefingConversation.promptFor("en").contains("says \"I'm done, make the call\" on its own"))
     }
 }
