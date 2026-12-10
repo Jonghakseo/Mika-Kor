@@ -46,7 +46,7 @@
 | 24 | 빈 대화 예시 문구 | 완료(기기 확인 필요) |
 | F1 | 업데이트 확인 주소 | 완료 |
 | F2 | GitHub 다운로드 미러 기본값 | 완료 |
-| F3 | 샌드박스 패키지 저장소 | 대기 |
+| F3 | 샌드박스 패키지 저장소 | 완료(기기 확인 필요) |
 | A2 | 프로바이더 목록 순서 | 대기 |
 | A3 | 한국 앱·사이트 지식 | 대기 |
 | E1 | 한국 앱 평가 과제 | 대기 |
@@ -342,3 +342,12 @@
 - 바뀐 파일: `app/src/main/java/com/wangzan101/mika/about/UpdateMirrors.kt`, `UpdateMirrorStoreTest.kt`
 - 확인: about 패키지 테스트 통과(UpdateMirrorStoreTest 12개 포함, 실패 0), 음성 팩·미러·업데이트 관련 테스트 통과.
 - 기기 확인: 새로 설치한 앱의 설정 › 정보 › 다운로드에 미러 사용이 꺼져 있는지, 켜면 프리셋 미러 세 개가 보이고 다운로드에 쓰이는지.
+
+### F3. 샌드박스 패키지 저장소
+
+- 조사한 것: 앱에 들어 있는 리눅스 샌드박스 이미지(`app/src/main/assets/runtime/rootfs.tar.xz`)를 풀어 보니 pip은 칭화대 미러(pypi.tuna.tsinghua.edu.cn), npm은 npmmirror.com을 쓰도록 설정 파일이 구워져 있었다. 알파인 패키지 저장소는 공식 주소(dl-cdn.alpinelinux.org)뿐이었다.
+- 달라진 점: 샌드박스에서 명령을 띄울 때 환경변수 두 개를 준다. pip은 pypi.org, npm은 registry.npmjs.org를 쓴다. pip과 npm 모두 환경변수가 설정 파일보다 먼저라서 이미지를 다시 굽지 않아도 된다. 사용자가 설정 › 환경변수에서 같은 이름을 주면 그 값을 쓴다.
+- 건드리지 않은 것: 이미지 안의 설정 파일과 이미지를 굽는 스크립트(`tools/sandbox/build-runtime.py`)는 그대로다. 다음에 이미지를 다시 구울 때 스크립트의 미러 주소도 같이 바꾸는 편이 낫다.
+- 바뀐 파일: `app/.../cap/sandbox/ProcRunner.kt`, `ProcRunnerArgsTest.kt`
+- 확인: sandbox 패키지 테스트 100개 통과. 환경변수 목록을 정확히 단언하던 기존 테스트에 두 이름을 더했다.
+- 기기 확인: 샌드박스(arm64 기기)에서 `pip download`나 `npm view`가 실제로 공식 저장소로 가는지.

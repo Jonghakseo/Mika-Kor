@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import com.wangzan101.mika.core.workspace.SandboxTree
@@ -84,7 +85,8 @@ class ProcRunnerArgsTest {
 
     @Test fun envIsMinimal() {
         val env = ProcRunner.env(dirs, null, null, "conv1")
-        assertEquals(setOf("PROOT_LOADER", "PROOT_TMP_DIR", "HOME", "PATH", "LANG", "TMPDIR", "TZ", "MIKA_CONVERSATION"), env.keys)
+        assertEquals(setOf("PROOT_LOADER", "PROOT_TMP_DIR", "HOME", "PATH", "LANG", "TMPDIR", "TZ", "MIKA_CONVERSATION",
+            "PIP_INDEX_URL", "NPM_CONFIG_REGISTRY"), env.keys)
         assertEquals("/data/app/lib/arm64/libproot_loader.so", env["PROOT_LOADER"])
         assertEquals("/data/m/cache/proot-tmp", env["PROOT_TMP_DIR"])
         assertTrue(env.keys.none { it == "LD_PRELOAD" || it.startsWith("ANDROID_") })
@@ -161,5 +163,15 @@ class ProcRunnerArgsTest {
         assertTrue(hashed, hashed.startsWith("h-"))
         assertEquals("c-$hashed", dirs.workspace(WorkspaceKey.Conversation(hashed)).name)
         assertEquals("p-proj_1", dirs.workspace(WorkspaceKey.Project("proj_1")).name)
+    }
+
+    /** pip·npm은 공식 저장소를 쓴다(런타임 이미지의 설정 파일은 중국 미러다). 사용자가 같은 이름의 환경변수를 주면 그 값이 이긴다. */
+    @Test fun packageRegistriesPointAtTheOfficialOnesUnlessTheUserOverrides() {
+        val env = ProcRunner.env(dirs, null, null, "conv1")
+        assertEquals("https://pypi.org/simple", env["PIP_INDEX_URL"])
+        assertEquals("https://registry.npmjs.org/", env["NPM_CONFIG_REGISTRY"])
+        val mine = ProcRunner.env(dirs, null, null, "conv1", extra = mapOf("PIP_INDEX_URL" to "https://mirror.example/simple"))
+        assertEquals("https://mirror.example/simple", mine["PIP_INDEX_URL"])
+        assertEquals("https://registry.npmjs.org/", mine["NPM_CONFIG_REGISTRY"])
     }
 }
