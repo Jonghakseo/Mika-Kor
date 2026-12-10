@@ -1,7 +1,9 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.uistate
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -84,5 +86,27 @@ class ScreenDiagnosisTest {
         assertTrue(ScreenDiagnosis.classify(facts(texts = listOf("Verify you are human"))).needsHuman)
         // 普通设置页里的「密码」字样不算
         assertFalse(ScreenDiagnosis.classify(facts(texts = listOf("密码与安全", "隐私"))).needsHuman)
+    }
+
+    @Test fun koreanHumanOnlyPages() {
+        fun reason(vararg texts: String) = ScreenDiagnosis.classify(facts(texts = texts.toList())).takeoverReason
+        assertEquals("captcha", reason("자동입력 방지 문자를 입력해 주세요"))
+        assertEquals("captcha", reason("보안문자 입력"))
+        assertEquals("captcha", reason("로봇이 아닙니다."))
+        assertEquals("payment", reason("총 결제금액", "12,300원 결제하기"))
+        assertEquals("payment", reason("결제 비밀번호 6자리를 입력해 주세요"))
+        assertEquals("login", reason("휴대폰 번호", "인증번호 받기"))
+        assertEquals("login", reason("인증번호 입력", "인증번호 재전송"))
+        assertEquals("결제하기", ScreenDiagnosis.paymentText(listOf("12,300원 결제하기")))
+    }
+
+    @Test fun koreanMenusStatusesAndMessageListsAreNormal() {
+        fun normal(vararg texts: String) = assertEquals(texts.joinToString(), ScreenState.NORMAL, ScreenDiagnosis.classify(facts(texts = texts.toList())).state)
+        // 메뉴와 상태: 결제라는 말이 있어도 결제 화면이 아니다
+        normal("주문내역", "결제수단 관리", "결제 완료")
+        // 문자 목록에 보이는 인증번호 문자는 사람에게 넘길 화면이 아니다
+        normal("[Web발신] [네이버] 인증번호 [123456]를 입력해 주세요.")
+        normal("보안 및 개인정보 보호", "비밀번호 변경", "문자 메시지")
+        assertNull(ScreenDiagnosis.paymentText(listOf("결제수단", "결제내역", "결제 완료")))
     }
 }

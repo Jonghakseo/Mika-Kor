@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.uistate
 
 enum class ScreenState(val wire: String) {
@@ -54,12 +55,19 @@ object ScreenDiagnosis {
 
     private val CAPTCHA = listOf(
         "captcha", "人机验证", "安全验证", "滑块验证", "拖动滑块", "向右滑动完成", "请完成验证", "verify you are human", "not a robot",
+        // 한국어: 네이버·관공서의 자동입력 방지 문자, reCAPTCHA·Cloudflare 한국어 문구
+        "자동입력 방지", "자동입력방지", "자동 입력 방지", "보안문자", "로봇이 아닙니다", "사람인지 확인", "캡차",
     )
     private val PAYMENT = listOf(
         "支付密码", "确认支付", "确认付款", "立即支付", "输入密码支付", "payment password", "confirm payment", "pay now",
+        // 한국어: 주문서의 마지막 버튼과 결제 비밀번호 화면. 「결제수단」「결제 완료」「결제내역」은 메뉴·상태라 넣지 않는다
+        "결제하기", "결제 비밀번호", "결제비밀번호",
     )
     private val SMS_CODE = listOf(
         "获取验证码", "发送验证码", "短信验证码", "get code", "send code", "verification code",
+        // 한국어: 인증번호를 요청하거나 적는 화면의 버튼·입력칸. 「인증번호」만으로는 안 걸린다(문자 목록에 늘 보이는 말이다)
+        "인증번호 받기", "인증번호받기", "인증번호 전송", "인증번호전송", "인증번호 요청", "인증번호요청",
+        "인증번호 발송", "인증번호발송", "인증번호 재전송", "인증번호 다시 받기", "인증번호 입력",
     )
 
     /** 屏上文字里第一个付款字样(确认支付、支付密码一类);没有为 null。 */
