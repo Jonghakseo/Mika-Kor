@@ -1,10 +1,29 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
+import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 class OutgoingCallMatchTest {
+    // 0으로 시작하는 국내 번호의 국가는 지역에 달려 있다(「01012345678」은 중국에서는 베이징 유선, 한국에서는 휴대전화).
+    // 아래 중국 번호 사례는 테스트를 돌리는 컴퓨터의 로캘과 관계없이 중국 지역으로 고정한다
+    private val savedRegion = CallPolicy.region
+    @Before fun pinMainlandRegion() { CallPolicy.region = { "CN" } }
+    @After fun restoreRegion() { CallPolicy.region = savedRegion }
+
+    @Test fun `korean numbers match across national and international forms in the korean region`() {
+        CallPolicy.region = { "KR" }
+        val representations = listOf("01012345678", "+821012345678", "00821012345678")
+        representations.forEach { requested -> representations.forEach { observed ->
+            assertTrue("Same mobile: $requested / $observed", match(requested, observed))
+        } }
+        assertFalse(match("01012345678", "+821012345679"))
+        assertFalse("a Beijing landline is not this Korean mobile", match("01012345678", "+861012345678"))
+    }
+
     @Test fun `outgoing request matches complete mainland mobile representations in either direction`() {
         val representations = listOf("13812345678", "+8613812345678", "008613812345678")
         representations.forEach { requested -> representations.forEach { observed ->

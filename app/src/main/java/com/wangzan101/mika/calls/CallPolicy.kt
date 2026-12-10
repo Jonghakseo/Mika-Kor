@@ -92,6 +92,15 @@ internal object CallPolicy {
     private val simId = Regex("sim-[0-9]{1,10}")
     private val mainlandMobile = Regex("""(?:(?:\+|00)86)?(1[3-9][0-9]{9})""")
     private val mainlandLandline = Regex("""(?:0|(?:\+|00)86)((?:10|2[0-9]|[3-9][0-9]{2})[0-9]{7,8})""")
+    // 한국 번호: 휴대전화(010 등)와 지역번호·070·050 유선. 국가번호 82 뒤의 0은 있어도 없어도 같은 번호다
+    private val koreaMobile = Regex("""(?:(?:\+|00)820?|0)(1[016789][0-9]{7,8})""")
+    private val koreaLandline = Regex("""(?:(?:\+|00)820?|0)((?:2|[3-6][1-5]|70|50[2-8]?)[0-9]{7,8})""")
+
+    /**
+     * 번호의 국가를 정할 때 쓰는 지역(ISO 3166 두 글자). 0으로 시작하는 국내 번호는 숫자만으로는 어느 나라 번호인지 알 수 없다:
+     * 「010-1234-5678」은 한국 휴대전화이자 베이징 유선 번호다. 기본은 기기 로캘의 국가이고, 앱이 뜨면 유심의 국가를 먼저 본다([CallRuntime]).
+     */
+    @Volatile internal var region: () -> String = { java.util.Locale.getDefault().country }
     private val appOpMode = Regex("^\\s*(?:Uid mode: )?MANAGE_ONGOING_CALLS:\\s*(allow|ignore|deny|default|foreground|errored)(?:[;\\s].*)?$")
 
     private fun normalized(value: String): String? =
@@ -104,8 +113,18 @@ internal object CallPolicy {
 
     // Country-code equivalence requires a complete mainland mobile or area-code landline.
     // Never match suffixes, or treat a bare subscriber number as a complete landline.
-    fun incomingMatchKey(value: String?): String? {
+    fun incomingMatchKey(value: String?): String? = incomingMatchKeyIn(region(), value)
+
+    /**
+     * [region]에서 본 번호의 비교 열쇠. 국가번호가 붙은 한국 번호(+82…)는 어디서든 한국 번호로 보고,
+     * 0으로 시작하는 국내 번호는 지역이 한국일 때만 한국 번호로 본다. 그 밖에는 원본의 중국 본토 규칙을 따른다.
+     */
+    internal fun incomingMatchKeyIn(region: String, value: String?): String? {
         val normalized = incomingNumber(value) ?: return null
+        val national = normalized.startsWith("0") && !normalized.startsWith("00")
+        if (!national || region.equals("KR", ignoreCase = true)) {
+            (koreaMobile.matchEntire(normalized) ?: koreaLandline.matchEntire(normalized))?.let { return "+82" + it.groupValues[1] }
+        }
         val local = (mainlandMobile.matchEntire(normalized) ?: mainlandLandline.matchEntire(normalized))
             ?.groupValues?.get(1)
         return if (local != null) "+86$local" else normalized

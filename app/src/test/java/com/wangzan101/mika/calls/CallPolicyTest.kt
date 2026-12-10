@@ -248,4 +248,44 @@ class CallPolicyTest {
         assertTrue(VolcRealtimeProtocol.phoneTools().toString().contains("按顺序发送的电话按键"))
         assertFalse(CallPolicy.prompt("", CallDirection.OUTGOING, languageTag = "zh-Hans").contains("CRITICAL LANGUAGE RULE"))
     }
+
+    @Test fun koreanNumbersMatchAcrossNationalAndInternationalForms() {
+        fun kr(number: String) = CallPolicy.incomingMatchKeyIn("KR", number)
+        // 휴대전화: 국내 표기, +82, 0082, +82 뒤에 0을 남긴 표기가 모두 같은 번호다
+        for (form in listOf("010-1234-5678", "01012345678", "+82 10-1234-5678", "0082 10 1234 5678", "+82 010-1234-5678")) {
+            assertEquals(form, "+821012345678", kr(form))
+        }
+        // 유선·070·안심번호
+        assertEquals(kr("+82 2-345-6789"), kr("02-345-6789"))
+        assertEquals(kr("+82 31 234 5678"), kr("031-234-5678"))
+        assertEquals(kr("+82 70-1234-5678"), kr("070-1234-5678"))
+        assertEquals(kr("+82 507-1234-5678"), kr("0507-1234-5678"))
+        // 다른 번호와는 같지 않다. 대표번호(1588)와 짧은 번호는 그대로 둔다
+        assertNotEquals(kr("010-1234-5678"), kr("010-1234-5679"))
+        assertEquals("15881234", kr("1588-1234"))
+        assertEquals("114", kr("114"))
+        // 국가번호가 붙은 중국 번호는 한국 지역에서도 중국 번호다
+        assertEquals("+8613800138000", kr("+86 138 0013 8000"))
+    }
+
+    /** 0으로 시작하는 국내 번호는 지역이 한국일 때만 한국 번호로 본다. 국가번호가 붙으면 어디서든 한국 번호다. */
+    @Test fun nationalNumbersFollowTheRegion() {
+        // 「010-1234-5678」: 한국에서는 휴대전화, 중국에서는 베이징 유선
+        assertEquals("+821012345678", CallPolicy.incomingMatchKeyIn("KR", "010-1234-5678"))
+        assertEquals("+861012345678", CallPolicy.incomingMatchKeyIn("CN", "010-1234-5678"))
+        assertEquals("+821012345678", CallPolicy.incomingMatchKeyIn("CN", "+82 10 1234 5678"))
+        assertEquals("+821012345678", CallPolicy.incomingMatchKeyIn("US", "+82 010 1234 5678"))
+        // 허용 목록 비교도 같은 지역 규칙을 탄다
+        val saved = CallPolicy.region
+        try {
+            CallPolicy.region = { "KR" }
+            val config = CallConfig(enabled = true, autoAnswer = true, credentialsConfigured = true, audioVerified = true,
+                incomingScope = IncomingScope.LIST, allowedIncomingNumbers = setOf("010-1234-5678"), bypassIncomingNumbers = setOf("+82 2 345 6789"))
+            assertTrue(CallPolicy.callerAllowed(config, "+821012345678"))
+            assertFalse(CallPolicy.callerAllowed(config, "+821012345679"))
+            assertTrue(CallPolicy.isBypassed(config, "023456789"))
+        } finally {
+            CallPolicy.region = saved
+        }
+    }
 }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import android.annotation.SuppressLint
@@ -102,6 +103,14 @@ data class CallRuntimeState(
 @SuppressLint("MissingPermission")
 @Suppress("DEPRECATION")
 class CallRuntime(internal val app: MikaApp) {
+    init {
+        // 번호를 비교할 때의 국가: 유심의 국가를 먼저 보고, 모르면 기기 로캘을 쓴다. 저장된 번호를 읽기([CallSettings]) 전에 정해 둔다
+        CallPolicy.region = {
+            app.getSystemService(TelephonyManager::class.java)?.simCountryIso?.takeIf { it.length == 2 }?.uppercase()
+                ?: java.util.Locale.getDefault().country
+        }
+    }
+
     val settings = CallSettings.create(app)
     val voiceProfiles = CallVoiceProfileStore.create(app)
     val instructions = CallInstructionStore.create(app)
