@@ -144,4 +144,28 @@ class MemoryIndexTest {
         assertTrue(index.search("내일 날씨 알려주세요", limit = 8).isEmpty())
         assertTrue(index.search("사진 정리해줘", limit = 8).isEmpty())
     }
+
+    /** 로마자·숫자 바로 뒤에 붙은 조사는 낱말이 아니다: 「KTX에서」와 「Slack에서」가 「에서」로 이어지면 안 된다(2차 리뷰). */
+    @Test fun particlesAfterLatinWordsAreNotTerms() {
+        assertEquals(listOf("ktx"), Tokenize.terms("KTX에서"))
+        assertEquals(listOf("iphone"), Tokenize.terms("iPhone으로"))
+        assertEquals(listOf("ktx"), Tokenize.terms("KTX는"))
+        assertEquals(listOf("ktx", "표", "예매"), Tokenize.terms("KTX표 예매"))
+        assertEquals(listOf("a4", "용지"), Tokenize.terms("A4용지"))
+        // 따로 떨어진 말은 그대로다
+        assertEquals(listOf("보다"), Tokenize.terms("보다"))
+        val index = MemoryIndex(distractors(10) + mem("Slack에서 Zoom으로 회의 링크 보내기"))
+        assertTrue(index.search("KTX에서 iPhone으로 예매한 거 보여 줘", limit = 8).isEmpty())
+    }
+
+    /** 「이랑·이라고·이라는」: 앞 음절에 받침이 없으면 「이」는 낱말의 끝이다(아이+랑, 오이+라고). */
+    @Test fun iParticlesKeepTheNounsOwnI() {
+        assertEquals(listOf("아이"), Tokenize.terms("아이랑"))
+        assertEquals(listOf("오이"), Tokenize.terms("오이라고"))
+        assertEquals(listOf("사진"), Tokenize.terms("사진이랑"))
+        assertEquals(listOf("사랑"), Tokenize.terms("사랑"))
+        val target = mem("아이 하원 시간은 오후 4시다")
+        val index = MemoryIndex(distractors(10) + target)
+        assertEquals(target, index.search("아이랑 놀이터 갈 시간 알려 줘", limit = 8).firstOrNull()?.first)
+    }
 }

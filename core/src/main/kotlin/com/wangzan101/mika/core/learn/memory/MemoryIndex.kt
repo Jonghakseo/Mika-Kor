@@ -14,6 +14,7 @@ import kotlin.math.max
  * 서로 다른 말이 되어 기억을 찾지 못한다. 두 음절로 자르면 「카카」「카오」「오톡」을 함께 가진다.
  * 「에서」「한테」「으로」처럼 두 음절이 넘는 조사는 떼고 자른다. 한 음절 조사(은·는·이·가)는 떼지 않는다.
  * 「지도」의 「도」나 「고양이」의 「이」를 조사로 잘못 떼면 같은 말이 서로 다르게 잘린다.
+ * 「이랑」「이라고」는 앞 음절에 받침이 없으면 「이」를 남긴다(아이+랑). 로마자·숫자 바로 뒤에 붙은 조사(KTX에서)는 낱말로 세지 않는다.
  */
 object Tokenize {
     // 汉字由上面的 han 分支处理;这里排除 Han,免得「用DiDi打车」这种混排被整段当成一个词。한글 음절도 따로 처리하므로 뺀다
@@ -23,11 +24,18 @@ object Tokenize {
         "에서는", "에서도", "에서만", "으로는", "으로도", "에게는", "에게도", "한테는", "한테도", "까지는", "까지도", "부터는",
         "이라고", "이라는", "에서", "에게", "한테", "으로", "부터", "까지", "처럼", "보다", "이랑", "하고", "에는", "에도", "에만",
     )
+    /** 「이」로 시작하는 조사: 앞 음절에 받침이 없으면 그 「이」는 낱말의 끝이라서(아이+랑, 오이+라고) 「이」를 남기고 뗀다. */
+    private val KO_I_PARTICLES = setOf("이라고", "이라는", "이랑")
+    /** 로마자·숫자 바로 뒤에 붙어 있으면 낱말이 아니라 조사인 것(KTX에서, iPhone으로, KTX는). */
+    private val KO_ATTACHED_PARTICLES = KO_PARTICLES.toSet() + setOf("은", "는", "이", "가", "을", "를", "에", "의", "로", "도", "만", "와", "과", "랑")
 
     fun terms(text: String, withUnigrams: Boolean = false): List<String> {
         val out = mutableListOf<String>()
         val han = StringBuilder()
         val hangul = StringBuilder()
+        // 지금 모으는 한글이 로마자·숫자 낱말 바로 뒤에 붙어 시작했다(사이에 공백이 없다)
+        var attached = false
+        var wordEnd = -1
         fun flushHan() {
             if (han.length == 1) out += han.toString()
             else {
@@ -38,10 +46,17 @@ object Tokenize {
         }
         fun flushHangul() {
             if (hangul.isEmpty()) return
-            val stem = KO_PARTICLES.firstOrNull { hangul.length > it.length && hangul.endsWith(it) }
-                ?.let { hangul.substring(0, hangul.length - it.length) } ?: hangul.toString()
-            if (stem.length == 1) out += stem else for (i in 0 until stem.length - 1) out += stem.substring(i, i + 2)
+            val run = hangul.toString()
             hangul.clear()
+            // 「KTX에서」의 「에서」: 조사만 남은 것은 낱말로 세지 않는다. 이것까지 세면 조사만 같은 두 문장이 이어진다
+            if (attached && run in KO_ATTACHED_PARTICLES) return
+            val particle = KO_PARTICLES.firstOrNull { run.length > it.length && run.endsWith(it) }
+            val stem = when {
+                particle == null -> run
+                particle in KO_I_PARTICLES && !hasFinal(run[run.length - particle.length - 1]) -> run.dropLast(particle.length - 1)
+                else -> run.dropLast(particle.length)
+            }
+            if (stem.length == 1) out += stem else for (i in 0 until stem.length - 1) out += stem.substring(i, i + 2)
         }
         var i = 0
         while (i < text.length) {
@@ -50,12 +65,14 @@ object Tokenize {
                 flushHangul(); han.append(c); i++; continue
             }
             if (isHangul(c)) {
-                flushHan(); hangul.append(c); i++; continue
+                flushHan()
+                if (hangul.isEmpty()) attached = i == wordEnd
+                hangul.append(c); i++; continue
             }
             flushHan()
             flushHangul()
             val m = WORD.matchAt(text, i)
-            if (m != null) { out += m.value.lowercase(Locale.ROOT); i = m.range.last + 1 } else i++
+            if (m != null) { out += m.value.lowercase(Locale.ROOT); i = m.range.last + 1; wordEnd = i } else i++
         }
         flushHan()
         flushHangul()
@@ -65,6 +82,9 @@ object Tokenize {
     internal fun isHan(c: Char) = Character.UnicodeScript.of(c.code) == Character.UnicodeScript.HAN
 
     private fun isHangul(c: Char) = c in '\uAC00'..'\uD7A3'
+
+    /** 한글 음절에 받침이 있다. */
+    private fun hasFinal(c: Char) = (c.code - 0xAC00) % 28 != 0
 
     /** 한 글자짜리 말(한자 한 자, 한글 한 음절): 점수에는 들어가지만 관련 판정에는 세지 않는다. */
     internal fun isUnigram(term: String) = term.length == 1 && (isHan(term[0]) || isHangul(term[0]))
