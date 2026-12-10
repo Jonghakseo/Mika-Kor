@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.web
 
 import com.wangzan101.mika.core.model.takeWhole
@@ -9,26 +10,26 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * 元素融合:页面脚本的元素表(看得见、没被盖住的才列)与 DevTools 无障碍树按 backendNodeId 合成一份元素列表。纯函数。
- * - 两边都有:名字、角色、禁用/焦点等状态取无障碍树,位置、可见、遮挡取页面脚本。无障碍树里被忽略的节点不采信。
- *   输入框、下拉框的名字里带着已填的值,保留页面脚本的;文件控件、内嵌页面占位的角色保留页面脚本的。
- * - 只有无障碍树有:只收可交互的角色。页面脚本读不到的跨源框架(它只列出一个「内嵌页面」占位)里的,
- *   框剪到占位的可见范围内,插在占位后面;页面脚本读得到的文档里的(如封闭的 shadow root),要命中检测确认在最上面才收。
- * - 只有页面脚本有:原样保留;元素自己挂着点击类监听器的纯文字/图片升为可点。
- * 顺序:文档顺序。超出 [Input.budget] 时先丢没信息量的,再丢纯文字,最后才丢可交互的,丢掉的个数记在 omitted。
- * 编号重新按顺序排成 @e1…;[Result.pageRefs] 是新编号 → 页面脚本编号表里的编号(只有无障碍树有的元素没有)。
+ * Element fusion: merges the page script's element table (only visible, uncovered elements are listed) with the DevTools accessibility tree by backendNodeId into one element list. Pure functions.
+ * - In both: name, role and states such as disabled/focused come from the accessibility tree; position, visibility and occlusion from the page script. Nodes ignored in the accessibility tree aren't trusted.
+ *   The names of input fields and dropdowns carry the filled-in value, so the page script's is kept; the roles of file controls and embedded-page placeholders keep the page script's.
+ * - Only in the accessibility tree: only interactive roles are taken. Those inside cross-origin frames the page script can't read (it only lists a "内嵌页面" (embedded page) placeholder)
+ *   have their box clipped to the placeholder's visible area and are inserted after the placeholder; those in documents the page script can read (such as a closed shadow root) are only taken after a hit test confirms they are on top.
+ * - Only in the page script: kept as is; plain text/images with their own click-type listeners are promoted to clickable.
+ * Order: document order. Beyond [Input.budget], drop the uninformative first, then plain text, and interactive ones last; the dropped count is recorded in omitted.
+ * Refs are renumbered in order as @e1…; [Result.pageRefs] maps new ref → ref in the page script's ref table (elements only in the accessibility tree have none).
  */
 object ElementFusion {
     const val DEFAULT_BUDGET = 400
-    /** 只有无障碍树有的元素最多补这么多个(每个要一次取框、一次命中检测)。 */
+    /** At most this many elements found only in the accessibility tree are added (each needs one box fetch and one hit test). */
     const val MAX_CANDIDATES = 60
-    /** 最多给这么多个页面脚本元素查监听器。 */
+    /** Listeners are checked for at most this many page script elements. */
     const val MAX_LISTENER_PROBES = 40
     private const val NAME_CHARS = 80
 
     /**
-     * 无障碍树的一个节点。[id]/[parent] 是本帧树里的节点号,[order] 是本帧树深度优先的先后;
-     * [states] 是为真的布尔/三态属性名(disabled、focused、readonly、editable、checked…)。
+     * One node of the accessibility tree. [id]/[parent] are node IDs within this frame's tree, [order] is the depth-first order within this frame's tree;
+     * [states] are the names of boolean/tristate properties that are true (disabled, focused, readonly, editable, checked…).
      */
     data class AxNode(
         val id: String,
@@ -42,7 +43,7 @@ object ElementFusion {
         val states: Set<String> = emptySet(),
     )
 
-    /** 顶层视口 CSS 像素的矩形。 */
+    /** A rectangle in top-level viewport CSS pixels. */
     data class Box(val l: Double, val t: Double, val r: Double, val b: Double) {
         val cx get() = (l + r) / 2
         val cy get() = (t + b) / 2
@@ -53,9 +54,9 @@ object ElementFusion {
     enum class Origin { PAGE, BOTH, AX }
 
     /**
-     * [page] 是 PageTree 的结果(视图像素),[pageIds] 与它按下标对齐;[owners] 是框架元素的 backendNodeId → 它里面文档的 frameId。
-     * [boxes]/[onTop] 给只有无障碍树有的候选节点(按 backendNodeId):框(已换成顶层视口坐标)与命中检测结果。
-     * [listeners] 是挂着点击类监听器的元素。[scale] 是 CSS 像素 → 视图像素的倍数。
+     * [page] is the PageTree result (view pixels), with [pageIds] aligned to it by index; [owners] maps a frame element's backendNodeId → the frameId of the document inside it.
+     * [boxes]/[onTop] are for candidate nodes only in the accessibility tree (by backendNodeId): the box (already converted to top-level viewport coordinates) and the hit test result.
+     * [listeners] are elements with click-type listeners. [scale] is the CSS pixel → view pixel factor.
      */
     class Input(
         val page: List<UiElement>,
@@ -77,26 +78,26 @@ object ElementFusion {
         val pageRefs: Map<String, String>,
         val backendIds: Map<String, Int>,
         val origins: Map<String, Origin>,
-        /** 只有无障碍树有的元素所在框架的占位元素(新编号 → 占位的 backendNodeId);在主文档的为空。 */
+        /** The placeholder element of the frame holding each element found only in the accessibility tree (new ref → the placeholder's backendNodeId); empty for those in the main document. */
         val frameOwners: Map<String, Int>,
         val omitted: Int,
     )
 
-    /** 一个候选节点:[placeholder] 是它所在跨源框架在页面脚本元素表里的占位下标,在页面脚本读得到的文档里为 null。 */
+    /** One candidate node: [placeholder] is the index of the placeholder of its cross-origin frame in the page script's element table; null in documents the page script can read. */
     class Candidate(val node: AxNode, val placeholder: Int?, val ownerId: Int?)
 
-    // ---------- 角色 ----------
+    // ---------- Roles ----------
 
     private val CLICK_ROLES = setOf(
         "link", "button", "checkbox", "radio", "combobox", "switch", "tab", "menuitem", "option", "slider",
         "menuitemcheckbox", "menuitemradio", "treeitem", "listbox",
     )
     private val EDIT_ROLES = setOf("textbox")
-    /** 页面脚本给的这些角色不让无障碍树改:file 是上传要认的,frame 是跨源框架的占位。 */
+    /** The accessibility tree doesn't override these roles from the page script: file is needed to recognize uploads, frame is the cross-origin frame placeholder. */
     private val KEEP_PAGE_ROLES = setOf("file", "frame")
     private val NON_INTERACTIVE_ROLES = setOf("heading", "image")
 
-    /** 无障碍树的角色 → 和页面脚本同一套词;没有语义的(generic、StaticText…)为 null。 */
+    /** Accessibility tree role → the same vocabulary as the page script; null for those without semantics (generic, StaticText…). */
     fun role(ax: String): String? = when (ax) {
         "searchbox", "spinbutton" -> "textbox"
         "img" -> "image"
@@ -109,9 +110,9 @@ object ElementFusion {
 
     private fun interactive(role: String?) = role != null && (role in CLICK_ROLES || role in EDIT_ROLES)
 
-    // ---------- 第一步:要补框的候选 ----------
+    // ---------- Step 1: candidates that need boxes ----------
 
-    /** 只有无障碍树有、可交互、值得补的节点;页面脚本读不到的跨源框架里的排前面。 */
+    /** Nodes only in the accessibility tree that are interactive and worth adding; those in cross-origin frames the page script can't read come first. */
     fun candidates(input: Input): List<Candidate> {
         val matched = input.pageIds.filterNotNull().toSet()
         val byFrame = input.ax.groupBy { it.frameId }.mapValues { (_, l) -> l.associateBy { it.id } }
@@ -123,7 +124,7 @@ object ElementFusion {
             if (n.ignored || id in matched || !interactive(role(n.role))) continue
             val ph = behind[n.frameId]
             if (ph == null) {
-                // 读得到的文档里,外层有页面脚本已列出的可交互元素:页面脚本看见了外层却没列它,多半被盖住或只是外层的一部分
+                // In a readable document, an outer interactive element already listed by the page script: the page script saw the outer one but didn't list this one, so it is most likely covered or just part of the outer one
                 val nodes = byFrame[n.frameId].orEmpty()
                 var p = n.parent?.let(nodes::get)
                 var covered = false
@@ -139,7 +140,7 @@ object ElementFusion {
         return out.sortedBy { if (it.placeholder != null) 0 else 1 }.take(MAX_CANDIDATES)
     }
 
-    /** frameId → (占位在页面脚本元素表里的下标, 占位的 backendNodeId):占位框架本身及它里面套的框架。 */
+    /** frameId → (index of the placeholder in the page script's element table, the placeholder's backendNodeId): the placeholder frame itself and the frames nested in it. */
     private fun placeholders(input: Input): Map<String, Pair<Int, Int>> {
         val direct = HashMap<String, Pair<Int, Int>>()
         input.pageIds.forEachIndexed { i, id ->
@@ -160,7 +161,7 @@ object ElementFusion {
         return out
     }
 
-    /** 一个节点在本帧无障碍树里的子孙(含自己)对应的 backendNodeId:命中检测落在这些节点上都算点到它。 */
+    /** backendNodeIds of a node's descendants (including itself) in this frame's accessibility tree: a hit test landing on any of them counts as hitting it. */
     fun subtreeIds(ax: List<AxNode>, node: AxNode): Set<Int> {
         val children = ax.filter { it.frameId == node.frameId }.groupBy { it.parent }
         val out = HashSet<Int>()
@@ -173,7 +174,7 @@ object ElementFusion {
         return out
     }
 
-    /** 候选节点可见的范围(CSS 像素):跨源框架里的是占位的可见部分,其余是视口。命中检测点取框与它相交部分的中心。 */
+    /** The visible area of a candidate node (CSS pixels): for one in a cross-origin frame, the visible part of the placeholder; otherwise the viewport. The hit test point is the center of the box's intersection with it. */
     fun clip(input: Input, c: Candidate): Box {
         val k = input.scale.takeIf { it > 0 } ?: 1.0
         val r = c.placeholder?.let { rectOf(input.page[it], input.width, input.height) }
@@ -181,7 +182,7 @@ object ElementFusion {
         return Box(r.l / k, r.t / k, r.r / k, r.b / k)
     }
 
-    /** 要查监听器的页面脚本元素下标:不可点的纯文字、图片,且无障碍树也没说它可交互。 */
+    /** Indexes of page script elements whose listeners to check: non-clickable plain text and images that the accessibility tree doesn't call interactive either. */
     fun listenerProbes(input: Input): List<Int> {
         val axById = axByBackend(input.ax)
         return input.page.indices.filter { i ->
@@ -202,7 +203,7 @@ object ElementFusion {
         return m
     }
 
-    // ---------- 第二步:合并 ----------
+    // ---------- Step 2: merge ----------
 
     fun fuse(input: Input): Result {
         val axById = axByBackend(input.ax)
@@ -211,7 +212,7 @@ object ElementFusion {
             Item(merge(e, id?.let(axById::get), id != null && id in input.listeners), id, e.ref, if (id?.let(axById::get) != null) Origin.BOTH else Origin.PAGE, null)
         }
         val extra = axOnly(input)
-        // 插入:跨源框架里的跟在占位后面;读得到的文档里的跟在同帧里无障碍树顺序在它前面的最后一个已对上的元素后面
+        // Insertion: those in cross-origin frames follow the placeholder; those in readable documents follow the last matched element in the same frame that precedes it in accessibility tree order
         val pageOrder = HashMap<Int, Pair<String, Int>>()
         input.pageIds.forEachIndexed { i, id -> id?.let(axById::get)?.let { pageOrder[i] = it.frameId to it.order } }
         val after = extra.groupBy { c ->
@@ -257,7 +258,7 @@ object ElementFusion {
             else -> base.role
         }
         val axName = cut(ax.name)
-        // 输入框、下拉框、滑块的名字里有值(密码框只说填了几位):保留页面脚本的
+        // Names of input fields, dropdowns and sliders carry the value (password fields only say how many characters are filled): keep the page script's
         val valued = base.editable || base.role in setOf("textbox", "combobox", "slider") || roleOut in EDIT_ROLES
         val name = when {
             valued -> base.name.ifBlank { axName }
@@ -288,7 +289,7 @@ object ElementFusion {
             val id = c.node.backendId ?: continue
             val box = input.boxes[id] ?: continue
             val top = input.onTop[id]
-            // 读得到的文档里:页面脚本没列它,要命中检测明说在最上面;跨源框架里:命中检测说被盖住才不收
+            // In a readable document: the page script didn't list it, so the hit test must say outright that it's on top; in a cross-origin frame: dropped only when the hit test says it's covered
             if (c.placeholder == null && top != true) continue
             if (c.placeholder != null && top == false) continue
             val clip = c.placeholder?.let { pageRects[it] } ?: view
@@ -297,7 +298,7 @@ object ElementFusion {
             if (vis.r - vis.l < 1 || vis.b - vis.t < 1) continue
             val roleOut = role(c.node.role) ?: continue
             val name = cut(c.node.name)
-            // 页面脚本那边没对上节点号、但其实是同一个元素(同名或可交互且大半重合):不重复列
+            // On the page script side no node ID matched, but it's actually the same element (same name, or interactive and mostly overlapping): don't list it twice
             val dup = input.page.indices.any { i ->
                 val e = input.page[i]
                 if (input.pageIds[i] != null || e.role == "frame") return@any false
@@ -305,7 +306,7 @@ object ElementFusion {
                 r.contains(vis.cx, vis.cy) && (e.name.equals(name, ignoreCase = true) || ((e.clickable || e.editable) && r.iou(vis) > 0.5))
             }
             if (dup) continue
-            // 无障碍树里套着的同名可交互节点(链接里的按钮)、同角色同名几乎同框的:只留外层/第一个
+            // Nested interactive nodes with the same name in the accessibility tree (a button inside a link), and ones with the same role and name in almost the same box: keep only the outer/first one
             val nested = keptRects.any { (k, r) ->
                 val sameName = k.item.element.name.equals(name, ignoreCase = true)
                 (sameName || name.isBlank()) && isAncestor(nodesByFrame[c.node.frameId].orEmpty(), k.node, c.node) ||
@@ -330,7 +331,7 @@ object ElementFusion {
                 scrollable = false,
                 focused = "focused" in c.node.states,
                 states = c.node.states.filter { it in UiStates.ALL }.toSet(),
-                // 只有无障碍树看得到的输入框(跨源框架、读屏脚本没列的):看不出是不是密码框,按密码框算
+                // An input field only the accessibility tree can see (cross-origin frame, not listed by the screen-reading script): can't tell whether it's a password field, so treat it as one
                 secret = !disabled && "readonly" !in c.node.states && roleOut in EDIT_ROLES,
             )
             val x = Extra(c.node, c.placeholder, Item(el, id, null, Origin.AX, c.ownerId))
@@ -351,7 +352,7 @@ object ElementFusion {
         return false
     }
 
-    /** 超预算时按「没信息量 → 纯文字等不可交互 → 可交互」的次序、各自从后往前丢,保留的仍按原顺序。 */
+    /** Over budget, drop in the order "uninformative → non-interactive such as plain text → interactive", each from the back; what's kept stays in the original order. */
     private fun budget(all: List<Item>, budget: Int): List<Item> {
         if (all.size <= budget) return all
         fun tier(e: UiElement) = when {
@@ -391,7 +392,7 @@ object ElementFusion {
         }
     }
 
-    // 归一的 0–999 换回视图像素;误差不到一个像素
+    // Convert normalized 0–999 back to view pixels; the error is under one pixel
     private fun rectOf(e: UiElement, w: Int, h: Int): Rect {
         fun dx(v: Int) = v * (w - 1).coerceAtLeast(1) / 999.0
         fun dy(v: Int) = v * (h - 1).coerceAtLeast(1) / 999.0

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.assembly
 
 import com.wangzan101.mika.core.cap.phonedata.PHONE_DATA
@@ -9,7 +10,7 @@ import com.wangzan101.mika.core.tool.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.*
 
-/** 相册里的照片、视频、文件直接复制进本对话的工作区,不用开图库、文件管理器。 */
+/** Copies photos, videos and files from the gallery straight into this conversation's workspace, without opening the gallery or a file manager. */
 internal object CopyMediaToWorkspace : AgentTool {
     override val capability get() = PHONE_DATA
     override val offScreen get() = true

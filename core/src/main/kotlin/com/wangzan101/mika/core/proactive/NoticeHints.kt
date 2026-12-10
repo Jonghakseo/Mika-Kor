@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.proactive
 
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -5,8 +6,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * 一条「值得提醒」:判定为 [TriageDecision.Surface] 时那条记录的样子和模型写的理由。文字都来自通知(和模型),只当普通文字显示。
- * [seen] 是用户点开过提醒、它已经写进了提醒对话。
+ * One "worth a look" item: what the record looked like when triaged as [TriageDecision.Surface], and the reason the model wrote. All the text comes from notifications (and the model) and is shown only as plain text.
+ * [seen] means the user opened the hints and it has been written into the hint conversation.
  */
 data class NoticeHint(
     val key: String,
@@ -18,26 +19,26 @@ data class NoticeHint(
     val seen: Boolean = false,
 )
 
-/** 用户对提醒的反应,按 App 计(只在内存里,暂时只显示,不影响任何行为)。 */
+/** The user's reactions to hints, counted per app (memory only; for now only displayed, affects no behavior). */
 data class HintFeedback(
-    /** 提醒还在时点开了(看到了)。 */
+    /** Opened while the hint was still there (seen). */
     val seen: Int = 0,
-    /** 还没点开提醒,用户就在通知栏里点开或划掉了那条通知。 */
+    /** Before opening the hints, the user opened or dismissed that notification in the notification shade. */
     val dismissedUnseen: Int = 0,
 )
 
 /**
- * 「值得提醒、还没看」的那几条:纯逻辑,只在内存里,不碰通知以外的东西。
+ * The items that are "worth a look and not yet seen": pure logic, memory only, touches nothing besides notifications.
  *
- * 由 [sync] 喂收件箱的记录和判定结果(发出时间对上、判为值得提醒的才算);[list] 是还在收件箱里的提醒(新的在前,最多 [limit] 条),
- * [unseen] 是其中还没看过的条数(胶囊上的数)。
- * - 点开提醒([markSeen]):写进提醒对话的那几条记为看过,条数归零;它们还留在 [list] 里(主动能力页上的计数用)。
- * - 记录从收件箱里没了(用户点开或划掉了通知、App 不再勾选、功能关掉),它的提醒随之没了;用户点开或划掉的先经 [dismissed] 记一笔。
- * - 判定关掉([sync] 的 triageOn 为 false):列表清空;看过到哪条的记录留着,再打开时看过的不再冒出来。
- * - 反馈计数([State.feedback])跟着进程,功能关掉也不清(暂时只在主动能力页上显示两个数)。
- * - 同一个键又被判为值得提醒:看过之后,只有通知的发出时间比看过的那次新才算新的。
- * - 通知更新了、新的这次还没判完(或判定失败):先留着原来那条;判完不是值得提醒的就拿掉。
- * - 超过 [limit] 条时最旧的挤掉,不计数,之后也不再冒出来(除非那条通知又更新、又判为值得提醒)。
+ * Fed inbox records and triage results by [sync] (only those whose post time matches and that were judged worth a look count); [list] is the hints still in the inbox (newest first, at most [limit]),
+ * [unseen] is how many of them have not been seen yet (the number on the capsule).
+ * - Opening the hints ([markSeen]): the items written into the hint conversation are marked seen and the count goes to zero; they stay in [list] (used for the count on the Proactive page).
+ * - When a record leaves the inbox (the user opened or dismissed the notification, the app was unchecked, the feature was turned off), its hint goes too; ones the user opened or dismissed are noted via [dismissed] first.
+ * - Triage turned off (triageOn of [sync] is false): the list is cleared; the record of how far was seen is kept, so seen items do not pop up again when it is turned back on.
+ * - Feedback counts ([State.feedback]) live with the process and are not cleared when the feature is turned off (for now only two numbers shown on the Proactive page).
+ * - The same key judged worth a look again: after it was seen, it counts as new only if the notification's post time is newer than the seen one.
+ * - The notification was updated and the new version is not triaged yet (or triage failed): the old item stays for now; if triage finds it not worth a look, it is removed.
+ * - Beyond [limit] items, the oldest is pushed out, not counted, and does not pop up again later (unless that notification is updated again and judged worth a look again).
  */
 class NoticeHints(private val limit: Int = LIMIT) {
     data class State(val list: List<NoticeHint> = emptyList(), val feedback: Map<String, HintFeedback> = emptyMap()) {
@@ -47,13 +48,13 @@ class NoticeHints(private val limit: Int = LIMIT) {
     }
 
     private val items = HashMap<String, NoticeHint>()
-    /** 各键看过的那次发出时间:不比它新的同一键不再算新提醒。 */
+    /** For each key, the post time of the seen one: the same key with a post time no newer than it no longer counts as a new hint. */
     private val acked = HashMap<String, Long>()
     private val feedback = HashMap<String, HintFeedback>()
     private val mutable = MutableStateFlow(State())
     val state: StateFlow<State> = mutable.asStateFlow()
 
-    /** 收件箱和判定结果变了:[marks] 按通知键,发出时间和记录对上才算数。 */
+    /** The inbox or triage results changed: [marks] is keyed by notification key and only counts when the post time matches the record. */
     @Synchronized fun sync(records: List<NoticeRecord>, marks: Map<String, TriageMark>, triageOn: Boolean) {
         val byKey = records.associateBy { it.key }
         items.keys.retainAll(byKey.keys)
@@ -67,7 +68,7 @@ class NoticeHints(private val limit: Int = LIMIT) {
             val mark = marks[r.key]?.takeIf { it.postedAtMs == r.postedAtMs }
             val verdict = (mark as? TriageMark.Done)?.verdict
             val old = items[r.key]
-            if (verdict == null) continue // 还没判完或失败:原来那条(如果有)先留着
+            if (verdict == null) continue // Not triaged yet or failed: the old item (if any) stays for now
             if (verdict.decision != TriageDecision.Surface) {
                 items.remove(r.key)
                 continue
@@ -80,7 +81,7 @@ class NoticeHints(private val limit: Int = LIMIT) {
         publish()
     }
 
-    /** 用户在通知栏里点开或划掉了这条通知(收件箱随后拿掉它):还没看过的记一笔「没看就处理了」。 */
+    /** The user opened or dismissed this notification in the notification shade (the inbox then removes it): if not yet seen, note "handled without looking". */
     @Synchronized fun dismissed(key: String) {
         val h = items.remove(key) ?: return
         if (!h.seen) bump(h.packageName) { it.copy(dismissedUnseen = it.dismissedUnseen + 1) }
@@ -88,7 +89,7 @@ class NoticeHints(private val limit: Int = LIMIT) {
         publish()
     }
 
-    /** 这条通知其实不该收(认出来是一条被反复重发的状态显示,见 [LiveUpdates]):提醒拿掉。不是用户处理掉的,不记「没看就处理了」。 */
+    /** This notification should not have been taken in (recognized as a live update reposted again and again, see [LiveUpdates]): remove the hint. The user did not handle it, so "handled without looking" is not noted. */
     @Synchronized fun withdraw(key: String) {
         if (items.remove(key) == null) return
         acked.remove(key)
@@ -96,8 +97,8 @@ class NoticeHints(private val limit: Int = LIMIT) {
     }
 
     /**
-     * 用户点开了提醒,[shown] 这几条已经写进了提醒对话:记为看过。只认键和发出时间都对得上的——
-     * 写的过程中同一条通知又更新了、又来了新的提醒,那些还没给用户看过,照样算没看。
+     * The user opened the hints, and the [shown] items have been written into the hint conversation: mark them seen. Only those whose key and post time both match count:
+     * if the same notification was updated again, or a new hint came in, while writing, those have not been shown to the user yet and still count as unseen.
      */
     @Synchronized fun markSeen(shown: List<NoticeHint>) {
         var changed = false
@@ -112,7 +113,7 @@ class NoticeHints(private val limit: Int = LIMIT) {
         if (changed) publish()
     }
 
-    /** 只留最新的 [limit] 条(按发出时间);挤掉的当作过期,记为处理过(不再冒出来,除非那条通知又更新了)。 */
+    /** Keeps only the newest [limit] (by post time); those pushed out are treated as expired and marked handled (they do not pop up again, unless that notification is updated again). */
     private fun trim() {
         if (items.size <= limit) return
         items.values.sortedByDescending { it.postedAtMs }.drop(limit).forEach {

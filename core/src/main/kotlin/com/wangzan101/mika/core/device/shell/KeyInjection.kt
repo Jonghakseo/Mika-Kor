@@ -1,22 +1,23 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.device.shell
 
 /**
- * 内置助手注入按键(返回、删除、Ctrl+A/V、键盘打字)的结果,经 `IMikaShell.keyInjectState` 报给 Mika(#1107)。
- * 助手以 shell 身份注入按键要 `INJECT_EVENTS`;有的系统在开发者选项里另设安全开关(如「USB 调试(安全设置)」),
- * 关着时 shell 没有这个权限,注入一律被系统以 SecurityException 拒绝。点按、滚动先走无障碍手势,不受影响,
- * 所以只有按键这一类会失败,要单独认出来、告诉用户去哪里打开。
+ * Result of the built-in helper injecting keys (Back, Delete, Ctrl+A/V, keyboard typing), reported to Mika through `IMikaShell.keyInjectState` (#1107).
+ * Injecting keys as shell needs `INJECT_EVENTS`; some systems add a separate security switch in Developer options (such as "USB debugging (Security settings)"),
+ * and while it is off shell lacks this permission and the system always rejects injection with a SecurityException. Taps and scrolls go through accessibility gestures first and aren't affected,
+ * so only keys fail, which have to be recognized separately so the user can be told where to turn it on.
  */
 object KeyInjection {
-    /** 还没注入过按键,权限也没查出问题。 */
+    /** No key injected yet, and no permission problem found. */
     const val UNKNOWN = 0
-    /** 最近一次按键注入投递成功。 */
+    /** The latest key injection was delivered successfully. */
     const val OK = 1
-    /** 最近一次按键注入被系统以缺权限拒绝。 */
+    /** The latest key injection was rejected by the system for lack of permission. */
     const val DENIED = 2
-    /** 还没注入过按键,但查到助手没有 INJECT_EVENTS(注入时多半会被拒绝)。 */
+    /** No key injected yet, but the helper was found to lack INJECT_EVENTS (injection will most likely be rejected). */
     const val NOT_GRANTED = 3
 
-    /** 「复制诊断信息」里那一行;[state] 为 null 表示助手没连着或问不到。 */
+    /** The line in "Copy diagnostics"; [state] null means the helper isn't connected or couldn't be asked. */
     fun diagnostics(state: Int?): String = when (state) {
         null -> "unknown (helper not connected)"
         OK -> "ok"

@@ -1,31 +1,32 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.model.ChatModel
 import com.wangzan101.mika.core.tool.Verb
 
-/** 决定下一步用哪个模型时看的上一步情况。 */
+/** What happened in the previous step, looked at when deciding which model to use for the next step. */
 data class StepContext(
     val step: Int,
     val lastOk: Boolean,
     val lastHadGuard: Boolean,
-    /** 上一步之后画面变没变;读屏一类不报时为 null。 */
+    /** Whether the screen changed after the previous step; null when a screen-reading kind of step does not report it. */
     val lastChanged: Boolean?,
-    /** 回放交还、批量停止、核查退回、接管或追问恢复。 */
+    /** Replay hand back, batch stop, sent back by the check, or resuming after a takeover or after asking the user. */
     val lastWasRecovery: Boolean,
     val sameAppAsLast: Boolean,
-    /** 要发出的上下文里有截图;不看图的轻量模型不能接。 */
+    /** The context to be sent contains a screenshot; a light model that cannot view images cannot take it. */
     val hasImages: Boolean = false,
-    /** 上一条模型回复之后用户又说了话(插话):要重新理解目标,这一步给主模型。 */
+    /** The user spoke again after the last model reply (steer): the goal must be understood again, so this step goes to the main model. */
     val userSpoke: Boolean = false,
 )
 
 /**
- * 实验开关 lightSteps 的分工:简单步给轻量模型,其余给主模型。
- * 轻量模型没配、不支持工具调用时恒用主模型。一步出了错误、守卫提示或画面没变,接下来 [TROUBLE_STEPS] 步强制主模型。
- * 用户刚插了话的那一步([StepContext.userSpoke])也给主模型。
+ * The split under the experimental switch lightSteps: simple steps go to the light model, the rest go to the main model.
+ * When no light model is configured or it does not support tool calling, the main model is always used. When a step has an error, a guard notice, or an unchanged screen, the next [TROUBLE_STEPS] steps are forced onto the main model.
+ * The step in which the user has just steered ([StepContext.userSpoke]) also goes to the main model.
  *
- * 轻量侧沿用多级备援(Light Waterfall Chain):当前轻量模型不可用时依次切到下一个,全部用尽才回退主模型。
- * 主模型、轻量模型都可以是模型组([ModelPool]);[pick] 返回的是池本身,池再按成员选,失败换成员。
+ * The light side keeps the multi-level fallback (Light Waterfall Chain): when the current light model is unavailable it switches to the next one in turn, and falls back to the main model only once all are used up.
+ * Both the main model and the light models can be model groups ([ModelPool]); [pick] returns the pool itself, the pool then picks one of its members and switches to another member on failure.
  */
 class ModelRouter(
     private val main: ChatModel,
@@ -33,23 +34,23 @@ class ModelRouter(
     private val fallbacks: List<ChatModel> = emptyList(),
 ) {
     private val mainPool: ModelPool = main.asPool()
-    /** 轻量侧备援链;每一级都可能是单个模型或一个模型组。 */
+    /** The light-side fallback chain; each level may be a single model or a model group. */
     private val lightChain: List<ChatModel> = listOfNotNull(light) + fallbacks
     private val lightPools: List<ModelPool> = lightChain.map { it.asPool() }
     private var lightIndex = 0
     private var forcedMain = 0
     private var disabled = false
 
-    /** 当前活跃的轻量模型(可能是组)。 */
+    /** The currently active light model (may be a group). */
     val currentLight: ChatModel? get() = lightChain.getOrNull(lightIndex)
     private val currentPool: ModelPool? get() = lightPools.getOrNull(lightIndex)
 
-    /** 轻量模型能不能接手机步;不能时 lightSteps 不生效。组里只要有一个支持工具的成员就行,具体到每一步再按 need 过滤。 */
+    /** Whether the light model can take phone steps; when it cannot, lightSteps has no effect. One member in the group that supports tools is enough; each step then filters by need. */
     val active: Boolean get() = !disabled && currentPool?.members?.any { it.model.capabilities.toolCalls } == true
 
     /**
-     * 轻量模型出了重试也没用的错(Key、额度、模型名、请求不对):
-     * 若有备援轻量模型，切换到下一个备援；否则余下都用主模型。
+     * The light model hit an error that retrying won't fix (key, quota, model name, bad request):
+     * if there is a fallback light model, switch to the next fallback; otherwise use the main model for the rest.
      */
     fun disable() {
         if (!switchToNextLight()) {
@@ -57,7 +58,7 @@ class ModelRouter(
         }
     }
 
-    /** 尝试切到下一个轻量备援模型，成功返回 true，无更多备援返回 false */
+    /** Try to switch to the next light fallback model; returns true on success, false when there are no more fallbacks */
     fun switchToNextLight(): Boolean {
         if (lightIndex + 1 < lightChain.size) {
             lightIndex++
@@ -78,13 +79,13 @@ class ModelRouter(
         return if (simple) l else main
     }
 
-    /** 出了状况(含轻量模型调用失败、回复被改派给主模型):之后 [TROUBLE_STEPS] 步用主模型。 */
+    /** Something went wrong (including a failed light model call, or a reply reassigned to the main model): use the main model for the next [TROUBLE_STEPS] steps. */
     fun noteTrouble() { forcedMain = TROUBLE_STEPS }
 
-    /** 这个模型是不是轻量侧(含备援)的成员(不是按对象相等:组里换过成员也要认得出);轻量池本身也算。 */
+    /** Whether this model is a member of the light side (including fallbacks) (not by object equality: it must be recognized even after the group swapped members); the light pool itself also counts. */
     fun isLight(m: ChatModel): Boolean = lightChain.any { it === m } || lightPools.any { it.owns(m) }
 
-    /** 这个成员属于哪个模型组;单模型为 null。组本身作为成员传进来时也算。 */
+    /** Which model group this member belongs to; null for a single model. Also counts when the group itself is passed in as the member. */
     fun groupOf(m: ChatModel): String? {
         val pool = if (isLight(m)) {
             lightChain.firstOrNull { it === m }?.asPool() ?: lightPools.firstOrNull { it.owns(m) }
@@ -96,25 +97,25 @@ class ModelRouter(
 
     companion object {
         const val TROUBLE_STEPS = 2
-        /** 轻量模型给出这些调用(还有 do_steps)时不执行,这一步改问主模型:放弃、确认、接管、追问、沙箱命令、root 命令都由主模型决定。 */
+        /** When the light model gives these calls (and do_steps), they are not executed and this step is asked of the main model instead: giving up, confirming, takeover, asking the user, sandbox commands and root commands are all decided by the main model. */
         private val MAIN_ONLY_VERBS = setOf(Verb.EndNotDone, Verb.RequestConfirmation, Verb.HandToUser, Verb.AskUser, Verb.HandleObstacle,
             Verb.PhoneRun, Verb.Collect, Verb.PhoneFind, Verb.PhoneDialog, Verb.PhoneGesture, Verb.PhoneCommand,
-            // 以 root 身份跑的是模型写的命令,和 phone_system_command 一样只让主模型写
+            // What runs as root is a command the model wrote; like phone_system_command, only the main model may write it
             Verb.RootCommand) +
-            // 沙箱里跑的是模型写的命令:只让主模型写
+            // What runs in the sandbox is a command the model wrote: only the main model may write it
             setOf(Verb.RunCommand, Verb.RunBundledScript, Verb.ReadFile, Verb.WriteFile, Verb.SearchFiles, Verb.ShareFile, Verb.ViewImage, Verb.ListFolderFiles,
                 Verb.EditFile, Verb.ListFiles, Verb.JobStatus, Verb.JobOutput, Verb.JobStop)
-        /** 只能由主模型给出的调用([name] 是工具名,[verb] 是它做的动作)。 */
+        /** Calls that only the main model may give ([name] is the tool name, [verb] is the action it performs). */
         fun mainOnly(name: String, verb: Verb?): Boolean = name == DO_STEPS_TOOL || verb in MAIN_ONLY_VERBS
 
-        /** 这些动作之后的一步算恢复(等过用户)。 */
+        /** The step after these actions counts as recovery (the user was waited on). */
         internal val RECOVERY_VERBS = setOf(Verb.HandToUser, Verb.AskUser, Verb.RequestConfirmation)
-        /** 这些动作会换前台 App 或网页(打开网址、换标签);之后的一步不算同一个地方。 */
+        /** These actions change the foreground app or web page (opening a URL, switching tabs); the step after them is not in the same place. */
         internal val APP_SWITCH_VERBS = setOf(Verb.LaunchApp, Verb.OpenLink, Verb.ShareText, Verb.ShowAlarms, Verb.AddCalendarEvent, Verb.Navigate, Verb.Tabs)
     }
 }
 
-/** AgentLoop 用:记下每一步的情况,拼出下一步的 [StepContext]。 */
+/** Used by AgentLoop: records what happened in each step and builds the [StepContext] for the next step. */
 internal class StepTrack {
     private var ok = true
     private var guard = false
@@ -127,8 +128,8 @@ internal class StepTrack {
     fun context(step: Int, hasImages: Boolean) =
         StepContext(step, ok, guard, changed, recovery, !switched && app != null && app == appBefore, hasImages)
 
-    /** [app] 为 null 表示这一步的结果没报前台 App,沿用之前的。 */
-    /** 刚从回放交还、批量停止这类状况里恢复:下一步按恢复步算。在 [after] 之后调用。 */
+    /** [app] being null means this step's result did not report the foreground app; the previous one is kept. */
+    /** Just recovered from a situation such as a replay hand back or a batch stop: the next step counts as a recovery step. Call after [after]. */
     fun markRecovery() { recovery = true }
 
     fun after(verb: Verb?, ok: Boolean, guard: Boolean, changed: Boolean?, recovery: Boolean, app: String?) {

@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.tool
 
 
 /**
- * open_link 能打开什么。分发器执行前查一次,外壳服务启动前再查一次。
- * 设置页只认安卓原版公开的 `android.settings.*` 动作;链接拒绝文件与脚本类协议,
- * 网页链接必须指定 App(否则会落到浏览器里)。
+ * What open_link can open. The dispatcher checks once before execution, and the shell service checks again before starting.
+ * Settings pages only accept the public `android.settings.*` actions of stock Android; links refuse file and script schemes,
+ * and web links must specify an app (otherwise they would land in the browser).
  */
 object LinkPolicy {
     const val APP_DETAILS = "android.settings.APPLICATION_DETAILS_SETTINGS"
@@ -17,17 +18,17 @@ object LinkPolicy {
         "android.settings.INTERNAL_STORAGE_SETTINGS", "android.settings.ACCESSIBILITY_SETTINGS",
     )
 
-    /** 拒绝的协议;真机测试按这张表逐个验外壳侧也拦得住。 */
+    /** Refused schemes; on-device tests check against this table one by one that the shell side blocks them too. */
     val BLOCKED_SCHEMES: Set<String> = setOf("intent", "file", "content", "javascript", "data", "about", "blob")
     private val SCHEME = Regex("^([A-Za-z][A-Za-z0-9+.-]*):")
-    /** 安卓包名的形状;分发器检查 package / app 参数也用它。 */
+    /** The shape of an Android package name; the dispatcher also uses it to check package / app arguments. */
     val PACKAGE = Regex("^[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+$")
     private const val MAX_URI = 2000
 
     /**
-     * [uri] 是不是 [sites] 里某个(包名, 域名)上的网页链接,并且指定由那个包打开:http(s)、主机就是那个域名或它的子域名,
-     * 不带用户名、端口。只看「是不是这个服务自家的网址」;那个 App 接不接这个网址,打开时由系统按它声明的链接范围判断
-     * (外壳带着包名查,没人接就返回 link_unresolved,不会落到浏览器)。
+     * Whether [uri] is a web link on one of the (package name, domain) pairs in [sites], specified to open with that package: http(s), the host is that domain or a subdomain of it,
+     * with no username or port. It only checks "is this the service's own URL"; whether that app accepts this URL is judged by the system from its declared link scope when opening
+     * (the shell queries with the package name, and if nobody accepts it returns link_unresolved, never landing in the browser).
      */
     fun onSite(uri: String?, pkg: String?, sites: Set<Pair<String, String>>): Boolean {
         if (uri == null || pkg == null || sites.isEmpty()) return false
@@ -40,7 +41,7 @@ object LinkPolicy {
         }
     }
 
-    /** null = 允许;否则是给模型看的错误说明。 */
+    /** null = allowed; otherwise an error explanation for the model. */
     fun check(action: String?, uri: String?, pkg: String?): String? {
         if (action == null && uri == null) return "Give uri, or action for an Android settings page."
         if (pkg != null && !PACKAGE.matches(pkg)) return "package must be an Android package name."

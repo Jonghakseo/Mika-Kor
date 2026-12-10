@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.general
 
 import com.wangzan101.mika.core.learn.memory.ProfileChange
@@ -17,7 +18,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.put
 
-/** 只接受本轮用户原话支持的画像修改，失败时带出现有条目供用户选择。 */
+/** Only accepts profile edits supported by the user's own words this turn; on failure, brings out the existing entries for the user to choose from. */
 internal object ProfileEdit : AgentTool {
     override val verb = Verb.ProfileEdit
     override val risk = Risk.Read

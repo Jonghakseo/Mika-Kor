@@ -1,12 +1,13 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.map
 
 import com.wangzan101.mika.core.run.record.RunEvent
 
 /**
- * 从运行记录确定性重建屏图（design D4）。原料是 `RunEvent.ActionTarget` 的 before/after 骨架锚点：
- * 每个动作前、后各 visit / 建屏，动作加一条转移边。屏身份 = 首次骨架锚点签名（`ScreenId.of(app, 签名)`），
- * 同签名再见到 = 同一屏（计数累加、provisional→confirmed）；不同签名 = 新屏（宁可分开不可合错）。
- * 重放顺序固定 → 同一批 events 跑两遍逐字节相同。
+ * Rebuilds the screen map deterministically from run records (design D4). The raw material is the before/after skeleton anchors of `RunEvent.ActionTarget`:
+ * before and after each action, visit / create a screen, and the action adds a transition edge. Screen identity = signature of the first skeleton anchors (`ScreenId.of(app, signature)`);
+ * the same signature seen again = the same screen (counts add up, provisional→confirmed); a different signature = a new screen (better to keep apart than merge wrongly).
+ * The replay order is fixed → the same events run twice give byte-identical output.
  */
 class ScreenMapBuilder {
     fun apply(runId: String, events: List<RunEvent>): Map<String, ScreenGraph> {

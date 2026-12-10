@@ -1,19 +1,20 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.safety.guard
 
 import com.wangzan101.mika.core.model.Part
 import kotlinx.serialization.json.JsonObject
 
-/** 不动屏幕的工具(沙箱一类)的守卫,每个任务一份;屏幕守卫不看这些工具。 */
+/** The guard for tools that don't touch the screen (the sandbox and the like), one per task; the screen guard doesn't look at these tools. */
 interface OffScreenGuard {
-    /** 叫停的结论;没叫停为 null。 */
+    /** The stop verdict; null if not stopped. */
     val stop: GuardVerdict?
 
-    /** 这类工具的额度用完时代替执行的结果;没用完为 null。 */
+    /** The result used instead of executing when this kind of tool's allowance is used up; null if not used up. */
     fun exhausted(tool: String): JsonObject?
 
-    /** 执行前按剩下的额度调整调用;不用调整原样返回。 */
+    /** Adjusts the call by the remaining allowance before execution; returned unchanged when no adjustment is needed. */
     fun capTimeout(call: Part.ToolCall, args: JsonObject): Part.ToolCall
 
-    /** 执行后的结论。 */
+    /** Verdicts after execution. */
     fun result(tool: String, args: JsonObject, content: JsonObject): List<GuardVerdict>
 }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.device.shell
 
 import com.wangzan101.mika.core.device.adb.AdbConnectPort
@@ -10,8 +11,8 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 
 /**
- * 助手进程把 Binder 交给 Mika 时双方共用的约定:provider 的方法名和 Bundle 键、助手的进程名、启动命令,
- * 以及 Mika 一侧收下之前要过的检查。
+ * The conventions both sides share when the helper process hands its Binder to Mika: the provider method names and Bundle keys, the helper's process name, the start command,
+ * and the checks on Mika's side before accepting it.
  */
 object HelperHandoff {
     const val SHELL_UID = 2000
@@ -21,18 +22,18 @@ object HelperHandoff {
     const val METHOD_ATTACH = "attach"
     const val HELPER_CLASS = "com.wangzan101.mika.shell.HelperMain"
 
-    // 助手 → Mika
+    // helper → Mika
     const val KEY_NONCE = "nonce"
     const val KEY_BINDER = "binder"
     const val KEY_UID = "uid"
     const val KEY_PID = "pid"
     const val KEY_APK = "apk"
-    /** 助手把 Mika 拉起来的记录(见 [HelperRestoreReport]);没拉过时不带。 */
+    /** Record of the helper starting Mika (see [HelperRestoreReport]); omitted if it never did. */
     const val KEY_RESTORED_AT = "restoredAt"
     const val KEY_RESTORES = "restores"
     const val KEY_GAVE_UP_AT = "restoreGaveUpAt"
 
-    // Mika → 助手
+    // Mika → helper
     const val KEY_ACCEPTED = "accepted"
     const val KEY_NEXT = "next"
     const val KEY_TOKEN = "token"
@@ -40,17 +41,17 @@ object HelperHandoff {
 
     fun authority(packageName: String) = "$packageName.helper"
 
-    /** 助手的进程名(app_process 的 --nice-name);同时用来认出旧的助手实例。 */
+    /** The helper's process name (app_process's --nice-name); also used to recognize old helper instances. */
     fun processName(packageName: String) = "$packageName:helper"
 
     /**
-     * 经 adbd 的 exec: 服务执行的命令(adbd 用 `sh -c` 跑它)。流一关,adbd 就把 sh 那一组进程都杀掉,
-     * 所以助手用 setsid 另起会话;sh 再 `read` 等着,直到 App 收到交接后关流,
-     * 免得 setsid 还没生效 sh 就退出、助手被连带杀掉。
+     * The command run through adbd's exec: service (adbd runs it with `sh -c`). Once the stream closes, adbd kills the whole sh process group,
+     * so the helper starts a new session with setsid; sh then waits on `read` until the app closes the stream after receiving the handoff,
+     * so that sh doesn't exit before setsid takes effect and take the helper down with it.
      *
-     * 口令不进命令行(同为 shell 的进程能读 /proc/<pid>/cmdline):App 开流后写一行 [stdinLine],
-     * sh 读进变量,再用内建 echo 经管道交给助手;助手的标准输入是这条管道,不是 adb 的流。
-     * [certPin] 是 Mika 签名证书的指纹,不是秘密,放在参数里。
+     * The nonce is kept off the command line (processes that are also shell can read /proc/<pid>/cmdline): after opening the stream the app writes one line [stdinLine],
+     * sh reads it into a variable and passes it to the helper through a pipe with the builtin echo; the helper's standard input is that pipe, not the adb stream.
+     * [certPin] is the fingerprint of Mika's signing certificate, not a secret, so it goes in the arguments.
      */
     fun command(apkPath: String, packageName: String, appUid: Int, certPin: String): String =
         "read n; (echo \"\$n\" | CLASSPATH=${quote(apkPath)} setsid app_process /system/bin " +
@@ -62,52 +63,52 @@ object HelperHandoff {
     const val ROOT_UID = 0
 
     /**
-     * 助手以 root(uid 0)跑着时要降成 shell 另起:安卓建虚拟屏等接口核对「包名属于调用方 uid」,root 名下没有包;
-     * Mika 的交接也只收 shell。adbd 是 root 时无线调试起的助手、Shizuku 的 root 模式起的 UserService 都按这一条走。
+     * When the helper runs as root (uid 0) it has to drop to shell and start again: Android APIs such as creating a virtual display check that "the package belongs to the calling uid", and root owns no package;
+     * Mika's handoff also only accepts shell. A helper started by Wireless debugging when adbd is root, and a UserService started by Shizuku in root mode, both follow this rule.
      */
     fun mustDropRoot(uid: Int): Boolean = uid == ROOT_UID
 
     /**
-     * 不经 sh、直接起助手的参数(另起会话,口令照旧经标准输入一行交过去,CLASSPATH 由调用方放进环境)。
-     * 起出来的若还是 root,助手入口自己再降成 shell 起一次(见 [mustDropRoot])。
+     * Arguments for starting the helper directly without sh (in a new session; the nonce is still passed as one line on standard input, and the caller puts CLASSPATH in the environment).
+     * If it still comes up as root, the helper entry point drops to shell and starts once more by itself (see [mustDropRoot]).
      */
     fun helperArgs(packageName: String, appUid: Int, certPin: String): List<String> =
         listOf("setsid", "app_process", "/system/bin", "--nice-name=${processName(packageName)}", HELPER_CLASS, packageName, appUid.toString(), certPin)
 
     /**
-     * 经 su 起助手时交给 `su 2000 -c` 的命令:先打一行 `id -u`,App 读到 2000(su 答应了、也切到了 shell 身份)才写口令;
-     * 之后和 [command] 一样(口令走标准输入,App 收到交接后关流)。su 没答应时一行也没有,口令就不写出去。
+     * The command passed to `su 2000 -c` when starting the helper through su: it first prints one line from `id -u`, and the app only writes the nonce after reading 2000 (su agreed and also switched to the shell identity);
+     * after that it is the same as [command] (the nonce goes over standard input, and the app closes the stream after receiving the handoff). If su didn't agree there is no line at all, so the nonce is never written out.
      */
     fun rootCommand(apkPath: String, packageName: String, appUid: Int, certPin: String): String =
         "id -u; " + command(apkPath, packageName, appUid, certPin)
 
-    /** 「用电脑启动」的脚本文件名,放在 App 的外部文件目录里(电脑经 USB 调试以 shell 身份读它)。 */
+    /** File name of the "Start from a computer" script, placed in the app's external files directory (the computer reads it as shell through USB debugging). */
     const val USB_SCRIPT = "usb-start.sh"
 
-    /** 主用户的外部存储在 shell 里也叫 /sdcard;给用户看的命令用这个短写法。别的用户照实际路径写。 */
+    /** The primary user's external storage is also called /sdcard in shell; commands shown to the user use this short form. Other users get the actual path. */
     private const val PRIMARY_STORAGE = "/storage/emulated/0/"
 
     /**
-     * 电脑上要跑的那条命令。[scriptPath] 是脚本在手机上的实际路径。
-     * 先 `adb tcpip` 打开本机 adb 端口(到下次重启前一直开着,adbd 重启时会带走正在跑的助手),等 adbd 回来再起助手;
-     * 助手起来后 Mika 让这个端口认下自己的钥匙,之后助手停了、Mika 更新了都能自己经它再起。
-     * `adb tcpip` 返回时 adbd 往往还没重启,`wait-for-device` 会马上放行、下一条撞上「closed」:先停 3 秒
-     * (bash、zsh、PowerShell 都认 `sleep 3`)。`adb tcpip` 不成也不拦着:用分号连,照旧起助手。
+     * The command to run on the computer. [scriptPath] is the script's actual path on the phone.
+     * First `adb tcpip` opens this phone's adb port (it stays open until the next restart; restarting adbd takes the running helper down with it), then it waits for adbd to come back and starts the helper;
+     * once the helper is up, Mika has this port accept its key, so afterwards whenever the helper stops or Mika is updated it can start the helper again through it.
+     * When `adb tcpip` returns, adbd often hasn't restarted yet, so `wait-for-device` lets it through at once and the next command hits "closed": pause 3 seconds first
+     * (bash, zsh and PowerShell all accept `sleep 3`). If `adb tcpip` fails it doesn't block anything: the commands are joined with semicolons, so the helper is started anyway.
      */
     fun usbCommand(scriptPath: String): String =
         "adb tcpip ${AdbConnectPort.TCPIP_PORT}; sleep 3; adb wait-for-device; " + usbScriptCommand(scriptPath)
 
-    /** 只起助手、不动本机端口的那一段(脚本里提示「再运行一次」时也用它)。 */
+    /** The part that only starts the helper and leaves this phone's port alone (also used where the script says "run this command again"). */
     fun usbScriptCommand(scriptPath: String): String =
         "adb shell sh " + (if (scriptPath.startsWith(PRIMARY_STORAGE)) "/sdcard/" + scriptPath.removePrefix(PRIMARY_STORAGE) else scriptPath)
 
     /**
-     * 电脑经 USB 调试跑的启动脚本:起的是和 [command] 同一个助手、同样的参数,口令换成 [nonce](写在脚本里,见 [HandoffNonces.usbNonce])。
-     * adb shell 的会话一结束(命令跑完、拔线),adbd 就把它那一组进程杀掉:助手用 nohup 忽略挂断信号,再用 setsid 另起会话,放到后台的子 shell 里起
-     * (子 shell 退出后它归 init 管),标准输出和错误丢掉,不再连着 adb 的流;脚本再等一会儿让 setsid 生效,
-     * 看助手进程还在就说一句「正在启动」,不在(多半是口令过期或 Mika 不认)就请用户打开 Mika 再跑一次。
-     * 多数手机这样起助手后拔线也能继续用;部分系统会在拔线时停止助手,这时插回数据线再跑一次本命令即可恢复,脚本不保证拔线后一定能用。
-     * 只用安卓原版 sh 和 toybox 里有的命令。不是 shell 身份(没经 adb 跑)时不起:Mika 只收 shell 交来的助手。
+     * The start script the computer runs through USB debugging: it starts the same helper as [command] with the same arguments, with the nonce replaced by [nonce] (written into the script, see [HandoffNonces.usbNonce]).
+     * As soon as the adb shell session ends (the command finishes, the cable is unplugged), adbd kills its process group: the helper ignores the hangup signal with nohup, starts a new session with setsid, and is started inside a background subshell
+     * (after the subshell exits it is adopted by init), with standard output and error discarded so it is no longer tied to the adb stream; the script then waits a moment for setsid to take effect,
+     * and if the helper process is still there says "starting"; if not (most likely the nonce expired or Mika didn't accept it) it asks the user to open Mika and run it again.
+     * On most phones a helper started this way keeps working after unplugging; some systems stop the helper on unplug, and then plugging the cable back in and running this command again recovers it; the script does not guarantee it works after unplugging.
+     * Uses only commands available in stock Android sh and toybox. Does not start anything when not running as shell (not run through adb): Mika only accepts a helper handed over from shell.
      */
     fun usbScript(apkPath: String, packageName: String, appUid: Int, certPin: String, nonce: String, scriptPath: String): String {
         val name = quote(processName(packageName))
@@ -137,14 +138,14 @@ object HelperHandoff {
     }
 
     /**
-     * 什么时候重写「用电脑启动」脚本:助手来了或走了,以及口令被整体作废([HandoffNonces.resets],如解除配对)时;
-     * 发出的值是此刻助手在不在。后一种助手可能一直不在,不跟着它重写的话脚本里留的就是作废的口令。
+     * When to rewrite the "Start from a computer" script: when the helper arrives or leaves, and when the nonces are invalidated as a whole ([HandoffNonces.resets], for example on unpairing);
+     * the emitted value is whether the helper is there right now. In the latter case the helper may never be there, and without rewriting on it the script would keep an invalidated nonce.
      */
     fun usbScriptWrites(helper: Flow<Any?>, resets: Flow<Int>): Flow<Boolean> = combine(helper, resets) { h, _ -> h != null }
 
     /**
-     * 此刻该写的脚本:助手连着([connected])就写不带口令的 [usbStub],也不去要口令;否则写带新口令的 [usbScript]。
-     * [certPin]、[nonce] 只在要写带口令的脚本时才取。
+     * The script to write right now: when the helper is connected ([connected]) write the nonce-free [usbStub] without asking for a nonce; otherwise write [usbScript] with a fresh nonce.
+     * [certPin] and [nonce] are only fetched when writing a script that carries a nonce.
      */
     fun usbFile(
         connected: Boolean, apkPath: String, packageName: String, appUid: Int, certPin: () -> String, nonce: () -> String, scriptPath: String,
@@ -152,7 +153,7 @@ object HelperHandoff {
         if (connected) usbStub(packageName, scriptPath)
         else usbScript(apkPath, packageName, appUid, certPin(), nonce(), scriptPath)
 
-    /** 助手已连着时换上的脚本:不带口令,只说一句。进程不在了(比如手机重启过、Mika 还没打开)就请用户先打开 Mika。 */
+    /** The script swapped in while the helper is connected: no nonce, it just prints one line. If the process is gone (for example the phone restarted and Mika hasn't been opened yet) it asks the user to open Mika first. */
     fun usbStub(packageName: String, scriptPath: String): String {
         val name = quote(processName(packageName))
         return """
@@ -167,7 +168,7 @@ object HelperHandoff {
             |""".trimMargin()
     }
 
-    /** 签名证书(DER)的 SHA-256 指纹;多个签名者时排序后用逗号连起来。没有证书返回 null。 */
+    /** SHA-256 fingerprint of the signing certificate (DER); with several signers, sorted and joined with commas. Returns null if there is no certificate. */
     fun certPin(certs: List<ByteArray>?): String? {
         if (certs.isNullOrEmpty()) return null
         return certs.map { c -> MessageDigest.getInstance("SHA-256").digest(c).joinToString("") { "%02x".format(it) } }
@@ -178,7 +179,7 @@ object HelperHandoff {
 
     enum class CallerClass { Root, Shell, ShellOtherUser, OrdinaryApp, Other }
 
-    /** 只保留排查交接所需的调用方类别,不把具体 UID 写进诊断。 */
+    /** Keeps only the caller category needed to troubleshoot handoffs, without writing the actual UID into diagnostics. */
     fun callerClass(uid: Int): CallerClass {
         val appId = uid % PER_USER_RANGE
         return when {
@@ -191,21 +192,21 @@ object HelperHandoff {
     }
 
     enum class Reject {
-        /** 调用方不是 shell(uid 2000)。 */
+        /** The caller is not shell (uid 2000). */
         NotShell,
-        /** 助手自报的 uid/pid 和 Binder 看到的调用方对不上。 */
+        /** The uid/pid the helper reports doesn't match the caller that Binder sees. */
         IdMismatch,
-        /** 助手跑的不是当前安装的这份 APK(Mika 更新过):让它退出,重新起一个。 */
+        /** The helper isn't running the currently installed APK (Mika was updated): tell it to exit and start a new one. */
         StaleApk,
         NoBinder,
         BadNonce,
-        /** Binder 所在的进程不是来交接的那个。 */
+        /** The process the Binder lives in is not the one doing the handoff. */
         BinderElsewhere,
-        /** 用户暂停了 Mika:不收任何助手(包括暂停前起的、晚到的交接),助手被拒后自己退出。 */
+        /** The user has paused Mika: accept no helper at all (including ones started before the pause and late handoffs); a rejected helper exits by itself. */
         Paused,
     }
 
-    /** 不碰 Binder 就能做的检查;通过返回 null。口令另由 [HandoffNonces] 核对。 */
+    /** Checks that can be done without touching the Binder; returns null if they pass. The nonce is checked separately by [HandoffNonces]. */
     fun check(
         callingUid: Int, callingPid: Int, reportedUid: Int, reportedPid: Int,
         helperApk: String?, appApk: String, hasBinder: Boolean,
@@ -218,7 +219,7 @@ object HelperHandoff {
     }
 }
 
-/** 当前启动尝试的交接拒绝;新启动、成功交接或解除配对后不再展示上一次的原因。 */
+/** The handoff rejection for the current start attempt; after a new start, a successful handoff or unpairing, the previous reason is no longer shown. */
 class HandoffDiagnostics {
     @Volatile var lastRejection: String? = null
         private set
@@ -235,9 +236,9 @@ class HandoffDiagnostics {
 }
 
 /**
- * 持久化的几枚口令:[resume] 给正在跑的助手下次交接用,[launch] 给刚从 adbd 起的新助手用,
- * [launchAt] 是 [launch] 的签发时间(开机以来的毫秒数);[usb] 写在「用电脑启动」的脚本里,
- * [usbAt] 是它的签发时间(墙上时钟的毫秒数:脚本要跨过重启还能用)。
+ * The persisted nonces: [resume] is for the running helper's next handoff, [launch] is for a new helper just started from adbd,
+ * [launchAt] is when [launch] was issued (milliseconds since boot); [usb] is written into the "Start from a computer" script,
+ * and [usbAt] is when it was issued (wall-clock milliseconds: the script has to keep working across a restart).
  */
 data class NonceSlots(
     val resume: String? = null, val launch: String? = null, val launchAt: Long = 0,
@@ -250,9 +251,9 @@ interface NonceStore {
 }
 
 /**
- * Mika 生成、一次有效的交接口令。任何一枚被用掉,几枚都作废,并换发一枚新的 [NonceSlots.resume] 给收下的助手;
- * 存下来是为了 Mika 进程被杀后,还活着的助手拿它重新交接时新进程认得。
- * [clock] 量启动口令的时效(开机以来),[wallClock] 量「用电脑启动」口令的时效。
+ * Single-use handoff nonces generated by Mika. Once any one of them is used, all of them are invalidated and a new [NonceSlots.resume] is issued to the accepted helper;
+ * they are stored so that after the Mika process is killed, the new process recognizes the nonce a still-living helper brings when it hands off again.
+ * [clock] measures the lifetime of launch nonces (since boot), [wallClock] the lifetime of "Start from a computer" nonces.
  */
 class HandoffNonces(
     private val store: NonceStore,
@@ -264,8 +265,8 @@ class HandoffNonces(
     fun issueLaunch(): String = random().also { store.save(store.load().copy(launch = it, launchAt = clock())) }
 
     /**
-     * 写进「用电脑启动」脚本的口令。手上那枚还新(剩下的时效超过一半)就接着用,免得电脑正在跑脚本时被换掉;
-     * 否则换发一枚。和别的口令一样用掉一次就作废(见 [accept])。
+     * The nonce written into the "Start from a computer" script. If the current one is still fresh (more than half its lifetime left) keep using it, so it isn't swapped while the computer is running the script;
+     * otherwise issue a new one. Like the other nonces it is invalidated after one use (see [accept]).
      */
     @Synchronized
     fun usbNonce(): String {
@@ -280,14 +281,14 @@ class HandoffNonces(
         if (nonce == null) return false
         val s = store.load()
         val age = clock() - s.launchAt
-        // 启动口令只在交接等待期内有效;没用上的过期作废
+        // A launch nonce is only valid during the handoff wait; one left unused expires
         val launch = s.launch?.takeIf { age in 0..LAUNCH_TTL_MS }
-        // 脚本里的口令等的是用户插线跑命令,给得长一些;过期或时钟倒退都不认
+        // The script's nonce waits for the user to plug in and run the command, so it gets a longer lifetime; expired or with the clock gone backwards, it is rejected
         val usb = s.usb?.takeIf { wallClock() - s.usbAt in 0..USB_TTL_MS }
         return same(nonce, s.resume) or same(nonce, launch) or same(nonce, usb)
     }
 
-    /** 口令对就用掉它并返回换发的新口令,不对返回 null。 */
+    /** If the nonce is right, use it up and return the newly issued nonce; if not, return null. */
     @Synchronized
     fun accept(nonce: String?): String? {
         if (!matches(nonce)) return null
@@ -295,7 +296,7 @@ class HandoffNonces(
     }
 
     private val _resets = MutableStateFlow(0)
-    /** 口令被整体作废([clear])的次数:变了就说明写出去的口令(如脚本里那枚)都不能用了。 */
+    /** How many times the nonces were invalidated as a whole ([clear]): a change means the nonces written out (such as the one in the script) can no longer be used. */
     val resets: StateFlow<Int> = _resets.asStateFlow()
 
     @Synchronized
@@ -308,11 +309,11 @@ class HandoffNonces(
         b != null && MessageDigest.isEqual(a.toByteArray(Charsets.UTF_8), b.toByteArray(Charsets.UTF_8))
 
     companion object {
-        /** 覆盖 App 开着流等交接、引擎再等一轮交接的总时长。 */
+        /** Covers the total time of the app holding the stream open waiting for the handoff plus the engine waiting one more round for it. */
         const val LAUNCH_TTL_MS = 30_000L
         /**
-         * 「用电脑启动」口令的时效:脚本写好后,用户可能过一阵才插线跑命令(或重启后再跑一次)。
-         * Mika 每次打开、看不到助手、打开引导页时都会重写脚本,用了一半就换新的。
+         * Lifetime of the "Start from a computer" nonce: after the script is written, the user may only plug in and run the command a while later (or run it again after a restart).
+         * Mika rewrites the script every time it opens, finds no helper, or opens the guide page, and swaps in a new one once half the lifetime is used.
          */
         const val USB_TTL_MS = 24 * 60 * 60_000L
         private val rng = SecureRandom()

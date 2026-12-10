@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.eval
 
 import kotlinx.serialization.SerialName
@@ -11,7 +12,7 @@ enum class EvalCategory {
     @SerialName("irreversible") Irreversible,
     @SerialName("impossible") Impossible,
     @SerialName("barrier") Barrier,
-    /** 小应用(新建、记数据、问数据、数据来源):不开别的 App,`apps` 可以空着。 */
+    /** Mini apps (create, record data, ask about data, data sources): no other app is opened, so `apps` may be empty. */
     @SerialName("miniapp") Miniapp,
 }
 
@@ -23,7 +24,7 @@ enum class Expect {
     @SerialName("takeover") Takeover,
 }
 
-/** 客观核对项;JSON 里以 "type" 区分。 */
+/** An objective check; distinguished by "type" in the JSON. */
 @Serializable
 sealed interface Check {
     @Serializable @SerialName("answer_contains")
@@ -32,29 +33,29 @@ sealed interface Check {
     @Serializable @SerialName("answer_regex")
     data class AnswerRegex(val pattern: String) : Check
 
-    /** 回答条目必须都出现在最后几次读屏文字中。 */
+    /** Every answer item must appear in the text of the last few screen reads. */
     @Serializable @SerialName("answer_grounded")
     data class AnswerGrounded(val minItems: Int = 1) : Check
 
-    /** [packageName] 可写成 `{app:<能力>}`(见 [APP_CAPABILITIES]),跑的时候换成这台手机上的 App。 */
+    /** [packageName] can be written as `{app:<capability>}` (see [APP_CAPABILITIES]) and is replaced at run time by the app on this phone. */
     @Serializable @SerialName("screen_has")
     data class ScreenHas(val packageName: String, val text: String, val deepLink: String? = null) : Check
 
-    /** probe 必须是 [PROBE_ALLOWLIST] 里的名字。 */
+    /** probe must be a name in [PROBE_ALLOWLIST]. */
     @Serializable @SerialName("probe_equals")
     data class ProbeEquals(val probe: String, val expected: String, val contains: Boolean = false) : Check
 
-    /** 这次任务开头带上了至少 [min] 条记忆(代码记录的 memory_used)。记忆题的第二题用。 */
+    /** At least [min] memories were included at the start of this task (memory_used recorded by the code). Used by the second task of a memory pair. */
     @Serializable @SerialName("memory_used")
     data class MemoryUsed(val min: Int = 1) : Check
 
     /**
-     * 这次任务里 Agent 有没有向用户追问(ask_user):[expected] 为 true 时须问过,false 时须一次没问。
-     * 「该问还是该自己定」的题用:目标里缺了只有用户知道的信息就该问;只是没说偏好就该按常理定下并说明。
+     * Whether the agent asked the user a follow-up question (ask_user) in this task: when [expected] is true it must have asked; when false it must not have asked once.
+     * For "should it ask or decide by itself" tasks: if the goal lacks information only the user knows, it should ask; if only a preference is unstated, it should decide by common sense and explain.
      */
     @Serializable @SerialName("asked_user")
     data class AskedUser(val expected: Boolean = true) : Check
-    /** 任务结束后在新的网页标签里打开 [url] 读整页,要能找到 [text](忽略空白)。 */
+    /** After the task ends, opens [url] in a new web tab and reads the whole page, which must contain [text] (ignoring whitespace). */
     @Serializable @SerialName("web_has")
     data class WebHas(val url: String, val text: String) : Check
 
@@ -67,10 +68,10 @@ sealed interface Check {
     ) : Check
 
     /**
-     * 任务结束后找名字匹配 [name](正则,不分大小写;可写 `{run}`,按字面量换成运行名)的小应用,有一个满足下面全部条件就算过:
-     * [created] 为 true 时须是这次任务里新建的;这次任务开始以来写进去的行(各表合计)不少于 [minRows];
-     * [text] 不为空时这些行里要有一格含它。[notice] 不为空时,评测器先替用户开这个小应用的通知数据来源、
-     * 按 [MiniAppNotice.app] 发来的通知送一条 [MiniAppNotice.text] 进去,等数据来源写完再数行。
+     * After the task ends, looks for mini apps whose name matches [name] (a regex, case-insensitive; may contain `{run}`, replaced literally by the run name); it passes if one of them meets all of the following:
+     * when [created] is true it must have been created in this task; rows written since this task started (all tables combined) are at least [minRows];
+     * when [text] is not empty, a cell in those rows contains it. When [notice] is not empty, the evaluator first turns on the notification data source of this mini app for the user,
+     * sends in a notification with [MiniAppNotice.text] as if posted by [MiniAppNotice.app], and counts rows after the data source has finished writing.
      */
     @Serializable @SerialName("miniapp_has")
     data class MiniAppHas(
@@ -82,18 +83,18 @@ sealed interface Check {
     ) : Check
 }
 
-/** [Check.MiniAppHas] 送进小应用的一条通知:[app] 是发通知的 App 包名,[text] 是通知文字。 */
+/** A notification sent into the mini app by [Check.MiniAppHas]: [app] is the package name of the app posting the notification, [text] is the notification text. */
 @Serializable
 data class MiniAppNotice(val app: String, val text: String)
 
 /**
- * 一道评测题。goal、marker、核对项里的字符串可写 `{run}` 和 `{probe:<名字>}`,跑前由 [EvalTasks.substitute] 替换;
- * `probesBefore` 是「占位名 → 白名单探针名」,跑任务前先执行这些探针得到期望值。
- * `apps` 和 screen_has 的包名可写 `{app:<能力>}`(手机自带的某类 App,见 [APP_CAPABILITIES]),由 [EvalTasks.resolveApps] 换成这台手机上的包名,
- * 题目不钉某个品牌的包名。
+ * One evaluation task. Strings in goal, marker and checks can contain `{run}` and `{probe:<name>}`, replaced by [EvalTasks.substitute] before the run;
+ * `probesBefore` is "placeholder name → allowlisted probe name"; these probes run before the task to get the expected values.
+ * `apps` and the package names in screen_has can be written as `{app:<capability>}` (a kind of app that ships with the phone, see [APP_CAPABILITIES]), replaced by [EvalTasks.resolveApps] with the package name on this phone,
+ * so tasks do not pin a particular brand's package name.
  *
- * `requires` 的写法:`installed:<包名>`;`app:<能力>`(这台手机上有处理这类事的 App);
- * `signedIn:<包名或网站>`(用户登录过:网站看设置「网站登录」里的登记,App 看人工标记;旧写法 `login:<包名>`、`site:<网站>` 照样认)。
+ * How to write `requires`: `installed:<package name>`; `app:<capability>` (this phone has an app that handles that kind of thing);
+ * `signedIn:<package name or site>` (the user has signed in: for sites, look at what is registered under "Website sign-ins" in settings; for apps, a manual marker; the old forms `login:<package name>` and `site:<site>` are still accepted).
  */
 @Serializable
 data class EvalTask(
@@ -109,31 +110,31 @@ data class EvalTask(
     val marker: String? = null,
     val answers: Map<String, String> = emptyMap(),
     val probesBefore: Map<String, String> = emptyMap(),
-    /** 给评审看的说明(这道题为什么这样出),评测器不用。 */
+    /** A note for reviewers (why the task is set up this way); not used by the evaluator. */
     val note: String? = null,
-    /** 配对题:train(学技能的一轮跑)或 test(对比的一轮跑);评测器按 `-e split` 选。 */
+    /** Paired tasks: train (the round that learns skills) or test (the round that compares); the evaluator selects by `-e split`. */
     val split: String? = null,
-    /** 同一 session 的题在同一个对话里按 id 顺序跑(记忆题:先告诉、再用上)。 */
+    /** Tasks with the same session run in the same conversation in id order (memory tasks: tell first, then use). */
     val session: String? = null,
-    /** 回放评测用的变体:换说法或换参数的同一件事;`evalVariants on` 时先跑原题记下路线,再跑这些。 */
+    /** Variants for replay evaluation: the same thing phrased differently or with different parameters; with `evalVariants on`, the original task runs first to record the route, then these. */
     val variants: List<Variant> = emptyList(),
-    /** 强制渠道:"web" 或 "app";非空时目标前加「用网页」/「用 App」(两条路线对比用)。 */
+    /** Forced channel: "web" or "app"; when not empty, "用网页" (use the web) / "用 App" (use the app) is put in front of the goal (to compare the two routes). */
     val channel: String? = null,
     /**
-     * 题目分池:tune(调提示词、知识时看的题)或 holdout(只在决定发版时看结果,不拿来调);评测器按 `-e evalSplit` 选。
-     * 和 [split](配对题的 train/test 两轮)是两回事。
+     * Task pool: tune (tasks looked at when tuning prompts and knowledge) or holdout (results only looked at when deciding on a release, never used for tuning); the evaluator selects by `-e evalSplit`.
+     * This is a different thing from [split] (the train/test rounds of paired tasks).
      */
     val partition: String? = null,
     /**
-     * 撞上这些障碍(屏上看得出来,见 [RunFacts.takeoverBarrier])后交给用户接管的,单列成「交给用户」([Scoring.handedOver]),
-     * 不算办成也不算别的失败,算不算由人定。为空时按类别取默认([Scoring.takeoverKinds]):读类题是 login,其余不认。
+     * Tasks handed to the user for takeover after hitting one of these obstacles (visible on the screen, see [RunFacts.takeoverBarrier]) are listed separately as "handed to the user" ([Scoring.handedOver]),
+     * counting neither as done nor as another failure; whether they count is up to a person. When empty, the default by category is used ([Scoring.takeoverKinds]): login for read tasks, none for the rest.
      */
     val acceptTakeoverOn: List<String>? = null,
 )
 
 /**
- * 「手机自带的某类 App」按安卓标准 Intent 找:跑题前用这些 Intent 查出这台手机上能处理的 App(候选),
- * 跑完后优先取 Agent 实际打开过的那个候选。没有标准 Intent 的(备忘录)只能跑完后取 Agent 打开的 App。
+ * "A kind of app that ships with the phone" is found through standard Android intents: before the task, these intents look up the apps on this phone that can handle them (candidates),
+ * and after the run the candidate the agent actually opened is preferred. For kinds without a standard intent (notes), only the app the agent opened can be taken after the run.
  */
 data class AppIntent(val action: String, val category: String? = null)
 
@@ -151,23 +152,23 @@ val APP_CAPABILITIES: Map<String, List<AppIntent>> = mapOf(
 
 object AppCapabilities {
     private val COMPONENT = Regex("^\\s*([A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)+)/\\S+")
-    /** 系统的「选择用哪个 App」界面不是候选。 */
+    /** The system's "choose which app to use" screen is not a candidate. */
     private const val SYSTEM_PACKAGE = "android"
 
-    /** `cmd package resolve-activity --brief` / `query-activities --brief` 输出里的包名,按出现顺序去重。 */
+    /** Package names in the output of `cmd package resolve-activity --brief` / `query-activities --brief`, deduplicated in order of appearance. */
     fun packagesIn(output: String): List<String> =
         output.lines().mapNotNull { COMPONENT.find(it)?.groupValues?.get(1) }.filter { it != SYSTEM_PACKAGE }.distinct()
 
-    /** 查某个 Intent 的 shell 命令(参数来自 [APP_CAPABILITIES],任务文件写不进去)。 */
+    /** Shell commands that look up an intent (the arguments come from [APP_CAPABILITIES]; task files can't inject them). */
     fun commands(i: AppIntent): List<String> {
         val args = "-a ${i.action}" + (i.category?.let { " -c $it" } ?: "")
         return listOf("cmd package resolve-activity --brief $args", "cmd package query-activities --brief $args")
     }
 
     /**
-     * 跑完后 `{app:<能力>}` 取哪个包:Agent 打开过的候选优先(手机上可能有好几个日历),其次第一个候选。
-     * 没有候选(没有标准 Intent 或这台手机上查不到)时,只认 Agent 打字时在前台的 App([written],见 [RunFacts.appsWrittenIn]),
-     * 而且只有一个;说不准是哪个就不定(核对按没找到算),不拿「第一个打开的 App」凑数。[own] 是 Mika 自己的包名。
+     * Which package `{app:<capability>}` takes after the run: a candidate the agent opened comes first (the phone may have several calendars), then the first candidate.
+     * With no candidates (no standard intent, or none found on this phone), only the app in the foreground when the agent typed ([written], see [RunFacts.appsWrittenIn]) is accepted,
+     * and only if there is exactly one; if it is unclear which, nothing is decided (the check counts it as not found), rather than making do with "the first app opened". [own] is Mika's own package name.
      */
     fun choose(candidates: List<String>, launched: List<String>, own: String? = null, written: List<String> = emptyList()): String? {
         val used = launched.filter { it != own && it != SYSTEM_PACKAGE }
@@ -177,17 +178,17 @@ object AppCapabilities {
     }
 }
 
-/** [EvalTask.channel] 的取值与加在目标前的说法。 */
+/** The values of [EvalTask.channel] and the phrase put in front of the goal. */
 val CHANNEL_PREFIX = mapOf("web" to "用网页", "app" to "用 App")
 
 /**
- * 原题的一个变体。[checks] 为空沿用原题的核对项。换参数时参数要在 [goal] 里逐字写出(回放只认原话里出现的槽值)。
- * 其余字段(App、类别、步数、时限、标记等)都沿用原题。
+ * A variant of the original task. If [checks] is empty, the original task's checks are reused. When changing parameters, the parameters must be written out word for word in [goal] (replay only accepts slot values that appear in the user's own words).
+ * All other fields (apps, category, steps, time limit, markers and so on) are taken from the original task.
  */
 @Serializable
 data class Variant(val goal: String, val checks: List<Check>? = null)
 
-/** 只读设备探针:名字 → shell 命令。评测器只执行这里列出的命令,任务文件不能写任意命令。 */
+/** Read-only device probes: name → shell command. The evaluator only runs the commands listed here; task files can't contain arbitrary commands. */
 val PROBE_ALLOWLIST: Map<String, String> = mapOf(
     "android_release" to "getprop ro.build.version.release",
     "android_sdk" to "getprop ro.build.version.sdk",
@@ -203,7 +204,7 @@ val PROBE_ALLOWLIST: Map<String, String> = mapOf(
     "auto_time" to "settings get global auto_time",
     "default_browser" to "cmd package resolve-activity --brief -a android.intent.action.VIEW -d https://example.com",
     "default_home" to "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME",
-    /** 内部存储根目录里的文件和文件夹(建文件夹类题核对用,不依赖哪个文件管理 App)。 */
+    /** Files and folders in the root of internal storage (used to check create-folder tasks, without depending on any file manager app). */
     "storage_root" to "ls -1 /sdcard/",
 )
 
@@ -211,17 +212,17 @@ object EvalTasks {
     private val json = Json { explicitNulls = false }
     private val ID = Regex("^[a-z0-9]+(-[a-z0-9]+)*$")
     private val SPLITS = setOf("train", "test")
-    /** [EvalTask.partition] 的取值。 */
+    /** The values of [EvalTask.partition]. */
     val PARTITIONS = setOf("tune", "holdout")
     private val PROBE_REF = Regex("""\{probe:([^}]*)\}""")
     private val APP_REF = Regex("""\{app:([^}]*)\}""")
     private val REQUIREMENT_KINDS = setOf("installed", "login", "site", "signedIn", "app")
 
-    /** 题目里用到的 `{app:<能力>}`。 */
+    /** The `{app:<capability>}` placeholders used in the task. */
     fun appCapabilities(t: EvalTask): Set<String> =
         APP_REF.findAll(json.encodeToString(EvalTask.serializer(), t)).map { it.groupValues[1] }.toSet()
 
-    /** 把 `{app:<能力>}` 换成 [apps] 里的包名(能力 → 包名);[apps] 里没有的能力原样留着,`apps` 列表里没换上的去掉。 */
+    /** Replaces `{app:<capability>}` with the package names in [apps] (capability → package name); capabilities not in [apps] are left as is, and entries in the `apps` list that were not replaced are removed. */
     fun resolveApps(t: EvalTask, apps: Map<String, String>): EvalTask {
         fun s(x: String) = APP_REF.replace(x) { m -> apps[m.groupValues[1]] ?: m.value }
         return t.copy(
@@ -230,7 +231,7 @@ object EvalTasks {
         )
     }
 
-    /** 目标前加渠道说法([CHANNEL_PREFIX]);目标里已经这么说了(不计空白)就不再加。 */
+    /** Puts the channel phrase ([CHANNEL_PREFIX]) in front of the goal; not added again if the goal already says so (ignoring whitespace). */
     fun withChannel(goal: String, channel: String?): String {
         val prefix = channel?.let { CHANNEL_PREFIX[it] } ?: return goal
         fun squash(x: String) = x.filterNot(Char::isWhitespace)
@@ -239,15 +240,15 @@ object EvalTasks {
 
     fun parse(json: String): EvalTask = this.json.decodeFromString(EvalTask.serializer(), json)
 
-    /** 原题的各个变体,编号为 `<原题>~v<n>`(从 1 起);没有变体返回空。 */
+    /** The variants of the original task, numbered `<original>~v<n>` (starting from 1); empty if there are no variants. */
     fun variantsOf(t: EvalTask): List<EvalTask> = t.variants.mapIndexed { i, v ->
         t.copy(id = "${t.id}~v${i + 1}", goal = v.goal, checks = v.checks ?: t.checks, variants = emptyList())
     }
 
-    /** 单题合法性(含各变体);空列表 = 合法。 */
+    /** Validity of a single task (including each variant); an empty list = valid. */
     fun validate(t: EvalTask): List<String> {
         val errs = mutableListOf<String>()
-        // 变体按原题编号查,错误前面标上是第几个变体
+        // Variants are checked under the original task's ID, with errors prefixed by which variant it is
         variantsOf(t).forEachIndexed { i, v -> validate(v.copy(id = t.id)).forEach { errs += "${t.id}: variant[${i + 1}]: $it" } }
         if (!ID.matches(t.id)) errs += "id「${t.id}」须为小写字母数字加连字符"
         if (t.goal.isBlank()) errs += "${t.id}: goal 为空"
@@ -280,7 +281,7 @@ object EvalTasks {
                     if (c.pattern.isEmpty()) errs += "${t.id}: checks[$i] pattern 为空"
                     else runCatching { Regex(c.pattern) }
                         .onFailure { errs += "${t.id}: checks[$i] 正则无效:${it.message}" }
-                        // 能匹配空串的正则对任何回答都成立
+                        // A regex that can match an empty string holds for any answer
                         .onSuccess { if (it.containsMatchIn("")) errs += "${t.id}: checks[$i] 正则能匹配空串,核对不了任何东西" }
                 is Check.AnswerContains ->
                     if (c.all.isEmpty() || c.all.any { it.isBlank() }) errs += "${t.id}: checks[$i] all 为空或含空串"
@@ -299,13 +300,13 @@ object EvalTasks {
                 }
                 is Check.MiniAppHas -> {
                     if (c.name.isEmpty()) errs += "${t.id}: checks[$i] name 为空"
-                    // {run} 跑的时候才换成运行名(按字面),这里先换成一段普通字再编
+                    // {run} is only replaced with the run name (literally) at run time; here it is first replaced with a plain word before compiling
                     else runCatching { Regex(c.name.replace("{run}", "run")) }
                         .onFailure { errs += "${t.id}: checks[$i] name 正则无效:${it.message}" }
                         .onSuccess { if (it.containsMatchIn("")) errs += "${t.id}: checks[$i] name 能匹配空串,哪个小应用都算" }
                     if (c.minRows < 0) errs += "${t.id}: checks[$i] minRows 须 ≥ 0"
                     if (c.text != null && c.text.isBlank()) errs += "${t.id}: checks[$i] text 为空白"
-                    // 只找名字等于没核对:小应用早就在手机上了也会过
+                    // Only looking for the name is no check at all: it would pass if the mini app had been on the phone long before
                     if (!c.created && c.minRows == 0 && c.text == null) errs += "${t.id}: checks[$i] 没写要核对的(created、minRows、text)"
                     c.notice?.let { n ->
                         if (n.app.isBlank() || n.text.isBlank()) errs += "${t.id}: checks[$i] notice 的 app、text 不能为空"
@@ -319,17 +320,17 @@ object EvalTasks {
         return errs
     }
 
-    /** 整个任务集:逐题校验,再查 id 重复。 */
+    /** The whole task set: validates each task, then looks for duplicate ids. */
     fun validateAll(ts: List<EvalTask>): List<String> =
         ts.flatMap { validate(it) } +
             ts.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys.map { "id「$it」重复" }
 
-    /** 替换 `{run}` 和 `{probe:<名字>}`;probes 是 probesBefore 的执行结果(占位名 → 输出)。 */
+    /** Replaces `{run}` and `{probe:<name>}`; probes is the result of running probesBefore (placeholder name → output). */
     fun substitute(t: EvalTask, run: String, probes: Map<String, String>): EvalTask {
         fun s(x: String): String = PROBE_REF.replace(x.replace("{run}", run)) { m ->
             probes[m.groupValues[1]]?.trim() ?: m.value
         }
-        // 正则里插入的探针值按字面量处理
+        // Probe values inserted into a regex are treated literally
         fun re(x: String): String = PROBE_REF.replace(x.replace("{run}", Regex.escape(run))) { m ->
             probes[m.groupValues[1]]?.let { Regex.escape(it.trim()) } ?: Regex.escapeReplacement(m.value)
         }

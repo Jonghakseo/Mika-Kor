@@ -1,15 +1,16 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.skills
 
 import com.wangzan101.mika.core.learn.knowledge.GuideInfo
 
-/** 插件技能的 kind;名字是 `<plugin-id>/<skill-name>`,只读,随插件启用/停用出现或消失。 */
+/** The kind of plugin skills; the name is `<plugin-id>/<skill-name>`, read-only, appearing or disappearing as the plugin is enabled/disabled. */
 const val PLUGIN_KIND = "plugin"
 
-/** 已启用插件提供的只读技能;实现由 app 层提供,按当前注册表现读。 */
+/** Read-only skills provided by enabled plugins; implemented by the app layer, read fresh from the current registry each time. */
 interface PluginSkills {
-    /** 只返回已启用插件的技能;kind = [PLUGIN_KIND],name = `<pluginId>/<skillName>`。 */
+    /** Returns only skills of enabled plugins; kind = [PLUGIN_KIND], name = `<pluginId>/<skillName>`. */
     fun entries(): List<GuideInfo>
 
-    /** 读某个文件的正文(SKILL.md 或附件,去掉头部);读不到返回 null。 */
+    /** Reads the body of a file (SKILL.md or an attachment, with the header removed); returns null if it can't be read. */
     fun read(info: GuideInfo, file: String): String?
 }

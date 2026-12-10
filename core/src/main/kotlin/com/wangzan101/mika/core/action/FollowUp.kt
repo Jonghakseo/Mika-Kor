@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.action
 
 import com.wangzan101.mika.core.safety.gate.ConfirmationRequest
@@ -5,20 +6,20 @@ import com.wangzan101.mika.core.safety.guard.GuardVerdict
 import com.wangzan101.mika.core.tool.ToolExecution
 import kotlinx.serialization.json.JsonObject
 
-/** 调用方在执行入口里插的几处(只有模型单步用):等用户的结局、交给模型前的最后加工。 */
+/** The points the caller hooks into the execution entry point (only for single model steps): an outcome that waits for the user, and the final processing before handing to the model. */
 interface FollowUp {
-    /** 执行之后、守卫核对之前:要等用户的结局(确认、追问、接管)换成最终结果;返回 null 表示任务就此取消。 */
+    /** After execution, before the guard check: an outcome that waits for the user (confirmation, follow-up question, takeover) is replaced by the final result; returning null means the task is cancelled here. */
     suspend fun resolve(exec: ToolExecution): ToolExecution? = exec
 
-    /** 守卫核对之后、记录之前:返回最终结果和交给模型(也记进运行记录)的内容。 */
+    /** After the guard check, before recording: returns the final result and the content handed to the model (also written to the run record). */
     suspend fun present(exec: ToolExecution, verdicts: List<GuardVerdict>): Presented = Presented(exec, exec.content)
 
-    /** 被确认关卡拦下:说明交给模型之后、记进运行记录之前。 */
+    /** Blocked by the confirmation gate: after the explanation is handed to the model, before it is written to the run record. */
     fun refused(content: JsonObject) {}
 
     /**
-     * 不在屏上、工具声明要问的一步([request] 是给用户看的申报):当场问用户,返回用户的决定(同意时 ok 为 true,
-     * 同意已记进确认关卡);问不了人为 null(这一步就不做)。[taskWide] 时卡片多给「这次任务内同类都允许」(见 [Risk.taskWide])。
+     * An off-screen step the tool declares to ask about ([request] is the declaration shown to the user): asks the user right then and returns the user's decision (ok is true when approved,
+     * and the approval is already recorded in the confirmation gate); null when nobody can be asked (the step is then not done). With [taskWide] the card also offers "allow all of the same kind for this task" (see [Risk.taskWide]).
      */
     suspend fun approve(request: ConfirmationRequest, taskWide: Boolean = false): ToolExecution? = null
 

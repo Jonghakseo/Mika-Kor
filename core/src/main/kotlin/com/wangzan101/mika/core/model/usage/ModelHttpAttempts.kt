@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model.usage
 
 import java.util.concurrent.atomic.AtomicInteger
@@ -5,11 +6,11 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
 /**
- * 一次逻辑模型调用里实际交给 HTTP 客户端的推理请求数。
- * 适配器内部的兼容重试和外层重试都经过同一计数点；只存在于当前调用的协程上下文，不跨调用累计。
+ * The number of inference requests actually handed to the HTTP client within one logical model call.
+ * Compatibility retries inside the adapter and outer retries go through the same counting point; it lives only in the current call's coroutine context and does not accumulate across calls.
  */
 internal class ModelHttpAttempts(
-    /** 同一次逻辑调用里第二个及以后的请求发出之前调(参数:这次调用已经发了几个);抛出就不发。 */
+    /** Called before the second and later requests within the same logical call are sent (argument: how many this call has already sent); if it throws, the request is not sent. */
     private val beforeRetry: ((started: Int) -> Unit)? = null,
 ) : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<ModelHttpAttempts>

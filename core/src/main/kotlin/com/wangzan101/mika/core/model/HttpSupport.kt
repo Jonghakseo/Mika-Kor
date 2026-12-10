@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import com.wangzan101.mika.core.net.NetProxy
@@ -31,17 +32,17 @@ internal data class RawResponse(val status: Int, val retryAfter: String?, val bo
     }
 }
 
-/** 各适配器共用的 HTTP 执行(enqueue + 协程取消)与 Retry-After 解析。 */
+/** HTTP execution (enqueue + coroutine cancellation) and Retry-After parsing shared by the adapters. */
 internal object HttpSupport {
     suspend fun execute(http: OkHttpClient, req: Request): RawResponse =
         observe(req) { attempt -> executeRaw(http, req, attempt) }.also(::requireProxyAccepted)
 
-    /** HTTP 407 只会是途中的代理要账号密码(或拒了给的),不是服务商的回复。 */
+    /** HTTP 407 can only be a proxy on the way asking for a username and password (or rejecting the ones given), not a reply from the provider. */
     private fun requireProxyAccepted(raw: RawResponse) {
         if (raw.status == 407) throw ModelError.Proxy(ProxyFailure.AuthFailed)
     }
 
-    /** 连接失败:走了代理且错在代理那一段的说成代理的问题,别的照旧算网络失败。 */
+    /** Connection failure: when it went through a proxy and the error is on the proxy leg, it is reported as a proxy problem; otherwise it still counts as a network failure. */
     fun networkError(http: OkHttpClient, req: Request, e: IOException): ModelError =
         NetProxy.failure(http, req.url, e)?.let { ModelError.Proxy(it, e) } ?: ModelError.Network(e)
 
@@ -59,7 +60,7 @@ internal object HttpSupport {
         return response
     }
 
-    /** 记一次请求(推理请求计进 [ModelHttpAttempts]);有人在等进展([ModelProgress])时交回它,收到回复、正文每来一块字节也记。 */
+    /** Records one request (inference requests count toward [ModelHttpAttempts]); when someone is waiting for progress ([ModelProgress]) it is returned, and receiving a reply and each chunk of body bytes is recorded too. */
     private suspend fun countAttempt(req: Request): ModelProgress? {
         if (req.tag(InferenceRequest::class.java) != null) {
             currentCoroutineContext()[ModelHttpAttempts]?.start()
@@ -68,8 +69,8 @@ internal object HttpSupport {
     }
 
     /**
-     * 回复正文每读到一块字节记一次进展([ModelProgress]):不分流的正文、流里的一行慢慢来时也算在动
-     * (OkHttp 的读超时是按每次读算的,字节一直在来就一直等,这边也得一样)。进展计数各次调用各有一份、可以跨线程记;没人等进展原样返回。
+     * Records progress ([ModelProgress]) for each chunk of bytes read from the reply body: a non-streamed body, or a stream line arriving slowly, counts as moving
+     * (OkHttp's read timeout applies per read, so it keeps waiting as long as bytes keep coming, and this side must do the same). Each call has its own progress count, which can be recorded across threads; returned as is when nobody waits for progress.
      */
     private fun ResponseBody.counted(progress: ModelProgress?): ResponseBody {
         if (progress == null) return this
@@ -111,13 +112,13 @@ internal object HttpSupport {
     }
 
     /**
-     * SSE 按事件交付；取消协程会同时取消 HTTP 请求。[onEvent] 返回 true 表示协议层已到
-     * 终态(如 OpenAI 的 [DONE]、Anthropic 的 message_stop),读循环就此收尾并关闭连接——
-     * 有的服务器发完终态后并不主动关流(经隧道时生成完却静默挂到读超时),
-     * 此时不能干等 EOF。调用者仍按各自协议判断有没有正常收尾,没收尾算 [ModelError.StreamCut]。
-     * 一个事件都没有、又不是事件流格式的成功响应(比如地址指到了网页)算 [ModelError.BadResponse](配置问题,不重试);
-     * 成功响应却没有正文算流里的问题([ModelError.BadResponse.inStream],和 [ModelError.StreamCut] 一样重试)。
-     * 读超时在这里按数据计:只有保活行(注释、空行、event / id / retry)时最多再等一个读超时,见 [SseStallWatch]。
+     * Delivers SSE event by event; cancelling the coroutine also cancels the HTTP request. [onEvent] returning true means the protocol has reached
+     * its final state (such as OpenAI's [DONE] or Anthropic's message_stop), and the read loop finishes there and closes the connection -
+     * some servers don't close the stream themselves after the final state (through a tunnel, they finish generating but then hang silently until the read timeout),
+     * so we can't just wait for EOF. Callers still judge by their own protocol whether it finished properly; not finishing counts as [ModelError.StreamCut].
+     * A successful response with no events at all that isn't in event-stream format (such as an address pointing at a web page) counts as [ModelError.BadResponse] (a configuration problem, not retried);
+     * a successful response without a body counts as a problem in the stream ([ModelError.BadResponse.inStream], retried like [ModelError.StreamCut]).
+     * The read timeout here is counted by data: with only keep-alive lines (comments, blank lines, event / id / retry) it waits at most one more read timeout, see [SseStallWatch].
      */
     suspend fun stream(http: OkHttpClient, req: Request, onEvent: (String) -> Boolean): RawResponse =
         observe(req) { attempt -> streamRaw(http, req, attempt, onEvent) }.also(::requireProxyAccepted)
@@ -148,10 +149,10 @@ internal object HttpSupport {
                             }
                             val source = it.body?.counted(progress)?.source() ?: throw ModelError.BadResponse("流式响应没有内容", inStream = true)
                             val framer = SseFramer()
-                            // 套接字的读超时只看字节;网关在等上游时发 SSE 注释保活,字节不断它就不触发
+                            // The socket read timeout only looks at bytes; a gateway sends SSE comments as keep-alive while waiting for upstream, and with bytes still flowing it never fires
                             val stall = SseStallWatch(http.readTimeoutMillis.toLong())
                             var events = 0
-                            /** 派发一个事件;返回 true 表示协议层已到终态(如 [DONE]),读循环就此收尾,不再等连接关闭。 */
+                            /** Dispatches one event; returning true means the protocol has reached its final state (such as [DONE]), and the read loop finishes there without waiting for the connection to close. */
                             fun dispatch(event: String?): Boolean {
                                 if (event == null) return false
                                 events++

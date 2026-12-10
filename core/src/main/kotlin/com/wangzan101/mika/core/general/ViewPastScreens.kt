@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.general
 
 import com.wangzan101.mika.core.prompt.Feedback
@@ -17,7 +18,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** 回看之前的读屏(哪块屏的都行):能看图的主模型拿到当时的截图,其余给当时的元素文字。 */
+/** Look back at earlier screen reads (from any screen): a main model with vision gets the screenshot from that time, others get the element text from that time. */
 internal object ViewPastScreens : AgentTool {
     override val verb = Verb.ViewPastScreens
     override val risk = Risk.Read
@@ -51,7 +52,7 @@ internal object ViewPastScreens : AgentTool {
                 put("error", "screenshot_not_found")
                 put("message", Feedback.format("recall_not_found", "keep" to RECALL_KEEP))
                 put("recoverable", true)
-                // 找不到的是旧画面,不是手机操作失败
+                // What can't be found is an old frame, not a phone control failure
                 put("counts_as_failure", false)
             }
         }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import com.wangzan101.mika.core.model.TokenEstimate
@@ -5,12 +6,12 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 
-/** 渲染给模型的查询结果：[text] 首行列名，之后一行一条；[shown] 条进了 [text]，共 [total] 条。 */
+/** Query result rendered for the model: the first line of [text] is the column names, then one row per line; [shown] rows made it into [text], out of [total]. */
 data class RenderedRows(val text: String, val shown: Int, val total: Int, val truncated: Boolean)
 
 /**
- * 只读 SQL 的事前检查和结果渲染。
- * 检查只是第一道关：真正写不进去由只读连接保证，这里负责尽早给出看得懂的拒绝原因。
+ * Pre-check and result rendering for read-only SQL.
+ * The check is only the first barrier: the read-only connection is what really prevents writes; this is here to give an understandable rejection reason as early as possible.
  */
 object ReadOnlySql {
     private val FORBIDDEN = Regex(
@@ -21,25 +22,25 @@ object ReadOnlySql {
     private const val INTERNAL = "_mika_"
     private const val MAX_VALUE_CHARS = 200
 
-    /** null 表示可以执行；否则是错误码 multiple_statements / not_select / forbidden_keyword / internal_table。 */
+    /** null means it may run; otherwise an error code multiple_statements / not_select / forbidden_keyword / internal_table. */
     fun check(sql: String): String? {
-        // 字面量、标识符或块注释没关上：语句本身就不完整，不放行
+        // An unclosed literal, identifier or block comment: the statement itself is incomplete, so it isn't let through
         val scanned = strip(sql) ?: return "not_select"
         val code = scanned.code.trim().removeSuffix(";").trimEnd()
         if (';' in code) return "multiple_statements"
         val first = FIRST_WORD.find(code)?.value?.uppercase()
         if (first != "SELECT" && first != "WITH") return "not_select"
         if (FORBIDDEN.containsMatchIn(code)) return "forbidden_keyword"
-        // 引号里的内容也算：SQLite 认 '_mika_log'、"_mika_log" 作表名，pragma_table_info('_mika_log') 也能读结构；
-        // 字面量里写 _mika_（如 LIKE '%_mika_%'）跟着被拒，可以接受，注释不算
+        // Contents in quotes count too: SQLite accepts '_mika_log' and "_mika_log" as table names, and pragma_table_info('_mika_log') can also read the structure;
+        // a literal containing _mika_ (such as LIKE '%_mika_%') gets rejected along with it, which is acceptable; comments don't count
         if ((listOf(code) + scanned.quoted).any { INTERNAL in it.lowercase() }) return "internal_table"
         return null
     }
 
-    /** [code] 是去掉注释、单引号字面量和双引号标识符（都换成空格）后的语句；[quoted] 是单、双引号里的内容。 */
+    /** [code] is the statement with comments, single-quoted literals and double-quoted identifiers removed (all replaced by spaces); [quoted] is the contents of the single and double quotes. */
     private class Scanned(val code: String, val quoted: List<String>)
 
-    /** 按 SQLite 的词法去掉 `--` 行注释、块注释、单引号字面量和双引号标识符（两个引号连写是转义）；有没关上的返回 null。 */
+    /** Removes `--` line comments, block comments, single-quoted literals and double-quoted identifiers following SQLite's lexer (two quotes in a row are an escape); returns null if any is unclosed. */
     private fun strip(sql: String): Scanned? {
         val code = StringBuilder(sql.length)
         val quoted = mutableListOf<String>()
@@ -49,7 +50,7 @@ object ReadOnlySql {
             when {
                 c == '-' && sql.startsWith("--", i) -> {
                     val end = sql.indexOf('\n', i)
-                    // 行注释到行尾为止，换行本身留着
+                    // A line comment runs to the end of the line; the newline itself is kept
                     i = if (end < 0) sql.length else end
                     code.append(' ')
                 }
@@ -89,8 +90,8 @@ object ReadOnlySql {
     }
 
     /**
-     * 渲染成紧凑表格：首行列名用 ` | ` 连，之后一行一条；最多 [maxRows] 行，整段约不超过 [maxTokens] token。
-     * 单个值超过 200 字截断加 `…`；值里的换行写成 `\n`，不打乱一行一条。
+     * Renders a compact table: the first line is the column names joined with ` | `, then one row per line; at most [maxRows] rows, the whole thing roughly within [maxTokens] tokens.
+     * A single value over 200 characters is truncated with `…`; newlines in values are written as `\n` so it stays one row per line.
      */
     fun render(rows: ActionResult.Rows, maxRows: Int = 50, maxTokens: Int = 2_000): RenderedRows {
         val header = rows.columns.joinToString(" | ")
@@ -99,7 +100,7 @@ object ReadOnlySql {
         var shown = 0
         for (row in rows.rows.take(maxRows)) {
             val line = "\n" + row.joinToString(" | ") { cell(it) }
-            // 逐行累加的估算只会比整段估算略高，不会超出预算
+            // Summing estimates line by line only comes out slightly higher than estimating the whole text, so it never goes over budget
             val cost = TokenEstimate.of(line)
             if (tokens + cost > maxTokens) break
             text.append(line)
@@ -110,7 +111,7 @@ object ReadOnlySql {
         return RenderedRows(text.toString(), shown, total, truncated = shown < total)
     }
 
-    /** JSON null 显示为空；字符串、数字、布尔显示内容本身；对象、数组显示紧凑 JSON。 */
+    /** JSON null shows as empty; strings, numbers and booleans show their content; objects and arrays show compact JSON. */
     private fun cell(v: JsonElement): String {
         val raw = when (v) {
             is JsonNull -> ""
@@ -120,7 +121,7 @@ object ReadOnlySql {
         val flat = raw.replace("\r\n", "\\n").replace("\n", "\\n").replace("\r", "\\n")
         if (flat.length <= MAX_VALUE_CHARS) return flat
         var cut = MAX_VALUE_CHARS
-        // 不把一个代理对劈成两半
+        // Don't split a surrogate pair in two
         if (flat[cut - 1].isHighSurrogate()) cut--
         return flat.substring(0, cut) + "…"
     }

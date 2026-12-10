@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import kotlinx.coroutines.Dispatchers
@@ -24,9 +25,9 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 
 /**
- * OpenAI Images 兼容接口（`/images/generations` 与 `/images/edits`）。
- * 结果既认 `b64_json` 也认 `url`：有的服务商默认回链接，链接按同一个 [http] 在进程里下载，不交给 WebView/网页。
- * 能力（尺寸、能不能改图、一次几张）由调用方按实测填，不按模型名猜。
+ * OpenAI Images-compatible API (`/images/generations` and `/images/edits`).
+ * Results accept both `b64_json` and `url`: some providers return a link by default; links are downloaded in-process with the same [http], not handed to a WebView/web page.
+ * Capabilities (sizes, whether it can edit images, how many per call) are filled in by the caller from actual testing, not guessed from the model name.
  */
 class OpenAiImagesModel(
     baseUrl: String,
@@ -34,10 +35,10 @@ class OpenAiImagesModel(
     private val model: String,
     override val capabilities: ImageCapabilities,
     private val http: OkHttpClient,
-    /** 每个请求都带的头（客户端标识、服务商会话号等，见 [ClientHeaders]）；Key 的头由这里自己加。 */
+    /** Headers sent with every request (client identification, provider session ID, etc.; see [ClientHeaders]); the key's header is added here. */
     private val headers: Map<String, String> = emptyMap(),
     private val keySupplier: (() -> String?)? = null,
-    /** 密钥被上游拒绝(429/401/403)时带上 HTTP 状态码回调;接线处按状态决定冷却(429)还是标耗尽(401/403)。 */
+    /** Callback with the HTTP status code when the upstream rejects the key (429/401/403); the wiring decides by status between a cooldown (429) and marking it exhausted (401/403). */
     private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
 ) : ImageModel {
     override val name: String get() = model
@@ -106,7 +107,7 @@ class OpenAiImagesModel(
             .build()
     }
 
-    /** OpenAI 的尺寸枚举；标准三档。比例不在表里的模型能力里本来就不会有。 */
+    /** OpenAI's size enum; the standard three. Aspect ratios not in the table won't be in the model's capabilities anyway. */
     private fun openAiSize(aspect: ImageAspect): String? = when (aspect) {
         ImageAspect.Square -> "1024x1024"
         ImageAspect.Portrait -> "1024x1536"
@@ -134,7 +135,7 @@ class OpenAiImagesModel(
         return ImageResponse(images, usageOf(rootJson["usage"] as? JsonObject))
     }
 
-    /** 有的服务商返回链接：按 http(s)、大小、文件头校验后读进内存。 */
+    /** Some providers return a link: read it into memory after checking http(s), size and file header. */
     private suspend fun downloadImage(url: String, revisedPrompt: String?): GeneratedImage {
         val parsed = url.toHttpUrlOrNull() ?: throw ImageError.BadImage("image url is not http(s)")
         if (parsed.scheme != "http" && parsed.scheme != "https") throw ImageError.BadImage("image url is not http(s)")
@@ -167,7 +168,7 @@ class OpenAiImagesModel(
         }
     }
 
-    /** 服务商报的用量口径不完全一样：OpenAI 是 input/output_tokens，兼容服务有时用 prompt/completion_tokens。 */
+    /** Providers don't report usage in quite the same terms: OpenAI uses input/output_tokens, compatible services sometimes use prompt/completion_tokens. */
     private fun usageOf(el: JsonObject?): Usage? {
         val u = el ?: return null
         fun n(vararg keys: String): Int? = keys.firstNotNullOfOrNull { (u[it] as? JsonPrimitive)?.intOrNull }

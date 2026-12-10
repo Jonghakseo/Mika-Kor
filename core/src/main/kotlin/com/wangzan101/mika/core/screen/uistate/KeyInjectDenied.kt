@@ -1,11 +1,12 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.uistate
 
 import com.wangzan101.mika.core.prompt.Feedback
 
 /**
- * 动作里有按键被系统以缺注入权限拒绝时(见 [com.wangzan101.mika.core.device.shell.KeyInjection])改写给模型的结果:
- * 失败的换成错误码 [REASON],说清是系统拒绝、重试没用;成功的(换别的路做成了)附一句提醒。
- * [fix] 是给用户的改法(按厂商点名那个开关,本地化文字),原样附上,模型转告用户。
+ * The result rewritten for the model when a key press in an action was refused by the system for lack of injection permission (see [com.wangzan101.mika.core.device.shell.KeyInjection]):
+ * a failure gets the error code [REASON] and says clearly that the system refused it and retrying won't help; a success (done another way) gets a one-line reminder attached.
+ * [fix] is the fix for the user (naming the specific switch for the vendor, localized text), attached as is for the model to pass on to the user.
  */
 object KeyInjectDenied {
     const val REASON = "key_inject_denied"

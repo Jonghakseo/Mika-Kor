@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.tool
 
 import com.wangzan101.mika.core.capability.Capability
@@ -19,8 +20,8 @@ import kotlinx.serialization.json.contentOrNull
 import java.io.File
 
 /**
- * 一个插件工具的描述:app 侧从 manifest 读出后交给 core。[name] 是拼好的全名(`plugin_<id去点>_<工具名>`)。
- * [scriptDir]/[scriptPath] 是脚本在插件目录里的位置;[inputSchema] 是插件给的工具参数 schema。
+ * Description of one plugin tool: the app side reads it from the manifest and hands it to core. [name] is the assembled full name (`plugin_<id without dots>_<tool name>`).
+ * [scriptDir]/[scriptPath] are the script's location in the plugin directory; [inputSchema] is the tool parameter schema given by the plugin.
  */
 data class PluginToolSpec(
     val name: String,
@@ -32,21 +33,21 @@ data class PluginToolSpec(
     val risk: Risk,
 )
 
-/** 跑一条插件脚本(在 App 进程内跑 sh)。[env] 是额外要加进进程环境的环境变量。 */
+/** Run one plugin script (runs sh inside the app process). [env] is the extra environment variables to add to the process environment. */
 interface ScriptRunner {
     suspend fun run(script: File, argsFile: File, env: Map<String, String>, timeoutMs: Long): ScriptResult
 
-    /** 把 [stdin] 写进脚本的 stdin、读 stdout 当结果(提示词钩子用);默认不支持。 */
+    /** Write [stdin] to the script's stdin and read stdout as the result (used by prompt hooks); not supported by default. */
     suspend fun runStdin(script: File, stdin: String, env: Map<String, String>, timeoutMs: Long): ScriptResult =
         ScriptResult(1, "", "stdin execution not supported", timedOut = false)
 }
 
-/** 脚本跑完的样子:退出码、输出、有没有超时被掐掉。 */
+/** What a finished script looks like: exit code, output, whether it was killed by a timeout. */
 data class ScriptResult(val exitCode: Int, val stdout: String, val stderr: String, val timedOut: Boolean)
 
 /**
- * 插件工具:把参数 JSON 写进临时文件,交给 [runner] 跑脚本,再把脚本的 stdout(JSON)当结果。
- * 脚本不退出、输出非 JSON、或返回 `ok:false` 时都变成干净的失败,绝不把任务搞挂。
+ * Plugin tool: writes the arguments JSON to a temp file, hands it to [runner] to run the script, then takes the script's stdout (JSON) as the result.
+ * A script that doesn't exit, non-JSON output, or a returned `ok:false` all become clean failures, never bringing the task down.
  */
 internal class PluginScriptTool(
     private val spec: PluginToolSpec,
@@ -83,7 +84,7 @@ internal class PluginScriptTool(
     }
 }
 
-/** 插件作为一个能力:无屏、无守卫、无节奏,只把自己的工具放进任务。 */
+/** Plugins as one capability: no screen, no guards, no pacing; it only puts its own tools into the task. */
 internal class PluginCapability(private val tools: List<AgentTool>) : Capability {
     override val id = "plugin"
     override fun status() = CapabilityStatus.Available

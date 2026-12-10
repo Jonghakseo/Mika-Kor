@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.action
 
 import com.wangzan101.mika.core.safety.gate.ConfirmationGate
@@ -15,30 +16,30 @@ import kotlinx.serialization.json.contentOrNull
 import com.wangzan101.mika.core.tool.Verb
 import com.wangzan101.mika.core.run.RunProvenance
 
-/** 一次动作执行前的审批结论。 */
+/** The approval conclusion before an action runs. */
 sealed interface Decision {
-    /** 不用判,或判过放行(含付款时用户的同意对上了)。 */
+    /** No need to judge, or judged and let through (including when the user's approval for a payment matched). */
     data object Clear : Decision
-    /** 放行,但找不到点在哪个元素上:运行记录里留痕。 */
+    /** Let through, but which element is tapped cannot be found: leave a trace in the run record. */
     data class Traced(val detail: String) : Decision
-    /** 找不到点在哪个元素上,这一来源不盲点。 */
+    /** Which element is tapped cannot be found, and this origin does not tap blindly. */
     data object Unresolved : Decision
     /**
-     * 这一步要用户这一次的同意(花钱,或 [ask] 不为空时是工具声明要问的不在屏上的一步),没有可用的。
-     * 有 [ask] 时调用方能问人就当场问(见 [FollowUp.approve])。
+     * This step needs the user's approval for this one time (spending money, or when [ask] is not empty, an off-screen step the tool declares to ask about), and none is available.
+     * With [ask], a caller that can ask someone asks right then (see [FollowUp.approve]).
      */
     data class Required(val hit: Irreversible, val ask: ConfirmationRequest? = null) : Decision
-    /** 有同意,但和这一步对不上;那次同意已作废。 */
+    /** There is an approval, but it does not match this step; that approval has been voided. */
     data class Mismatch(val hit: Irreversible, val reason: String) : Decision
-    /** 要花钱,本次运行却问不到手机旁的用户,直接拒绝。 */
+    /** Spends money, but this run cannot reach the user by the phone, so it is refused outright. */
     data class Denied(val hit: Irreversible) : Decision
-    /** 作用在 Mika 自己身上,不做。 */
+    /** Acts on Mika itself; not done. */
     data object OwnApp : Decision
 }
 
 /**
- * 不可逆判定、审批与同意核对。整个代码库里只有这里调用 [IrreversibleDetector] 的判定和 [ConfirmationGate.permits]
- * (有测试守着),各来源只在 [OriginPolicy] 里写明哪里不同;问不问由 [ApprovalPolicy.decide] 定(付款和工具声明要问的问)。
+ * Irreversibility judgment, approval and approval checking. In the whole codebase only this place calls the [IrreversibleDetector] judgment and [ConfirmationGate.permits]
+ * (guarded by a test); each origin only states in [OriginPolicy] where it differs; whether to ask is decided by [ApprovalPolicy.decide] (payments and steps the tool declares to ask about are asked).
  */
 class ConfirmDecision(
     private val tools: ToolDispatcher,
@@ -47,19 +48,19 @@ class ConfirmDecision(
     private val risks: RiskJudge = ClassifiedRisk,
     private val recorder: ActionRecorder? = null,
     private val provenance: RunProvenance = RunProvenance(),
-    /** 开工就是自主执行(没有确认关卡):付款也不问,界面目标猜测也不阻断动作;中途换成自主看 [ApprovalSettings.autonomous]。 */
+    /** Autonomous from the start (no confirmation gate): payments are not asked either, and guesses about the screen target do not block actions; switching to Autonomous midway follows [ApprovalSettings.autonomous]. */
     private val autonomous: Boolean = false,
-    /** Mika 自己的包名:作用在它上面的写操作一律不做(不自己给自己点同意、改设置)。 */
+    /** Mika's own package name: write actions on it are never done (it does not approve for itself or change its own settings). */
     private val selfPackage: String? = null,
 ) {
     /**
-     * 刚判过的这一步是对外动作(发送、提交:判定命中、放行后要做的)时它所在的网站或 App(见 [OutwardPacing.siteOf]),
-     * 执行入口据此和上一次对外动作隔开;不是为 null。自主执行时也认(按模型手里那一屏判,不另读屏),节奏不因此失效。
+     * When the step just judged is an outward action (send, submit: hit by the judgment, to be done once let through), the website or App it is on (see [OutwardPacing.siteOf]);
+     * the execution entry point uses it to space it from the previous outward action; null otherwise. Also set in Autonomous mode (judged from the screen the model has, without reading the screen again), so pacing still applies.
      */
     var outwardSite: String? = null
         private set
 
-    /** 判定放在锁屏等待之后:按此刻重新读的一屏判。 */
+    /** The judgment comes after waiting on the lock screen: it judges from the screen read again at this moment. */
     suspend fun judge(tool: String, args: JsonObject, origin: Origin): Decision {
         outwardSite = null
         if (autonomous || approvals.autonomous()) {
@@ -72,7 +73,7 @@ class ConfirmDecision(
         }
         val policy = origin.policy
         val target = tools.gateTarget(tool)
-        // 这一步落在哪里由界面一侧给出;点看图找到的 @vN 时参数已换成它登记的坐标和找的文字
+        // Where this step lands is given by the screen side; for a tap on an @vN found by vision, the arguments have already been replaced by its registered coordinates and the text searched for
         val aim = tools.interfaces.actionTarget(tools.declared(tool), args)
         val checked = aim.args
         if (ownApp(tool, args, aim.aimed)) return Decision.OwnApp
@@ -82,12 +83,12 @@ class ConfirmDecision(
         if (confirmations == null && !policy.judgeWithoutGate) return Decision.Clear
         val verb = tools.verb(tool)
         val typing = if (verb == Verb.TypeText) (args["text"] as? JsonPrimitive)?.contentOrNull else null
-        // 没有可判的不可逆字样的动作(一般改动、界面间移动)不花钱,不用问
+        // Actions with no irreversible wording to judge (ordinary changes, moving between screens) spend no money and need no asking
         if (!IrreversibleDetector.needsCheck(target, args)) return Decision.Clear
         val snap = aim.aimed
         val fresh = aim.now()
         if (ownApp(tool, args, fresh)) return Decision.OwnApp
-        // 复看确认过的所见文字(@vN 才有):读屏里没有文字时(自绘界面)付款的同意按它核对象
+        // The visible text confirmed by the second look (only @vN has it): when the screen reading has no text (custom-drawn UI), the payment approval is checked against it
         val seen = aim.seen
         val hit = IrreversibleDetector.classify(target, checked, snap, fresh)
         val risk = risks.assess(verb, hit) { fresh ?: snap }
@@ -97,11 +98,11 @@ class ConfirmDecision(
         return if (policy.refuseUnresolved) Decision.Unresolved else Decision.Traced(unresolvedDetail(args, aim.readAgeMs, fresh != null))
     }
 
-    /** 命中的是发送、提交时这一屏的网站或 App。 */
+    /** The website or App of this screen when the hit is a send or submit. */
     private fun outward(hit: Irreversible?, screen: ScreenSnapshot?): String? =
         if (hit?.action == IrrevAction.send || hit?.action == IrrevAction.submit) OutwardPacing.siteOf(screen?.packageName, screen?.web != null) else null
 
-    /** 写操作作用在 Mika 自己身上:屏上是 Mika,或要打开 Mika(含它的应用详情页)。 */
+    /** The write action acts on Mika itself: Mika is on screen, or it would open Mika (including its app details page). */
     private fun ownApp(tool: String, args: JsonObject, screen: ScreenSnapshot?): Boolean {
         val self = selfPackage ?: return false
         if (!tools.writesScreen(tool)) return false
@@ -109,16 +110,16 @@ class ConfirmDecision(
         return listOf("package", "uri").any { k -> (args[k] as? JsonPrimitive)?.contentOrNull?.let { self in it } == true }
     }
 
-    /** 按来源判;要花钱时核对用户的一次性同意。放行为 null。 */
+    /** Judges by origin; when money is spent, checks the user's one-time approval. null when let through. */
     private fun approve(
         tool: String, checked: JsonObject, origin: Origin, hit: Irreversible?, risk: Risk, screen: ScreenSnapshot?,
         typing: String?, seen: String?,
     ): Decision? {
         val policy = origin.policy
-        // 没命中不可逆判定的(工具自己声明的风险):有申报按申报记,否则按动作落在的元素记成「其他」
+        // Not hit by the irreversibility judgment (a risk the tool declares itself): record it from the declaration if there is one, otherwise record the element the action lands on as "other"
         val asked = hit ?: risk.ask?.let { Irreversible(it.action, it.content) } ?: Irreversible(IrrevAction.other,
             screen?.let { ClassifiedRisk.target(tools.verb(tool), checked, it) }?.name?.trim()?.takeIf { it.isNotEmpty() } ?: tool)
-        // 对外、要花钱和没放行的都记下;界面上的改动不记
+        // Record outward ones, ones that spend money and ones not let through; on-screen changes are not recorded
         fun audit(decision: String) {
             if (decision != "allowed" || risk.level.outward || risk.payment) recorder?.approval(origin, tool, asked, risk, decision)
         }
@@ -129,7 +130,7 @@ class ConfirmDecision(
         }
         val required = Decision.Required(asked, risk.ask)
         val gate = confirmations?.takeIf { policy.usesGrant } ?: return required.also { audit("required") }
-        // 用户这次任务里选过「同类都允许」的那类(只有 Risk.taskWide 的才可能有):不再问
+        // The kind for which the user chose "allow all of the same kind" in this task (only possible for Risk.taskWide): no more asking
         if (risk.taskWide && risk.ask?.let(gate::allowsForTask) == true) return null.also { audit("allowed") }
         val permit = risk.ask?.let { gate.permitsExactly(it, origin.step) } ?: gate.permits(asked, screen, origin.step, typing, listOfNotNull(seen))
         return when (val p = permit) {
@@ -139,12 +140,12 @@ class ConfirmDecision(
         }
     }
 
-    /** 执行了一个写操作:同意按它的规则作废或保留。 */
+    /** A write action was executed: approvals are voided or kept according to its rules. */
     fun noteWrite(tool: String) {
         confirmations?.noteWrite(tools.verb(tool))
     }
 
-    /** 留痕:点的是哪个编号、那次读屏多久以前,或点的坐标。 */
+    /** Trace: which ref was tapped and how long ago that screen read was, or the tapped coordinates. */
     private fun unresolvedDetail(args: JsonObject, readAgeMs: Long?, freshRead: Boolean): String {
         fun arg(k: String) = args[k]?.let { (it as? JsonPrimitive)?.contentOrNull ?: it.toString() }
         val ref = arg("ref")
@@ -156,8 +157,8 @@ class ConfirmDecision(
 
     companion object {
         /**
-         * 不读屏的预判(大小模型分工用):按上一次读屏,这一步可能是不可逆的,或不知道点的是什么(看图得来、找不到元素);
-         * 这样的一步交主模型做。
+         * Prediction without reading the screen (for splitting work between large and small models): by the last screen read, this step may be irreversible, or what it taps is unknown (found by vision, element not found);
+         * such a step goes to the main model.
          */
         fun mayBeIrreversible(tools: ToolDispatcher, tool: String, args: JsonObject): Boolean {
             val target = tools.gateTarget(tool)

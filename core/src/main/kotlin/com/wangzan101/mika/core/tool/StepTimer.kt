@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.tool
 
 import java.util.concurrent.atomic.AtomicInteger
@@ -7,14 +8,14 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.coroutineContext
 
 /**
- * 一次工具调用里时间花在哪:等界面稳定([settleMs])、一段一段打字([typeMs])、读控件树、
- * 截图给模型、认屏上文字、动作本身(注入手势、按键,[Part.Gesture])。执行入口每次调用装一个(协程上下文),
- * core 和端口在这些地方各自往里记;没装(别处调用)时什么也不记。只进运行记录,用来看一步慢在哪。
+ * Where the time goes in one tool call: waiting for the UI to settle ([settleMs]), typing piece by piece ([typeMs]), reading the control tree,
+ * screenshots for the model, recognizing on-screen text, the action itself (injecting gestures and keys, [Part.Gesture]). The execution entry point installs one per call (coroutine context),
+ * and core and the ports each record into it at these points; when not installed (calls from elsewhere) nothing is recorded. Only goes into the run record, to see where a step is slow.
  *
- * 各项互不重叠:套在另一项里的(等界面里的读屏、认字前等画面停稳)只算最外层那一项,
- * 所以各项加起来不超过这次调用的耗时,剩下的是找控件、核对、拼结果这些。
+ * The parts don't overlap: one nested inside another (screen reading while waiting for the UI, waiting for the frame to settle before recognizing text) only counts as the outermost part,
+ * so the parts add up to no more than this call's duration, and the rest is finding controls, checking and assembling results.
  *
- * [nanoTime] 是计时用的时钟,测试换成可控的。
+ * [nanoTime] is the clock used for timing; tests swap in a controllable one.
  */
 class StepTimer(private val nanoTime: () -> Long = System::nanoTime) : AbstractCoroutineContextElement(StepTimer) {
     enum class Part { Settle, Type, Read, Shot, Ocr, Gesture }
@@ -27,7 +28,7 @@ class StepTimer(private val nanoTime: () -> Long = System::nanoTime) : AbstractC
     val typeMs: Long get() = ms(Part.Type)
 
     companion object Key : CoroutineContext.Key<StepTimer> {
-        /** [block] 的耗时记进 [part];套在另一项里的不记。 */
+        /** Record [block]'s duration into [part]; not recorded when nested inside another part. */
         suspend fun <T> measure(part: Part, block: suspend () -> T): T {
             val t = coroutineContext[StepTimer] ?: return block()
             if (t.depth.getAndIncrement() > 0) return try { block() } finally { t.depth.decrementAndGet() }
@@ -40,10 +41,10 @@ class StepTimer(private val nanoTime: () -> Long = System::nanoTime) : AbstractC
             }
         }
 
-        /** 等界面稳定、等界面变化。 */
+        /** Waiting for the UI to settle, waiting for the UI to change. */
         suspend fun <T> settle(block: suspend () -> T): T = measure(Part.Settle, block)
 
-        /** 像人一样一段一段打字。 */
+        /** Typing piece by piece like a person. */
         suspend fun <T> typing(block: suspend () -> T): T = measure(Part.Type, block)
     }
 }

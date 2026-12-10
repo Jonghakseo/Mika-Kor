@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.mcp
 
 import com.wangzan101.mika.core.device.DeviceAccess
@@ -7,7 +8,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** 主屏准备是独立的确定性流程。工具不接收凭据,凭据只能在手机设置。沿用 MCP 的认证门口。 */
+/** Preparing the main screen is a separate deterministic flow. The tool accepts no credentials; credentials can only be set on the phone. Uses the same MCP auth gate. */
 internal class McpDeviceTools(private val device: DeviceAccess) {
     private val schema = buildJsonObject {
         put("type", "object"); put("properties", JsonObject(emptyMap()))

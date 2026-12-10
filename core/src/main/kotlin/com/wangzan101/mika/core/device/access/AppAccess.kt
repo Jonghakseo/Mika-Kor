@@ -1,6 +1,7 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.device.access
 
-/** 应用分类仅用于整理列表,不决定执行权限。名字按界面语言放在 app 侧资源里(values/strings_appaccess.xml)。 */
+/** App categories are only for organizing the list; they don't decide execution permission. The names live in app-side resources per UI language (values/strings_appaccess.xml). */
 enum class AppCategory {
     Finance, Social, Game, Shopping, Productivity, Media, Other, Unknown;
 }
@@ -24,7 +25,7 @@ data class AppAccessState(
     fun canShare(packageName: String): Boolean = available && (packageName !in blocked || packageName in shareAllowed)
 }
 
-/** 每次读取最新状态,不在任务开始时冻结权限。 */
+/** Reads the latest state every time; permissions are not frozen at task start. */
 fun interface AppAccessPolicy {
     fun current(): AppAccessState
 
@@ -48,7 +49,7 @@ class AppAccessDenied(val code: String, val packageName: String?) : RuntimeExcep
     },
 ) {
     companion object {
-        /** 应用访问拒绝不是普通操作失败:要交给模型,不能当成任务异常。 */
+        /** An app access denial is not an ordinary operation failure: it goes to the model and must not be treated as a task exception. */
         fun isAppAccessCode(code: String): Boolean = code == "app_blocked" || code.startsWith("app_access_")
     }
 }

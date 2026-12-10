@@ -1,34 +1,35 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.skills
 
 import com.wangzan101.mika.core.workspace.SandboxPaths
 
 /**
- * 一份 SKILL.md(别家标准格式,也认 Mika 自己的)读出来的信息。原文不改:缺名字、缺描述这类按规则在读取时补,
- * 和导入时 [SkillDiscovery] 用的是同一套规则,所以存下来的原文怎么读都一致。
+ * Information read from a SKILL.md (the standard format of other vendors; Mika's own is accepted too). The original text is not changed: things like a missing name or description are filled in by rule on read,
+ * the same rules [SkillDiscovery] uses on import, so the stored original reads the same way every time.
  */
 data class SkillMeta(
     val name: String?,
     val display: String?,
-    /** 描述:`description`(别名 summary、desc),没有就取正文第一段。 */
+    /** Description: `description` (aliases summary, desc); if absent, the first paragraph of the body. */
     val description: String,
-    /** Claude 的 `when_to_use`(别名 triggers、use_when),进索引时接在描述后面。 */
+    /** Claude's `when_to_use` (aliases triggers, use_when), appended after the description in the index. */
     val whenToUse: String?,
     val license: String?,
     val compatibility: String?,
     val allowedTools: List<String>,
-    /** 原文标了只能手动调用(`disable-model-invocation: true`)。 */
+    /** The original marks it as manual invocation only (`disable-model-invocation: true`). */
     val manualOnly: Boolean,
     val argumentHint: String?,
-    /** 声明要用的 MCP 服务器(Composio 的 `requires.mcp`、`metadata.requires.mcp`、`mcp`)。 */
+    /** MCP servers it declares it needs (Composio's `requires.mcp`, `metadata.requires.mcp`, `mcp`). */
     val mcp: List<String>,
     val aliases: List<String>,
     val body: String,
     val hadHeader: Boolean,
-    /** 头部不是合法 YAML,按逐行规则读的。 */
+    /** The header is not valid YAML and was read with the line-by-line rules. */
     val lenient: Boolean,
     val fields: Map<String, Any?>,
 ) {
-    /** 进索引、给模型挑技能用的一句话:描述后面接上什么时候用。 */
+    /** The one sentence used in the index and for the model to pick skills: the description followed by when to use it. */
     val summary: String get() = listOfNotNull(description.takeIf { it.isNotBlank() }, whenToUse).joinToString(" ")
 
     companion object {
@@ -57,7 +58,7 @@ data class SkillMeta(
             )
         }
 
-        /** 正文第一段(跳过标题、代码块),最多 300 字。 */
+        /** The first paragraph of the body (skipping headings and code blocks), at most 300 characters. */
         fun firstParagraph(body: String): String {
             val para = StringBuilder()
             var fence = false
@@ -74,14 +75,14 @@ data class SkillMeta(
     }
 }
 
-/** 读取导入的标准技能时加在正文前的附注,以及把写死的别家路径换成沙箱里的路径(原文不动,只在交给模型时换)。 */
+/** The note prepended to the body when reading an imported standard skill, and the replacement of other vendors' hard-coded paths with paths in the sandbox (the original is unchanged; replaced only when handed to the model). */
 object ImportedSkillNote {
     const val DIR = "imported"
 
-    /** 沙箱里的技能目录,如 `/opt/mika/skills/imported/pdf`。 */
+    /** The skill directory in the sandbox, e.g. `/opt/mika/skills/imported/pdf`. */
     fun sandboxDir(name: String) = "${SandboxPaths.SKILLS}/$DIR/$name"
 
-    /** run_bundled_script 的 source。 */
+    /** The source for run_bundled_script. */
     fun scriptSource(name: String) = "$DIR/$name"
 
     fun note(name: String, meta: SkillMeta, origin: SkillOrigin?, sandbox: Boolean): String = buildString {
@@ -98,10 +99,10 @@ object ImportedSkillNote {
         if (meta.compatibility != null) appendLine("(Stated requirements: ${meta.compatibility.take(300)})")
     }.trimEnd()
 
-    /** 一种写法包含另一种时长的在前:`{{baseDir}}` 先于 `{baseDir}` 换掉。 */
+    /** When one form contains another, the longer comes first: `{{baseDir}}` is replaced before `{baseDir}`. */
     private val PLACEHOLDERS = listOf("\${CLAUDE_SKILL_DIR}", "\$CLAUDE_SKILL_DIR", "\${CLAUDE_PLUGIN_ROOT}", "\$CLAUDE_PLUGIN_ROOT", "{{baseDir}}", "{baseDir}", "\${SKILL_DIR}")
 
-    /** 正文里写死的技能目录换成沙箱里的路径。 */
+    /** Replaces skill directories hard-coded in the body with paths in the sandbox. */
     fun resolvePaths(body: String, name: String, originalName: String?): String {
         val dir = sandboxDir(name)
         var out = PLACEHOLDERS.fold(body) { t, p -> t.replace(p, dir) }

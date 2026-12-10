@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.general
 
 import com.wangzan101.mika.core.screen.observation.ObsKind
@@ -23,7 +24,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** 经用户配置的搜索端点直接查网页;失败时明确让模型退回浏览器,不暗中换服务。 */
+/** Search the web directly through the search endpoint the user configured; on failure, explicitly tell the model to fall back to the browser, without quietly switching services. */
 internal object WebSearchTool : AgentTool {
     override val verb = Verb.WebSearch
     override val label = "搜索网页"

@@ -1,12 +1,13 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.device.shell
 
-/** 在 su 的执行端监督命令。标准输入留给 App，关闭时结束这次命令的进程组。 */
+/** Supervises the command on the su side. Standard input is left to the app; closing it ends this command's process group. */
 object RootCommandSession {
     private const val SYSTEM_SHELL = "/system/bin/sh"
 
     /**
-     * 只探测固定系统路径，不从命令的环境或用户目录取监督程序。
-     * 没有可用的 setsid 或 kill 时仍按原方式执行，由 App 结束 su 兜底。
+     * Only probes fixed system paths; never takes the supervisor program from the command's environment or the user's directories.
+     * When no usable setsid or kill is available, the command still runs the old way, and the app ending su is the last resort.
      */
     val androidScript = script(
         shell = SYSTEM_SHELL,
@@ -22,8 +23,8 @@ object RootCommandSession {
     )
 
     /**
-     * 调用方把命令放在变量 c 中。setsid 会派生进程时由 -w 等待，监督脚本在新会话内取得实际组号。
-     * 参数只接受代码里固定的可执行文件和参数，不用于拼接用户输入。
+     * The caller puts the command in variable c. When setsid forks, -w waits for it, and the supervisor script gets the actual group ID inside the new session.
+     * The arguments only accept executables and arguments fixed in the code and are never used to splice in user input.
      */
     internal fun script(shell: String, setsid: List<List<String>>, kill: List<List<String>>): String {
         require(setsid.all { it.isNotEmpty() } && kill.all { it.isNotEmpty() })

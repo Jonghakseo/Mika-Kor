@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.discord
 
 import com.wangzan101.mika.core.run.ChannelMarkup
@@ -178,7 +179,7 @@ class DiscordApi(
         json.decodeFromString(DiscordChannelInfo.serializer(), body)
     }
 
-    /** 私信 [channelId] 里 [afterId] 之后的消息,按时间从旧到新。离线期间漏掉的消息靠它补。 */
+    /** Messages after [afterId] in the DM [channelId], ordered from oldest to newest. Used to catch up on messages missed while offline. */
     suspend fun messagesAfter(rawToken: String, channelId: String, afterId: String, limit: Int = 100): List<DiscordMessage> =
         withContext(Dispatchers.IO) {
             val token = sanitizeToken(rawToken)
@@ -260,7 +261,7 @@ class DiscordApi(
         bytes: ByteArray,
         fileName: String,
         caption: String = "",
-        /** 有值时引用这条消息(和文字的 message_reference 同一个值)。 */
+        /** When set, quote this message (the same value as the text's message_reference). */
         replyToMessageId: String? = null,
     ) = withContext(Dispatchers.IO) {
         val token = sanitizeToken(rawToken)
@@ -365,7 +366,7 @@ class DiscordApi(
         const val DEFAULT_BASE_URL = "https://discord.com/api/v10"
         const val DEVELOPER_PORTAL_URL = "https://discord.com/developers/applications"
         const val MAX_MESSAGE_CHARS = 2000
-        /** 雪花编号按数值比先后(位数多的更新,同位数按字典序)。 */
+        /** Snowflake IDs ordered by numeric value (more digits is newer; same number of digits compares lexicographically). */
         val SNOWFLAKE_ORDER: Comparator<DiscordMessage> = compareBy({ it.id.length }, { it.id })
         const val MAX_DOWNLOAD_BYTES = 20L * 1024L * 1024L
         private const val USER_AGENT = "DiscordBot (https://github.com/wangzan101/Mika, 1.0)"

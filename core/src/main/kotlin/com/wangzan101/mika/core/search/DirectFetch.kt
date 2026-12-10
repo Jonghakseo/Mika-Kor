@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.search
 
 import com.wangzan101.mika.core.net.NetProxy
@@ -9,9 +10,9 @@ import org.jsoup.Jsoup
 import java.io.IOException
 
 /**
- * 不经任何服务、直接用 HTTP 取一页,HTML 经 [HtmlReader] 读成文字;纯文本、JSON、XML 原样给。
- * 不跑脚本:非 2xx、不是网页的内容、要跑脚本才出内容(或被拦了)都算没取到,由 web_fetch 让模型改用浏览器。
- * 正文短本身不算:本来就短的静态页照常给,见 [needsScripts]。
+ * Fetch a page directly over HTTP without any service; HTML is read into text through [HtmlReader]; plain text, JSON and XML are given as is.
+ * No scripts are run: non-2xx, content that isn't a web page, and pages that need scripts to show content (or were blocked) all count as not fetched, and web_fetch has the model switch to the browser.
+ * A short body alone doesn't count: static pages that are short anyway are given as usual, see [needsScripts].
  */
 class DirectFetch(private val client: OkHttpClient = NetProxy.shared.client()) : WebFetch {
     override suspend fun fetch(url: String): WebFetchResult {
@@ -37,13 +38,13 @@ class DirectFetch(private val client: OkHttpClient = NetProxy.shared.client()) :
         val type = body.contentType()
         val mime = type?.let { "${it.type}/${it.subtype}".lowercase() }
         val source = body.source()
-        // 超过上限的只读前面这些:长页的正文大多在前面,整页报失败反而什么都拿不到;没读完的由 [WebPage.cut] 告诉模型
+        // Anything over the limit is only read up to here: the body of a long page is mostly at the front, and reporting a failure for the whole page would get nothing at all; [WebPage.cut] tells the model it wasn't read to the end
         val cut = source.request(MAX_BYTES + 1)
         val bytes = source.buffer.readByteArray(minOf(source.buffer.size, MAX_BYTES))
         return when {
             mime == null || mime == "text/html" || mime == "application/xhtml+xml" -> {
                 val doc = Jsoup.parse(bytes.inputStream(), type?.charset()?.name(), final)
-                // 脚本的迹象要在读正文之前看:读的时候 script、noscript 会被拿掉
+                // Script signs must be checked before reading the body: script and noscript are removed while reading
                 val signs = ScriptSigns(doc.select("noscript").isNotEmpty(), doc.select("script").sumOf { it.data().length })
                 val page = HtmlReader.read(doc)
                 if (needsScripts(page.text, signs)) {
@@ -69,18 +70,18 @@ class DirectFetch(private val client: OkHttpClient = NetProxy.shared.client()) :
 
     companion object {
         /**
-         * 不跑脚本读出来的正文是不是没取到内容:一个字没有;或者字少、页面又显出要靠脚本出内容的样子
-         * (有 `<noscript>` 提示,或内联脚本比正文还长,如单页应用的壳、人机验证页)。字少但没有这些迹象的是本来就短的页。
+         * Whether the body read without running scripts means no content was fetched: not a single character; or few characters while the page shows signs of relying on scripts for content
+         * (a `<noscript>` notice, or inline scripts longer than the body, as in a single-page-app shell or a CAPTCHA page). Few characters without these signs means a page that is short anyway.
          */
         internal fun needsScripts(text: String, signs: ScriptSigns): Boolean =
             text.isEmpty() || (text.length < MIN_HTML_CHARS && (signs.noscript || signs.inlineScriptChars > text.length))
 
-        /** 只读这么多字节:够一篇长文的 HTML,不把超大文件整个拉下来。 */
+        /** Only this many bytes are read: enough for the HTML of a long article, without pulling down a huge file whole. */
         private const val MAX_BYTES = 3L * 1024 * 1024
-        /** HTML 读出来少于这么多字时,再看有没有要靠脚本的迹象(见 [needsScripts])。 */
+        /** When HTML reads out to fewer characters than this, also check for signs of relying on scripts (see [needsScripts]). */
         const val MIN_HTML_CHARS = 200
         private const val TIMEOUT_SEC = 30
-        /** 不少网站拒绝认不出的客户端:按安卓上的 Chrome 报。 */
+        /** Many sites reject clients they don't recognize: report as Chrome on Android. */
         private const val USER_AGENT =
             "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
     }

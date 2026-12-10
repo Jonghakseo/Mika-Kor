@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.tool
 
 import com.wangzan101.mika.core.model.ToolSpec
@@ -7,7 +8,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** 一个工具发给模型的定义;参数表同时用于生成 schema 和拒绝未知字段。 */
+/** Definition of one tool as sent to the model; the parameter table is used both to build the schema and to reject unknown fields. */
 internal class ToolDef(
     val name: String,
     val description: String,
@@ -15,7 +16,7 @@ internal class ToolDef(
     val required: List<String> = emptyList(),
 ) {
     val allowed: Set<String> = props.keys + "reason"
-    /** 参数里的 reason 是工具自己的字段(比如接管的原因),不是附加的用意说明。 */
+    /** A reason among the parameters is the tool's own field (for example the reason for a takeover), not the added note of intent. */
     val ownReason = "reason" in props
 
     fun spec() = ToolSpec(name, description, buildJsonObject {
@@ -51,18 +52,18 @@ internal fun strArray(d: String, max: Int) = buildJsonObject {
     put("items", buildJsonObject { put("type", "string") })
 }
 
-/** 一个 JSON 对象参数(键由调用方定,比如动作的参数)。 */
+/** A JSON object parameter (keys decided by the caller, for example an action's arguments). */
 internal fun obj(d: String) = buildJsonObject { put("type", "object"); put("description", d) }
 
-/** 一组 JSON 对象(清单补丁、文件改动这类)。 */
+/** A list of JSON objects (manifest patches, file changes and the like). */
 internal fun objArray(d: String, max: Int) = buildJsonObject {
     put("type", "array"); put("description", d); put("maxItems", max)
     put("items", buildJsonObject { put("type", "object") })
 }
 
 /**
- * 每个工具附带的 reason(用意说明)的说法。完整语义(为什么、给用户看、用用户语言)已在 principles 里写一次,
- * 这里只留一个把字段和「这一步的标签」挂上钩的短指针,免得同一段话在几十个工具的 schema 里重复。
+ * Wording of the reason (note of intent) attached to every tool. The full meaning (why, shown to the user, in the user's language) is written once in principles;
+ * here we keep only a short pointer tying the field to "the label of this step", so the same text is not repeated in the schemas of dozens of tools.
  */
 internal const val REASON_NOTE = "Short note shown to the user as the step label."
 

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.mcp
 
 import kotlinx.coroutines.CancellationException
@@ -9,12 +10,12 @@ import kotlinx.serialization.json.put
 import java.io.Closeable
 import java.io.IOException
 
-/** 会话失效或连接已断,请求没有送到服务端:重连握手后可以安全重发一次。 */
+/** The session is invalid or the connection is lost, and the request did not reach the server: after reconnecting and redoing the handshake it can safely be resent once. */
 class McpSessionLostException(message: String) : IOException(message)
 
 /**
- * 一条连接的「已断」状态,三种传输共用:读循环结束(SSE 流断开、stdio 进程退出)或会话失效(HTTP 404)时标记。
- * 先标记再让挂起中的请求失败;新请求挂进等待表之后、发出之前查一次,已断就不发,也不会干等到超时。
+ * The "lost" state of one connection, shared by all three transports: marked when the read loop ends (SSE stream broken, stdio process exited) or the session is invalid (HTTP 404).
+ * Mark first, then fail the pending requests; a new request checks once after it is added to the waiting table and before it is sent, and if lost it is not sent and does not wait until the timeout either.
  */
 internal class McpLinkState {
     @Volatile var lost: Throwable? = null
@@ -30,7 +31,7 @@ internal class McpLinkState {
     }
 }
 
-/** 能直接发 JSON-RPC、报告连接是否还活着的传输;[ResilientMcpEndpoint] 靠它判断何时重连。 */
+/** A transport that can send JSON-RPC directly and report whether the connection is still alive; [ResilientMcpEndpoint] relies on it to decide when to reconnect. */
 interface McpRpcEndpoint : McpEndpoint, Closeable {
     val alive: Boolean
     suspend fun rpc(method: String, params: JsonObject): JsonObject
@@ -46,10 +47,10 @@ interface McpRpcEndpoint : McpEndpoint, Closeable {
 }
 
 /**
- * 任务期间保持连接可用:当前连接已断(读循环结束、会话失效)时先重新连接握手再发;
- * 请求在发出前就发现连接已断([McpSessionLostException])时,重连后重发一次。
- * 已经发出去、等回复时断开的请求直接失败,不重发(结果未知,避免重复副作用)。
- * 目录(tools/resources/prompts)沿用第一次连接时的,和 [McpEndpoint] 的约定一致。
+ * Keeps the connection usable during a task: when the current connection is lost (read loop ended, session invalid), reconnect and redo the handshake before sending;
+ * when a request finds before sending that the connection is lost ([McpSessionLostException]), resend it once after reconnecting.
+ * A request that was already sent and lost while waiting for the reply fails directly and is not resent (the result is unknown; avoid repeated side effects).
+ * The catalog (tools/resources/prompts) is kept from the first connection, consistent with the contract of [McpEndpoint].
  */
 class ResilientMcpEndpoint(
     first: McpRpcEndpoint,
@@ -99,7 +100,7 @@ class ResilientMcpEndpoint(
     }
 }
 
-/** tools/call:三种传输和 [ResilientMcpEndpoint] 共用;网络、协议错误变成 isError 结果,不抛到任务循环。 */
+/** tools/call: shared by all three transports and [ResilientMcpEndpoint]; network and protocol errors become isError results and are not thrown into the task loop. */
 internal suspend fun mcpCallTool(
     tools: List<McpToolDescriptor>,
     name: String,

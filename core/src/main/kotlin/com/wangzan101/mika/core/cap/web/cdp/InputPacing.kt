@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.web.cdp
 
 import kotlin.math.PI
@@ -10,15 +11,15 @@ import com.wangzan101.mika.core.screen.uistate.Pace
 import kotlin.random.Random
 
 /**
- * DevTools 鼠标键盘的节奏:鼠标沿一小段弧线移过去再按、按住一会儿再抬、键与键之间有长短不一的间隔、滚轮一格一格地转。
- * 所有时长与幅度都有上下限([Limits]),一次动作的总时长因此有界。[Instant] 不加任何停顿和中间点
- * (事件序列与不加节奏时一样,测试和不需要节奏的调用方用它)。
+ * Pacing of the DevTools mouse and keyboard: the mouse moves over along a short arc before pressing, holds for a moment before releasing, keys are separated by gaps of varying length, the wheel turns one notch at a time.
+ * All durations and amplitudes have lower and upper bounds ([Limits]), so the total duration of one action is bounded. [Instant] adds no pauses and no intermediate points
+ * (the event sequence is the same as without pacing; tests and callers that don't need pacing use it).
  */
 class InputPacing(private val random: Random?, val limits: Limits = Limits()) {
     /**
-     * 上下限。时长单位毫秒,距离单位 CSS 像素。
-     * [approachPx]:不知道指针在哪时,从目标多远处移过来;[bowFraction] / [maxBowPx]:轨迹偏离直线的最大幅度(相对距离 / 绝对);
-     * [maxKeyedChars]:超过这么长的文字整段交给输入框(像粘贴),不再逐键敲。
+     * Bounds. Durations are in milliseconds, distances in CSS pixels.
+     * [approachPx]: when the pointer position is unknown, how far from the target it moves in from; [bowFraction] / [maxBowPx]: the maximum deviation of the path from a straight line (relative to the distance / absolute);
+     * [maxKeyedChars]: text longer than this is handed to the input field in one piece (like pasting) instead of being typed key by key.
      */
     data class Limits(
         val moveSteps: IntRange = 4..9,
@@ -37,7 +38,7 @@ class InputPacing(private val random: Random?, val limits: Limits = Limits()) {
         val maxKeyedChars: Int = 30,
     )
 
-    /** 有节奏(不是 [Instant])。 */
+    /** Paced (not [Instant]). */
     val paced: Boolean get() = random != null
 
     fun dwell(): Long = pick(limits.dwellMs)
@@ -50,7 +51,7 @@ class InputPacing(private val random: Random?, val limits: Limits = Limits()) {
 
     private fun pick(r: LongRange): Long = random?.let { Pace.pick(it, r) } ?: 0L
 
-    /** 不知道指针在哪时的起点:目标周围 [Limits.approachPx] 远的某处(坐标不小于 0)。[Instant] 时就是目标本身。 */
+    /** Starting point when the pointer position is unknown: somewhere [Limits.approachPx] away around the target (coordinates not below 0). With [Instant] it is the target itself. */
     fun origin(x: Double, y: Double): Pair<Double, Double> {
         val r = random ?: return x to y
         val dist = Pace.pick(r, limits.approachPx).toDouble()
@@ -59,8 +60,8 @@ class InputPacing(private val random: Random?, val limits: Limits = Limits()) {
     }
 
     /**
-     * 从 [from] 到 [to] 的中间点(不含起点,最后一个正好是终点):二次贝塞尔弧线,两头慢中间快。
-     * [Instant] 或距离不到 3 像素时只有终点。
+     * Intermediate points from [from] to [to] (excluding the start; the last one is exactly the end): a quadratic Bezier arc, slow at both ends and fast in the middle.
+     * With [Instant] or a distance under 3 pixels, only the end point.
      */
     fun path(from: Pair<Double, Double>, to: Pair<Double, Double>): List<Pair<Double, Double>> {
         val r = random ?: return listOf(to)
@@ -74,9 +75,9 @@ class InputPacing(private val random: Random?, val limits: Limits = Limits()) {
     }
 
     /**
-     * 把滚动距离 [distance](正为向下)分成一格一格的滚轮增量,合起来正好是 [distance]:每格 [Limits.wheelNotchPx],
-     * 最后一格是余下的零头;格数超过 [Limits.maxNotches] 时改为 [Limits.maxNotches] 格均分(每格大一些,总时长因此有界)。
-     * [Instant] 时一次滚完。0 为空表。
+     * Splits the scroll distance [distance] (positive is downward) into per-notch wheel increments that add up exactly to [distance]: [Limits.wheelNotchPx] per notch,
+     * with the remainder as the last notch; when the notch count exceeds [Limits.maxNotches], it is split evenly into [Limits.maxNotches] notches instead (each one larger, so the total duration stays bounded).
+     * With [Instant], scrolls all at once. 0 gives an empty list.
      */
     fun notches(distance: Double): List<Double> {
         if (distance == 0.0) return emptyList()
@@ -89,10 +90,10 @@ class InputPacing(private val random: Random?, val limits: Limits = Limits()) {
     }
 
     companion object {
-        /** 不加停顿、不加中间点。 */
+        /** No pauses, no intermediate points. */
         val Instant = InputPacing(null)
 
-        /** 像人手的节奏;[random] 可换成固定种子(测试)。 */
+        /** The pace of a human hand; [random] can be swapped for a fixed seed (tests). */
         fun human(random: Random = Random.Default, limits: Limits = Limits()) = InputPacing(random, limits)
     }
 }

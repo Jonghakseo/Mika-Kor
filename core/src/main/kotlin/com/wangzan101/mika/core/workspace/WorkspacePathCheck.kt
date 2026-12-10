@@ -1,4 +1,5 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.workspace
 
-/** 工作区路径检查的结果(由 app 侧按工作区的路径规范化实现)。 */
+/** Result of a workspace path check (implemented on the app side by normalizing workspace paths). */
 enum class WorkspacePathCheck { Ok, NotFound, Outside }

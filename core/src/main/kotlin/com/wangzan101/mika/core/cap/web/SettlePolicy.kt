@@ -1,12 +1,13 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.web
 
 import kotlinx.coroutines.delay
 
 /**
- * 网页动作之后等多久。等页面安静和以前一样([domQuiet] 带旧上限 [domCapMs],页面一直在变就等满这个上限,不报);
- * 网络是另一个条件:只有本次动作发出的请求还在途时([networkBusy])才往后等,自动作开始合计至多 [netCapMs],
- * 请求结束后在剩余时间里再看一眼页面安静。网络本来就空闲时,和没有网络记录时等得一样久。
- * 返回网络是否在上限内静下来(没等网络时为 true)。
+ * How long to wait after a web action. Waiting for the page to go quiet is as before ([domQuiet] with the old limit [domCapMs]; if the page keeps changing, it waits out the full limit without reporting it);
+ * the network is a separate condition: only while requests sent by this action are still in flight ([networkBusy]) does it wait longer, at most [netCapMs] in total from the start of the action,
+ * and after the requests end, it checks once more for page quiet within the remaining time. When the network was idle anyway, it waits as long as when there is no network record.
+ * Returns whether the network went quiet within the limit (true when it did not wait for the network).
  */
 object SettlePolicy {
     suspend fun settle(
@@ -30,9 +31,9 @@ object SettlePolicy {
     }
 
     /**
-     * 读页之前等正文稳定(不只是页面安静:懒加载、分批渲染时 DOM 可能一会儿静一会儿动)。
-     * 每隔 [intervalMs] 取一次正文的(长度, 摘要),连续 [stableIntervals] 次都和上一次一样算稳定;
-     * 还一个字都没有时要连续 [emptyIntervals] 次(页面多半还在加载)。到 [capMs] 还不稳定返回 false;取不到样本也返回 false。
+     * Before reading a page, wait for the text to be stable (not just page quiet: with lazy loading and batched rendering the DOM may go quiet and then move again).
+     * Every [intervalMs], take a (length, hash) of the text; the same as the previous one [stableIntervals] times in a row counts as stable;
+     * while there is no text at all yet, it takes [emptyIntervals] times in a row (the page is most likely still loading). Returns false if still not stable at [capMs]; also false when no sample can be taken.
      */
     suspend fun contentStable(
         clock: () -> Long,

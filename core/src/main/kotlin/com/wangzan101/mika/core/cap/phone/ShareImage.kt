@@ -1,9 +1,10 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.phone
 
 import com.wangzan101.mika.core.tool.ToolContext
 import com.wangzan101.mika.core.tool.Verb
 
-/** 把工作区里的一张图片分享给一个 App,只打开分享页,不发出。 */
+/** Share an image from the workspace to an App; only opens the share page, does not send. */
 internal object ShareImage : ShareFileTool("phone_share_image", "image", "图片",
     "/workspace/out/images/cat.png or /workspace/inbox/photo.jpg") {
     override val verb = Verb.ShareImage

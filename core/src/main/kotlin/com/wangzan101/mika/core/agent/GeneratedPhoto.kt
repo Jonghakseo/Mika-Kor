@@ -1,9 +1,10 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 /**
- * 一轮对话里 Mika 生成并留在工作区的一张图。路径是沙箱路径 `/workspace/out/images/…`；
- * [width]/[height] 读不出来时为 0；[prompt] 是当时给模型的提示词（只给界面看）；[atMs] 是生成时刻。
- * 只记路径，不把图片字节存进对话文件。
+ * An image Mika generated in one turn and left in the workspace. The path is a sandbox path `/workspace/out/images/…`;
+ * [width]/[height] are 0 when they can't be read; [prompt] is the prompt given to the model at the time (only for the UI); [atMs] is when it was generated.
+ * Only the path is recorded; the image bytes are not stored in the conversation file.
  */
 @kotlinx.serialization.Serializable
 data class GeneratedPhoto(

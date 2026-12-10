@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.mcp
 
 import kotlinx.coroutines.CancellationException
@@ -33,12 +34,12 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * 旧版 MCP 传输(HTTP+SSE,2024-11-05):先 GET 一条 SSE 流,服务端发 `endpoint` 事件给出 POST 地址;
- * 之后 JSON-RPC 请求都 POST 到该地址,响应从 SSE 流回来。
+ * The legacy MCP transport (HTTP+SSE, 2024-11-05): first GET an SSE stream; the server sends an `endpoint` event giving the POST address;
+ * after that all JSON-RPC requests are POSTed to that address and the responses come back over the SSE stream.
  *
- * 只在用户明确选择旧版、或服务端只支持旧版时使用。和 [HttpMcpEndpoint] 一样:目录连接时冻结,
- * 已送达的 `tools/call` 不自动重试,关闭时取消 SSE 连接并让进行中的调用失败。
- * SSE 流断开后记成已断([McpLinkState]),之后的请求立即抛 [McpSessionLostException],由 [ResilientMcpEndpoint] 重连。
+ * Only used when the user explicitly chooses the legacy version, or the server only supports the legacy one. Same as [HttpMcpEndpoint]: the catalog is frozen at connect time,
+ * a delivered `tools/call` is not retried automatically, and on close the SSE connection is cancelled and in-flight calls fail.
+ * After the SSE stream breaks it is recorded as lost ([McpLinkState]); later requests throw [McpSessionLostException] immediately and [ResilientMcpEndpoint] reconnects.
  */
 class LegacySseMcpEndpoint private constructor(
     override val serverId: String,
@@ -66,7 +67,7 @@ class LegacySseMcpEndpoint private constructor(
         val deferred = CompletableDeferred<JsonObject>()
         pending[id] = deferred
         try {
-            // SSE 流已断就不发:回复永远回不来,干等只会等满超时
+            // Do not send when the SSE stream is already broken: the reply would never come back, and waiting would just run out the timeout
             link.ensureAlive()
             val body = buildJsonObject {
                 put("jsonrpc", "2.0")
@@ -112,7 +113,7 @@ class LegacySseMcpEndpoint private constructor(
         ): Result<LegacySseMcpEndpoint> = runCatching {
             val parsed = url.toHttpUrlOrNull() ?: throw McpClientException("invalid MCP server URL")
             require(timeoutSec in 1..600) { "timeoutSec must be 1..600" }
-            // 请求头(含 OAuth 令牌)每次 POST 现取;SSE 流只在建立时用一次
+            // Request headers (including the OAuth token) are fetched fresh for each POST; the SSE stream uses them only once when it is set up
             val source: suspend () -> Map<String, String> = headerSource ?: { headers }
             val streamHeaders = source()
             val client = http.newBuilder().followRedirects(false).followSslRedirects(false).build()
@@ -120,8 +121,8 @@ class LegacySseMcpEndpoint private constructor(
                 .header("Accept", "text/event-stream")
                 .apply { streamHeaders.forEach { (k, v) -> if (!k.equals("Accept", true)) header(k, v) } }
                 .get().build()
-            // SSE 流一直开到 close();空闲多久都不算读超时,请求的超时由 timeoutSec 控制。
-            // 去掉读超时后,等响应头改由 timeoutSec 限时,服务端不回头时不会一直等
+            // The SSE stream stays open until close(); no amount of idle time counts as a read timeout, and request timeouts are controlled by timeoutSec.
+            // With the read timeout removed, waiting for response headers is limited by timeoutSec instead, so it does not wait forever when the server never answers
             val sseCall = client.newBuilder().readTimeout(0, TimeUnit.SECONDS).build().newCall(request)
             val response = withTimeoutOrNull(timeoutSec * 1000L) { sseCall.awaitStream() }
                 ?: throw McpClientException("legacy MCP SSE did not respond in time")
@@ -234,7 +235,7 @@ class LegacySseMcpEndpoint private constructor(
                     "endpoint" -> resolveEndpoint(base, payload)?.let { endpointUrl.complete(it) }
                     "message" -> {
                         val message = runCatching { json.parseToJsonElement(payload) as? JsonObject }.getOrNull() ?: return
-                        // 带 method 的是服务端发来的请求,id 可能和我们待回复的请求相同;既没有 result 也没有 error 的也不是回复
+                        // One with method is a request from the server, and its id may equal that of a request of ours awaiting a reply; one with neither result nor error is not a reply either
                         if ("method" in message || ("result" !in message && "error" !in message)) return
                         val id = (message["id"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: return
                         pending.remove(id)?.complete(message)
@@ -256,7 +257,7 @@ class LegacySseMcpEndpoint private constructor(
                 }
                 throw IOException("MCP SSE stream ended")
             } catch (e: Throwable) {
-                // 先记「已断」再让挂起中的请求失败:之后的请求不会再挂上去干等
+                // First record "lost", then fail the pending requests: later requests will not get queued up to wait in vain
                 link.markLost(e)
                 endpointUrl.completeExceptionally(e)
                 pending.values.forEach { it.completeExceptionally(e) }
@@ -267,7 +268,7 @@ class LegacySseMcpEndpoint private constructor(
             }
         }
 
-        /** endpoint 事件会给绝对或相对地址;不允许跳协议、带 userinfo 或换主机。 */
+        /** The endpoint event gives an absolute or relative address; switching scheme, carrying userinfo or changing host is not allowed. */
         private fun resolveEndpoint(base: HttpUrl, payload: String): HttpUrl? {
             val url = base.resolve(payload.trim()) ?: return null
             if (url.scheme != "http" && url.scheme != "https") return null

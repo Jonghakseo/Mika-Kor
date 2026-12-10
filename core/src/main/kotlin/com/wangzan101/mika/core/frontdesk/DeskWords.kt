@@ -1,33 +1,34 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.frontdesk
 
 /**
- * 前台工具里用户原话(words)的核对,由入口(聊天页、通话)给。前台给的那段只用来核对:落在用户亲口说过的哪一句里,
- * 交给后台的就是那一整句——摘片段改不了用户的意思(「不要删除那些照片」摘成「删除那些照片」也还是交整句)。
- * 一句话可以办几件事:各件都带整句,各办哪部分由前台的标题、备注说明。
- * 「落在哪一句里」统一用 [matches] 判:前台复述时改了写法(数字写法、省略几个词、标点、语言变体)也认。
+ * Checking of the user's own words (words) in front desk tools, provided by the entry point (chat screen, call). The span the front desk gives is only used for checking: whichever sentence the user actually said contains it,
+ * the whole of that sentence is what goes to the background. Picking a fragment can't change what the user meant ("不要删除那些照片" (don't delete those photos) picked down to "删除那些照片" (delete those photos) still hands over the whole sentence).
+ * One message can do several things: each carries the whole sentence, and which part each one does is explained by the front desk's title and note.
+ * "Which sentence contains it" is always judged with [matches]: rewording by the front desk when restating (how numbers are written, a few words left out, punctuation, language variants) is accepted too.
  */
 interface DeskWords {
-    /** [fragment] 落在用户说过的哪一句里(这一轮的或之前的),返回那整句;对不上为 null。派单、补话、回答用。 */
+    /** Which sentence the user said (this turn or earlier) contains [fragment], returned whole; null if none matches. Used for dispatch, steer and answer. */
     fun said(fragment: String): String?
 
-    /** 只认用户这一轮说的:[fragment] 落在这一轮的话里时返回那整句,否则为 null。取消用:停一件任务得是用户此刻要停。 */
+    /** Only accepts what the user said this turn: returns the whole sentence when [fragment] is in this turn's words, otherwise null. Used for cancel: stopping a task has to be what the user wants right now. */
     fun saidNow(fragment: String): String?
 
     companion object {
-        /** 这一轮不是用户开的口(前台说汇报):什么话都不认,用户的旧话不能拿来派单、补话、回答或取消。 */
+        /** This turn was not started by the user (the front desk is giving a report): accepts nothing, and the user's earlier words can't be used to dispatch, steer, answer or cancel. */
         val None: DeskWords = object : DeskWords {
             override fun said(fragment: String): String? = null
             override fun saidNow(fragment: String): String? = null
         }
 
-        /** 复述里至少这么大比例的相邻两字要在用户那句里出现过,才算说的是这句。 */
+        /** At least this share of adjacent character pairs in the restatement must appear in the user's sentence for it to count as that sentence. */
         const val MIN_SHARED = 0.6
 
         /**
-         * 前台给的 [fragment] 是不是在复述用户这句 [sentence]:两边先 [normalize],是子串直接算;否则看复述里相邻两字
-         * (字符二元组)有多大比例在原句里出现过,不低于 [MIN_SHARED] 就算。
-         * 前台(尤其实时语音模型)听的是声音、不是那份转写,复述时数字写法、省略的词、语序小调整都常见;
-         * 往原句里添了大段原句没有的话、或说的完全是另一件事,比例就上不去。
+         * Whether the [fragment] the front desk gave restates the user's [sentence]: both are [normalize]d first, and a substring counts right away; otherwise, look at what share of the adjacent character pairs in the restatement
+         * (character bigrams) appear in the original sentence; at least [MIN_SHARED] counts.
+         * The front desk (especially a realtime voice model) hears the voice, not the transcript, so when it restates, different number forms, dropped words and small word-order changes are common;
+         * if it adds long stretches the original does not have, or talks about something else entirely, the share does not get high enough.
          */
         fun matches(sentence: String, fragment: String): Boolean {
             val f = normalize(fragment)
@@ -41,8 +42,8 @@ interface DeskWords {
         }
 
         /**
-         * 核对用的归一化:统一小写,只留字母与数字(含 CJK 表意字符),各种写法的数字统一成阿拉伯数字
-         * (全角数字、中文数字「七」「十二」「两」「一百零五」)。
+         * Normalization for checking: all lowercase, only letters and digits kept (including CJK ideographs), and numbers in every form unified into Arabic digits
+         * (full-width digits, Chinese numerals "七" (7), "十二" (12), "两" (2), "一百零五" (105)).
          */
         fun normalize(text: String): String {
             val out = StringBuilder(text.length)
@@ -72,10 +73,10 @@ interface DeskWords {
             else -> "一二三四五六七八九".indexOf(c) + 1
         }
 
-        /** 一段连着的中文数字字:不带单位的逐位换(「二零二六」→2026),带单位的按位值算(「一百零五」→105)。 */
+        /** A run of consecutive Chinese numeral characters: without units, converted digit by digit ("二零二六" → 2026); with units, computed by place value ("一百零五" → 105). */
         private fun chineseNumber(run: CharSequence): String {
             if (run.none { it in CN_UNITS }) return run.map { cnDigit(it) }.joinToString("")
-            // 单独一个大单位(「万一」的「万」)不是数,原样留
+            // A single large unit on its own (the "万" in "万一") is not a number and is left as is
             if (run.length == 1 && run[0] != '十') return run.toString()
             var total = 0L
             var section = 0L

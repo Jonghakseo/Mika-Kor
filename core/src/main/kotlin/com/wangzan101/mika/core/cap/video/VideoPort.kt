@@ -1,6 +1,7 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.video
 
-/** 工作区视频的元数据。读不出来时为 0/null。 */
+/** Metadata of a workspace video. 0/null when it can't be read. */
 class VideoInfo(
     val path: String,
     val durationMs: Long?,
@@ -11,26 +12,26 @@ class VideoInfo(
     val hasAudio: Boolean,
 )
 
-/** 从视频里取出的一帧;JPEG 已经按模型能看的尺寸缩过。 */
+/** One frame taken from a video; the JPEG is already scaled to a size the model can view. */
 class VideoFrame(val atMs: Long, val jpeg: ByteArray)
 
-/** 存进影片库的一段视频。 */
+/** A video saved to the Movies library. */
 class SavedVideo(val savedAs: String, val uri: String, val bytes: Long)
 
 /**
- * 视频能力的 App 侧实现:读工作区视频的元数据、抽帧给模型看、把视频存进影片库。
- * 路径规范化、符号链接检查、媒体解码都由 App 侧做;核心只认 `/workspace/...`。
+ * App-side implementation of the video capability: reads metadata of workspace videos, extracts frames for the model to view, saves videos to the Movies library.
+ * Path normalization, symlink checks and media decoding are all done on the App side; the core only accepts `/workspace/...`.
  */
 interface VideoPort {
     suspend fun info(path: String): VideoInfo
 
-    /** 均匀取 [count] 帧(1-12);取不到的帧跳过。 */
+    /** Takes [count] frames evenly (1-12); frames that can't be taken are skipped. */
     suspend fun frames(path: String, count: Int): List<VideoFrame>
 
     suspend fun saveToMovies(path: String, name: String?): SavedVideo
 }
 
-/** 视频自己的错误;读不到/解不开/太大。 */
+/** Video's own errors: can't read / can't decode / too large. */
 sealed class VideoError(message: String) : Exception(message) {
     class Unsupported(message: String) : VideoError(message)
     class TooLarge(val bytes: Long) : VideoError("video is too large")

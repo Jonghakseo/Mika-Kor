@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import kotlinx.coroutines.Dispatchers
@@ -20,8 +21,8 @@ import okhttp3.Response
 import java.io.IOException
 
 /**
- * OpenAI Speech 兼容接口：`POST {base}/audio/speech`，返回二进制音频。
- * 也覆盖火山、硅基流动等按这个形状提供 TTS 的服务；音色和格式由能力表/服务商校验。
+ * OpenAI Speech-compatible API: `POST {base}/audio/speech`, returns binary audio.
+ * Also covers services such as Volcano Engine and SiliconFlow that offer TTS in this shape; voice and format are validated by the capability table/provider.
  */
 class OpenAiSpeechModel(
     baseUrl: String,
@@ -31,11 +32,11 @@ class OpenAiSpeechModel(
     private val http: OkHttpClient,
     private val headers: Map<String, String> = emptyMap(),
     private val keySupplier: (() -> String?)? = null,
-    /** 密钥被上游拒绝(429/401/403)时带上 HTTP 状态码回调;接线处按状态决定冷却(429)还是标耗尽(401/403)。 */
+    /** Callback with the HTTP status code when the upstream rejects the key (429/401/403); the wiring decides by status between a cooldown (429) and marking it exhausted (401/403). */
     private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
 ) : StreamingTtsModel {
     override val name: String get() = model
-    /** 地址不合法时为 null:构造不抛,请求时说明原因(见 [endpointOf])。 */
+    /** Null when the address is invalid: construction doesn't throw; the reason is given at request time (see [endpointOf]). */
     private val endpoint: HttpUrl? = endpointOf(baseUrl)
     private val json = "application/json".toMediaType()
 
@@ -55,7 +56,7 @@ class OpenAiSpeechModel(
 
     override fun streamAudio(request: TtsRequest): Flow<TtsAudioPart> = channelFlow {
         if ("pcm" in capabilities.formats && (request.speed == null || request.speed == 1f)) {
-            // 流式朗读:换密钥重发只在还没交出任何声音之前;一旦开始出声,照常报错
+            // Streaming read-aloud: resending with another key only happens before any audio has been handed over; once sound has started, report errors as usual
             var emitted = false
             val streamed = withKeyRotationOnFailure(::resolveKey, onKeyRejected, mayRetry = { !emitted }) { key ->
                 executeCancellable(speechRequest(request, "pcm", streaming = true, key = key)) { response ->
@@ -92,7 +93,7 @@ class OpenAiSpeechModel(
                 throw HttpSupport.networkError(http, req, e)
             }
         }
-        // 阻塞读取不会自行响应协程取消，需要关闭仍在读取的 HTTP 请求。
+        // A blocking read doesn't respond to coroutine cancellation by itself; the HTTP request still being read has to be closed.
         try {
             reader.await()
         } finally {
@@ -129,7 +130,7 @@ class OpenAiSpeechModel(
             .build()
     }
 
-    /** 返回 false 时，尚未交付音频，可以用普通合成请求回退。 */
+    /** When false is returned, no audio has been delivered yet, so a regular synthesis request can be used as a fallback. */
     private suspend fun Response.readPlayback(emit: suspend (TtsAudioPart) -> Unit): Boolean {
         if (!isSuccessful) {
             val error = body?.let { peekBody(16 * 1024L).string() }.orEmpty()
@@ -152,7 +153,7 @@ class OpenAiSpeechModel(
         val rateHeader = header("x-audio-sample-rate")
         val channelsHeader = header("x-audio-channels")
         val responseUrl = request.url
-        // OpenAI 官方接口的无头 PCM 固定为 24 kHz 单声道，兼容接口提供自己的格式头。
+        // Headerless PCM from the official OpenAI API is fixed at 24 kHz mono; compatible APIs provide their own format headers.
         val useOpenAiDefaults = rateHeader == null && channelsHeader == null &&
             responseUrl.isHttps && responseUrl.host == "api.openai.com" && responseUrl.port == 443
         val sampleRate = if (useOpenAiDefaults) 24_000 else rateHeader?.toIntOrNull()
@@ -182,7 +183,7 @@ class OpenAiSpeechModel(
             total += count
             if (total > MAX_TTS_BYTES) throw TtsError.TooLarge(total)
 
-            // HTTP 数据块可以断在一个 PCM 帧内。把尾部的字节留给下一次读取。
+            // An HTTP data chunk can end inside a PCM frame. Keep the trailing bytes for the next read.
             val available = remaining + count
             val aligned = available - available % frameSize
             if (aligned > 0) emit(TtsAudioPart.Pcm(buffer.copyOf(aligned), sampleRate, channels))
@@ -206,7 +207,7 @@ class OpenAiSpeechModel(
     }
 
     companion object {
-        /** `{base}/audio/speech`;地址不合法为 null,调用方据此不建模型。 */
+        /** `{base}/audio/speech`; null when the address is invalid, and the caller then doesn't build the model. */
         fun endpointOf(baseUrl: String): HttpUrl? = (baseUrl.trim().trimEnd('/') + "/audio/speech").toHttpUrlOrNull()
 
         private val BUFFERED_AUDIO_TYPES = setOf(

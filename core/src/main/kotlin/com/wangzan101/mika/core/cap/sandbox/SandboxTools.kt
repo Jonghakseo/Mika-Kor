@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.sandbox
 
 import com.wangzan101.mika.core.tool.okObj
@@ -49,15 +50,15 @@ import com.wangzan101.mika.core.workspace.SandboxPaths
 private const val MB = 1L shl 20
 private const val GB = 1L shl 30
 internal const val DEFAULT_TIMEOUT_SEC = 60
-/** 导入技能头一次跑脚本前补装依赖的时限(大包如 LibreOffice 要下几百 MB)。 */
+/** Time limit for installing missing dependencies before an imported skill first runs a script (large packages such as LibreOffice download several hundred MB). */
 private const val INSTALL_TIMEOUT_MS = 900_000L
-/** 本进程里已补齐的依赖组合:不再每次都查。 */
+/** Dependency sets already completed in this process: not checked again every time. */
 private val preparedNeeds: MutableSet<Set<String>> = java.util.Collections.synchronizedSet(HashSet())
 internal const val MAX_READ_BYTES = 262_144
-/** 运行环境没准备好时,工具最多等这么久(首次启动解包约一两分钟)。 */
+/** When the runtime environment isn't ready, tools wait at most this long (unpacking on first launch takes about a minute or two). */
 internal const val PREPARE_WAIT_MS = 120_000L
 private const val MIN_FREE = 500 * MB
-/** 新建文件的权限位,与设备上 openWrite 新建时用的一致(0600)。 */
+/** Permission bits for new files, the same as openWrite uses on the device when creating (0600). */
 private const val NEW_FILE_MODE = 384
 private val PERM_BITS = mapOf(
     PosixFilePermission.OWNER_READ to 0x100,
@@ -76,9 +77,9 @@ private const val MAX_IMAGE = 5 * MB
 private const val MAX_SCRIPT_ARGS = 50
 private const val MAX_MATCHES = 100
 private const val MATCH_TEXT = 300
-/** 搜索时跳过比这大的文件。 */
+/** Files larger than this are skipped when searching. */
 private const val SEARCH_FILE_MAX = 8 * MB
-/** 比这大的文件 read_file 不算 sha256,按行读和 edit_file 也不做。 */
+/** For files larger than this, read_file doesn't compute sha256, and line-based reading and edit_file aren't done either. */
 private const val HASH_MAX = 16 * MB
 private const val DEFAULT_LINES = 200
 internal const val MAX_LINES = 5000
@@ -104,17 +105,17 @@ private const val HINT_KILLED = "Killed by the system (out of memory): the syste
 private fun hintWorkspaceBig(warnBytes: Long, maxBytes: Long): String =
     "The workspace uses more than ${capacity(warnBytes)}; delete files you no longer need (over ${capacity(maxBytes)}, writing is refused)."
 
-/** 上限的显示值:整 GB 写成「N GB」,其余向上取整到 MB(设置里的档位都是整 GB)。 */
+/** Display value of the limit: whole GB is written as "N GB", anything else is rounded up to MB (the levels in settings are all whole GB). */
 private fun capacity(bytes: Long): String =
     if (bytes >= GB && bytes % GB == 0L) "${bytes / GB} GB" else "${(bytes + MB - 1) / MB} MB"
 
-/** 六个沙箱工具的执行;文件类工具由 Kotlin 直接读写宿主目录,不起沙箱进程。 */
-/** search_files 的上限:最多搜多少个文件、读多少字节、用多久。 */
+/** Execution of the six sandbox tools; file tools read and write the host directory directly from Kotlin, without starting a sandbox process. */
+/** Limits for search_files: at most how many files to search, how many bytes to read, how long to take. */
 internal data class SearchLimits(val maxFiles: Int = 5000, val maxBytes: Long = 64 * MB, val timeMs: Long = 10_000)
 
 private class SearchTimeout : RuntimeException(null, null, false, false)
 
-/** 正则每读一个字都看一眼时间:写坏的正则(灾难性回溯)到点就停。 */
+/** The regex checks the time on every character it reads: a badly written regex (catastrophic backtracking) stops when time is up. */
 private class Deadlined(private val s: CharSequence, private val deadline: Long) : CharSequence {
     override val length get() = s.length
     override fun get(index: Int): Char {
@@ -132,21 +133,21 @@ internal class SandboxTools(
     private val search: SearchLimits = SearchLimits(),
     private val onCommand: (String) -> Unit = {},
     private val onProgress: (String) -> Unit = {},
-    /** 运行环境还没准备好、工具在等它时(任务卡片显示「正在准备」)。 */
+    /** When the runtime environment isn't ready yet and the tool is waiting for it (the task card shows "Preparing"). */
     private val onPreparing: () -> Unit = {},
-    /** 开始跑技能脚本时(参数:技能目录/脚本 与参数);不给就按命令报。 */
+    /** When a skill script starts running (argument: skill directory/script and arguments); if not given, it is reported as a command. */
     private val onScript: ((String) -> Unit)? = null,
     private val prepareWaitMs: Long = PREPARE_WAIT_MS,
     private val folderAccess: Boolean = false,
     private val folderFileImporter: FolderFileImporter? = null,
 ) {
-    /** 设备支持就提供工具:运行环境首次启动时在后台准备,工具调用时等它。 */
+    /** Tools are provided whenever the device supports it: the runtime environment is prepared in the background on first launch, and tool calls wait for it. */
     fun available(): Boolean = sandbox.status() !is SandboxStatus.Unsupported
 
-    /** 沙箱目录的树锁。 */
+    /** Tree lock of the sandbox directory. */
     val tree get() = sandbox.tree
 
-    /** 等运行环境就绪后在本任务的工作区里做 [op];联网设置在任务中途变了时结果里另说一句。 */
+    /** Waits for the runtime environment to be ready, then does [op] in this task's workspace; if the network setting changed mid-task, the result says so in an extra sentence. */
     suspend fun run(op: suspend SandboxTools.(ws: String, ready: SandboxStatus.Ready) -> ToolExecution): ToolExecution {
         var status = sandbox.status()
         if (status !is SandboxStatus.Ready && status !is SandboxStatus.Unsupported) {
@@ -161,7 +162,7 @@ internal class SandboxTools(
         val result = try { op(ws, ready) } catch (e: SandboxError) {
             fail(e.code, e.message ?: e.code, e.recoverable)
         }
-        // 任务中途用户在设置里开关了联网:下一个沙箱工具的结果里说一句,模型别按旧的状态做
+        // The user toggled network in settings mid-task: say so in the next sandbox tool result so the model doesn't act on the old state
         val before = lastNetwork
         lastNetwork = ready.network
         if (before == null || before == ready.network) return result
@@ -226,7 +227,7 @@ internal class SandboxTools(
 
     private var lastNetwork: Boolean? = null
 
-    /** 本任务的后台命令;任务结束时由能力全部停掉。 */
+    /** This task's background commands; the capability stops them all when the task ends. */
     internal val jobs = SandboxJobs()
 
     private fun describe(s: SandboxStatus) = when (s) {
@@ -251,7 +252,7 @@ internal class SandboxTools(
             phoneHandler(callId, sub, tools)), ws)
     }
 
-    /** 后台起命令:立刻交回 jobId,输出由 [SandboxJobs] 收着;不接手机桥,也不算进前台命令的累计时长。 */
+    /** Starts a command in the background: returns the jobId immediately, and [SandboxJobs] collects the output; not connected to the phone bridge, and not counted in the total time of foreground commands. */
     private suspend fun startJob(command: String, ws: String, cwd: String?): ToolExecution {
         if (jobs.full()) return fail("too_many_jobs", "At most $MAX_JOBS background commands can run at once in a task. Stop one with job_stop or wait for one to finish.")
         onCommand(command)
@@ -295,7 +296,7 @@ internal class SandboxTools(
         val running = j.running
         val (bytes, from) = j.read(offset, limit)
         val total = j.totalBytes
-        // 从字的中间开始(前面的丢掉了)时跳过残字节;没读到末尾时,末尾不完整的字留给下一次
+        // When starting in the middle of a character (what came before was dropped), skip the stray bytes; when the end wasn't reached, an incomplete character at the end is left for next time
         var skip = 0
         if (from > offset) while (skip < 3 && skip < bytes.size && (bytes[skip].toInt() and 0xC0) == 0x80) skip++
         val end = maxOf(if (!running && from + bytes.size >= total) bytes.size else utf8Complete(bytes), skip)
@@ -327,8 +328,8 @@ internal class SandboxTools(
             ?: return unavailable("script must be a path inside the source directory, e.g. scripts/tool.py.")
         val skillRel = skillDir.removePrefix("${SandboxPaths.SKILLS}/")
         val rel = path.removePrefix("$skillDir/")
-        // 清单的 file 写技能目录下的路径;只写了文件名(相对 scripts/)的也认
-        // 先把技能目录核对成打包的那份:App 更新带来的新脚本立刻可用,被改过的换回原样
+        // The manifest's file holds the path under the skill directory; a bare file name (relative to scripts/) is accepted too
+        // First check the skill directory against the bundled copy: new scripts from an App update are usable right away, and modified ones are restored
         sandbox.prepare()
         val entry = sandbox.scriptManifest(skillRel).firstOrNull { it.file == rel || "scripts/${it.file}" == rel }
             ?: return unavailable("$rel is not listed as a runnable script of $skillRel (knowledge_read or skill_read lists its scripts).")
@@ -338,7 +339,7 @@ internal class SandboxTools(
         if (!runnable) return unavailable("$rel is not runnable now: $why.")
         if (sandbox.hostPath(ws, path, forWrite = false)?.isFile != true) return unavailable("$rel is missing from the source directory.")
         storageLow()?.let { return it }
-        // 导入的技能:头一次跑时补装它要的程序和库(本进程装好过的不再查)
+        // Imported skill: on its first run, install the programs and libraries it needs (not checked again once installed in this process)
         val installs = entry.needs.filter { n -> listOf("apk:", "py:", "npm:").any(n::startsWith) }
         if (skillRel.startsWith("${ImportedSkillNote.DIR}/") && installs.isNotEmpty() && installs.toSet() !in preparedNeeds) {
             onProgress("preparing what $skillRel needs")
@@ -350,14 +351,14 @@ internal class SandboxTools(
                     (if (!network) ScriptManifest.NEEDS_NETWORK + ", then try again." else "Tell the user; the script was not run."))
             }
         }
-        // /opt/mika/skills 在沙箱里写得动(PRoot 的绑定可写),所以跑之前逐字节核对打包的那份
+        // /opt/mika/skills is writable inside the sandbox (the PRoot bind is writable), so check it byte by byte against the bundled copy before running
         if (!sandbox.verifyScript(skillRel, rel)) return unavailable("$rel differs from the copy that comes with Mika and could not be restored, so it was not run.")
         (onScript ?: onCommand)((listOf("$skillRel/$rel") + args).joinToString(" "))
         return commandResult(sandbox.runWithPhone(ws, listOf(interpreter, path) + args, null, timeout * 1000L, onProgress,
             phoneHandler(callId, sub, tools)), ws)
     }
 
-    /** 能调哪些由工具自己声明([com.wangzan101.mika.core.tool.ToolInfo.sandboxCallable]);没给工具表时一个都不开放。 */
+    /** Which tools can be called is declared by the tools themselves ([com.wangzan101.mika.core.tool.ToolInfo.sandboxCallable]); without a tool index, none are exposed. */
     private fun phoneHandler(callId: String, sub: SubActions?, tools: ToolIndex?): PhoneCommandHandler? = sub?.let { runner ->
         val sequence = AtomicInteger()
         PhoneCommandHandler { requested, args ->
@@ -392,7 +393,7 @@ internal class SandboxTools(
     private suspend fun commandResult(r: CommandResult, ws: String): ToolExecution {
         val (shown, clipped) = OutputClip.clip(r.output)
         val truncated = clipped || r.droppedBytes > 0
-        // 存不下完整输出也照样交出结果
+        // Even if the full output can't be saved, hand over the result just the same
         val full = if (clipped) runCatching { sandbox.tree.shared { sandbox.saveOutput(ws, r.output) } }.getOrNull() else null
         val hints = listOfNotNull(
             HINT_TIMED_OUT.takeIf { r.timedOut },
@@ -412,21 +413,21 @@ internal class SandboxTools(
         })
     }
 
-    /** 工作区用到设置上限的一半时提醒清理;上限本身由设置 › 任务运行 › 单个工作区上限决定。 */
+    /** Reminds to clean up once the workspace uses half of the configured limit; the limit itself is set by Settings › Task running › Per-workspace storage limit. */
     private fun workspaceHint(ws: String): String? {
         val max = sandbox.workspaceMaxBytes()
         val warn = max / 2
         return hintWorkspaceBig(warn, max).takeIf { sandbox.workspaceBytes(ws) > warn }
     }
 
-    /** 工作区超过设置的上限时拒绝写(write_file/edit_file 共用);没超为 null。 */
+    /** Refuses writes when the workspace exceeds the configured limit (shared by write_file/edit_file); null if not exceeded. */
     private fun workspaceFull(ws: String): ToolExecution? {
         val max = sandbox.workspaceMaxBytes()
         if (sandbox.workspaceBytes(ws) <= max) return null
         return fail("storage_low", "The workspace uses more than ${capacity(max)}, so writing is refused. Delete files you no longer need.", recoverable = false)
     }
 
-    /** 规范化后的沙箱路径与它在关口里的 (根目录, 相对路径);越界(含链接指到外面)为 null。 */
+    /** The normalized sandbox path and its (root directory, relative path) in the gate; null when out of bounds (including links pointing outside). */
     private class Target(val path: String, val root: File, val rel: String) {
         val host: File get() = if (rel.isEmpty()) root else File(root, rel)
     }
@@ -434,13 +435,13 @@ internal class SandboxTools(
     private fun resolve(ws: String, raw: String, write: Boolean): Target? {
         val n = SandboxPaths.normalize(raw) ?: return null
         if (write && !SandboxPaths.isWritable(n)) return null
-        // 先按路径判断越界,给出清楚的错误;真正读写时关口在句柄上再核一次
+        // First check bounds by path to give a clear error; on the actual read or write, the gate checks again on the handle
         sandbox.hostPath(ws, n, write) ?: return null
         val (root, rel) = sandbox.hostRoot(ws, n, write) ?: return null
         return Target(n, root, rel)
     }
 
-    /** 关口拒绝时的工具结果:错误码原样,消息带上沙箱路径。 */
+    /** Tool result when the gate refuses: the error code unchanged, the message with the sandbox path. */
     private fun refused(path: String, e: SandboxError): ToolExecution = when (e.code) {
         WorkspaceFileGate.FILE_NOT_FOUND -> fail(e.code, "$path does not exist.")
         WorkspaceFileGate.NOT_A_FILE -> fail(e.code, "$path is not a regular file (a directory, link or special file); list directories with run_command (ls). ${e.message}")
@@ -464,7 +465,7 @@ internal class SandboxTools(
         }
     }
 
-    /** 文本读取的结果补上整个文件的 sha256(不超过 [HASH_MAX] 时),给 write_file / edit_file 的 expectedSha256 用。 */
+    /** Adds the whole file's sha256 to a text read result (when not over [HASH_MAX]), for expectedSha256 of write_file / edit_file. */
     private fun withSha(r: ToolExecution, g: GatedFile): ToolExecution {
         if (r.content["ok"] != JsonPrimitive(true) || r.image != null || g.size > HASH_MAX) return r
         return ToolExecution(JsonObject(r.content + ("sha256" to JsonPrimitive(hashOf(g)))))
@@ -482,7 +483,7 @@ internal class SandboxTools(
         return md.digest().joinToString("") { "%02x".format(it) }
     }
 
-    /** 按行读:第 [start] 行起至多 [count] 行,内容不超过 [limit] 字符(至少给一行)。 */
+    /** Reads by line: from line [start], at most [count] lines, content at most [limit] characters (at least one line). */
     private fun readLines(path: String, g: GatedFile, start: Int, count: Int, limit: Int): ToolExecution {
         val size = g.size
         val ext = g.name.substringAfterLast('.', "").lowercase()
@@ -509,7 +510,7 @@ internal class SandboxTools(
         })
     }
 
-    /** 读一张图给看图模型看:不检查主模型能不能看图,越界/非图/过大照 read_file 拒绝。 */
+    /** Reads an image for the vision model: doesn't check whether the main model can see images; out of bounds / not an image / too large are refused as read_file does. */
     internal fun readImage(a: Args, ws: String): ToolExecution {
         val t = resolve(ws, a.str("path", max = 4096)!!, write = false) ?: return outside()
         val g = try { sandbox.files.openRead(t.root, t.rel) } catch (e: SandboxError) { return refused(t.path, e) }
@@ -533,7 +534,7 @@ internal class SandboxTools(
             return ToolExecution(okObj { put("path", path); put("size", size); put("type", type) }, image = g.read(0, size.toInt()))
         }
         val bytes = if (offset >= size) ByteArray(0) else g.read(offset.toLong(), minOf(limit.toLong(), size - offset).toInt())
-        // 从字的中间开始读:跳过开头的残字节
+        // Reading from the middle of a character: skip the stray bytes at the start
         var skip = 0
         if (offset > 0) while (skip < 3 && skip < bytes.size && (bytes[skip].toInt() and 0xC0) == 0x80) skip++
         val eof = offset + bytes.size >= size
@@ -546,7 +547,7 @@ internal class SandboxTools(
         })
     }
 
-    /** [b] 里到最后一个完整的字为止的长度(末尾半个字不算)。 */
+    /** Length of [b] up to the last complete character (a half character at the end doesn't count). */
     private fun utf8Complete(b: ByteArray): Int {
         var i = b.size - 1
         var back = 0
@@ -557,7 +558,7 @@ internal class SandboxTools(
         return if (b.size - i < need) i else b.size
     }
 
-    /** 严格按 UTF-8 解码;不是文本(解不开或含 NUL)为 null。没读到文件末尾时,末尾不完整的字留给下一次。 */
+    /** Decodes strictly as UTF-8; null if not text (can't be decoded or contains NUL). When the end of the file wasn't reached, an incomplete character at the end is left for next time. */
     private fun decodeUtf8(bytes: ByteArray, from: Int, eof: Boolean): Pair<String, Int>? {
         val dec = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
         val input = ByteBuffer.wrap(bytes, from, bytes.size - from)
@@ -580,8 +581,8 @@ internal class SandboxTools(
         if (content.size > MAX_WRITE) return fail("file_too_large", "content is ${content.size} bytes; at most 1 MB per write. Write in parts with append.")
         workspaceFull(ws)?.let { return it }
         a.str("expectedSha256", max = 64)?.let { expected -> changedSince(t, expected)?.let { return it } }
-        // 非 append:同一目录写临时文件再改名,写到一半失败(磁盘满、进程被杀)原文件还在;
-        // append:已有的文件在句柄上核实(普通文件、一个硬链接、在工作区里)之后接着写
+        // Not append: write a temp file in the same directory and rename it, so if writing fails halfway (disk full, process killed) the original file is still there;
+        // append: an existing file is verified on the handle (regular file, a single hard link, inside the workspace) before writing on
         val size = try {
             if (append) sandbox.files.openWrite(t.root, t.rel, true).use { g -> g.write(content); g.currentSize() }
             else overwrite(t, content)
@@ -600,9 +601,9 @@ internal class SandboxTools(
     }
 
     /**
-     * 整个换掉 [t] 的内容:先按原来的方式核实已有文件(普通文件、一个硬链接、在根目录里),再在同一目录写临时文件改名。
-     * 改名成功前原文件一直是旧内容,磁盘满或进程被杀只损失临时文件。文件不存在就按新建处理。
-     * 已有文件的权限位跟着保留(openWrite 对已有文件不改权限);读不到时按 [NEW_FILE_MODE]。
+     * Replaces the whole content of [t]: first verifies the existing file as before (regular file, a single hard link, inside the root directory), then writes a temp file in the same directory and renames it.
+     * Until the rename succeeds the original file keeps its old content; a full disk or killed process only loses the temp file. If the file doesn't exist, it is treated as new.
+     * The existing file's permission bits are kept (openWrite doesn't change permissions of existing files); if they can't be read, [NEW_FILE_MODE] is used.
      */
     private fun overwrite(t: Target, bytes: ByteArray): Long {
         val mode = try {
@@ -615,7 +616,7 @@ internal class SandboxTools(
         return bytes.size.toLong()
     }
 
-    /** [file] 的权限位;读不到(文件刚被删、系统不支持)时为 null。 */
+    /** Permission bits of [file]; null if they can't be read (file just deleted, not supported by the system). */
     private fun fileMode(file: File): Int? = runCatching {
         Files.getPosixFilePermissions(file.toPath(), LinkOption.NOFOLLOW_LINKS)
             .fold(0) { m, p -> m or (PERM_BITS[p] ?: 0) }
@@ -624,7 +625,7 @@ internal class SandboxTools(
     private fun changed(path: String) =
         fail("file_changed", "$path changed since it was read (sha256 differs). Nothing was written; read it again and reconcile the changes.")
 
-    /** 文件从上次读到现在变了(sha256 对不上、或已经没了)时的拒绝;没变为 null。 */
+    /** Refusal when the file changed since it was last read (sha256 doesn't match, or it's gone); null if unchanged. */
     private fun changedSince(t: Target, expected: String): ToolExecution? {
         val now = try { sandbox.files.openRead(t.root, t.rel).use(::hashOf) } catch (e: SandboxError) {
             if (e.code == WorkspaceFileGate.FILE_NOT_FOUND) return fail("file_changed", "${t.path} no longer exists. Nothing was written.")
@@ -662,7 +663,7 @@ internal class SandboxTools(
         val text = decodeUtf8(before, 0, true)?.first ?: return notText(t.path, before.size.toLong(), "application/octet-stream", "This file is not UTF-8 text.")
         val edited = replaceExact(t.path, text, old, new, count).let { (refusal, out) -> out ?: return refusal!! }
         val bytes = edited.toByteArray(Charsets.UTF_8)
-        // 同一目录写临时文件再改名:写到一半失败时原文件仍是旧内容;权限位沿用原来的
+        // Write a temp file in the same directory and rename it: if writing fails halfway the original file still has the old content; permission bits carry over from the original
         val size = try {
             sandbox.files.replace(t.root, t.rel, bytes, mode)
             bytes.size.toLong()
@@ -674,7 +675,7 @@ internal class SandboxTools(
         })
     }
 
-    /** [old] 在 [text] 里不重叠地出现恰好 [count] 次时全部换成 [new];次数不对时给出拒绝(什么也不写)。 */
+    /** When [old] occurs in [text] exactly [count] times without overlap, replaces them all with [new]; when the count is wrong, gives a refusal (writes nothing). */
     private fun replaceExact(path: String, text: String, old: String, new: String, count: Int): Pair<ToolExecution?, String?> {
         var found = 0
         var i = text.indexOf(old)
@@ -686,10 +687,10 @@ internal class SandboxTools(
         return ToolExecution(JsonObject(r.content + ("matches" to JsonPrimitive(found)))) to null
     }
 
-    // 路径段开头的「**/」也匹配零层目录(Java 的 glob 要求至少一层):「**/x.csv」能匹配 x.csv
+    // A "**/" at the start of a path segment also matches zero directory levels (Java's glob requires at least one): "**/x.csv" matches x.csv
     private fun globMatcher(g: String): PathMatcher {
         val fs = FileSystems.getDefault()
-        // 「**/」本来就写在 {} 里时不能再套一层 {},照原样用
+        // When "**/" is already written inside {}, it can't be wrapped in another {}; use it as is
         return try { fs.getPathMatcher("glob:" + g.replace(Regex("(?<![^/])\\*\\*/"), "{**/,}")) } catch (e: PatternSyntaxException) { fs.getPathMatcher("glob:$g") }
     }
 
@@ -706,7 +707,7 @@ internal class SandboxTools(
         }
         val entries = mutableListOf<JsonObject>()
         var truncated = false
-        // 不跟随符号链接:链接只列出来,不进去
+        // Don't follow symlinks: links are only listed, not entered
         Files.walk(rootPath, if (recursive) Int.MAX_VALUE else 1).use { stream ->
             val it = stream.iterator()
             while (it.hasNext()) {
@@ -737,7 +738,7 @@ internal class SandboxTools(
         val glob = a.str("glob", max = 300)?.let { g -> globMatcher(g) to ('/' in g) }
         val rootPath = t.host.toPath()
         if (!Files.exists(rootPath, LinkOption.NOFOLLOW_LINKS)) {
-            // 工作区本身还没建(读不建目录):就是空的,不算找不到
+            // The workspace itself hasn't been created yet (reading doesn't create directories): it's simply empty, not a not-found
             if (t.rel.isEmpty() && SandboxPaths.isWritable(base)) return ToolExecution(okObj { put("matches", JsonArray(emptyList())); put("truncated", false) })
             return fail("file_not_found", "$base does not exist.")
         }
@@ -746,7 +747,7 @@ internal class SandboxTools(
         var files = 0
         var bytesRead = 0L
         val deadline = System.nanoTime() + search.timeMs * 1_000_000
-        // 不跟随符号链接:链接可能指到工作区外面;边走边搜,不先把整棵树列出来
+        // Don't follow symlinks: a link may point outside the workspace; search while walking, without listing the whole tree first
         Files.walk(rootPath).use { stream ->
             val it = stream.iterator()
             while (it.hasNext()) {
@@ -754,7 +755,7 @@ internal class SandboxTools(
                 val p = it.next()
                 if (!Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS)) continue
                 if (glob != null && !glob.first.matches(if (glob.second) p.relativeTo(rootPath) else p.fileName)) continue
-                // 列目录只用来找文件;读内容走关口,中途被换成链接的读不到
+                // Listing the directory is only for finding files; reading content goes through the gate, so a file swapped for a link midway can't be read
                 val rel = listOf(t.rel, rootPath.relativize(p).joinToString("/") { it.name }).filter { it.isNotEmpty() }.joinToString("/")
                 val g = try { sandbox.files.openRead(t.root, rel) } catch (e: SandboxError) { continue }
                 val bytes = g.use {

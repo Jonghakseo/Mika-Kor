@@ -4,9 +4,9 @@ package com.wangzan101.mika.core.model
 import okhttp3.OkHttpClient
 
 /**
- * 建一个视频模型要的连接信息:地址、Key、模型名、请求头都取自用户选的那家服务商。
- * Key 只放在这里交给适配器,不进日志、不进报错文字。
- * [nextKey] 不为 null 时适配器每次请求现取密钥池里的一把;[onKeyRejected] 是这把密钥被上游拒绝(429/401/403)时的记账回调。
+ * The connection info needed to build a video model: address, key, model name and request headers all come from the provider the user chose.
+ * The key is only put here to hand to the adapter; it never goes into logs or error text.
+ * When [nextKey] is not null, the adapter takes a key fresh from the key pool for each request; [onKeyRejected] is the bookkeeping callback for when this key is rejected upstream (429/401/403).
  */
 class VideoEndpoint(
     val baseUrl: String,
@@ -19,30 +19,30 @@ class VideoEndpoint(
 )
 
 /**
- * 一种视频生成接口(协议)的声明:哪些服务商地址说这种协议、每个模型能做什么、怎么建适配器。
+ * Declaration of one video generation API (protocol): which provider addresses speak this protocol, what each model can do, how to build the adapter.
  *
- * 视频生成是服务商的一项能力,不是每家都有:设置页只列 [serves] 认得的服务商,任务里也只给认得的建端口。
- * 新接一家:写一个 [VideoModel] 适配器加一个 [VideoBackend],登记进 [VideoBackends.all];
- * 工具(`video_generate`)、App 侧的生成端口和任务都不用改。服务商须主流可信(见项目规则)。
+ * Video generation is a provider capability that not every provider has: the settings page only lists providers [serves] recognizes, and tasks only get a port built for recognized ones.
+ * To add a provider: write a [VideoModel] adapter plus a [VideoBackend] and register it in [VideoBackends.all];
+ * the tool (`video_generate`), the app-side generation port and tasks need no changes. Providers must be mainstream and trustworthy (see the project rules).
  */
 interface VideoBackend {
-    /** 存进设置的名字;只能往后加,不改名、不删。 */
+    /** The name stored in settings; only add new ones, never rename or delete. */
     val id: String
 
-    /** 设置页模型输入框的示例(官方文档里的模型 ID)。 */
+    /** Example for the model input field on the settings page (a model ID from the official docs). */
     val modelHint: String
 
-    /** 服务商的这个 Base URL 说不说这种协议。只认官方文档写明的地址,自定义地址、中转一律不认。 */
+    /** Whether this Base URL of the provider speaks this protocol. Only addresses stated in the official docs are recognized; custom addresses and relays never are. */
     fun serves(baseUrl: String): Boolean
 
-    /** [model] 能做什么,照官方文档逐个模型声明;认不出的模型(如推理接入点 ID)给各模型都支持的那部分。 */
+    /** What [model] can do, declared model by model according to the official docs; unrecognized models (such as inference endpoint IDs) get the part all models support. */
     fun capabilities(model: String): VideoCapabilities
 
     fun create(endpoint: VideoEndpoint): VideoModel
 }
 
 /**
- * 已接入的视频生成协议。
+ * The video generation protocols integrated so far.
  * 한국향 포크: 원본의 백엔드 가운데 중국 서비스의 것(Seedance)은 뺐고, OpenAI의 것만 등록한다.
  */
 object VideoBackends {
@@ -50,6 +50,6 @@ object VideoBackends {
 
     fun of(id: String?): VideoBackend? = all.firstOrNull { it.id == id }
 
-    /** 这个服务商地址能用哪种协议生成视频;都不认时为 null。 */
+    /** Which protocol this provider address can generate video with; null when none recognizes it. */
     fun forBaseUrl(baseUrl: String): VideoBackend? = all.firstOrNull { it.serves(baseUrl) }
 }

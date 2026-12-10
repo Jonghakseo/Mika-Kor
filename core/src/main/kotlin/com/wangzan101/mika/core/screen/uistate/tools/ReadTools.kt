@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.uistate.tools
 
 import com.wangzan101.mika.core.safety.gate.IrreversibleDetector
@@ -25,7 +26,7 @@ import com.wangzan101.mika.core.screen.uistate.lastSnapshot
 import com.wangzan101.mika.core.screen.uistate.screen
 import com.wangzan101.mika.core.screen.uistate.session
 
-/** 读这块屏:元素表(observe 按配置补截图)、单独截图。 */
+/** Reads this screen: the element table (observe adds a screenshot depending on configuration), or a screenshot alone. */
 internal class Observe(f: ScreenFamily) : ScreenTool(f, "observe") {
     override val verb = Verb.Observe
     override val label = "看屏幕"
@@ -83,7 +84,7 @@ internal class Screenshot(f: ScreenFamily) : ScreenTool(f, "screenshot") {
             catch (e: SandboxError) { return fail(e.code, e.message ?: e.code, e.recoverable) }
         val s = ctx.lastSnapshot
         val shots = ctx.shots
-        // 和读屏一样登记进回看,旧图被裁掉后还能按 screenshotId 找回;付款页的图不留
+        // Registered for looking back like a screen read, so it can still be found by screenshotId after old images are trimmed; images of payment pages are not kept
         val shotId = shots.next()
         shots.remember(Recall(shotId, ctx.currentStep, s?.packageName, png, s?.let(::screenText).orEmpty()))
         return ToolExecution(okObj {

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.telegram
 
 import com.wangzan101.mika.core.run.ChannelMarkup
@@ -23,7 +24,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 private const val DEFAULT_BASE_URL = "https://api.telegram.org"
-/** 被限流(429)后最多等多久;服务端没说等多久时按这个数。 */
+/** The longest wait after being rate-limited (429); used when the server doesn't say how long to wait. */
 private const val RATE_LIMIT_MAX_SEC = 15
 private const val RATE_LIMIT_DEFAULT_SEC = 2
 private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
@@ -98,7 +99,7 @@ data class TelegramMessage(
     val photo: List<TelegramPhotoSize>? = null,
     val document: TelegramDocument? = null,
     @SerialName("reply_to_message") val replyToMessage: TelegramMessage? = null,
-    // 下面几种 Mika 收不了,只看有没有,内容不解析
+    // Mika can't receive the kinds below; only their presence is checked, the content isn't parsed
     val voice: JsonElement? = null,
     val audio: JsonElement? = null,
     val video: JsonElement? = null,
@@ -108,7 +109,7 @@ data class TelegramMessage(
 ) {
     fun userText(): String = (text ?: caption).orEmpty().trim()
 
-    /** 带了图片以外的附件(语音、音频、视频、动图、贴纸、不是图片的文件)。 */
+    /** Carries an attachment other than an image (voice, audio, video, GIF, sticker, a file that isn't an image). */
     fun hasNonImageAttachment(): Boolean =
         voice != null || audio != null || video != null || videoNote != null || animation != null || sticker != null ||
             (document != null && !document.mimeType.orEmpty().lowercase().startsWith("image/"))
@@ -133,7 +134,7 @@ private data class TelegramEnvelope<T>(
     val result: T? = null,
     @SerialName("error_code") val errorCode: Int? = null,
     val description: String? = null,
-    /** 被限流(429)时才带。 */
+    /** Only present when rate-limited (429). */
     val parameters: TelegramErrorParameters? = null,
 )
 
@@ -170,18 +171,18 @@ private data class SendChatActionRequest(
     val action: String,
 )
 
-/** [retryAfterSec]:被限流(429)时服务端让等多少秒;别的错误、它没说时为 null。 */
+/** [retryAfterSec]: how many seconds the server asks to wait when rate-limited (429); null for other errors or when it didn't say. */
 class TelegramApiException(val code: Int, message: String, val retryAfterSec: Int? = null) :
     IOException(message), com.wangzan101.mika.core.run.ChannelRejection
 
-/** 被限流后等多久:服务端说了按它说的秒数,限在 1 到 [RATE_LIMIT_MAX_SEC] 秒;没说按 [RATE_LIMIT_DEFAULT_SEC] 秒(和 Slack 那边同一个取值)。 */
+/** How long to wait after being rate-limited: if the server said, the seconds it gave, clamped to 1 to [RATE_LIMIT_MAX_SEC] seconds; otherwise [RATE_LIMIT_DEFAULT_SEC] seconds (the same value as on the Slack side). */
 internal fun telegramRetryDelayMs(retryAfterSec: Int?): Long =
     (retryAfterSec ?: RATE_LIMIT_DEFAULT_SEC).coerceIn(1, RATE_LIMIT_MAX_SEC) * 1_000L
 class TelegramHttpException(val httpCode: Int) : IOException("Telegram HTTP $httpCode")
 
 /**
- * Bot API 拒绝了这个 token(401 撤销、404 作废):重试不会好,要用户重新绑定。
- * 错误体能解析时是 [TelegramApiException],解析不了时是 [TelegramHttpException],两种都算。
+ * The Bot API rejected this token (401 revoked, 404 invalidated): retrying won't help; the user must bind it again.
+ * It is a [TelegramApiException] when the error body can be parsed and a [TelegramHttpException] when it can't; both count.
  */
 fun Throwable.isRevokedToken(): Boolean = when (this) {
     is TelegramApiException -> code == 401 || code == 404
@@ -341,9 +342,9 @@ class TelegramApi(
     }
 
     /**
-     * 被限流(HTTP 429)时按服务端给的秒数等一次、把同一个请求重发一次;别的错误、重发还被拒照旧抛。
-     * 长回复分片连着发时同一个会话大约只放行每秒一条,不等的话第二条起整份回复记成发送失败。
-     * Discord、Slack 的出口也是这么做的。OkHttp 的 Call 不能提交两次,重试要新建,所以这里收 [Request]。
+     * When rate-limited (HTTP 429), wait once for the seconds the server gave and resend the same request once; other errors, or a rejected resend, are thrown as before.
+     * When parts of a long reply are sent back to back, one chat only lets about one message per second through; without waiting, sending fails from the second part on and the whole reply is recorded as a send failure.
+     * The Discord and Slack outbound paths do the same. An OkHttp Call can't be submitted twice and a retry must build a new one, so this takes a [Request].
      */
     private suspend fun executeCall(request: Request): String {
         var attempt = 0

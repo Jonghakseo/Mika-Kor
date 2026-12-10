@@ -8,8 +8,8 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /**
- * 允许模型任务执行的当地时间段，分钟从 0 到 1440；[endMinute] 小于 [startMinute] 时跨过午夜。
- * [days] 是窗口开始日，1 到 7 对应周一到周日，空表示每天。00:00–24:00 可表示全天。
+ * Local time window in which model tasks may run, minutes from 0 to 1440; when [endMinute] is less than [startMinute] it crosses midnight.
+ * [days] are the days the window starts on, 1 to 7 for Monday to Sunday, empty means every day. 00:00–24:00 can express the whole day.
  */
 @Serializable
 data class ExecutionWindow(
@@ -49,7 +49,7 @@ private fun localMinuteAt(date: LocalDate, minute: Int, zone: ZoneId): Long = wh
     else -> date.atTime(LocalTime.of(minute / 60, minute % 60)).atZone(zone).toInstant().toEpochMilli()
 }
 
-/** [atMs] 已在窗口内就原样返回，否则返回下一次开窗；开始日属于前一天时也计入跨午夜窗口。 */
+/** Returns [atMs] unchanged when it is already inside a window, otherwise the next window opening; a window crossing midnight whose start day is the previous day also counts. */
 fun nextExecutionWindowAt(windows: List<ExecutionWindow>, zone: String, atMs: Long): Long {
     require(windows.isNotEmpty() && windows.all(::isValidExecutionWindow))
     val zoneId = ZoneId.of(zone)
@@ -77,7 +77,7 @@ fun nextExecutionWindowAt(windows: List<ExecutionWindow>, zone: String, atMs: Lo
 fun isWithinExecutionWindow(windows: List<ExecutionWindow>, zone: String, atMs: Long): Boolean =
     windows.isNotEmpty() && nextExecutionWindowAt(windows, zone, atMs) == atMs
 
-/** UI 与 schedule_task 共用的自定义 HH:mm 窗口；结束可写 24:00，起止相同会被拒绝。 */
+/** Custom HH:mm window shared by the UI and schedule_task; the end may be 24:00, and identical start and end are rejected. */
 fun customExecutionWindow(start: String, end: String): ExecutionWindow {
     fun minute(raw: String, allowEndOfDay: Boolean): Int {
         val text = raw.trim()

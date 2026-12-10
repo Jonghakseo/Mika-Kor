@@ -1,11 +1,12 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.frontdesk
 
 import com.wangzan101.mika.core.agent.TaskState
 
 /**
- * 哪些任务事件前台要主动说:开始、排队、要用户回答或动手、收尾一律说(派单当场就开始的不报开始,由 [FrontDesk] 滤掉);用户自己取消的不说;
- * 进度在同一任务上次汇报后 [progressQuietMs] 内不说,免得一直念叨;用户问起进展时前台照任务板答,不靠这里放行。
- * [shouldReport] 返回 true 即视为这次已汇报,从这一刻重新计时。
+ * Which task events the front desk speaks up about: start, queued, needing the user to answer or act, and finishing are always said (a start right at dispatch is not reported, [FrontDesk] filters it out); a cancel by the user is not said;
+ * progress is not said within [progressQuietMs] of the last report on the same task, to avoid going on and on; when the user asks about progress the front desk answers from the task board, not through this gate.
+ * [shouldReport] returning true counts as reported this time, and the timer restarts from this moment.
  */
 class ReportPolicy(private val clock: () -> Long, private val progressQuietMs: Long = 90_000) {
     private val lastReportAt = HashMap<String, Long>()
@@ -13,7 +14,7 @@ class ReportPolicy(private val clock: () -> Long, private val progressQuietMs: L
     @Synchronized
     fun shouldReport(event: DeskEvent): Boolean {
         val report = when (event) {
-            // 和 saysEnding 一致:用户自己取消的不说
+            // Same as saysEnding: a cancel by the user is not said
             is DeskEvent.Cancelled -> false
             is DeskEvent.Progress -> quietPassed(event.taskId)
             else -> true
@@ -30,16 +31,16 @@ class ReportPolicy(private val clock: () -> Long, private val progressQuietMs: L
         return clock() - last >= progressQuietMs
     }
 
-    /** 收尾了的任务不会再有进度,记录清掉。 */
+    /** A finished task will have no more progress, so its record is cleared. */
     private fun forget(taskId: String) {
         lastReportAt -= taskId
     }
 
     companion object {
         /**
-         * 没有入口接着(没人在看这条会话)、汇报只能走兜底时,这一条要不要发成通知:收尾了的、前置条件不满足的发;
-         * 开始、排队、进度不发,不打扰用户(会话里写哪些行由兜底自己定)。要用户回答、确认、接管的也只写回会话:任务自己会发那条带回复框和
-         * 确认、接管按钮的「需要你处理」通知,前台再发就是同一件事两条;前置条件任务不另发提醒,所以由前台发。
+         * When no entry point is attached (nobody is looking at this conversation) and the report can only take the catch-all path, whether this one is sent as a notification: finished ones and unmet preconditions are sent;
+         * start, queued and progress are not, so the user is not disturbed (which lines are written into the conversation is up to the catch-all). Ones needing the user to answer, confirm or take over are also only written back to the conversation: the task itself sends the "Needs you" notification with a reply box and
+         * confirm and take-over buttons, and the front desk sending one too would make two for the same thing; precondition tasks do not send their own notice, so the front desk sends it.
          */
         fun notifies(event: DeskEvent): Boolean = when (event) {
             is DeskEvent.Started, is DeskEvent.Queued, is DeskEvent.Progress -> false
@@ -48,7 +49,7 @@ class ReportPolicy(private val clock: () -> Long, private val progressQuietMs: L
             is DeskEvent.Succeeded, is DeskEvent.Failed, is DeskEvent.Cancelled -> true
         }
 
-        /** 前台跟着的任务以 [end] 收尾时,前台会不会把这个结局说出来:用户自己取消的不说,其余都说(和 [shouldReport] 一致)。 */
+        /** When a task the front desk follows finishes with [end], whether the front desk says this outcome: a cancel by the user is not said, everything else is (consistent with [shouldReport]). */
         fun saysEnding(end: TaskState.Terminal): Boolean = end != TaskState.Cancelled
     }
 }

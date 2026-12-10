@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import kotlinx.serialization.json.Json
@@ -16,8 +17,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * Gemini TTS：generateContent + `responseModalities: ["AUDIO"]` + speechConfig 里的预置音色。
- * 常见返回是 `audio/L16` 原始 PCM，这里按 mime 里的采样率包成 WAV；别的音频格式按文件头认。
+ * Gemini TTS: generateContent + `responseModalities: ["AUDIO"]` + a preset voice in speechConfig.
+ * The usual return is `audio/L16` raw PCM, which is wrapped as WAV here using the sample rate in the mime; other audio formats are recognized by their file header.
  */
 class GeminiTtsModel(
     baseUrl: String = "https://generativelanguage.googleapis.com",
@@ -27,11 +28,11 @@ class GeminiTtsModel(
     private val http: OkHttpClient,
     private val headers: Map<String, String> = emptyMap(),
     private val keySupplier: (() -> String?)? = null,
-    /** 密钥被上游拒绝(429/401/403)时带上 HTTP 状态码回调;接线处按状态决定冷却(429)还是标耗尽(401/403)。 */
+    /** Callback with the HTTP status code when the upstream rejects the key (429/401/403); the wiring decides by status between a cooldown (429) and marking it exhausted (401/403). */
     private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
 ) : TtsModel {
     override val name: String get() = model
-    // 地址末尾带了 /v1beta 的去掉，免得拼成 /v1beta/v1beta/models/…
+    // Remove a trailing /v1beta from the address, so it doesn't become /v1beta/v1beta/models/…
     private val endpoint = baseUrl.trim().trimEnd('/').removeSuffix("/v1beta") + "/v1beta/models/$model:generateContent"
     private val json = Json { ignoreUnknownKeys = true }
 

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.remote
 
 import com.wangzan101.mika.core.agent.TaskState
@@ -8,7 +9,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import java.security.MessageDigest
 
-/** 电脑交来的一个任务:[state] 为空表示已经交给任务服务、还没登记上(马上就会有)。 */
+/** A task handed over by the computer: an empty [state] means it has been handed to the task service but is not registered yet (it will be shortly). */
 data class RemoteTask(
     val id: String,
     val conversation: String,
@@ -18,13 +19,13 @@ data class RemoteTask(
     val steers: List<RemoteSteer> = emptyList(),
     val runId: String? = null,
     val files: List<TaskFile> = emptyList(),
-    /** 归属:哪一个令牌位([RemoteOwnership.NETWORK] 或 [RemoteOwnership.USB]),不是令牌本身;从不出现在响应里。 */
+    /** Ownership: which token slot ([RemoteOwnership.NETWORK] or [RemoteOwnership.USB]), not the token itself; never appears in responses. */
     val owner: String? = null,
 )
 
 data class RemoteTaskPage(val tasks: List<RemoteTask>, val nextBefore: String? = null)
 
-/** 只报告电脑追加的消息;joined 表示进入当前任务上下文,不是执行成功。 */
+/** Only reports messages the computer added; joined means it entered the current task's context, not that it executed successfully. */
 data class RemoteSteer(val messageId: String, val state: String)
 
 sealed interface StartOutcome {
@@ -33,42 +34,42 @@ sealed interface StartOutcome {
 }
 
 /**
- * 任务归属按「哪一个令牌位」认,不按令牌的值:局域网/私有组网和远程网关共用的那一个令牌是 [NETWORK],
- * 经 USB 的回环令牌是 [USB]。换令牌只是撤销旧令牌的访问,不把这台手机已交给电脑的任务藏起来(换了以后 404),
- * 两个令牌位各管各的任务。旧版按令牌摘要([of])记归属,各令牌位在启动时把当前令牌的摘要迁移过来。
+ * Task ownership goes by "which token slot", not by the token value: the one token shared by the local network/private network and the remote gateway is [NETWORK],
+ * and the loopback token over USB is [USB]. Changing the token only revokes the old token's access; it does not hide tasks this phone already handed to the computer (a 404 after the change),
+ * and the two token slots each manage their own tasks. Older versions recorded ownership by token digest ([of]); each token slot migrates the current token's digest at startup.
  */
 object RemoteOwnership {
     const val UNSCOPED = "unscoped"
-    /** USB 令牌位:每次开机换新令牌,任务照样留着。 */
+    /** USB token slot: a new token on every boot, and the tasks still stay. */
     const val USB = "usb"
-    /** 网络令牌位:局域网、私有组网与远程网关共用的访问令牌;换令牌任务照样留着。 */
+    /** Network token slot: the access token shared by the local network, private networks and the remote gateway; tasks still stay when the token changes. */
     const val NETWORK = "network"
-    /** 旧版的归属值(令牌的 SHA-256 摘要),只用于迁移。 */
+    /** The ownership value of older versions (the SHA-256 digest of the token), used only for migration. */
     fun of(token: String): String = MessageDigest.getInstance("SHA-256").digest(token.toByteArray(Charsets.UTF_8))
         .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 }
 
 /**
- * App 一侧给电脑连接的任务出入口。[scope] 是每次已认证请求的唯一归属入口;HTTP 与 MCP 都必须使用它,
- * 使同一个 computer-access token 才能读、改、上传、下载或导出自己创建的任务。
+ * The app side's task entry and exit point for the computer connection. [scope] is the single ownership entry point for every authenticated request; both HTTP and MCP must use it,
+ * so that only the same computer-access token can read, change, upload, download or export the tasks it created.
  */
 interface RemoteTasks {
     val fileAccess: RemoteTaskFiles? get() = null
     fun scope(owner: String): RemoteTasks = this
     fun start(goal: String, conversation: String?, requestId: String? = null, attachments: List<String> = emptyList()): StartOutcome
     fun get(id: String): RemoteTask?
-    /** 新的在前。保留给原有 MCP 与直接服务调用。 */
+    /** Newest first. Kept for existing MCP and direct service calls. */
     fun list(limit: Int): List<RemoteTask>
-    /** 稳定的游标页;不支持游标的旧实现仍可按原有列表工作。 */
+    /** A stable cursor page; older implementations without cursor support still work with the existing list. */
     fun page(limit: Int, before: String? = null): RemoteTaskPage = RemoteTaskPage(list(limit))
-    /** 只在任务正等着回答追问时调用;交给任务时返回 true。 */
+    /** Call only while the task is waiting for an answer to a follow-up question; returns true when handed to the task. */
     fun answer(id: String, text: String): Boolean
-    /** 原子确认消息进入当前任务的收件箱;不能转成新任务。返回消息编号,拒绝为 null。 */
+    /** Atomically confirms the message entered the current task's inbox; it cannot turn into a new task. Returns the message ID, or null when rejected. */
     fun steer(id: String, text: String): String?
     fun cancel(id: String): Boolean
 }
 
-/** 任务状态对电脑的说法;只读任务自己的状态,不另记。 */
+/** How task states are described to the computer; reads only the task's own state and keeps no separate record. */
 object RemoteStatus {
     const val STARTING = "starting"
     const val RUNNING = "running"
@@ -89,7 +90,7 @@ object RemoteStatus {
         is TaskState.Held -> when {
             state.reason.needsYou -> WAITING_ON_PHONE
             state.reason.queued -> QUEUED
-            // 等手机座位:已经开始、仍在干活
+            // Waiting for the phone seat: already started and still working
             state.reason.waitingSeat -> RUNNING
             else -> PAUSED
         }
@@ -102,7 +103,7 @@ object RemoteStatus {
 
     fun finished(status: String) = status == DONE || status == FAILED || status == CANCELLED
 
-    /** 一个任务此刻的样子:状态、最近的进度说明、等什么、结果。 */
+    /** What a task looks like at this moment: state, latest progress note, what it is waiting for, result. */
     fun describe(t: RemoteTask): JsonObject = buildJsonObject {
         val s = t.state
         val status = of(s)

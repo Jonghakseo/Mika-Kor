@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.mcp
 
 import com.wangzan101.mika.core.action.ActionRisk
@@ -27,19 +28,19 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.security.MessageDigest
 
-/** 传输层只须实现这两个操作；每个 Run 开局调用一次 tools，之后目录不变。 */
+/** The transport layer only has to implement these two operations; each Run calls tools once at its start, and the catalog does not change after that. */
 interface McpEndpoint {
     val serverId: String
     val instructions: String? get() = null
     fun tools(): List<McpToolDescriptor>
     suspend fun call(name: String, arguments: JsonObject): McpResult
 
-    /** 连接时从服务端读到的资源目录;不支持就是空。 */
+    /** The resource catalog read from the server at connect time; empty if not supported. */
     fun resources(): List<McpResourceDescriptor> = emptyList()
     suspend fun readResource(uri: String): McpResult =
         McpResult("MCP server does not support resources", isError = true)
 
-    /** 连接时从服务端读到的提示词模板;不支持就是空。 */
+    /** The prompt templates read from the server at connect time; empty if not supported. */
     fun prompts(): List<McpPromptDescriptor> = emptyList()
     suspend fun getPrompt(name: String, arguments: JsonObject): McpResult =
         McpResult("MCP server does not support prompts", isError = true)
@@ -63,14 +64,14 @@ data class McpResult(
     val text: String,
     val isError: Boolean = false,
     val costUnits: Long = 0,
-    /** 结果里的图片、音频、二进制资源;[text] 里对应位置是「attachment N」占位。 */
+    /** Images, audio and binary resources in the result; the matching spot in [text] holds an "attachment N" placeholder. */
     val attachments: List<McpAttachment> = emptyList(),
 )
 
-/** [kind] 是 image / audio / file。 */
+/** [kind] is image / audio / file. */
 class McpAttachment(val kind: String, val mimeType: String, val bytes: ByteArray)
 
-/** resources/list 的一项;v1 只用 uri/name/description 给模型看。 */
+/** One entry of resources/list; v1 only uses uri/name/description to show the model. */
 data class McpResourceDescriptor(
     val uri: String,
     val name: String,
@@ -78,7 +79,7 @@ data class McpResourceDescriptor(
     val mimeType: String? = null,
 )
 
-/** prompts/list 的一项。 */
+/** One entry of prompts/list. */
 data class McpPromptDescriptor(
     val name: String,
     val description: String = "",
@@ -91,22 +92,22 @@ data class McpPromptArgument(
     val required: Boolean = false,
 )
 
-/** 每个服务独立配置；Restricted 不采信服务自称的只读注解。 */
+/** Configured separately for each server; Restricted does not trust the server's own read-only annotations. */
 enum class McpTrust { Restricted, TrustAnnotations }
 
-/** 长结果的完整文本和结果里的二进制由宿主保存；返回的引用只含文件路径或资源 ID。 */
+/** The full text of long results and the binaries in results are saved by the host; the returned reference only holds a file path or resource ID. */
 fun interface McpResultStore {
     fun save(serverId: String, toolName: String, content: String): String
 
-    /** 存一份二进制(图片、音频、文件);不支持返回 null,结果里只留占位。 */
+    /** Store one binary (image, audio, file); returns null if not supported, and only the placeholder stays in the result. */
     fun saveBytes(serverId: String, toolName: String, bytes: ByteArray, mimeType: String): String? = null
 }
 
-/** 主循环看图通道收的格式;别的图片只落盘给路径。 */
+/** Formats accepted by the main loop's vision channel; other images are only written to disk and given as a path. */
 private val MODEL_IMAGE_TYPES = setOf("image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif")
 private const val MODEL_IMAGE_MAX = 5L * 1024 * 1024
 
-/** 挂着 MCP 连接器时给模型的查询风格段落(prompts/capabilities/mcp-lookup.md)。 */
+/** The lookup-style section given to the model when MCP connectors are attached (prompts/capabilities/mcp-lookup.md). */
 internal const val MCP_LOOKUP_SECTION = "mcp-lookup"
 
 data class McpConnection(
@@ -115,15 +116,15 @@ data class McpConnection(
     val maxCostUnits: Long? = null,
     val previewChars: Int = 4000,
     val trust: McpTrust = McpTrust.Restricted,
-    /** 只暴露这些工具;null 表示全部,空集表示一个都不给。 */
+    /** Only expose these tools; null means all, an empty set means none at all. */
     val allowedTools: Set<String>? = null,
-    /** 界面上这个连接器叫什么(用户配置的名字);默认服务端编号。 */
+    /** What this connector is called in the UI (the name the user configured); defaults to the server ID. */
     val displayName: String = endpoint.serverId,
 ) {
     init { require(previewChars > 0 && (maxCostUnits == null || maxCostUnits >= 0)) }
 }
 
-/** 没有只读注解就按可写处理；破坏性与开放世界操作记成不可逆、对外(审批记录据此知道任务做过对外的事)。 */
+/** Without a read-only annotation it is treated as writable; destructive and open-world operations are recorded as irreversible and outward (from this the approval record knows the task did something outward). */
 fun mcpApprovalRisk(a: McpAnnotations, trust: McpTrust = McpTrust.TrustAnnotations): ApprovalRisk = when {
     a.destructiveHint == true -> ApprovalRisk(ActionRisk.Irreversible)
     a.openWorldHint == true -> ApprovalRisk(ActionRisk.External)
@@ -177,7 +178,7 @@ internal class McpCapability(connection: McpConnection, override val id: String)
         )
     }
 
-    /** resources/read 合成一个只读工具;服务端有同名工具时让位给服务端。 */
+    /** resources/read is turned into one read-only tool; if the server has a tool with the same name, the server's tool takes precedence. */
     private fun resourceTool(connection: McpConnection): AgentTool? {
         val resources = endpoint.resources()
         if (resources.isEmpty() || "resource_read" in serverToolNames) return null
@@ -203,7 +204,7 @@ internal class McpCapability(connection: McpConnection, override val id: String)
         )
     }
 
-    /** prompts/get 合成一个只读工具,参数名和说明来自 prompts/list。 */
+    /** prompts/get is turned into one read-only tool; parameter names and descriptions come from prompts/list. */
     private fun promptTool(connection: McpConnection): AgentTool? {
         val prompts = endpoint.prompts()
         if (prompts.isEmpty() || "prompt_get" in serverToolNames) return null
@@ -241,7 +242,7 @@ internal class McpCapability(connection: McpConnection, override val id: String)
 
 internal data class McpToolAssembly(val tool: AgentTool, val failure: String?)
 
-/** 单个声明损坏时保留可诊断的占位工具，[name] 与正常装配路径使用同一个最终名字。 */
+/** When a single declaration is broken, keep a diagnosable placeholder tool; [name] uses the same final name as the normal assembly path. */
 internal fun assembleMcpTool(
     capability: String,
     endpoint: McpEndpoint,
@@ -269,8 +270,8 @@ private const val MCP_INITIAL_HASH_CHARS = 8
 private const val MCP_MAX_HASH_CHARS = 56
 
 /**
- * 生成稳定且全局唯一的工具名。未超限、清洗后也不撞名的声明保持原样；其余声明按原工具名排序分配短名，
- * 因此服务端返回顺序不影响结果。短名与已有名字再次相撞时增加摘要长度，而不是把冲突留到注册阶段。
+ * Generates stable, globally unique tool names. Declarations that are within the limit and do not collide after sanitizing stay as they are; the rest are sorted by original tool name and given short names,
+ * so the order the server returns does not affect the result. When a short name collides with an existing name again, the digest length is increased instead of leaving the conflict to the registration stage.
  */
 internal fun mcpToolNames(serverId: String, toolNames: List<String>): List<String> {
     require(toolNames.size == toolNames.toSet().size) { "duplicate MCP tool names: $toolNames" }
@@ -294,7 +295,7 @@ internal fun mcpToolNames(serverId: String, toolNames: List<String>): List<Strin
     return toolNames.map { assigned.getValue(it) }
 }
 
-/** 普通格式保留完整的服务编号和工具名；超长或清洗撞名时改成带摘要的短格式。 */
+/** The plain format keeps the full server ID and tool name; when too long or colliding after sanitizing, switch to the short format with a digest. */
 internal fun mcpToolName(serverId: String, toolName: String, short: Boolean = false): String {
     val plain = mcpPlainToolName(serverId, toolName)
     return if (!short && plain.length <= MCP_TOOL_NAME_MAX) plain
@@ -392,14 +393,14 @@ private class McpClientTool(
         resultStore = resultStore,
         previewChars = previewChars,
         call = {
-            // reason 是我们给工具统一加的用意说明;服务端没把它声明成自己的参数时剥掉再发,schema 严格的服务会拒
+            // reason is the intent note we add to every tool; when the server did not declare it as its own parameter, strip it before sending, since servers with a strict schema would reject it
             val args = if (def.ownReason || "reason" !in a.o) a.o else JsonObject(a.o - "reason")
             endpoint.call(descriptor.name, args)
         },
     )
 }
 
-/** resources/prompts 合成的只读工具;结果裁剪、预算、不可信标记和普通 MCP 工具共用一套。 */
+/** Read-only tools built from resources/prompts; result trimming, budget and untrusted marking are shared with ordinary MCP tools. */
 private class McpSyntheticTool(
     override val capability: String,
     private val serverId: String,
@@ -446,7 +447,7 @@ private suspend fun mcpExecution(
     if (!budget.charge(costUnits)) return ToolExecution(buildJsonObject {
         put("ok", false); put("error", "mcp_cost_limit")
     })
-    // 界面(任务卡片、胶囊)和运行记录据此知道这次调用走的是哪个连接器
+    // From this the UI (task card, capsule) and run records know which connector this call went through
     context.mcpConnector = displayName
     val finish = context.onMcpCallStarted?.invoke(displayName)
     val result = try {
@@ -454,7 +455,7 @@ private suspend fun mcpExecution(
     } finally {
         finish?.invoke()
     }
-    // 二进制写进任务工作区,结果里给路径和 mime;能看图的模型同时直接看到图片
+    // Binaries are written into the task workspace and the result gives the path and mime; models with vision also see the image directly
     val files = result.attachments.mapIndexed { i, a ->
         val path = runCatching { resultStore?.saveBytes(serverId, storeName, a.bytes, a.mimeType) }.getOrNull()
         Triple(i + 1, a, path)

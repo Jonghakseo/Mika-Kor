@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.calls
 
 import com.wangzan101.mika.core.action.ActionRisk
@@ -10,7 +11,7 @@ import com.wangzan101.mika.core.tool.*
 import com.wangzan101.mika.core.trigger.normalizedCallNumber
 import kotlinx.serialization.json.*
 
-/** [ownerConversationId] 是这次运行所在的对话:拨出的电话归这件任务,电话里的前台看得到它的状态。 */
+/** [ownerConversationId] is the conversation this run belongs to: the outgoing call belongs to this task, and the front desk in the call can see its status. */
 internal class PhoneCallsCapability(
     val port: PhoneCallPort,
     val ownerConversationId: String? = null,
@@ -39,8 +40,8 @@ internal class PhoneCallsCapability(
         private const val MAX_TEMPLATE_LABEL = 40
 
         /**
-         * 用户存的通话模板;一个都没有时不出这一段。用户点名用某个模板时,模型从模板任务出发、按用户这次说的改,
-         * 填进 task.goal,模板有类别就填 task.scene。号码只认用户这次说的,或用户点名的模板里预存的;拨号照常要用户确认。
+         * The call templates the user saved; when there are none, this section is left out. When the user names a template, the model starts from the template's task, changes it per what the user said this time,
+         * and fills it into task.goal; if the template has a category, it fills task.scene. The number only comes from what the user said this time or the number saved in the template the user named; dialing still needs the user's confirmation as usual.
          */
         internal fun templatesSection(templates: List<PhoneCallTemplate>): String? {
             val list = templates.filter { it.name.isNotBlank() && it.task.isNotBlank() }.take(MAX_TEMPLATES)
@@ -104,11 +105,11 @@ private class CallAgentTool(
             when (action) {
                 "dial" -> {
                     val (number, simId, task) = dialArgs(a)
-                    // 用户在计划里预先同意过这个号码:降成对外动作直接拨,不再逐次问;审批记录照样留痕(对外动作都记)
+                    // The user approved this number in advance in the plan: lower it to an outward action and dial directly, no asking each time; the approval record is still kept (all outward actions are recorded)
                     if (preauthorizedCallNumber != null && samePhoneNumber(number, preauthorizedCallNumber)) {
                         return ApprovalRisk(ActionRisk.External)
                     }
-                    // 对象是号码(「本次任务内都允许」按对象分类,拨给别的号码照旧问),SIM 写进内容
+                    // The target is the number ("Allow for this task" is grouped by target, so dialing a different number still asks as before); the SIM is written into the content
                     val content = buildString {
                         append(label).append(' ').append(number).append("（SIM ").append(simId ?: "仅一张可用时自动选择").append('）')
                         if (task != null) {
@@ -144,7 +145,7 @@ private class CallAgentTool(
 
     private fun dialArgs(a: Args) = Triple(a.str("number", min = 3, max = 32)!!, a.str("simId", max = 200), parsePhoneCallTask(a.o[CALL_TASK_FIELD]))
     private fun callId(a: Args) = a.str(CALL_ID_FIELD, max = MAX_CALL_ID_LENGTH)!!
-    /** 预授权只认同一个号码:两边规范写法完全相同才算,不按尾号模糊匹配(尾号相同的别的号码照常要确认)。 */
+    /** Preauthorization only accepts the same number: it counts only when both normalized forms are identical, no fuzzy matching on trailing digits (another number with the same trailing digits still needs confirmation as usual). */
     private fun samePhoneNumber(a: String, b: String): Boolean {
         val na = normalizedCallNumber(a) ?: return false
         return na == normalizedCallNumber(b)

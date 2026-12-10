@@ -6,9 +6,9 @@ import kotlin.math.ln
 import kotlin.math.max
 
 /**
- * 本机词法切词:汉字取相邻两字(单个汉字成词时保留单字),其他文字(拉丁、西里尔、阿拉伯、
- * 带组合附加符号的文字等)和数字按词、小写。汉字不走词分支,混排时也不会被并进相邻的单词。
- * [withUnigrams] 另外给出每个汉字的单字(查询用,让「辣」这类单字检索词能对上)。
+ * Local lexical tokenization: Chinese characters are taken as adjacent pairs (a lone Chinese character that forms a word is kept as a single character); other scripts (Latin, Cyrillic, Arabic,
+ * scripts with combining diacritics, etc.) and digits are split into words and lowercased. Chinese characters do not go through the word branch, so in mixed text they are not merged into a neighbouring word.
+ * [withUnigrams] additionally gives each Chinese character as a single-character term (for queries, so that single-character keywords such as "辣" (spicy) can match).
  *
  * 한글도 한자처럼 이웃한 두 음절로 자른다. 띄어쓰기 단위(어절)로 자르면 조사가 붙은 「카카오톡에서」와 「카카오톡」이
  * 서로 다른 말이 되어 기억을 찾지 못한다. 두 음절로 자르면 「카카」「카오」「오톡」을 함께 가진다.
@@ -91,24 +91,24 @@ object Tokenize {
 }
 
 /**
- * content + keywords 建倒排,BM25 打分(k1=1.2,b=0.75;检索词 tf 计两倍)。
- * 记忆条数少时 IDF 按至少 [MIN_CORPUS] 条平滑,否则一两条记忆时什么都过不了阈值。
- * 只返回「相关」的条目:检索词对上了,或至少两个不同的查询词(两字/单词)命中,
- * 或唯一命中的词只有这一条有、且是它的检索词。
- * 单字只参与打分,不算进这三条判断。
+ * Builds an inverted index over content + keywords and scores with BM25 (k1=1.2, b=0.75; keyword tf counts double).
+ * With few memories, IDF is smoothed as if there were at least [MIN_CORPUS] items; otherwise with one or two memories nothing passes the threshold.
+ * Only "relevant" items are returned: a keyword matched, or at least two distinct query terms (character pairs/words) hit,
+ * or the only term hit appears in this item alone and is one of its keywords.
+ * Single characters only contribute to the score; they do not count towards these three conditions.
  */
 class MemoryIndex(private val items: List<MemoryItem>) {
     private val docs: List<Map<String, Int>> = items.map { item ->
         val counts = HashMap<String, Int>()
         Tokenize.terms(item.content).forEach { counts.merge(it, 1, Int::plus) }
-        // 单字检索词(「辣」)本身就切成单字;多字检索词不另拆单字,免得单字噪声盖过两字命中
+        // A single-character keyword ("辣") is itself split into a single character; multi-character keywords are not also split into single characters, so that single-character noise does not drown out pair hits
         item.keywords.flatMap { Tokenize.terms(it) }.forEach { counts.merge(it, KEYWORD_TF, Int::plus) }
         counts
     }
     private val lengths = docs.map { d -> d.values.sum() }
     private val keywordTerms: List<Set<String>> = items.map { it.keywords.flatMap { k -> Tokenize.terms(k.lowercase(Locale.ROOT)) }.toSet() }
 
-    /** 按分数从高到低。 */
+    /** Sorted by score, highest first. */
     fun search(query: String, limit: Int, includePending: Boolean = false): List<Pair<MemoryItem, Double>> {
         val eligible = items.indices.filter { includePending || items[it].status == MemoryStatus.active }
         if (eligible.isEmpty() || limit <= 0) return emptyList()
@@ -131,7 +131,7 @@ class MemoryIndex(private val items: List<MemoryItem>) {
                 val kt = Tokenize.terms(k)
                 q.contains(k) || (kt.isNotEmpty() && kt.all { it in termSet })
             }
-            // 只撞上一个词:这个词要只此一条有,而且是这条的检索词(「以后」这类常用词撞上不算)
+            // Only one term hit: that term must appear in this item alone and be one of its keywords (a hit on a common word like "以后" (later) does not count)
             val relevant = keywordHit || multi.size >= 2 ||
                 (multi.size == 1 && df.getValue(multi.single()) == 1 && multi.single() in keywordTerms[i])
             if (!relevant) return@mapNotNull null
@@ -149,7 +149,7 @@ class MemoryIndex(private val items: List<MemoryItem>) {
         const val B = 0.75
         const val KEYWORD_TF = 2
         const val MIN_CORPUS = 50
-        // 只作用于查询词:口头的虚词两字组合,几乎每句话都有,不能单凭它们算相关
+        // Applies only to query terms: two-character spoken function-word combinations that appear in nearly every sentence; they alone cannot make an item relevant
         val STOP_TERMS = setOf(
             "帮我", "给我", "一下", "我的", "不要", "这个", "那个", "可以", "一个", "用户",
             "今天", "这次", "现在", "什么", "怎么", "我们", "一些", "看看",

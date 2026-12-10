@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import com.wangzan101.mika.core.prompt.Prompts
@@ -5,26 +6,26 @@ import com.wangzan101.mika.core.screen.observation.Untrusted
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Mika 主动提议改进（设计稿 §11.5）：用户在场的任务用到小应用、工具记下了信号（`rejected_params` 参数被拒、
- * `raw_sql` 用了只读 SQL）后，交出回答之后在后台用轻量模型起草一条建议。这里只管规则：
- * 哪些信号要起草、给模型的提示、回复怎么收、登记里留几条。
+ * Mika proactively suggests improvements (design doc §11.5): after a task with the user present used a mini app and the tools recorded a signal (`rejected_params` parameters rejected,
+ * `raw_sql` read-only SQL used), once the answer is delivered a light model drafts a suggestion in the background. This only covers the rules:
+ * which signals get a draft, the prompt for the model, how the reply is taken, and how many are kept in the record.
  */
 object Suggestions {
-    /** 每个小应用最多留几条未处理的建议。 */
+    /** The most unhandled suggestions kept per mini app. */
     const val MAX = 3
 
-    /** 同样的信号多久之内不重复起草。 */
+    /** How long the same signal is not drafted again. */
     const val WINDOW_MS = 7 * 24 * 60 * 60 * 1000L
 
-    /** 给人看的那句话最多几个字。 */
+    /** The most characters in the sentence shown to people. */
     const val TEXT_MAX = 40
 
-    /** 当迭代目标的那句话最多几个字。 */
+    /** The most characters in the sentence used as the iteration goal. */
     const val GOAL_MAX = 120
 
     /**
-     * [signals] 里这次该起草的：未处理的已满 [MAX] 条时一个都不起草；
-     * 7 天内起草过同一信号的去掉——看 [MiniAppEntry.drafted]（建议被「不用」删掉后还记着）和还在的建议。
+     * Which of [signals] should be drafted this time: none when the unhandled ones have already reached [MAX];
+     * signals already drafted within 7 days are dropped - based on [MiniAppEntry.drafted] (still kept after a suggestion is deleted with "don't use") and the suggestions still there.
      */
     fun shouldDraft(entry: MiniAppEntry, signals: Set<String>, nowMs: Long): Set<String> {
         if (entry.suggestions.size >= MAX) return emptySet()
@@ -35,8 +36,8 @@ object Suggestions {
     }
 
     /**
-     * 给轻量模型的提示（`roles/miniapp_suggest.md`）：信号、小应用的名片 [card]、用户这次的话 [userWords]。
-     * 名片和用户的话都包在 untrusted 里；名片为空（端口没取到）时用清单 [m] 的名字和说明顶上。
+     * Prompt for the light model (`roles/miniapp_suggest.md`): the signals, the mini app's card [card], and what the user said this time [userWords].
+     * The card and the user's words are both wrapped in untrusted; when the card is empty (the port didn't get it), the name and description from manifest [m] stand in.
      */
     fun prompt(m: MiniAppManifest, card: String, signals: Set<String>, userWords: String): String {
         val shown = card.trim().ifEmpty { listOf(m.name, m.description).filter { it.isNotBlank() }.joinToString("\n") }
@@ -53,8 +54,8 @@ object Suggestions {
     }
 
     /**
-     * 模型回复里的 `{"text":"…","goal":"…"}`（可能包在说明或代码块里）变成一条建议；
-     * 去掉首尾空白后 text 为空或超过 [TEXT_MAX] 字、goal 为空或超过 [GOAL_MAX] 字、不是字符串，都为 null。
+     * Turns `{"text":"…","goal":"…"}` in the model's reply (possibly wrapped in explanation or a code block) into a suggestion;
+     * null when, after trimming surrounding whitespace, text is empty or over [TEXT_MAX] characters, goal is empty or over [GOAL_MAX] characters, or either isn't a string.
      */
     fun parse(reply: String, signal: String, nowMs: Long, id: String): Suggestion? {
         val obj = firstJsonObject(reply) ?: return null
@@ -65,7 +66,7 @@ object Suggestions {
         return Suggestion(id, text, goal, signal, nowMs)
     }
 
-    /** 把 [s] 加进登记：只留按时间最新的 [MAX] 条、最新的在前（同 id 的替换）；[MiniAppEntry.drafted] 记下这种信号起草的时间（只往后挪）。 */
+    /** Adds [s] to the record: keeps only the newest [MAX] by time, newest first (one with the same id is replaced); [MiniAppEntry.drafted] records when this kind of signal was drafted (only ever moves later). */
     fun add(entry: MiniAppEntry, s: Suggestion): MiniAppEntry {
         val kept = (entry.suggestions.filter { it.id != s.id } + s).sortedByDescending { it.atMs }.take(MAX)
         val at = maxOf(entry.drafted[s.signal] ?: s.atMs, s.atMs)

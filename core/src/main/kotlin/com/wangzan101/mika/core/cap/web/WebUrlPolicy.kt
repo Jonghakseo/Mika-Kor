@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.web
 
 import com.wangzan101.mika.core.tool.PACKAGE_NAME_RE
@@ -5,20 +6,20 @@ import java.net.URI
 import java.net.URLDecoder
 import com.wangzan101.mika.core.net.UrlHost
 
-/** 页面想跳去 App 的链接;[packageName] 能从链接里解析出来、且是合法包名时才有。 */
+/** A link the page wants to jump to an app with; [packageName] is present only when it can be parsed from the link and is a valid package name. */
 data class ExternalLink(val url: String, val packageName: String?)
 
-/** 网址规则:能打开什么、哪些是跳 App 的链接、两个地址是否同一站点。 */
+/** URL rules: what can be opened, which links jump to apps, and whether two addresses are the same site. */
 object WebUrlPolicy {
-    /** 浏览器自身协议:既不能导航,也不是跳 App。 */
+    /** The browser's own schemes: neither navigable nor app jumps. */
     private val BROWSER_SCHEMES = setOf("http", "https", "file", "content", "javascript", "data", "about", "blob")
 
     private val SCHEME_RE = Regex("^[A-Za-z][A-Za-z0-9+.-]*$")
 
-    /** 号码类协议:冒号后面就是号码,全是数字(tel:10086)也不是「主机:端口」。 */
+    /** Number schemes: what follows the colon is the number, and even all digits (tel:10086) is not "host:port". */
     private val NUMBER_SCHEMES = setOf("tel", "sms", "smsto", "mms", "mmsto", "callto", "fax", "wtai")
 
-    /** 应用商店的网页地址(主机, 路径前缀):打开它们的用意是装或开 App。 */
+    /** Web addresses of app stores (host, path prefix): opening them is meant to install or open an app. */
     private val STORE_PAGES = listOf(
         "play.google.com" to "/store/apps",
         "market.android.com" to "/details",
@@ -26,7 +27,7 @@ object WebUrlPolicy {
         "itunes.apple.com" to "/",
     )
 
-    /** null = 可以打开;否则是给模型的 invalid_arguments 说明。 */
+    /** null = can be opened; otherwise an invalid_arguments explanation for the model. */
     fun checkNavigable(url: String): String? {
         val u = url.trim()
         if (u.isEmpty()) return "the URL is empty"
@@ -37,7 +38,7 @@ object WebUrlPolicy {
         return null
     }
 
-    /** intent:、自定义协议、应用商店链接(含商店网页) → 跳 App 的链接;普通网页与浏览器自身协议为 null。 */
+    /** intent:, custom schemes, app store links (including store web pages) → links that jump to apps; null for ordinary web pages and the browser's own schemes. */
     fun external(url: String): ExternalLink? {
         val u = url.trim()
         val scheme = scheme(u) ?: return null
@@ -59,8 +60,8 @@ object WebUrlPolicy {
     }
 
     /**
-     * 跳 App 的链接没有 App 接时改去的网页:intent: 里网站给的 S.browser_fallback_url;只认 http(s),没有为 null。
-     * 应用商店的网页地址没有:在浏览器里打开它又会被认成跳 App。
+     * The web page to go to instead when no app handles an app link: S.browser_fallback_url that the site gives in intent:; only http(s) is accepted, null if none.
+     * App store web addresses have none: opening them in the browser would be recognized as an app jump again.
      */
     fun fallbackUrl(link: ExternalLink): String? {
         val u = link.url.trim()
@@ -75,16 +76,16 @@ object WebUrlPolicy {
 
     private val WEB_SCHEMES = setOf("http", "https")
 
-    /** 小写 ASCII 域名(国际化域名转成 xn-- 形式),去掉端口和开头的 www.;解析不出为 null。 */
+    /** Lowercase ASCII domain (internationalized domains converted to xn-- form), with the port and a leading www. removed; null if it can't be parsed. */
     fun host(url: String): String? = UrlHost.of(url)
 
-    /** 两个地址是否同一站点,见 [UrlHost.sameSite]。 */
+    /** Whether two addresses are the same site; see [UrlHost.sameSite]. */
     fun sameSite(a: String, b: String): Boolean = UrlHost.sameSite(a, b)
 
-    /** 可注册域名,见 [UrlHost.registrable]。 */
+    /** Registrable domain; see [UrlHost.registrable]. */
     fun registrable(host: String): String? = UrlHost.registrable(host)
 
-    /** 同源:协议、主机名、端口都相同(缺省端口按协议补齐)。 */
+    /** Same origin: scheme, host name and port all equal (a missing port is filled in from the scheme). */
     fun sameOrigin(a: String, b: String): Boolean {
         val oa = origin(a) ?: return false
         return oa == origin(b)
@@ -106,7 +107,7 @@ object WebUrlPolicy {
         return p.takeIf(PACKAGE_NAME_RE::matches)
     }
 
-    /** 协议名(小写);「example.com:8080」「localhost:3000」这类没写协议的不算。 */
+    /** Scheme name (lowercase); things without a scheme such as "example.com:8080" or "localhost:3000" do not count. */
     private fun scheme(url: String): String? {
         val i = url.indexOf(':')
         if (i <= 0) return null

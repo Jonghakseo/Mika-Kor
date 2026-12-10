@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.remote
 
 import com.wangzan101.mika.core.miniapp.PageValues
@@ -10,8 +11,8 @@ import kotlinx.serialization.json.putJsonArray
 import java.net.URLDecoder
 
 /**
- * 普通 HTTP/JSON 的只读 Web 控制台入口,和任务 API 并列挂在 [RemoteTaskApi.ROOT] 下。
- * 认证由调用方统一完成(局域网 [RemoteHost]、出站隧道 [RelayClient]),这里只管路由、分页和截断。
+ * Entry point of the read-only web console over plain HTTP/JSON, mounted next to the task API under [RemoteTaskApi.ROOT].
+ * Authentication is done by the caller (local network [RemoteHost], outbound tunnel [RelayClient]); this only handles routing, paging and truncation.
  */
 class CompanionApi(private val companion: RemoteCompanion) {
 
@@ -132,7 +133,7 @@ class CompanionApi(private val companion: RemoteCompanion) {
         const val RUNNING = "${RemoteTaskApi.ROOT}/running"
         private val ID = Regex("[A-Za-z0-9_-]+")
 
-        /** [RemoteEndpoints] 据此把只读控制台的路径交给这里,其余仍走任务 API。 */
+        /** [RemoteEndpoints] uses this to hand the read-only console paths here; everything else still goes to the task API. */
         fun owns(path: String) = path == CONVERSATIONS || path == RUNNING || path.startsWith("$CONVERSATIONS/")
     }
 }

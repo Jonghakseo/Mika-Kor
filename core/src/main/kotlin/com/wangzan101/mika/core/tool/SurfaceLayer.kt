@@ -1,69 +1,70 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.tool
 
 import kotlinx.serialization.json.JsonObject
 
 /**
- * 有界面的能力(手机、网页)共用的那一层在每次调用前后做的事:在操作哪块屏、动作前后看一眼报实际效果、附上动作之后的界面、
- * 等界面稳定、此刻的样子。分发器只经这个接口用到它,不认识读屏、元素、编号这些界面状态;具体实现由装配层在开局给。
- * 屏用能力的 id 指。
+ * What the layer shared by capabilities with a UI (phone, web) does before and after each call: which screen is being operated, a look before and after the action to report the actual effect, attaching the UI after the action,
+ * waiting for the UI to settle, what it looks like at this moment. The dispatcher only uses it through this interface and knows nothing of UI state such as screen reads, elements and refs; the concrete implementation is given by the assembly layer at the start.
+ * Screens are referred to by capability id.
  */
 internal interface SurfaceLayer {
-    /** 此刻在操作的那块屏;没有调用在进行时是最近一次成功操作的那块,任务开始时是第一块。 */
+    /** The screen being operated right now; with no call in progress, the one most recently operated successfully, and the first one at the start of the task. */
     val current: String
 
-    /** 一次调用开始,作用在 [id] 那块屏上;不是屏或没给时沿用此刻那块。 */
+    /** A call starts, acting on the screen [id]; if it is not a screen or not given, keep the current one. */
     fun enter(id: String?)
 
-    /** 那次调用结束;[succeeded] 时它那块屏成为最近操作的屏。 */
+    /** That call ended; when [succeeded], its screen becomes the most recently operated one. */
     fun leave(succeeded: Boolean)
 
-    /** 这个工具作用在哪块屏上;不是屏幕工具为 null。 */
+    /** Which screen this tool acts on; null for a non-screen tool. */
     fun surfaceOf(tool: AgentTool?): String?
 
-    /** 用另一块屏的编号操作这块屏的工具时给模型的结果(不执行);认不出或没用错为 null。 */
+    /** The result given to the model (without executing) when a tool for this screen is used with a ref from another screen; null when it can't be told or wasn't misused. */
     fun misaimed(tool: AgentTool, args: JsonObject, tools: ToolIndex): ToolExecution?
 
-    /** 这次调用不是界面上的(或没走到 [around]):上一次留下的动作目标不留。 */
+    /** This call isn't on the UI (or never reached [around]): the action target left over from the previous call is not kept. */
     fun skip()
 
     /**
-     * 包住一次工具执行:之前做界面上的准备,[body] 拿到「这次由界面一侧报实际效果」与否,之后做界面上的收尾
-     * (按 [inlineScreen] 附界面差异、附画面、报效果、清掉看图得来的点)。
+     * Wrap one tool execution: UI preparation before it, [body] receives whether "the UI side reports the actual effect this time", and UI wrap-up after it
+     * (per [inlineScreen], attach the UI diff, attach the frame, report the effect, clear points obtained by vision).
      */
     suspend fun around(tool: AgentTool, args: JsonObject, inlineScreen: Boolean, body: suspend (reportsEffect: Boolean) -> ToolExecution): ToolExecution
 
-    /** 开着时写操作执行前取目标元素与锚点(回放开关打开时由循环设置)。 */
+    /** When on, the target element and anchors are taken before a write is executed (set by the loop when the replay switch is on). */
     var captureTargets: Boolean
 
-    /** 运行记录用:模型编号此刻对应的端口编号;没有为空。 */
+    /** For run records: the port IDs that the model's refs currently map to; empty if none. */
     fun portRecord(tool: AgentTool?, args: JsonObject): JsonObject
 
-    /** 模型此刻还看得到哪些读取(按编号)。 */
+    /** Which reads (by ID) the model can still see right now. */
     fun setVisible(ids: Set<String>)
 
-    /** 等最近操作的那块屏稳定,最多 [timeoutMs];读不到状态也照常返回。 */
+    /** Waits for the most recently operated screen to settle, at most [timeoutMs]; returns as usual even when the state can't be read. */
     suspend fun settle(timeoutMs: Long)
 
-    /** 最近操作的那块屏此刻看得到的字(每个元素一条,不登记编号);读不到为空。 */
+    /** The text visible right now on the most recently operated screen (one entry per element, no refs registered); empty when it can't be read. */
     suspend fun visibleText(): List<String>
 
     /**
-     * 在最近操作的那块屏上等到 [until] 成立,或看出意外、到了时限、[interrupted] 为真(用户插了话)就不再等;
-     * 时间按 [clock] 算。读屏不登记编号。
+     * On the most recently operated screen, wait until [until] holds, or stop waiting on seeing something unexpected, hitting the time limit, or [interrupted] being true (the user steered);
+     * time is measured by [clock]. Screen reads register no refs.
      */
     suspend fun waitUntil(until: Until, clock: () -> Long, interrupted: () -> Boolean): UntilOutcome
 
-    /** 最近操作的那块屏此刻的一帧和它的画面编号;受保护、截不到为 null。 */
+    /** The current frame of the most recently operated screen and its frame ID; null when protected or it can't be captured. */
     suspend fun imageNow(): Pair<ByteArray, Int>?
 
-    /** 此刻的样子(内容和画面同一时刻);什么都没打开时为 null。观察还没记进账本。 */
+    /** What it looks like at this moment (content and screen image from the same moment); null when nothing is open. The observations are not yet recorded in the ledger. */
     suspend fun viewNow(): ToolDispatcher.Glance?
 
-    /** 此刻那个地方的版本(网页的手机版、电脑版);没有或读不到为 null。 */
+    /** The version of the current place (mobile or desktop version of a web page); null when there is none or it can't be read. */
     suspend fun mode(): String?
 }
 
-/** 一块屏都没装的任务(群里不是主人在说话、只聊天的那一轮):没有屏可看、可等,调用直接执行。 */
+/** A task with no screen at all (a turn that only chats, in a group where the speaker is not the owner): there is no screen to look at or wait on, so calls run directly. */
 internal object NoSurfaces : SurfaceLayer {
     override val current: String get() = ""
     override fun enter(id: String?) {}

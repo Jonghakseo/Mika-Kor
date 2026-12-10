@@ -1,8 +1,9 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.uistate
 
-/** 一个元素自己的上下文,判它做的是什么时只看这些,不看整屏:同一行上的文字(附着的标签、行里的说明)。 */
+/** An element's own context, the only thing looked at when judging what it does, not the whole screen: text on the same row (attached labels, descriptions in the row). */
 object ElementContext {
-    /** 同一行:中心落在元素的上下范围里,或元素的中心落在它的上下范围里。 */
+    /** Same row: its center falls within the element's vertical extent, or the element's center falls within its vertical extent. */
     fun row(e: UiElement, s: ScreenSnapshot): List<UiElement> {
         if (e.bounds.size != 4) return emptyList()
         val cy = (e.bounds[1] + e.bounds[3]) / 2

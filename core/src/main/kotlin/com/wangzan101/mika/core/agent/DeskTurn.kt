@@ -1,20 +1,21 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 /**
- * 前台写进会话的轮次(聊天、通话走前台时):前台自己回的话,不是后台任务跑出的结果。
- * - [STATUS]:用户说了一句,前台回了一句(可能顺手派了单,派出的任务记在 [Turn.deskTasks]);
- * - [REPORT_STATUS]:后台任务有了变化,前台说的一句汇报(没有用户的话)。
- * 两种都是正常的回话,不是「没办完」;交给模型时说成前台回的话(见 [Conversation.context])。
+ * Turns the front desk writes into the conversation (when chat or calls go through the front desk): the front desk's own reply, not the result of a background task.
+ * - [STATUS]: the user said something and the front desk replied (it may have dispatched a task along the way; dispatched tasks are recorded in [Turn.deskTasks]);
+ * - [REPORT_STATUS]: a background task changed and the front desk said a report (no words from the user).
+ * Both are normal replies, not "not done"; given to the model as what the front desk replied (see [Conversation.context]).
  */
 object DeskTurn {
     const val STATUS = "desk"
     const val REPORT_STATUS = "desk_report"
 
-    /** 聊天页前台那一轮的 [Turn.runId] 前缀:只用来认这一轮(界面上的和存下的对上),没有对应的运行记录。 */
+    /** [Turn.runId] prefix of a front desk turn on the chat screen: only used to recognize the turn (matching the one in the UI with the stored one); there is no matching run record. */
     const val RUN_PREFIX = "desk:"
 
     fun isDesk(t: Turn): Boolean = t.status == STATUS || t.status == REPORT_STATUS
 
-    /** 前台这一轮没回出来、也没派成时记下的原因([Turn.note]);正常回了话的为 null。 */
+    /** The reason recorded when the front desk failed to reply and failed to dispatch in this turn ([Turn.note]); null when it replied normally. */
     fun failure(t: Turn): String? = t.note?.takeIf { t.status == STATUS }
 }

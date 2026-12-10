@@ -1,11 +1,12 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.teach
 
 /**
- * 进程重启后怎么接着用硬盘上的会话。
+ * How to carry on with the session on disk after the process restarts.
  *
- * 采集、暂停都不能在重启后继续采，改成已停下。
- * 已经在总结、但草稿还没存下来的会话，要退回总结中再整理一次：只有总结中才允许写入草稿和失败原因，
- * 停在总结好会让这次示范一直卡在「没能写成草稿」，草稿即使写成了也显示不出来。
+ * Capturing and paused cannot keep capturing after a restart; they become stopped.
+ * A session that was already summarising but whose draft was not saved yet goes back to summarising to be summed up again: only summarising may write the draft and the failure reason;
+ * leaving it at summarised would keep this demonstration stuck at "Could not write the draft", and even a written draft would not show.
  */
 object TeachRecovery {
     fun afterLoad(session: TeachSession): TeachSession = when {

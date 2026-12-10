@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.general
 
 import com.wangzan101.mika.core.prompt.Prompts
@@ -21,7 +22,7 @@ import com.wangzan101.mika.core.tool.str
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** 做不成、问用户或交给用户的工具:结果里带给循环的 [Outcome]。 */
+/** Tools for can't be done, asking the user, or handing to the user: the result carries the [Outcome] for the loop. */
 internal object EndNotDone : AgentTool {
     override val verb = Verb.EndNotDone
     override val label = "说明没办成的原因"
@@ -65,7 +66,7 @@ internal object AskUser : AgentTool {
     }
 }
 
-/** 交给用户亲手操作屏幕;要过锁屏关卡(用户要在屏上操作)。 */
+/** Hand to the user to operate the screen by hand; must pass the lock screen gate (the user has to operate on the screen). */
 internal object HandToUser : SurfaceAware {
     override val verb = Verb.HandToUser
     override val label = "请你接手"
@@ -86,9 +87,9 @@ internal object HandToUser : SurfaceAware {
         val r = TAKEOVER_REASON_ALIASES[raw] ?: raw
         if (r !in TAKEOVER_REASONS) throw ArgError("reason", "must be one of ${TAKEOVER_REASONS.joinToString("|")}")
         val m = a.str("message", max = 1000)!!
-        // 付款:模型没写的项用之前被拒的付款申报里的
+        // Payment: fields the model didn't write are taken from the payment declaration refused earlier
         val declared = ctx.refusedPay.takeIf { r == "payment" }
-        // 只给紧接着的那次付款接管用,之后无关的付款不串用
+        // Only used for the payment takeover that immediately follows; later unrelated payments don't pick it up
         if (declared != null) ctx.refusedPay = null
         val item = a.str("item", max = 10000)?.let(::capField) ?: declared?.content
         val amount = a.str("amount", max = 10000)?.let(::capField) ?: declared?.amount

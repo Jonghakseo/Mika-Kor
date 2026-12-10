@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model.usage
 
 import com.wangzan101.mika.core.agent.ContextBuilder
@@ -55,7 +56,7 @@ data class RequestComposition(
                                 message.role == Role.User && message.author == Author.Mika -> {
                                     when {
                                         part.text.startsWith(LlmBrain.BACKGROUND_PREFIX) -> {
-                                            // 任务板之后的记忆、小应用两段都算参考资料
+                                            // The memory and mini app sections after the task board both count as reference material
                                             val memoryAt = listOf(DeskBackground.MEMORY_HEADING, DeskBackground.miniAppsHeading())
                                                 .map(part.text::indexOf).filter { it >= 0 }.minOrNull() ?: -1
                                             if (memoryAt >= 0) {

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.model.Capabilities
@@ -11,15 +12,15 @@ import com.wangzan101.mika.core.model.ToolSpec
 import kotlinx.coroutines.CancellationException
 
 /**
- * 按顺序排好的一串模型(主的在前,后面是备援;只有一个也行),给前台(聊天和通话)用:它们不经过 [ModelCaller],
- * 也不像 [GroupPool] 那样有模型组和健康记录。和任务主循环一样处理失败:一时的故障(限流、5xx、网络、流断、流里坏帧)
- * 先在同一个模型上按 [retry] 重试(等多久、限流冷却都走 [ModelRetry],和 [ModelCaller] 同一份),
- * 放弃之后错误可转移的换下一个([FailoverPolicy.canFailover],组里没人可用也换)。每次调用都从主模型问起,
- * 主模型还在限流冷却、要等的超过换模型的门槛,而后面有不用等这么久的模型时,先问后面的([ModelRetry.skipCooling]);
- * 后面的都没答出来,再回头等跳过的模型冷却完问它。
- * [RetryPolicy.taskWaitBudgetMs] 管的是一次调用里花在等重试上的总时间。
+ * A list of models in order (the main one first, then the fallbacks; just one also works), used by the front desk (chat and calls): they do not go through [ModelCaller],
+ * and have no model groups and health records like [GroupPool]. Failures are handled like the task main loop: a temporary failure (rate limit, 5xx, network, stream drop, bad frame in the stream)
+ * is first retried on the same model per [retry] (how long to wait and the rate-limit cooldown both go through [ModelRetry], shared with [ModelCaller]),
+ * and after giving up, an error that allows failover moves to the next one ([FailoverPolicy.canFailover]; also when no one in the group is available). Every call starts by asking the main model;
+ * when the main model is still in rate-limit cooldown, the wait exceeds the threshold for switching models, and a later model doesn't have to wait that long, the later ones are asked first ([ModelRetry.skipCooling]);
+ * if none of the later ones answer, go back, wait for the skipped model's cooldown to end, and ask it.
+ * [RetryPolicy.taskWaitBudgetMs] governs the total time spent waiting on retries within one call.
  *
- * 换模型时去掉别家模型的思考内容和工具调用私有字段([stripForeignPrivate]);流式里已经吐过字,重试或换模型前先用 onText("") 清空。
+ * When switching models, other vendors' thinking content and private tool-call fields are removed ([stripForeignPrivate]); if text has already been streamed out, clear it with onText("") before retrying or switching models.
  */
 class RetryingChatModel(
     private val models: List<ChatModel>,
@@ -47,10 +48,10 @@ class RetryingChatModel(
 
     private suspend fun attempt(system: String, messages: List<Message>, tools: List<ToolSpec>, onText: ((String) -> Unit)?): ModelReply {
         var waited = 0L
-        // 在第 index 个模型上按 [ModelRetry] 重试;放弃时抛出它最后的错误
+        // Retry on the index-th model per [ModelRetry]; on giving up, throw its last error
         suspend fun ask(index: Int): ModelReply {
             val model = models[index]
-            // 主模型看原样的上文;换到备援时它读不懂别家的私有字段,原样发过去常被直接拒绝
+            // The main model sees the context as is; a fallback can't read another vendor's private fields, and sending them as is often gets rejected outright
             val view = if (index == 0) messages else stripForeignPrivate(messages)
             val again = ModelRetry(retry, hasNext = index < models.lastIndex)
             while (true) {
@@ -70,7 +71,7 @@ class RetryingChatModel(
         var last: Throwable? = null
         val skipped = ArrayList<Int>()
         for (index in models.indices) {
-            // 这个模型还在限流冷却、要等的超过换模型的门槛,后面有不用等这么久的:先问后面的
+            // This model is still in rate-limit cooldown, the wait exceeds the threshold for switching models, and a later one doesn't have to wait that long: ask the later ones first
             if (ModelRetry.skipCooling(models[index].name, models.drop(index + 1).map { it.name })) {
                 skipped += index
                 continue
@@ -84,7 +85,7 @@ class RetryingChatModel(
                 if (index == models.lastIndex || !canFailover(e)) break
             }
         }
-        // 后面的都没答出来:回头等跳过的模型冷却完再问,和没跳过时一样每个模型都问到
+        // None of the later ones answered: go back, wait for the skipped models' cooldown to end and ask them, so that every model is asked just as without skipping
         for (index in skipped) {
             try {
                 return ask(index)

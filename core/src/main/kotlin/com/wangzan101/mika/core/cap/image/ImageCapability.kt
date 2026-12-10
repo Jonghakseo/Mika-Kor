@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.image
 
 import com.wangzan101.mika.core.capability.Capability
@@ -8,7 +9,7 @@ import com.wangzan101.mika.core.prompt.Prompts
 import com.wangzan101.mika.core.tool.AgentTool
 import com.wangzan101.mika.core.tool.ToolContext
 
-/** 图片能力:生成、改图、存相册。没有配置图片模型时整个能力不装,工具也不发给模型。 */
+/** Image capability: generate, edit images, save to the gallery. When no image model is configured, the whole capability is not installed and the tools are not sent to the model. */
 const val IMAGE = "image"
 
 internal class ImageCapability(
@@ -34,7 +35,7 @@ internal class ImageCapability(
         ctx[KEY] = this
     }
 
-    /** 本任务已经生成/要生成的张数;超过上限时工具直接拒绝,不去花服务商的钱。 */
+    /** Number of images this task has generated / is about to generate; above the limit the tool refuses right away instead of spending the provider's money. */
     @Synchronized fun reserve(count: Int): Boolean {
         if (count < 1 || used + count > maxPerTask) return false
         used += count

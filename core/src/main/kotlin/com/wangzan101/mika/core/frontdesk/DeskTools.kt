@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.frontdesk
 
 import kotlinx.serialization.json.JsonArray
@@ -9,12 +10,12 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * 前台用哪一套工具:和用户本人说话时派单、补充、转达回答、取消、读一件任务的完整结果;在电话里替用户说话时只能请示主人。
- * 前台没有查询类工具:任务状态和相关记忆由代码每轮放进上下文(见 [DeskBackground]),要查资料、上网的派给后台。
+ * Which tool set the front desk uses: when talking with the user themselves, dispatch, add to a task, relay an answer, cancel, and read a task's full result; when speaking for the user on a phone call, only ask the owner.
+ * The front desk has no query tools: task states and related memories are put into the context by code every turn (see [DeskBackground]); looking things up or going online is dispatched to the background.
  */
 enum class DeskToolSet { User, Phone }
 
-/** 前台的工具定义(名字、说明、参数的 JSON Schema),形状和实时语音协议的工具一致,[LlmBrain.toolSpec] 能直接转换。 */
+/** The front desk's tool definitions (name, description, JSON Schema of the parameters), shaped like the tools of the realtime voice protocol so that [LlmBrain.toolSpec] can convert them directly. */
 object DeskTools {
     const val DISPATCH = "dispatch_task"
     const val ADD = "add_to_task"
@@ -23,17 +24,17 @@ object DeskTools {
     const val READ_RESULT = "read_task_result"
     const val ASK_OWNER = "ask_owner"
 
-    /** 用户定的原文,逐字使用。 */
+    /** Text the user decided on, used word for word. */
     private const val WORDS_DESCRIPTION = "用户说过的原话，逐字照抄，不要改写"
 
-    /** 把一件已办完的任务的完整结果一并交过去的参数(见 [DeskToolExecutor])。 */
+    /** The argument that hands over a finished task's full result along with the call (see [DeskToolExecutor]). */
     const val RESULT_OF = "result_of"
     private const val RESULT_OF_DESCRIPTION = "Optional. The task id of a finished task whose full result this work needs " +
         "(to continue from it or act on it). Its complete result is attached as is; never paste it into words or note."
 
     /**
-     * 派出去的任务实际能做的事。前台手上只有这几个工具,不写明的话模型会以为整个环境没有执行能力(#1131)。
-     * 后台任务的工具随设置变,这里写的是每件任务都有的那些;提示词 `roles/front_desk.md` 里有同样的一段。
+     * What a dispatched task can actually do. The front desk itself only has these few tools; if this is not spelled out, the model assumes the whole environment cannot act (#1131).
+     * Background task tools vary with settings; listed here are the ones every task has. The prompt `roles/front_desk.md` has the same passage.
      */
     private const val WORK_CAN = "The work you start runs with far more tools than you have here: it operates apps " +
         "and the user's accounts on the phone, browses the web (search, read pages, download files), runs commands in " +

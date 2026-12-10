@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.safety.guard.GuardVerdict
@@ -6,17 +7,17 @@ import com.wangzan101.mika.core.tool.Outcome
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * 停止规则:任务什么时候、以什么结局结束(放弃、守卫叫停、模型出错、没给出回答、步数用完)。办完不在这里:
- * 不带工具调用的回复就是回答,由循环核对后交出。纯函数;结局里给用户看的说明不发给模型。
+ * Stop rules: when and with what outcome a task ends (giving up, a guard stop, a model error, no answer given, steps used up). Finishing the job is not here:
+ * a reply without tool calls is the answer, which the loop checks and hands over. Pure function; the explanation for the user in the outcome is not sent to the model.
  */
 internal object StopRules {
-    /** 一个动作执行完之后:放弃了就按它结束;否则守卫([stop],屏幕守卫或不动屏幕的工具的守卫)叫停了就停。都没有为 null,接着做。 */
+    /** After an action has run: if it gave up, end by that; otherwise if a guard ([stop], the screen guard or the guard of a tool that does not touch the screen) stopped it, stop. Null when neither, and carry on. */
     fun afterAction(outcome: Outcome?, stop: GuardVerdict?): TaskState? = when (outcome) {
         is Outcome.Failure -> TaskState.Failed(outcome.message, FailKind.GaveUp)
         else -> stop?.let(::guard)
     }
 
-    /** 步数用完后的最后一轮调了工具(只给了 end_not_done):放弃按它结束,否则算步数用完。 */
+    /** The final turn after the steps were used up called a tool (only end_not_done was offered): if it gave up, end by that; otherwise it counts as steps used up. */
     fun afterFinalTurn(outcome: Outcome?, maxSteps: Int): TaskState = when (outcome) {
         is Outcome.Failure -> TaskState.Failed(outcome.message, FailKind.GaveUp)
         else -> stepLimit(maxSteps)
@@ -24,20 +25,20 @@ internal object StopRules {
 
     fun stepLimit(maxSteps: Int) = FailureTexts.failed(FailureCode.StepLimit(maxSteps), FailKind.StepLimit)
 
-    /** 收尾请求本身失败或仍没交出结果时，按触发收尾的原因落结局，不谎报步数用完。 */
+    /** When the wrap-up request itself fails or still hands over no result, set the outcome by the reason that triggered the wrap-up, rather than falsely reporting steps used up. */
     fun closeoutFailed(reason: Closeout, maxSteps: Int): TaskState.Failed = when (reason) {
         Closeout.StepLimit -> stepLimit(maxSteps)
         Closeout.Completed -> FailureTexts.failed(FailureCode.CloseoutNoResult, FailKind.Model)
         Closeout.NoNewData -> FailureTexts.failed(FailureCode.NoNewData(NewDataTracker.LIMIT), FailKind.Guard)
     }
 
-    /** 提醒过一次,模型仍然回了空话(或又被输出上限截断)。 */
+    /** Reminded once, and the model still replied with nothing (or was cut off by the output limit again). */
     fun noAnswer() = FailureTexts.failed(FailureCode.NoAnswer, FailKind.Model)
 
-    /** 退回过一次,模型的工具调用又以文字形式回来了(见 [LeakedToolCall]):不把原样的标记当回答交出。 */
+    /** Sent back once, and the model's tool call came back as text again (see [LeakedToolCall]): do not hand over the raw markup as the answer. */
     fun toolCallAsText() = FailureTexts.failed(FailureCode.ToolCallAsText, FailKind.Model)
 
-    /** 模型调用失败(重试过仍不行,或重试也没用)。 */
+    /** The model call failed (still failing after retries, or retrying would not help). */
     fun modelFailed(e: Throwable): TaskState.Failed = when (e) {
         is ModelError.TaskBudgetExceeded, is ModelError.DailyBudgetExceeded, is ModelError.ProactiveBudgetExceeded ->
             FailureTexts.failed(FailureCode.of(e), FailKind.TokenLimit)
@@ -59,5 +60,5 @@ internal object StopRules {
     }
 }
 
-/** 模型错误给用户看的说明(按界面语言,见 [FailureTexts])。 */
+/** The explanation of a model error shown to the user (in the UI language, see [FailureTexts]). */
 internal fun userReason(e: ModelError): String = FailureTexts.text(FailureCode.of(e))

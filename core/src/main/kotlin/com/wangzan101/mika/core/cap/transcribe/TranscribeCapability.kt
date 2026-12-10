@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.transcribe
 
 import com.wangzan101.mika.core.capability.Capability
@@ -8,7 +9,7 @@ import com.wangzan101.mika.core.prompt.Prompts
 import com.wangzan101.mika.core.tool.AgentTool
 import com.wangzan101.mika.core.tool.ToolContext
 
-/** 转写能力:把工作区里的音频文件转成文字;动态端口由目录和执行按当前选择过滤。 */
+/** Transcription capability: transcribes audio files in the workspace into text; the dynamic port is filtered by the catalog and execution per the current selection. */
 const val TRANSCRIBE = "transcribe"
 
 internal class TranscribeCapability(

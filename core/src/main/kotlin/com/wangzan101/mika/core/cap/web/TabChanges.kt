@@ -1,11 +1,12 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.web
 
 /**
- * 一次网页动作前后,本任务的标签有什么变化(页面开了新窗口、页面关掉了自己、为腾位置关掉了旧标签),写成给模型的一句提示。
- * 网页工具只作用于当前标签:当前标签换了而模型不知道,它会以为点了没反应,或在错的页面上接着做。
+ * How this task's tabs changed between before and after a web action (the page opened a new window, the page closed itself, an old tab was closed to make room), written as a one-sentence hint for the model.
+ * Web tools act only on the current tab: if the current tab changed without the model knowing, it would think a tap did nothing, or carry on on the wrong page.
  */
 object TabChanges {
-    /** [actedOn] 是这次动作所在的标签;[reason] 给出被关标签的原因(见标签池)。没有变化为 null。 */
+    /** [actedOn] is the tab this action was on; [reason] gives why a closed tab was closed (see the tab pool). null when nothing changed. */
     fun describe(before: List<TabInfo>, after: List<TabInfo>, actedOn: String, reason: (String) -> String?): String? {
         val was = before.mapTo(HashSet()) { it.tabId }
         val now = after.associateBy { it.tabId }

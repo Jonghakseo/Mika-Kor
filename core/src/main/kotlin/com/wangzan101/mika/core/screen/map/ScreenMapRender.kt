@@ -1,19 +1,20 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.map
 
 /**
- * 把屏图渲染成给模型看的紧凑地图文字（design D8）。屏没有语义名（D3），名字就用骨架锚点自描述；
- * 图超长只截屏清单，不挤掉元素列表。
+ * Renders the screen map as compact map text for the model (design D8). Screens have no semantic names (D3), so the skeleton anchors describe them;
+ * when the map is too long only the screen list is cut, so the element list is not pushed out.
  */
 object ScreenMapRender {
-    /** 你现在在哪个屏；认不出返回空串。 */
+    /** Which screen you are on now; empty string when not recognized. */
     fun renderPosition(graph: ScreenGraph, currentId: String?): String {
         val node = currentId?.let { graph.nodes[it] } ?: return ""
         return "你现在在「${label(node)}」屏"
     }
 
     /**
-     * 进入某 App 时给模型的屏图：有图才给，读不到屏([skeletonTexts] 为 null)不给；
-     * 认得出当前屏就带「你在哪 + 从这怎么走」，认不出只给屏清单。
+     * Screen map given to the model on entering an app: only when there is a map, and not when the screen can't be read ([skeletonTexts] is null);
+     * when the current screen is recognized it includes "where you are + how to go from here", otherwise only the screen list.
      */
     fun renderMapFor(graph: ScreenGraph?, skeletonTexts: Set<String>?): String? {
         if (graph == null || graph.nodes.isEmpty()) return null
@@ -23,8 +24,8 @@ object ScreenMapRender {
     }
 
     /**
-     * 屏清单 + 从当前屏出发的路。超 [maxScreens] 截屏清单、超 [maxChars] 截整段。
-     * 图空返回空串。
+     * Screen list + paths from the current screen. Beyond [maxScreens] the screen list is cut, beyond [maxChars] the whole text.
+     * An empty map returns an empty string.
      */
     fun renderMap(graph: ScreenGraph, currentId: String?, maxScreens: Int = 12, maxChars: Int = 1200): String {
         if (graph.nodes.isEmpty()) return ""

@@ -9,7 +9,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.ResolverStyle
 import java.util.Locale
 
-/** 手动编辑器和模型编辑共用的重复方式。 */
+/** Repeat modes shared by the manual editor and model edits. */
 enum class PlanRepeat { Once, Interval, Daily, Weekly }
 
 // 한국향 포크: 원본에는 한 모델 서비스의 할인 시간대에만 돌리는 선택이 하나 더 있었다. 뺐다
@@ -34,13 +34,13 @@ enum class PlanValidation {
 private val CALL_NUMBER_SEPARATORS = Regex("[ ().-]")
 private val CALL_NUMBER = Regex("\\+?[0-9]{7,15}")
 
-/** 预授权号码的规范写法:去掉空格、括号、点和横线后是 7–15 位数字(可带开头的 +);不是号码时为 null。 */
+/** Normalized form of a preauthorized number: 7–15 digits (optionally with a leading +) after removing spaces, parentheses, dots and dashes; null when it is not a number. */
 fun normalizedCallNumber(value: String): String? =
     value.trim().replace(CALL_NUMBER_SEPARATORS, "").takeIf(CALL_NUMBER::matches)
 
 class PlanValidationException(val reason: PlanValidation) : IllegalArgumentException(reason.name)
 
-/** 页面上的原始输入集中在这里，预览和最终保存必须走同一次转换规则。 */
+/** The raw input from the page is gathered here; the preview and the final save must go through the same conversion rules. */
 data class PlanDraft(
     val content: String,
     val reminder: Boolean = false,
@@ -70,7 +70,7 @@ fun formatPlanEditorTime(atMs: Long, zone: String): String =
 
 fun formatPlanEditorTime(at: LocalDateTime): String = EDIT_TIME.format(at)
 
-/** 编辑框里的「首次执行」转成当地日期时间;模型写下的 ISO 时间也认,解析不了返回 null。 */
+/** Converts the "first run" in the edit field into a local date-time; ISO times written by the model are accepted too, and null is returned when it can't be parsed. */
 fun parsePlanEditorTime(text: String, zone: String): LocalDateTime? {
     val trimmed = text.trim()
     if (trimmed.isEmpty()) return null
@@ -81,14 +81,14 @@ fun parsePlanEditorTime(text: String, zone: String): LocalDateTime? {
 
 private val PLAN_CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
 
-/** 编辑框里的当地时刻;只要有一条填错就返回 null,页面继续让用户改原文。 */
+/** Local times of day in the edit field; if even one is wrong, returns null and the page keeps letting the user fix the original text. */
 fun planClockEntries(text: String): List<LocalTime>? = runCatching {
     normalizedCalendarTimes(text.split(',', '，', '、', ';', '；', '،', '\n')).map(LocalTime::parse)
 }.getOrNull()
 
 fun formatPlanClock(time: LocalTime): String = PLAN_CLOCK.format(time)
 
-/** 时间选择器写回编辑框:补零、去重、排序,和保存时的钟点规则一致。 */
+/** The time picker writes back to the edit field: zero-padded, deduplicated and sorted, following the same time-of-day rules as saving. */
 fun normalizedClockText(times: List<LocalTime>): String =
     times.map(::formatPlanClock).distinct().sorted().joinToString(", ")
 
@@ -152,8 +152,8 @@ fun TriggerDefinition.toCopyPlanDraft(nowMs: Long): PlanDraft {
 }
 
 /**
- * 复制时「首次执行」用页面上的当地时间格式;带秒的计划向上取整到下一分钟,
- * 免得截掉秒后落到当前时刻之前,保存时被判成「时间不在将来」。
+ * When copying, "first run" uses the page's local time format; a plan with seconds is rounded up to the next minute,
+ * so that dropping the seconds doesn't put it before the current moment and get it rejected on save as "time not in the future".
  */
 private fun copyFirstAt(atMs: Long, zone: String): String {
     val time = Instant.ofEpochMilli(atMs).atZone(ZoneId.of(zone))
@@ -163,8 +163,8 @@ private fun copyFirstAt(atMs: Long, zone: String): String {
 }
 
 /**
- * 把表单变成可持久化的计划。编辑时只替换表单负责的字段，保留 ID、对话和执行账本；
- * 条件语义改变后旧值不能继续作为新条件的比较基线。
+ * Turns the form into a plan that can be persisted. When editing, only the fields the form is responsible for are replaced; the ID, conversation and execution ledger are kept;
+ * once the meaning of the condition changes, the old value can no longer serve as the comparison baseline for the new condition.
  */
 fun editedTrigger(
     draft: PlanDraft,
@@ -200,13 +200,13 @@ fun editedTrigger(
     when (draft.repeat) {
         PlanRepeat.Once, PlanRepeat.Interval -> {
             val firstAt = draft.firstAt.trim()
-            // 表单只显示到分钟；当地时间和时区未修改时保留原计划的秒与毫秒。
+            // The form only shows minutes; when the local time and time zone are unchanged, keep the original plan's seconds and milliseconds.
             val originalTime = original?.takeIf {
                 it.calendarTime == null && zone.id == it.toPlanDraft().zone &&
                     firstAt == formatPlanEditorTime(it.nextAtMs, zone.id)
             }?.nextAtMs
             nextAt = originalTime ?: try {
-                // 模型沿用 ISO 时间以保留秒和偏移；页面继续使用当地 yyyy-MM-dd HH:mm。
+                // The model keeps using ISO times to keep seconds and offset; the page keeps using local yyyy-MM-dd HH:mm.
                 runCatching { Instant.parse(firstAt).toEpochMilli() }.getOrElse {
                     LocalDateTime.parse(firstAt, EDIT_TIME).atZone(zone).toInstant().toEpochMilli()
                 }

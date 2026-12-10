@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model.usage
 
 import com.wangzan101.mika.core.model.ChatModel
@@ -11,7 +12,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import java.time.Instant
 
-/** 一次调用是为哪个用途发的。存储里记 [key];认不出的 key(以后的版本写的)读成 [Other]。 */
+/** Which role a call was made for. Storage records [key]; an unrecognized key (written by a later version) reads as [Other]. */
 enum class UsagePurpose(val key: String) {
     Main("main"), Vision("vision"), Light("light"), Other("other"), Proactive("proactive");
 
@@ -26,16 +27,16 @@ enum class UsagePurpose(val key: String) {
     }
 }
 
-/** 一个模型是谁的、为哪个用途建的:记用量时原样带上。[providerName] 是建模型时服务商的名字(服务商删了也留着)。 */
+/** Whose model this is and for which role it was built: carried along unchanged when recording usage. [providerName] is the provider's name when the model was built (kept even if the provider is deleted). */
 data class UsageSource(
     val providerId: String, val providerName: String, val model: String, val purpose: UsagePurpose,
-    /** 这个模型走的服务商的计价(见 [Tariffs]);没有价目为 null。 */
+    /** The pricing of this model's provider (see [Tariffs]); null when there is no price list. */
     val tariff: Tariff? = null,
 )
 
 /**
- * 一次逻辑调用的结果:[usage] 为 null 表示服务商没报用量(或调用失败),不估 token。
- * [httpAttempts] 是这次调用实际发出的推理请求数;两参数形式保留给不关心请求数的观察者。
+ * The result of one logical call: [usage] null means the provider reported no usage (or the call failed); tokens are not estimated.
+ * [httpAttempts] is the number of inference requests this call actually sent; the two-argument form is kept for observers that don't care about request counts.
  */
 fun interface UsageSink {
     fun record(source: UsageSource, usage: Usage?)
@@ -44,16 +45,16 @@ fun interface UsageSink {
 }
 
 /**
- * 给模型套上计量:每次 [ChatModel.complete](及逐段文字的那一路)结束都记一笔,成功且带用量的记 token。
- * 适配器为兼容服务而重发的每个 HTTP 请求都计入次数,最终回复的 token 只记一次;没发请求的本地失败不算 HTTP 请求。
- * 对调用方透明:名字、能力照旧,异常原样抛出,逐段文字照常回调;原模型支持逐段文字,套上的也支持。
- * 记账本身出错不影响调用。
+ * Put metering on a model: each [ChatModel.complete] (and the streaming-text path) records an entry when it ends; successful calls with usage record tokens.
+ * Every HTTP request the adapter resends for compatible services counts toward the request count, while the final reply's tokens are recorded only once; a local failure that sent no request does not count as an HTTP request.
+ * Transparent to callers: name and capabilities as before, exceptions thrown unchanged, streaming text called back as usual; if the original model supports streaming text, so does the wrapped one.
+ * An error in the bookkeeping itself does not affect the call.
  */
 fun ChatModel.metered(
     source: UsageSource, sink: UsageSink,
     /**
-     * 适配器在同一次调用里再发一个请求(兼容重试、刷新令牌后重发)之前调,第二个参数是这次调用已经发出的请求数——
-     * 它们要等这次调用结束才记进账本,按次数设上限的调用方得自己把它们加上。抛出就不再发,这次调用以这个错误结束。
+     * Called before the adapter sends another request within the same call (compatibility retry, resend after token refresh); the second argument is how many requests this call has already sent—
+     * they are recorded in the ledger only when this call ends, so callers that cap by count must add them in themselves. If it throws, nothing more is sent and the call ends with that error.
      */
     beforeRetry: (UsageSource, Int) -> Unit = { _, _ -> },
     beforeCall: (UsageSource) -> Unit = {},
@@ -75,11 +76,11 @@ private open class MeteredModel(
         counted(system, messages, tools) { inner.complete(system, messages, tools) }
 
     protected suspend fun counted(system: String, messages: List<Message>, tools: List<ToolSpec>, call: suspend () -> ModelReply): ModelReply {
-        // 在一次运行里调用的,也记到这次运行名下(见 RunUsageTally)
+        // Calls made within a run are also recorded under that run (see RunUsageTally)
         val context = currentCoroutineContext()
         val tally = context[RunUsageTally]
         val conversation = context[ConversationMeter]
-        // 拒绝时不建请求计数、不调用适配器，也不记一笔不存在的逻辑调用。
+        // On rejection, no request counter is created, the adapter is not called, and no entry is recorded for a logical call that never happened.
         tally?.checkBudget()
         beforeCall(source)
         val step = context[ConversationMeter.MainRequest]?.step

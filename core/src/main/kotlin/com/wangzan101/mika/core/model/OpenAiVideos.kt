@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import kotlinx.coroutines.CancellationException
@@ -28,18 +29,18 @@ import java.net.NoRouteToHostException
 import java.net.UnknownHostException
 
 /**
- * OpenAI 的视频接口(`POST /v1/videos`,Sora 2 同款)。依据 OpenAI 文档(Video generation / Videos API):
- * - 提交:`model`、`prompt`、`seconds`("4" / "8" / "12")、`size`(宽x高:720x1280、1280x720;sora-2-pro 另有 1024x1792、1792x1024);
- *   带首帧时用 multipart,文件放 `input_reference`(图要和 size 同尺寸,服务商不合就拒,Mika 不裁)。
- * - 轮询 `GET /videos/{id}`:queued / in_progress / completed / failed;完成后 `GET /videos/{id}/content` 取 MP4。放弃时 `DELETE /videos/{id}`。
- * 认地址:只认 OpenAI 官方 `https://api.openai.com`。地址以 `/v1` 结尾的「OpenAI 兼容」服务商(Moonshot、Groq、Mistral、
- * xAI、OpenRouter 等)大多没有 `/videos`,按路径认会把它们都列成能生成视频、选了就 404;兼容网关要用,以后另加显式开关。
+ * OpenAI's video API (`POST /v1/videos`, the same one as Sora 2). Based on the OpenAI docs (Video generation / Videos API):
+ * - Submit: `model`, `prompt`, `seconds` ("4" / "8" / "12"), `size` (width x height: 720x1280, 1280x720; sora-2-pro also has 1024x1792, 1792x1024);
+ *   with a first frame, use multipart with the file in `input_reference` (the image must match size exactly; the provider rejects it otherwise, Mika doesn't crop).
+ * - Poll `GET /videos/{id}`: queued / in_progress / completed / failed; when completed, `GET /videos/{id}/content` fetches the MP4. When giving up, `DELETE /videos/{id}`.
+ * Address recognition: only the official OpenAI `https://api.openai.com`. "OpenAI-compatible" providers whose address ends in `/v1` (Moonshot, Groq, Mistral,
+ * xAI, OpenRouter, etc.) mostly have no `/videos`; recognizing by path would list them all as able to generate video and give a 404 once chosen; using compatible gateways will need an explicit switch added later.
  */
 object OpenAiVideos : VideoBackend {
     override val id = "openai-videos"
     override val modelHint = "sora-2"
 
-    /** 文档只收这三个时长;工具给的秒数按最近的一档发。 */
+    /** The docs only accept these three durations; seconds given by the tool are sent as the nearest one. */
     internal val SECONDS = listOf(4, 8, 12)
 
     override fun serves(baseUrl: String): Boolean {
@@ -57,10 +58,10 @@ object OpenAiVideos : VideoBackend {
         supportsAudio = false,
     )
 
-    /** 最近的一档时长;一样近取长的。 */
+    /** The nearest duration; on a tie, the longer one. */
     internal fun seconds(requested: Int): Int = SECONDS.minByOrNull { kotlin.math.abs(it - requested) * 2 - (if (it > requested) 1 else 0) }!!
 
-    /** 「1080p」只对 pro 有,对应文档里的 1792x1024 / 1024x1792。 */
+    /** "1080p" is only available for pro, corresponding to 1792x1024 / 1024x1792 in the docs. */
     internal fun size(aspect: String, resolution: String): String {
         val portrait = aspect == "9:16"
         return if (resolution == "1080p") (if (portrait) "1024x1792" else "1792x1024") else (if (portrait) "720x1280" else "1280x720")
@@ -72,8 +73,8 @@ object OpenAiVideos : VideoBackend {
 }
 
 /**
- * 计费安全照 [ArkSeedanceModel]:提交不自动重发,断线抛 [VideoModelError.Unconfirmed];放弃时尽力 DELETE。
- * 完成后返回里带链接(部分网关给 url / video_url)且不在同一主机时直接交给调用方下载,否则带 Key 取 `/videos/{id}/content`。
+ * Billing safety follows [ArkSeedanceModel]: submission is not resent automatically, a dropped connection throws [VideoModelError.Unconfirmed]; on giving up, DELETE as best effort.
+ * When the completed result carries a link (some gateways give url / video_url) on a different host, it is handed to the caller to download directly; otherwise fetch `/videos/{id}/content` with the key.
  */
 class OpenAiVideosModel(
     baseUrl: String,
@@ -111,7 +112,7 @@ class OpenAiVideosModel(
         val durationMs = seconds * 1000L
         val link = done.url?.let { absolute(it) }
         if (link != null && link.host != root.toHttpUrlOrNull()?.host) return VideoOutput(url = link.toString(), jobId = jobId, durationMs = durationMs)
-        // 同一网关的链接可能要鉴权:带 Key 自己下
+        // A link on the same gateway may need auth: download it ourselves with the key
         return VideoOutput(bytes = download(link?.toString() ?: "$root/videos/$jobId/content"), jobId = jobId, durationMs = durationMs)
     }
 

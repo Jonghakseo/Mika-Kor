@@ -1,17 +1,18 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import kotlinx.coroutines.CancellationException
 
 /**
- * 上游拒了这把密钥:HTTP 状态(429 限流;401/403 无效或被封)和它建议的冷却。
- * [record] 为假时只在这次请求里换下一把没试过的,不在池里记账(不冷却、不标耗尽):这把对别的模型可能还好用。
+ * The upstream rejected this key: the HTTP status (429 rate limit; 401/403 invalid or banned) and the cooldown it suggests.
+ * With [record] false, only this request switches to the next untried key, without bookkeeping in the pool (no cooldown, no exhausted mark): this key may still work for other models.
  */
 data class KeyRejection(val status: Int, val retryAfterMs: Long?, val record: Boolean = true)
 
 /**
- * 一次逻辑请求按密钥池轮换:[send] 的结果经 [rejectionOf] 判为「这把密钥被拒」时,要记账的([KeyRejection.record])先交 [rejected]
- * (接线处按状态码记 429 冷却或 401/403 耗尽),再向 [nextKey] 要下一把重发;每把密钥最多试一次,
- * 池里没有别的可用密钥就把最后一次的结果原样交回。预算、取消与网络错误不在这里处理。
+ * Rotates through the key pool for one logical request: when [rejectionOf] judges the result of [send] as "this key was rejected", ones to be recorded ([KeyRejection.record]) first go to [rejected]
+ * (the wiring records a 429 cooldown or 401/403 exhaustion by status code), then it asks [nextKey] for the next key and resends; each key is tried at most once,
+ * and when the pool has no other usable key the last result is returned as is. Budget, cancellation and network errors are not handled here.
  */
 suspend fun <T> withKeyRotation(
     nextKey: () -> String?,
@@ -33,8 +34,8 @@ suspend fun <T> withKeyRotation(
 }
 
 /**
- * 对话适配器那条路:先把 HTTP 错误按适配器自己的说法映射成 [ModelError]([mapError]),再交 [keyRejectionOf] 判这把密钥是不是被拒。
- * 被拒且不是冷却(429)的,记账带上游原样的状态码。
+ * The path for chat adapters: first maps HTTP errors into [ModelError] in the adapter's own terms ([mapError]), then lets [keyRejectionOf] judge whether this key was rejected.
+ * If rejected and not a cooldown (429), the record carries the upstream status code as is.
  */
 internal suspend fun requestWithKeyRotation(
     nextKey: () -> String?,
@@ -48,15 +49,15 @@ internal suspend fun requestWithKeyRotation(
 }, send)
 
 /**
- * 「这把密钥被拒、该换下一把」的唯一判定,所有轮换入口(对话适配器、图片/朗读/视频/决策/转写、搜索接地)都经这里。
- * 沿 cause 链找 [ModelError]:语音层会把它包一层再抛。
- * - 鉴权失败 [ModelError.Auth](含 Gemini 对失效密钥回的 400 + API_KEY_INVALID)→ 401,池里标耗尽;
- * - 限流 [ModelError.RateLimited]、额度/余额用完 [ModelError.QuotaExceeded]、这个账号在该模型上额度为零
- *   (429 的 [ModelError.ModelNotAvailable])→ 429,池里冷却:限流和额度都按账号算,换一把可能就好,过一阵也可能恢复;
- * - 这个账号没开通或没权限用这个模型(403 的 [ModelError.ModelNotAvailable])→ 这次请求换下一把没试过的(可能是别的账号),
- *   池里不记账:这把对别的模型照样能用;
- * - 各家映射认不出、原样留着状态的 401/403/429([ModelError.Server])照状态记。
- * 模型不存在(404)、请求参数不对(400)、网络和服务端故障都不是这把密钥的问题,不换。
+ * The single judgment of "this key was rejected, switch to the next one"; every rotation entry point (chat adapters, image/read-aloud/video/decision/transcription, search grounding) goes through here.
+ * Looks for [ModelError] along the cause chain: the speech layer wraps it once more before throwing.
+ * - Auth failure [ModelError.Auth] (including Gemini's 400 + API_KEY_INVALID for an invalid key) -> 401, marked exhausted in the pool;
+ * - Rate limit [ModelError.RateLimited], quota/balance used up [ModelError.QuotaExceeded], zero quota for this account on the model
+ *   (429 [ModelError.ModelNotAvailable]) -> 429, cooled down in the pool: rate limits and quotas are per account, so switching keys may help, and it may also recover after a while;
+ * - This account hasn't enabled or has no permission for this model (403 [ModelError.ModelNotAvailable]) -> this request switches to the next untried key (possibly another account),
+ *   with no bookkeeping in the pool: this key still works for other models;
+ * - 401/403/429 that a provider's mapping doesn't recognize and keeps with the status as is ([ModelError.Server]) are recorded by status.
+ * A model that doesn't exist (404), wrong request parameters (400), network and server failures are not this key's problem, so no switch.
  */
 fun keyRejectionOf(error: Throwable): KeyRejection? = generateSequence(error) { it.cause }
     .take(MAX_CAUSE_DEPTH)
@@ -79,10 +80,10 @@ private val REJECTED_KEY_STATUSES = setOf(401, 403, 429)
 private const val MAX_CAUSE_DEPTH = 8
 
 /**
- * 不经 [RawResponse]、直接把失败抛出来的调用(图片、朗读、决策、视频等)按密钥池轮换:
- * [send] 抛出的异常经 [keyRejectionOf] 判为「这把密钥被拒」时,先交 [rejected] 记账,再向 [nextKey] 要下一把重发;
- * 每把密钥最多试一次,池里没有别的可用密钥就把最后一次的异常原样抛回。别的异常(预算、取消、网络、参数)照常抛。
- * [mayRetry] 为假时(比如流式朗读已经交出了声音)不再换密钥重发,异常原样抛出。
+ * Key pool rotation for calls that don't go through [RawResponse] and throw failures directly (image, read aloud, decision, video and so on):
+ * when [keyRejectionOf] judges an exception thrown by [send] as "this key was rejected", it first goes to [rejected] for bookkeeping, then asks [nextKey] for the next key and resends;
+ * each key is tried at most once, and when the pool has no other usable key the last exception is rethrown as is. Other exceptions (budget, cancellation, network, parameters) are thrown as usual.
+ * With [mayRetry] false (for example streaming read-aloud has already delivered audio) keys are not switched for a resend, and the exception is thrown as is.
  */
 suspend fun <T> withKeyRotationOnFailure(
     nextKey: () -> String?,

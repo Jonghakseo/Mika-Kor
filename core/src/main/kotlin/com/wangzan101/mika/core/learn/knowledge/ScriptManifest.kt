@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.knowledge
 
 import kotlinx.serialization.Serializable
@@ -6,8 +7,8 @@ import kotlinx.serialization.json.Json
 import com.wangzan101.mika.core.workspace.SandboxPaths
 
 /**
- * 技能脚本清单(`scripts/manifest.json`)里的一项;[file] 是技能目录下的相对路径。
- * [interpreter] 只有导入的技能有(按扩展名和 shebang 定,见 SkillDeps);[needs] 里 `apk:`、`py:`、`npm:` 开头的,导入的技能头一次跑时补装。
+ * One item of the skill script manifest (`scripts/manifest.json`); [file] is a relative path under the skill directory.
+ * [interpreter] only imported skills have (decided by extension and shebang, see SkillDeps); items in [needs] starting with `apk:`, `py:`, `npm:` are installed the first time an imported skill runs.
  */
 @Serializable
 data class ScriptEntry(
@@ -16,8 +17,8 @@ data class ScriptEntry(
 )
 
 /**
- * 技能目录下 `scripts/manifest.json`:`[{file, runnable, needs, network, reason?}]`,[ScriptEntry.file] 是技能目录下的相对路径。
- * run_bundled_script 与 knowledge_read、skill_read 都以它为准。
+ * `scripts/manifest.json` under a skill directory: `[{file, runnable, needs, network, reason?}]`, [ScriptEntry.file] is a relative path under the skill directory.
+ * run_bundled_script, knowledge_read and skill_read all go by it.
  */
 object ScriptManifest {
     const val NEEDS_NETWORK = "needs network access: the user can turn on \"Allow scripts to go online\" (允许脚本联网) in Mika's settings"
@@ -26,7 +27,7 @@ object ScriptManifest {
     fun encode(entries: List<ScriptEntry>): String = json.encodeToString(kotlinx.serialization.builtins.ListSerializer(ScriptEntry.serializer()), entries)
     private val INTERPRETERS = mapOf("py" to "/usr/bin/python3", "mjs" to "/usr/bin/node", "js" to "/usr/bin/node", "sh" to "/bin/sh", "bash" to "/bin/bash", "cjs" to "/usr/bin/node")
 
-    /** 读不懂时为空;路径不是技能目录里的相对路径的项丢掉。 */
+    /** Empty when it can't be parsed; items whose path is not a relative path inside the skill directory are dropped. */
     fun parse(text: String): List<ScriptEntry> = try {
         json.decodeFromString<List<ScriptEntry>>(text).filter { safe(it.file) }
     } catch (e: SerializationException) {
@@ -35,10 +36,10 @@ object ScriptManifest {
         emptyList()
     }
 
-    /** 用绝对路径:不受工作区里同名文件或 PATH 的影响。 */
+    /** Use absolute paths: not affected by same-named files in the workspace or by PATH. */
     fun interpreterFor(file: String): String? = INTERPRETERS[file.substringAfterLast('.', "").lowercase()]
 
-    /** 此刻能不能跑,不能时给出原因:标为不可运行的用它自己的原因;需要联网而联网关着的,提示去设置里打开。 */
+    /** Whether it can run right now, and why not when it can't: one marked not runnable uses its own reason; one that needs network access while network access is off gets a hint to turn it on in settings. */
     fun effectiveRunnable(e: ScriptEntry, networkAllowed: Boolean): Pair<Boolean, String?> = when {
         !e.runnable -> false to (e.reason ?: "cannot be run for now")
         (e.interpreter ?: interpreterFor(e.file)) == null -> false to "unsupported script type"

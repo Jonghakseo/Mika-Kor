@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.uistate.tools
 
 import com.wangzan101.mika.core.screen.uistate.ScreenFamily
@@ -30,7 +31,7 @@ internal class Back(f: ScreenFamily) : ScreenTool(f, "back") {
     override suspend fun execute(a: Args, ctx: ToolContext) = ctx.action(ctx.screen.back())
 }
 
-/** 按键(回车、确认键可能是提交,要按目标判不可逆)。 */
+/** Presses a key (Enter or a confirm key may submit, so irreversibility is judged by the target). */
 internal class PressKey(f: ScreenFamily) : ScreenTool(f, "press_key") {
     override val verb = Verb.PressKey
     override val batchable = true

@@ -1,11 +1,12 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.web.cdp
 
 import com.wangzan101.mika.core.screen.uistate.DOUBLE_TAP_GAP_MS
 import kotlinx.coroutines.delay
 
 /**
- * 双击:同一点上两次按下抬起,第二次的 clickCount 是 2,页面收到 click、click、dblclick(和真人双击一样)。
- * 两次之间隔 [gapMs],在浏览器认双击的时限内。
+ * Double click: press and release twice on the same point, the second with clickCount 2; the page receives click, click, dblclick (as with a real person's double click).
+ * The two are [gapMs] apart, within the browser's double-click time limit.
  */
 suspend fun InputTrack.mouseDoubleClick(x: Double, y: Double, gapMs: Long = DOUBLE_TAP_GAP_MS) {
     mouse("mouseMoved", x, y, "none", 0, 0)

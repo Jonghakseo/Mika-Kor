@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.proactive
 
 import com.wangzan101.mika.core.model.Author
@@ -17,16 +18,16 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * 当日消息归纳的第 3 级(周)和第 4 级(月):把下一级的句子合成这一周(这个月)的一份——周归纳的输入是那几天的当日归纳,
- * 月归纳的输入是那几周的周归纳。放进请求的只有下一级的句子(模型写的、校验和遮过的),没有通知原文,也没有再下一级的。
- * 句子追根到底是从别人写的字里来的,所以照样套 [Untrusted]、不带工具、只请求一次;每句输出必须指向它依据的那几句,
- * 指不上的不要(读法见 [CitedLines])。
+ * Levels 3 (weekly) and 4 (monthly) of the daily message digest: combines the lower level's lines into one digest for this week (month); the weekly digest's input is those days' daily digests,
+ * the monthly digest's input is those weeks' weekly digests. Only the lower level's lines go into the request (written by the model, validated and masked); no notification text, and nothing from the level below that.
+ * The lines ultimately come from words other people wrote, so they are still wrapped in [Untrusted], with no tools and only one request; every output line must point to the lines it is based on,
+ * and lines that can't are dropped (for how the reply is read see [CitedLines]).
  *
- * 下一级的句子里常有「明天」「周五」这种相对的说法,合到一周、一个月里就不对了:每句输入前面写着它出自哪一天(哪一周),
- * 那是我们自己写的(不在不可信那一块里),提示词要求输出里一律写成日期。App 的名字由调用方按包名从系统读([appLabel])。
+ * The lower level's lines often contain relative words such as "tomorrow" and "Friday", which become wrong once combined into a week or a month: each input line is preceded by the day (week) it came from,
+ * which we write ourselves (not inside the untrusted block), and the prompt requires dates to be written out in the output without exception. App names are read from the system by package name by the caller ([appLabel]).
  */
 class NoticeSpan(private val model: ChatModel, private val language: String, private val timeoutMs: Long = LearnTuning.SPAN_TIMEOUT_MS) {
-    /** [start] 是这一周的周一、这个月的一号(纪元日)。结果的样子和当日归纳一样([DayResult])。 */
+    /** [start] is the Monday of this week or the 1st of this month (epoch day). The result has the same shape as a daily digest ([DayResult]). */
     suspend fun digest(kind: SpanKind, start: Long, input: List<SpanInput>, appLabel: (String) -> String): DayResult {
         require(input.isNotEmpty()) { "empty input" }
         val messages = listOf(Message(Role.User, listOf(Part.Text(buildInput(kind, start, input, language, appLabel))), Author.Mika))
@@ -62,8 +63,8 @@ class NoticeSpan(private val model: ChatModel, private val language: String, pri
         private fun date(day: Long): String = DATE.format(LocalDate.ofEpochDay(day))
 
         /**
-         * 发给模型的输入:语言、这一周(这个月)是哪几天,然后逐句列出。日期、App 名是我们自己的,句子在不可信那一块里。
-         * 周归纳的每句写着它出自哪一天;月归纳的每句写着它出自哪一周(周一到周日)。
+         * Input for the model: language, which days this week (month) covers, then the lines one by one. Dates and app names are ours; the lines are inside the untrusted block.
+         * In a weekly digest each line says the day it came from; in a monthly digest each line says the week it came from (Monday to Sunday).
          */
         fun buildInput(kind: SpanKind, start: Long, input: List<SpanInput>, language: String, appLabel: (String) -> String): String = buildString {
             appendLine("Language for the digest: $language")

@@ -1,29 +1,30 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.phone
 
 import com.wangzan101.mika.core.screen.uistate.PlacePace
 import kotlin.random.Random
 
 /**
- * 设置里的「操作节奏」:在 App 里操作快还是像人。手势本身(落指停顿、按住时长、落点偏差、弧线)三种都像人,见 [GesturePacing]。
+ * "Operating pace" in settings: whether operation in Apps is fast or human-like. The gestures themselves (pause before touch-down, hold duration, landing offset, arc) are human-like in all three; see [GesturePacing].
  *
- * - [FAST](默认):动作之间不另停、打字一次写入全文、不设屏数上限;限制浏览快慢的 App 在按应用覆盖里预置为「像人」,照旧放慢;
- * - [STANDARD]:打字一段一段打出来,动作之间停一小会儿(同一屏约 0.5–1.2 秒、新的一屏约 1–2 秒),
- *   限制浏览快慢的 App 按慢的那一套(停得更久、按字数读、屏数有上限、打字更慢);
- * - [HUMAN]:所有 App 都按慢的那一套停留和打字;屏数上限仍只给限制浏览快慢的 App。
+ * - [FAST] (default): no extra pauses between actions, typing writes the whole text at once, no screen cap; Apps that limit browsing speed are preset to "Human-like" in the per-app overrides and are still slowed down as before;
+ * - [STANDARD]: typing comes out in chunks, with a short pause between actions (about 0.5–1.2 s on the same screen, about 1–2 s on a new screen),
+ *   and Apps that limit browsing speed use the slow set (longer dwells, reading by character count, a screen cap, slower typing);
+ * - [HUMAN]: all Apps use the slow set of dwelling and typing; the screen cap still only applies to Apps that limit browsing speed.
  *
- * 全局档位和按应用覆盖([AppPacePlan])一起决定每个 App 的实际节奏。
+ * The global level and the per-app overrides ([AppPacePlan]) together decide the actual pace of each App.
  */
 enum class OperatingPace {
     FAST, STANDARD, HUMAN;
 
-    /** 这个任务在 App 里一步一步操作的节奏(没有按应用覆盖时的样子;有覆盖见 [AppPacePlan])。 */
+    /** The pace of step-by-step operation in Apps for this task (as it is without per-app overrides; with overrides see [AppPacePlan]). */
     fun appPacing(random: Random = Random.Default): AppPacing = when (this) {
         FAST -> AppPacing.Off
         STANDARD -> AppPacing.human(random)
         HUMAN -> AppPacing.human(random, limits = AppPacing.Limits.CAREFUL)
     }
 
-    /** 这个档位下 App 里按哪套节奏操作(停留与打字;见 [AppTempo])。 */
+    /** Which pace Apps are operated at under this level (dwelling and typing; see [AppTempo]). */
     val tempo: AppTempo
         get() = when (this) {
             FAST -> AppTempo.FAST
@@ -31,27 +32,27 @@ enum class OperatingPace {
             HUMAN -> AppTempo.CAREFUL
         }
 
-    /** 在 App 知识说 [pace] 的 App 里打字的节奏。 */
+    /** The typing pace in an App whose app knowledge says [pace]. */
     fun typing(pace: PlacePace, random: Random = Random.Default): TypingPacing = when {
         this == FAST -> TypingPacing.Instant
         this == HUMAN || pace == PlacePace.CAREFUL -> TypingPacing.human(random, TypingPacing.Limits.CAREFUL)
         else -> TypingPacing.human(random)
     }
 
-    /** 在按 [tempo] 节奏的 App 里打字的节奏(快一次写入,careful 打得更慢)。 */
+    /** The typing pace in an App at the [tempo] pace (fast writes at once, careful types slower). */
     fun typing(tempo: AppTempo, random: Random = Random.Default): TypingPacing = when (tempo) {
         AppTempo.FAST -> TypingPacing.Instant
         AppTempo.CAREFUL -> TypingPacing.human(random, TypingPacing.Limits.CAREFUL)
         AppTempo.NORMAL -> TypingPacing.human(random)
     }
 
-    /** 这个档位下 App 里打字的节奏(快一次写入,像人/careful 更慢;按应用覆盖后的档位用它)。 */
+    /** The typing pace in Apps under this level (fast writes at once, human-like/careful is slower; used for the level after per-app overrides). */
     fun typing(random: Random = Random.Default): TypingPacing = typing(tempo, random)
 
     companion object {
         val DEFAULT = FAST
 
-        /** 存下的名字(大小写不论);认不出为 null。 */
+        /** The stored name (case-insensitive); null if not recognized. */
         fun parse(value: String?): OperatingPace? = entries.firstOrNull { it.name.equals(value?.trim(), ignoreCase = true) }
     }
 }

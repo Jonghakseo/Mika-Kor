@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.remote
 
 import com.wangzan101.mika.core.device.DeviceAccess
@@ -7,8 +8,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * HTTP 与 MCP 每次请求都从同一个已认证归属构造任务服务,避免某条协议路径绕过任务、文件或导出权限。
- * 只读 Web 控制台([RemoteCompanion])与任务 API 并列,同样走这里的认证入口。
+ * Every HTTP and MCP request builds the task service from the same authenticated ownership, so no protocol path bypasses task, file or export permissions.
+ * The read-only web console ([RemoteCompanion]) sits next to the task API and goes through the same authentication entry point here.
  */
 class RemoteEndpoints(
     private val tasks: RemoteTasks,
@@ -19,13 +20,13 @@ class RemoteEndpoints(
     private val records: RunExportSource? = null,
     private val calls: com.wangzan101.mika.core.calls.PhoneCallPort? = null,
     private val companion: RemoteCompanion? = null,
-    /** 用户暂停了 Mika:MCP 与 CLI 接口共用这一个标记([refuseRemote])。 */
+    /** The user paused Mika: the MCP and CLI interfaces share this one flag ([refuseRemote]). */
     private val paused: com.wangzan101.mika.core.run.PauseFlag = com.wangzan101.mika.core.run.PauseFlag.Never,
-    /** 远程任务记录:电脑开的每个任务记一条(经哪条路、从哪来、要做什么)。 */
+    /** Remote task log: one entry for each task the computer starts (by which route, from where, what to do). */
     private val log: RemoteTaskLog? = null,
-    /** 小应用（设计稿 §13）：每次请求现取，总开关关着时给 null，mika_miniapp_* 工具就都不出现。 */
+    /** Mini apps (design doc §13): fetched fresh on each request; null when the master switch is off, and then none of the mika_miniapp_* tools appear. */
     private val miniapps: () -> com.wangzan101.mika.core.miniapp.MiniAppPort? = { null },
-    /** 装一个 .mikaapp（和导入页同一条路）；为 null 时没有 mika_miniapp_import。 */
+    /** Installs a .mikaapp (the same path as the import page); when null there is no mika_miniapp_import. */
     private val miniappInstall: (suspend (com.wangzan101.mika.core.miniapp.PackageContent) -> com.wangzan101.mika.core.miniapp.InstallResult)? = null,
 ) {
     private val companionApi = companion?.let(::CompanionApi)
@@ -41,7 +42,7 @@ class RemoteEndpoints(
             log?.let { RemoteTaskLog.origin(req).let { (via, from) -> LoggedRemoteTasks(scoped, it, via, from) } } ?: scoped
         }
         val service = RemoteTaskService(scopedTasks, records = records?.scope(owner), paused = paused)
-        // 亮屏/通话/小应用:MCP 工具和 HTTP 接口用同一份
+        // Wake/calls/mini apps: MCP tools and HTTP endpoints use the same instance
         val phone = com.wangzan101.mika.core.mcp.PhoneTools(device.takeIf { deviceAccess }, calls.takeIf { deviceAccess }, miniapps(), miniappInstall, paused)
         val rpc = McpRpc(McpTaskTools(service, phone), serverVersion) { _, name -> seen(req, name) }
         if (req.path == McpRpc.PATH) return rpc.handle(req)
@@ -55,8 +56,8 @@ class RemoteEndpoints(
     }
 
     /**
-     * 近期连接按「从哪来」记:本地监听就是对方地址;经网关转发的是网关看到的调用方([HttpRequest.source],`relay|…`),
-     * 和远程任务记录认来源的方式一致,所以不同的调用方各算一个客户端,不会都挤在同一个假地址上。
+     * Recent connections are counted by "where from": for the local listener it is the peer address; for gateway-forwarded requests it is the caller the gateway saw ([HttpRequest.source], `relay|…`),
+     * the same way the remote task log identifies the source, so different callers each count as one client instead of all piling onto the same fake address.
      */
     private fun seen(req: HttpRequest, name: String?) {
         val now = clock()

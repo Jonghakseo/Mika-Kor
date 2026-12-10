@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.assembly
 
 import com.wangzan101.mika.core.cap.mcp.McpCapability
@@ -18,7 +19,7 @@ internal class McpClientProvider(private val connection: McpConnection) : Capabi
     }
 }
 
-/** 目录或能力构造失败只摘掉这个 server;错误留在提示里，不让它拖垮其他能力。 */
+/** A failure building the directory or the capability only removes this server; the error stays in the notice and doesn't bring down other capabilities. */
 private class McpFailedCapability(
     override val id: String,
     private val serverId: String,

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.web
 
 import com.wangzan101.mika.core.model.takeWhole
@@ -12,32 +13,32 @@ import java.net.URI
 
 const val READ_SCRIPT_DEFAULT_TIMEOUT_MS = 10_000
 const val READ_SCRIPT_MAX_TIMEOUT_MS = 30_000
-/** 一次 sleep 最多等多久。 */
+/** Longest a single sleep waits. */
 const val READ_SLEEP_MAX_MS = 5_000
 
 /**
- * 读脚本(web_evaluate_js、站点命令)的做法:在当前标签主框架的一个隔离世界里跑,看得到真实的 DOM,但碰不到原件。
- * - 模型代码按 web_script 的办法编译:这个世界全局对象上的名字都当参数遮住,只留纯 ECMAScript 内置和下面给的几个名字
- *   (document、window、location、fetch、state、args、sleep、getComputedStyle、URL、URLSearchParams)。
- * - 给的页面对象都是包装:读属性照读(读到的对象再包一层),写、删、定义属性、改原型一律报 read_only;
- *   函数只有登记过的只读方法(查找、读属性、量位置、迭代)能调,别的(点、聚焦、提交、改 DOM、开窗、跳转)都报 read_only。
- *   原生函数只拿到原件,模型拿到的永远是包装;模型能碰到的内置对象先冻住、全局名设成只读,改不了它们来截原件或换掉检查要用的函数。
- * - 密码、隐藏字段、验证码、银行卡一类输入框的值读出来是 `***`,输入框自己接口上只有 [SECRET_FIELD_PROPS] 能照读;
- *   同源 iframe、shadow root、template 里的也一样(认节点用原生 getter,不用 instanceof)。innerHTML 一类在不属于任何窗口的副本上打码,不跑页面代码;
- *   外层元素里有带字的秘密 textarea 时,textContent 一类也在副本上取。秘密 textarea 的子文本节点、秘密输入框的 value 属性节点读出来是 `***`,
- *   拿到以后脱离了页面也是。
- *   按 value 属性选元素不行(能逐位猜出值),选择器先照 CSS 的规矩还原再判断([SelectorPolicy])。
- *   选择器、属性名参数先变成字符串、只变一次:检查的就是交给浏览器的那一个。
- * - 读脚本不碰网络:fetch 调用就报 blocked_network([NETWORK_MESSAGE]);XMLHttpRequest、sendBeacon、WebSocket、EventSource、
- *   new Image() 一类经包装调用、构造也报 blocked_network;建元素、改 src/href 本来就是改页面(read_only)。只能读页面已经有的东西。
- * - state 是这个标签的读取世界里一直留着的对象:同一页面上前后几次读脚本共用;页面换了文档就没了。
- * 兜底(在 DevTools 事件上):脚本发出了任何网络请求、跑着时主框架要跳转,都让这次读脚本以错误结束。
+ * How read scripts (web_evaluate_js, site commands) work: they run in an isolated world in the current tab's main frame, see the real DOM, but cannot touch the originals.
+ * - Model code is compiled the web_script way: names on this world's global object are all shadowed as parameters, leaving only pure ECMAScript built-ins and the few names given below
+ *   (document, window, location, fetch, state, args, sleep, getComputedStyle, URL, URLSearchParams).
+ * - The page objects given are all wrappers: reading properties works (objects read are wrapped again); writing, deleting, defining properties and changing prototypes all report read_only;
+ *   of functions, only registered read-only methods (lookup, reading properties, measuring position, iteration) can be called; everything else (click, focus, submit, DOM changes, opening windows, navigation) reports read_only.
+ *   Native functions only ever get the originals, and the model only ever gets wrappers; built-in objects the model can reach are frozen first and their global names made read-only, so it can't change them to intercept originals or replace functions the checks rely on.
+ * - Values of password, hidden, verification code, bank card and similar input fields read as `***`; on the input field's own interface only [SECRET_FIELD_PROPS] read normally;
+ *   the same holds inside same-origin iframes, shadow roots and templates (nodes are identified with native getters, not instanceof). innerHTML and the like are masked on a copy that belongs to no window, without running page code;
+ *   when an outer element contains a secret textarea with text, textContent and the like are also taken from the copy. Child text nodes of a secret textarea and value attribute nodes of a secret input field read as `***`,
+ *   even after being taken out of the page.
+ *   Selecting elements by the value attribute is not allowed (the value could be guessed character by character); selectors are first unescaped by CSS rules and then judged ([SelectorPolicy]).
+ *   Selector and attribute-name arguments are turned into strings first, exactly once: what is checked is exactly what is handed to the browser.
+ * - Read scripts do not touch the network: calling fetch reports blocked_network ([NETWORK_MESSAGE]); XMLHttpRequest, sendBeacon, WebSocket, EventSource,
+ *   new Image() and the like also report blocked_network when called or constructed through wrappers; creating elements or changing src/href is changing the page anyway (read_only). Only what the page already has can be read.
+ * - state is an object kept in this tab's reader world: shared by successive read scripts on the same page; it is gone when the page changes document.
+ * Catch-all (on DevTools events): if a script sends any network request, or the main frame navigates while it runs, this read script ends with an error.
  */
 object ReadScriptProtocol {
-    /** 读脚本想用网络时的说明。 */
+    /** Message for when a read script tries to use the network. */
     const val NETWORK_MESSAGE = "network access is not allowed in read scripts; use web_capture to read what the page loaded"
 
-    /** 能发请求的页面函数和构造器的名字:经包装调用、构造时报 blocked_network(而不只是 read_only),说清楚为什么。 */
+    /** Names of page functions and constructors that can send requests: calling or constructing them through wrappers reports blocked_network (not just read_only), to make clear why. */
     val NETWORK_NAMES = listOf(
         "fetch", "sendBeacon", "XMLHttpRequest", "WebSocket", "EventSource", "Image", "Audio", "Request",
         "Worker", "SharedWorker", "RTCPeerConnection", "importScripts",
@@ -48,12 +49,12 @@ object ReadScriptProtocol {
     const val PRELUDE_URL = "mika-read-prelude.js"
     const val MASK = PageScriptProtocol.SECRET_MASK
 
-    /** 模型代码里除了纯 ECMAScript 内置之外能用的名字,也是传参的顺序。 */
+    /** Names model code can use besides pure ECMAScript built-ins; also the order of the parameters. */
     val PROVIDED = listOf("document", "window", "location", "fetch", "state", "args", "sleep", "getComputedStyle", "URL", "URLSearchParams")
 
     /**
-     * 能经包装调用的只读方法,按接口。原型上找不到的跳过(不同系统版本的 WebView 不一样)。
-     * 带 Symbol.iterator 的接口另外放行它的迭代器。
+     * Read-only methods that can be called through wrappers, per interface. Those not found on the prototype are skipped (WebView differs across system versions).
+     * Interfaces with Symbol.iterator also have their iterator allowed.
      */
     val READ_METHODS: Map<String, List<String>> = linkedMapOf(
         "Node" to listOf("contains", "hasChildNodes", "getRootNode", "compareDocumentPosition", "isEqualNode", "isSameNode", "lookupPrefix", "lookupNamespaceURI", "isDefaultNamespace"),
@@ -83,16 +84,16 @@ object ReadScriptProtocol {
         "MediaQueryList" to listOf(),
     )
 
-    /** 全局对象自己身上的只读方法。 */
+    /** Read-only methods on the global object itself. */
     val GLOBAL_READ_METHODS = listOf("getComputedStyle", "matchMedia")
 
-    /** 读不得的属性:Cookie、本地存储一类(登录凭据常在里面)。 */
+    /** Properties that may not be read: cookies, local storage and the like (sign-in credentials often live there). */
     val DENIED_PROPS = listOf("cookie", "localStorage", "sessionStorage", "indexedDB", "caches", "cookieStore", "credentials", "serviceWorker", "clipboard", "openDatabase")
 
     /**
-     * 秘密输入框(密码框、隐藏字段、验证码一类)自己接口(HTMLInputElement、HTMLTextAreaElement)上能照读的属性:页面定好的设定,不随填的内容变。
-     * 接口上别的属性读出来都是 `***`:valueAsNumber、valueAsDate、selectionStart / selectionEnd、textLength、validity、validationMessage,
-     * 以及浏览器以后新加的;方法照旧经包装,能不能调由 [READ_METHODS] 管。value、textContent 一类另按有没有值给 `***` 或空。
+     * Properties on the own interface (HTMLInputElement, HTMLTextAreaElement) of a secret input field (password field, hidden field, verification code and the like) that read normally: settings the page fixed, which do not change with what is filled in.
+     * All other properties on the interface read as `***`: valueAsNumber, valueAsDate, selectionStart / selectionEnd, textLength, validity, validationMessage,
+     * and whatever browsers add later; methods still go through wrappers, and whether they can be called is governed by [READ_METHODS]. value, textContent and the like give `***` or empty, depending on whether there is a value.
      */
     val SECRET_FIELD_PROPS = listOf(
         "type", "name", "form", "labels", "list", "placeholder", "autocomplete", "disabled", "readOnly", "required", "willValidate",
@@ -100,17 +101,17 @@ object ReadScriptProtocol {
         "formAction", "formEnctype", "formMethod", "formNoValidate", "formTarget",
     )
 
-    /** 先冻住再交给模型的内置对象(连同原型),全局名也设成只读:模型改不了它们,也就截不到包装里传的原件、换不掉检查要用的函数。 */
+    /** Built-in objects frozen (along with their prototypes) before being handed to the model, with their global names made read-only: the model can't change them, so it can neither intercept the originals passed inside wrappers nor replace functions the checks rely on. */
     private val FROZEN = PageScriptProtocol.ALLOWED_GLOBALS.filter { it !in setOf("undefined", "NaN", "Infinity") } + listOf("URL", "URLSearchParams")
 
-    /** 模型代码第 1 行前面,编译后的源码还有几行(`(async function anonymous(…`、`) {`、`'use strict';`、`return (` 或空行)。 */
+    /** How many lines the compiled source has before line 1 of the model code (`(async function anonymous(…`, `) {`, `'use strict';`, `return (` or a blank line). */
     private const val LINE_OFFSET = 4
 
     private fun js(v: Collection<String>): String = v.joinToString(",", "[", "]") { JsonPrimitive(it).toString() }
 
     private fun jsMap(m: Map<String, List<String>>): String = m.entries.joinToString(",", "{", "}") { (k, v) -> JsonPrimitive(k).toString() + ":" + js(v) }
 
-    /** 装进读取世界的前置脚本:冻住内置对象、登记能调的方法、定义包装、`__mikaReadRun` 与 `__mikaReadStop`。装过再装不做事。 */
+    /** Prelude script installed in the reader world: freezes built-in objects, registers the callable methods, defines the wrappers, `__mikaReadRun` and `__mikaReadStop`. Installing it again does nothing. */
     val PRELUDE: String = """
 (() => {
   'use strict';
@@ -434,18 +435,18 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
 //# sourceURL=$PRELUDE_URL
 """.trimStart()
 
-    /** 跑一次读脚本的表达式(在读取世界里求值,等 Promise,按值返回)。[args] 是站点命令的参数。 */
+    /** Expression that runs a read script once (evaluated in the reader world, awaiting the Promise, returned by value). [args] are the site command's arguments. */
     fun run(code: String, args: JsonObject?, resultChars: Int): String =
         "globalThis.__mikaReadRun(${JsonPrimitive(code)}, ${args ?: "null"}, " +
             "{resultChars: $resultChars, sleepMs: $READ_SLEEP_MAX_MS})"
 
-    /** 到时限后让还在跑的脚本之后的 sleep 都失败。 */
+    /** After the time limit, makes every later sleep of a script still running fail. */
     const val STOP = "globalThis.__mikaReadStop && globalThis.__mikaReadStop()"
 
-    /** 读取世界装好了时返回页面的源(location.origin),没装为 null。 */
+    /** Returns the page's origin (location.origin) when the reader world is installed; null when it is not. */
     const val PROBE = "typeof globalThis.__mikaReadRun === 'function' ? String(location.origin) : null"
 
-    /** 发起调用栈(含异步的 parent 链)里有读脚本或它的前置脚本。 */
+    /** The initiator call stack (including the async parent chain) contains a read script or its prelude script. */
     fun fromScript(params: JsonObject): Boolean {
         var stack = (params["initiator"] as? JsonObject)?.get("stack") as? JsonObject
         var depth = 0
@@ -460,8 +461,8 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
     private val SCRIPT_URLS = setOf(SOURCE_URL, PRELUDE_URL)
 
     /**
-     * 兜底:`Network.requestWillBeSent` 是读脚本(或它的前置脚本)发出的请求时返回说明:读脚本不碰网络,哪种请求都不行。
-     * 不是读脚本发的为 null。
+     * Catch-all: when `Network.requestWillBeSent` is a request sent by a read script (or its prelude script), returns a description: read scripts do not touch the network, and no kind of request is allowed.
+     * null when it was not sent by a read script.
      */
     fun requestViolation(params: JsonObject): String? {
         if (!fromScript(params)) return null
@@ -471,7 +472,7 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
         return "the script sent a $method request (${url.take(200)}); $NETWORK_MESSAGE"
     }
 
-    /** `scheme://host[:port]`,默认端口不写;读不懂为 null。 */
+    /** `scheme://host[:port]`, without the default port; null if it can't be parsed. */
     fun originOf(url: String): String? {
         val u = runCatching { URI(url) }.getOrNull() ?: return null
         val scheme = u.scheme?.lowercase() ?: return null
@@ -481,8 +482,8 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
     }
 
     /**
-     * `__mikaReadRun` 按值返回的对象 → 结果。结果先按网页数据的规则脱敏(凭据名字的字段、JWT、又长又杂的串、Key),再截到 [EVAL_RESULT_MAX_CHARS]。
-     * [fresh]:这次新建了读取世界(之前 state 里存的都没了)。
+     * Object returned by value from `__mikaReadRun` → result. The result is first redacted by the rules for web data (fields with credential names, JWTs, long random strings, keys), then cut to [EVAL_RESULT_MAX_CHARS].
+     * [fresh]: the reader world was newly created this time (everything previously kept in state is gone).
      */
     fun result(value: JsonObject?, fresh: Boolean): EvalJs {
         value ?: return EvalJs.Failed("script_error", "the script produced no readable result")

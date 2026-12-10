@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.model.TokenEstimate
@@ -19,15 +20,15 @@ import com.wangzan101.mika.core.net.ProxyFailure
 import kotlinx.coroutines.CancellationException
 import kotlin.random.Random
 
-/** 一次调用的失败该不该换成员、这个成员该冷却多久。 */
+/** Whether a call's failure should switch members, and how long this member should cool down. */
 object FailoverPolicy {
     /**
-     * 换成员能不能解决问题。限流、5xx、网络、鉴权、额度、模型不存在/不可用、不支持工具、登录失效都换;
-     * 内容拒绝、上下文超长、请求本身不对、整份回复解析失败不换(流式途中的坏内容换,同流断开)(见 [ModelErrors.transient] 的重试分类)。
+     * Whether switching members can solve the problem. Rate limiting, 5xx, network, auth, quota, model missing/unavailable, no tool support and expired sign-in all switch;
+     * content refusal, context overflow, a wrong request itself and an unparsable whole reply do not (bad content mid-stream switches, same as a stream cut) (see the retry classification in [ModelErrors.transient]).
      */
     fun canFailover(e: Throwable): Boolean = when (e) {
         is ModelError.RateLimited, is ModelError.Network, is ModelError.StreamCut -> true
-        // 流式途中读不懂的内容和流断开同一类;整份回复格式不符的换了也一样
+        // Unreadable content mid-stream counts the same as a stream cut; a whole reply in the wrong format would be the same after switching
         is ModelError.BadResponse -> ModelErrors.streamFault(e)
         is ModelError.Proxy -> e.failure == ProxyFailure.Unreachable
         is ModelError.Server -> e.status >= 500 || e.status == 429
@@ -37,7 +38,7 @@ object FailoverPolicy {
         else -> false
     }
 
-    /** 这个成员出 [e] 后冷却多久。连续失败翻倍;限流按 Retry-After;鉴权/额度类久一点。 */
+    /** How long this member cools down after [e]. Doubles with consecutive failures; rate limits follow Retry-After; auth/quota kinds last longer. */
     fun cooldownMs(e: Throwable, failures: Int): Long = when (e) {
         is ModelError.RateLimited -> (e.retryAfterMs ?: 30_000L).coerceIn(5_000L, 30 * 60_000L)
         is ModelError.Auth, is ModelError.QuotaExceeded, is ModelError.SignInExpired,
@@ -48,7 +49,7 @@ object FailoverPolicy {
     }
 }
 
-/** 一个成员最近一段时间的健康情况;只在内存里,进程重启清空。 */
+/** A member's recent health; in memory only, cleared on process restart. */
 data class MemberHealth(
     val consecutiveFailures: Int = 0,
     val calls: Long = 0,
@@ -58,22 +59,22 @@ data class MemberHealth(
     val latencySamples: Int = 0,
     val lastError: String? = null,
 ) {
-    /** 越小越优先;没有样本的成员排在后面,由策略的探索概率决定要不要试。 */
+    /** Smaller is preferred; members without samples go last, and the strategy's exploration probability decides whether to try them. */
     fun score(): Double {
         if (latencySamples == 0) return Double.MAX_VALUE
-        // 只用连续失败:成功一次就清零,一次早期的失败不会永久拉低分数
+        // Only consecutive failures count: one success resets it to zero, so one early failure does not lower the score forever
         return ewmaLatencyMs * (1 + 2.0 * consecutiveFailures)
     }
 }
 
-/** 每个成员的健康状态,按 [MemberKey] 共享:同一服务商的同一模型不管被几条配置、几个组引用,冷却一次就够。 */
+/** Each member's health state, shared by [MemberKey]: the same model of the same provider, however many configs or groups refer to it, needs cooling down only once. */
 class ModelHealthRegistry(private val now: () -> Long = System::currentTimeMillis) {
     private val states = HashMap<MemberKey, MemberHealth>()
 
     @Synchronized
     fun snapshot(key: MemberKey): MemberHealth = states[key] ?: MemberHealth()
 
-    /** 冷却结束了(或从没失败过)就可用。冷却结束后先放一个请求进去,成功了自然恢复。 */
+    /** Available once the cooldown is over (or it never failed). After the cooldown, one request is let through first; if it succeeds, it recovers naturally. */
     @Synchronized
     fun available(key: MemberKey): Boolean = now() >= (states[key]?.cooldownUntilMs ?: 0)
 
@@ -92,7 +93,7 @@ class ModelHealthRegistry(private val now: () -> Long = System::currentTimeMilli
     fun noteFailure(key: MemberKey, error: Throwable) {
         val old = states[key] ?: MemberHealth()
         val unhealthy = FailoverPolicy.canFailover(error)
-        // 内容拒绝、上下文超长、请求本身不对不代表这个成员坏了:只记次数,不计入连续失败/冷却/延迟评分
+        // Content refusal, context overflow and a wrong request itself do not mean this member is broken: only the count is recorded, not counted toward consecutive failures/cooldown/latency score
         val failures = if (unhealthy) old.consecutiveFailures + 1 else old.consecutiveFailures
         val cooldown = if (unhealthy) now() + FailoverPolicy.cooldownMs(error, failures) else old.cooldownUntilMs
         states[key] = old.copy(
@@ -101,7 +102,7 @@ class ModelHealthRegistry(private val now: () -> Long = System::currentTimeMilli
         )
     }
 
-    /** 服务商改了地址后清掉它的冷却和延迟记忆，留着别家的。 */
+    /** After a provider's address changes, clear its cooldown and latency memory, keeping other providers'. */
     @Synchronized
     fun clearProvider(providerId: String) {
         states.keys.removeAll { it.providerId == providerId }
@@ -113,7 +114,7 @@ class ModelHealthRegistry(private val now: () -> Long = System::currentTimeMilli
     }
 }
 
-/** 同一对话固定在一个成员上;LRU 上限 [limit],进程重启清空。 */
+/** The same conversation sticks to one member; LRU cap [limit], cleared on process restart. */
 class StickyTable(private val limit: Int = 512) {
     private val map = object : LinkedHashMap<String, MemberKey>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, MemberKey>): Boolean = size > limit
@@ -133,42 +134,42 @@ class StickyTable(private val limit: Int = 512) {
     }
 }
 
-/** 池里的一个成员:真实模型 + 选择用的元数据。 */
+/** One member of the pool: the real model + metadata for selection. */
 data class PoolMember(
     val key: MemberKey,
     val model: ChatModel,
     val priority: Int = 0,
     val weight: Int = 1,
     val costRank: Int? = null,
-    /** 服务商在界面上的名字;只用于运行记录,不参与选择。 */
+    /** The provider's name in the UI; only used in run records, not in selection. */
     val providerName: String = "",
 ) {
-    /** 运行记录里的称呼:服务商 · 模型。 */
+    /** Name in run records: provider · model. */
     val label: String get() = if (providerName.isEmpty()) key.model else "$providerName · ${key.model}"
 }
 
 /**
- * 一次调用可以选的一组模型。单模型也包成池(只有一个成员),这样 ModelCaller 只有一条路径;
- * [GroupPool] 是多个成员、带健康和粘性的实现。
+ * A set of models one call can pick from. A single model is also wrapped as a pool (with one member), so ModelCaller has only one path;
+ * [GroupPool] is the multi-member implementation with health and stickiness.
  */
 interface ModelPool {
     val members: List<PoolMember>
     val groupName: String?
 
-    /** 池作为整体对调用方承诺的能力;不经过 ModelCaller 的调用方用它。 */
+    /** Capabilities the pool as a whole promises the caller; used by callers that don't go through ModelCaller. */
     val capabilities: Capabilities
 
-    /** 按这次请求的要求和策略排出尝试顺序;空列表表示没有可用成员。 */
+    /** Orders the attempts by this request's needs and the strategy; an empty list means no member is available. */
     fun ordered(need: ModelNeed): List<PoolMember>
 
-    /** 一次尝试的结果:成功 [error] 为 null;用来更新健康和粘性。 */
+    /** Result of one attempt: [error] is null on success; used to update health and stickiness. */
     fun noteResult(member: PoolMember, latencyMs: Long?, error: Throwable?)
 
-    /** [model] 是不是这个池里的成员(用来判断「轻量模型给的回复」)。 */
+    /** Whether [model] is a member of this pool (used to tell "a reply given by the light model"). */
     fun owns(model: ChatModel): Boolean
 }
 
-/** 单成员池:行为和加组之前完全一样。 */
+/** Single-member pool: behaves exactly as before groups were added. */
 class SingleMemberPool(override val members: List<PoolMember>) : ModelPool {
     constructor(model: ChatModel) : this(listOf(PoolMember(MemberKey("", model.name), model)))
 
@@ -182,10 +183,10 @@ class SingleMemberPool(override val members: List<PoolMember>) : ModelPool {
     override fun owns(model: ChatModel): Boolean = members.any { it.model === model }
 }
 
-/** 任何 ChatModel 都能当池用;GroupPool 自己就是池。 */
+/** Any ChatModel can be used as a pool; a GroupPool is a pool itself. */
 fun ChatModel.asPool(): ModelPool = if (this is ModelPool) this else SingleMemberPool(this)
 
-/** 加权轮询的当前累计值,按组共享:每个任务新建一个池,累计值不能跟着池一起丢。进程重启清空。 */
+/** Current running totals of weighted round-robin, shared per group: each task builds a new pool, and the totals must not be lost with the pool. Cleared on process restart. */
 class GroupWeights {
     private val perGroup = HashMap<String, HashMap<MemberKey, Int>>()
 
@@ -194,10 +195,10 @@ class GroupWeights {
 }
 
 /**
- * 一个模型组建出来的池。除了 [ModelPool],还实现 [ChatModel]/[StreamingChatModel],给不经过 [ModelCaller]
- * 的旁路调用(起标题、分类、核查、看图)用;那条路径自己做一次轻量转移,不参与上下文压缩。
+ * A pool built from one model group. Besides [ModelPool] it also implements [ChatModel]/[StreamingChatModel], for side calls that do not go through [ModelCaller]
+ * (titles, classification, checks, vision); that path does its own light failover and takes no part in context compaction.
  *
- * [stickyKey] 是「组 + 对话」的键;为 null 时不做粘性(一次性调用)。[weightedWeights] 由 [GroupWeights] 按组给出。
+ * [stickyKey] is the "group + conversation" key; null means no stickiness (one-off calls). [weightedWeights] is given per group by [GroupWeights].
  */
 class GroupPool(
     private val group: ModelGroup,
@@ -216,7 +217,7 @@ class GroupPool(
 
     override val capabilities: Capabilities = Capabilities(
         toolCalls = members.isNotEmpty() && members.all { it.model.capabilities.toolCalls },
-        // 提示词的形状由排在最前的成员决定:主成员看不了图就不开截图,避免第一张图之后永久换到备用成员
+        // The prompt's shape is set by the top-ranked member: if the main member can't see images, screenshots stay off, so the first image does not permanently switch to a backup member
         vision = (members.minByOrNull { it.priority })?.model?.capabilities?.vision == true,
         contextTokens = members.minOfOrNull { it.model.capabilities.contextTokens } ?: 0,
         reasoning = members.any { it.model.capabilities.reasoning },
@@ -224,7 +225,7 @@ class GroupPool(
         promptCaching = members.firstOrNull()?.model?.capabilities?.promptCaching ?: com.wangzan101.mika.core.model.PromptCaching.Implicit,
         maxImages = members.maxOfOrNull { it.model.capabilities.maxImages } ?: 0,
         compactionTriggerTokens = null,
-        // 回复上限按最小的那个成员算:给组预留的输出对谁都够
+        // The reply limit is taken from the smallest member: the output reserved for the group is enough for any of them
         maxOutputTokens = members.mapNotNull { it.model.capabilities.maxOutputTokens }.minOrNull(),
     )
 
@@ -232,8 +233,8 @@ class GroupPool(
     private val lock = Any()
 
     override fun ordered(need: ModelNeed): List<PoolMember> = synchronized(lock) {
-        // 窗口不够的成员不直接排除:ModelCaller 会先压缩再发。粘性成员尤其要保留,
-        // 否则长对话会静默从主成员切到一个窗口更大的备用成员。
+        // Members whose window is too small are not excluded outright: ModelCaller compacts before sending. The sticky member especially must be kept,
+        // otherwise a long conversation would silently switch from the main member to a backup member with a larger window.
         val relaxed = eligible(need.copy(estimatedTokens = 0))
         if (relaxed.isEmpty()) return emptyList()
         val strict = eligible(need)
@@ -262,14 +263,14 @@ class GroupPool(
             health.available(m.key)
     }
 
-    /** 样本少于 3 的成员保留 10% 探索,其余按近期速度和连续失败排序。 */
+    /** Members with fewer than 3 samples keep 10% exploration; the rest are ordered by recent speed and consecutive failures. */
     private fun leastLatencyFirst(pool: List<PoolMember>): PoolMember {
         val unsampled = pool.filter { health.snapshot(it.key).latencySamples < 3 }
         if (unsampled.isNotEmpty() && random.nextDouble() < 0.1) return unsampled.random(random)
         return pool.minByOrNull { health.snapshot(it.key).score() } ?: pool.first()
     }
 
-    /** 平滑加权轮询:只在「新对话」选一次,选完由粘性固定。累计值按组共享,不同任务同时选也安全。 */
+    /** Smooth weighted round-robin: picks only once for a "new conversation", after which stickiness fixes it. Totals are shared per group, so concurrent picks from different tasks are safe. */
     private fun weightedFirst(pool: List<PoolMember>): PoolMember = synchronized(weightedWeights) {
         var best: PoolMember? = null
         for (m in pool) {
@@ -303,9 +304,9 @@ class GroupPool(
     ): ModelReply = attempt(system, messages, tools, onText)
 
     /**
-     * 旁路调用的一次转移。这些调用不经过 [ModelCaller],不知道每条消息是谁给的,所以一律去掉别家模型的
-     * 思考内容和工具调用私有字段;一次性调用的消息本来就是新拼的,不会失去有用的上文。
-     * 已经在流式里吐过字就先清空再看下一个。不做同成员重试(那是 [ModelCaller] 的事)。
+     * One failover for a side call. These calls don't go through [ModelCaller] and don't know who gave each message, so other models'
+     * thinking content and private tool-call fields are always removed; the messages of a one-off call are freshly assembled anyway, so no useful context is lost.
+     * If text was already streamed out, clear it before trying the next. No same-member retries (that is [ModelCaller]'s job).
      */
     private suspend fun attempt(system: String, messages: List<Message>, tools: List<ToolSpec>, onText: ((String) -> Unit)?): ModelReply {
         val need = needOf(system, messages, tools)
@@ -358,7 +359,7 @@ class GroupPool(
     }
 }
 
-/** 换成员时去掉别的模型给的思考内容和工具调用私有字段;它们只能原样回给产生它的模型。 */
+/** When switching members, remove thinking content and private tool-call fields given by other models; they can only be sent back as is to the model that produced them. */
 internal fun stripForeignPrivate(messages: List<Message>): List<Message> = messages.map { m ->
     if (m.role != Role.Assistant || m.parts.none { it is Part.Thinking || (it is Part.ToolCall && it.opaque != null) }) m
     else m.copy(parts = m.parts.mapNotNull { p ->

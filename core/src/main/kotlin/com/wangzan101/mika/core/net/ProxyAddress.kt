@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.net
 
 import java.net.InetSocketAddress
@@ -6,12 +7,12 @@ import java.net.URI
 import java.net.URLDecoder
 
 /**
- * 一个网络代理地址,形如 `协议://[用户:密码@]主机:端口`:协议是 http、https、socks5、socks5h 之一,后面不带路径。
- * [toString] 不带账号密码,写进日志、显示在界面上都不会泄露。
+ * A network proxy address, of the form `scheme://[user:password@]host:port`: the scheme is one of http, https, socks5, socks5h, with no path after it.
+ * [toString] omits the user name and password, so it leaks nothing when written to the log or shown in the UI.
  */
 class ProxyAddress private constructor(
     val scheme: String,
-    /** 主机名或 IP;IPv6 不带方括号。 */
+    /** Host name or IP; IPv6 without square brackets. */
     val host: String,
     val port: Int,
     val user: String,
@@ -21,14 +22,14 @@ class ProxyAddress private constructor(
     val hasCredentials: Boolean get() = user.isNotEmpty()
 
     /**
-     * Mika 自己的连接(调模型、下更新、内置浏览器)能不能走它。https 代理要先和代理本身握 TLS,
-     * 这些连接用的网络库不支持,只有容器里的命令(curl 等)用得上。
+     * Whether Mika's own connections (model calls, update downloads, built-in browser) can go through it. An https proxy needs a TLS handshake with the proxy itself first,
+     * which the network libraries used by these connections don't support; only commands in the container (curl and the like) can use it.
      */
     val forApp: Boolean get() = scheme != "https"
 
     fun javaProxy(): Proxy = Proxy(if (socks) Proxy.Type.SOCKS else Proxy.Type.HTTP, InetSocketAddress.createUnresolved(host, port))
 
-    /** 给人看的写法:协议、主机、端口,不带账号密码。 */
+    /** Form shown to people: scheme, host, port, without the user name and password. */
     val display: String get() = "$scheme://${if (host.contains(':')) "[$host]" else host}:$port"
 
     override fun toString(): String = display
@@ -36,7 +37,7 @@ class ProxyAddress private constructor(
     companion object {
         val SCHEMES = setOf("http", "https", "socks5", "socks5h")
 
-        /** 解析代理地址;空串或写法不对为 null。 */
+        /** Parses a proxy address; null for an empty string or a malformed one. */
         fun parse(text: String): ProxyAddress? {
             val v = text.trim()
             if (v.isEmpty() || v.any { it.isWhitespace() }) return null
@@ -52,10 +53,10 @@ class ProxyAddress private constructor(
             return ProxyAddress(scheme, host, u.port, user, password)
         }
 
-        // URI 中的加号是字面字符,解码时保留它。
+        // A plus sign in a URI is a literal character; keep it when decoding.
         private fun decodeCredential(value: String): String = URLDecoder.decode(value.replace("+", "%2B"), "UTF-8")
 
-        /** 空串(不用代理),或能解析的代理地址。 */
+        /** An empty string (no proxy), or a proxy address that can be parsed. */
         fun valid(text: String): Boolean = text.isBlank() || parse(text) != null
     }
 }

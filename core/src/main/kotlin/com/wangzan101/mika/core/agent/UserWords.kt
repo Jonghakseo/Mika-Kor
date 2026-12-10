@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.miniapp.PageValues
@@ -5,27 +6,27 @@ import com.wangzan101.mika.core.screen.user.UserScreenMessage
 import com.wangzan101.mika.core.tool.ToolDispatcher
 
 /**
- * 用户一句话里他自己的话(开局、插话、回答追问、前台核对派单的话一个口径)。语言提示和回答的语言检查只看他这次打的字([typed]);
- * 记忆、技能的引文、前台派单时核对的原话还认他引的自己说过的话([said]),引的 Mika 的回答不算。
- * 小应用页面填进派活目标的值([PageValues])在这里一律去掉,哪个调用方都一样(任务里、前台、引的自己那段里)。
+ * The user's own words in a message (the same rule for the opening, steers, answers to follow-up questions, and the words the front desk checks when dispatching). The language hint and the answer's language check look only at what they typed this time ([typed]);
+ * quotes in memories and skills, and the words the front desk checks when dispatching, also accept their quotes of what they said earlier ([said]); quotes of Mika's answers do not count.
+ * Values a mini app page filled into the dispatch goal ([PageValues]) are always removed here, the same for every caller (in a task, the front desk, the quoted part of their own words).
  */
 object UserWords {
     /**
-     * [text] 是去掉屏幕说明后的那句(见 [UserScreenTurns]);再先后去掉浏览器页的页面说明([ToolDispatcher.userWords])、
-     * 最前面引的那一段([QuoteMessage])和末尾的附件行([AttachmentLines])。都没有时是原话;只引了一段、只选了字、只带了附件时为空。
+     * [text] is the message with the screen description removed (see [UserScreenTurns]); then, in order, the browser page description ([ToolDispatcher.userWords]),
+     * the leading quoted part ([QuoteMessage]) and the trailing attachment lines ([AttachmentLines]) are removed. The original words when none of these exist; empty when there is only a quote, only selected text, or only attachments.
      */
     fun typed(text: String, tools: ToolDispatcher): String = typed(tools.userWords(text))
 
-    /** [typed] 之外,引的是用户自己说过的话时连引的那段一起算(对话页引的是他当时打的字),放在前面;引的是 Mika 的回答时只有 [typed]。 */
+    /** Besides [typed], when the quote is of the user's own earlier words, the quoted part counts too (the chat screen quotes what they typed then), placed first; when the quote is of Mika's answer, only [typed]. */
     fun said(text: String, tools: ToolDispatcher): String = said(tools.userWords(text))
 
     /**
-     * 前台用的口径:前台手里没有工具分发器,屏幕的说明([UserScreenMessage])和浏览器页的页面说明([AttachedPage])都先去掉,再同 [said]。
-     * 引的 Mika 的回答、附件行都不算用户说的话,前台派单时核对不过。
+     * The front desk's rule: the front desk has no tool dispatcher, so the screen description ([UserScreenMessage]) and the browser page description ([AttachedPage]) are removed first, then the same as [said].
+     * Quoted Mika answers and attachment lines do not count as the user's words, and fail the front desk's check when dispatching.
      */
     fun saidToDesk(text: String): String = said(AttachedPage.words(UserScreenMessage.parse(text).words))
 
-    /** [text] 已去掉各能力的说明。 */
+    /** [text] already has each capability's description removed. */
     private fun typed(text: String): String = AttachmentLines.words(QuoteMessage.words(PageValues.ownWords(text)))
 
     private fun said(text: String): String {

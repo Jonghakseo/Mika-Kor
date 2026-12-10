@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import kotlinx.serialization.json.Json
@@ -18,9 +19,9 @@ import okhttp3.Request
 import java.util.Base64
 
 /**
- * Gemini 图像模型（`gemini-*-image*`）的 generateContent 接口：要求 `responseModalities` 含 IMAGE，
- * 参考图用 inlineData 放在同一轮 parts 里，比例走 `generationConfig.imageConfig.aspectRatio`。
- * 文本模型不会走这个适配器；设置页单独选图片模型。
+ * The generateContent interface of Gemini image models (`gemini-*-image*`): requires `responseModalities` to include IMAGE,
+ * reference images go as inlineData in the parts of the same turn, and the aspect ratio goes in `generationConfig.imageConfig.aspectRatio`.
+ * Text models never use this adapter; the image model is chosen separately on the settings screen.
  */
 class GeminiImageModel(
     baseUrl: String = "https://generativelanguage.googleapis.com",
@@ -28,14 +29,14 @@ class GeminiImageModel(
     private val model: String,
     override val capabilities: ImageCapabilities,
     private val http: OkHttpClient,
-    /** 每个请求都带的头（见 [ClientHeaders]）；Key 的头由这里自己加。 */
+    /** Headers sent with every request (see [ClientHeaders]); the key header is added here. */
     private val headers: Map<String, String> = emptyMap(),
     private val keySupplier: (() -> String?)? = null,
-    /** 密钥被上游拒绝(429/401/403)时带上 HTTP 状态码回调;接线处按状态决定冷却(429)还是标耗尽(401/403)。 */
+    /** Callback with the HTTP status code when the upstream rejects the key (429/401/403); the wiring decides by status between a cooldown (429) and marking it exhausted (401/403). */
     private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
 ) : ImageModel {
     override val name: String get() = model
-    // 地址末尾带了 /v1beta 的去掉，免得拼成 /v1beta/v1beta/models/…
+    // Remove a trailing /v1beta from the address, so it doesn't become /v1beta/v1beta/models/…
     private val endpoint = baseUrl.trim().trimEnd('/').removeSuffix("/v1beta") + "/v1beta/models/$model:generateContent"
     private val json = Json { ignoreUnknownKeys = true }
 

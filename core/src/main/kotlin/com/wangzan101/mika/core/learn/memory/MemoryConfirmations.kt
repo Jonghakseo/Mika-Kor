@@ -1,11 +1,12 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.memory
 
 /**
- * 一种语言里「明确肯定」「否定或纠错」「助手在建议或提问」的三组说法。[prepare] 先把要判的话归一(转小写、去阿拉伯语发音符号之类),再匹配。
- * 肯定看整句的开头,否定看整句,建议看助手上一轮的回答。
+ * The three sets of phrasings in one language for "clearly affirms", "negates or corrects" and "the assistant is suggesting or asking". [prepare] first normalizes the text to judge (lowercasing, removing Arabic diacritics and the like), then matches.
+ * Affirmation looks at the start of the whole sentence, negation at the whole sentence, suggestion at the assistant's answer in the previous turn.
  */
 private class Confirmations(
-    /** 这一块的名字(语言代码,印尼语写 id);测试里钉住清单用。 */
+    /** Name of this block (language code; Indonesian is written id); used in tests to pin the list. */
     val name: String,
     val prepare: (String) -> String = { it },
     val yes: Regex,
@@ -14,15 +15,15 @@ private class Confirmations(
 )
 
 /**
- * 记忆跨轮引用里「上一轮用户明确肯定了再上一轮助手的建议或提问」在各语言里的说法,给 [UserUtterances.addPreviousConfirmation] 判。
- * 一种语言一块([Confirmations]),只收没歧义的说法;中英文那一块的正则原来就在 [UserUtterances] 里,原样搬来。
- * 不做语言检测:哪种语言的说法命中就算哪种;任一种语言的否定都否决。
- * 新加一种语言就是再加一块,不放心哪块整块删掉即可——删掉只是那种语言又回到「不认」,别的不受影响。
+ * How "in the previous turn the user clearly affirmed the assistant's suggestion or question from the turn before" is phrased in each language, for cross-turn memory quotes, judged by [UserUtterances.addPreviousConfirmation].
+ * One block per language ([Confirmations]), collecting only unambiguous phrasings; the regexes of the Chinese and English block were already in [UserUtterances] and were moved here unchanged.
+ * No language detection: whichever language's phrasing hits counts; a negation in any language vetoes.
+ * Adding a language means adding another block; if you don't trust a block, delete it whole: deleting it only returns that language to "not recognized", nothing else is affected.
  */
 internal object MemoryConfirmations {
     private val AR_DIACRITICS = Regex("[\\u064B-\\u0652\\u0670\\u0640\\u0653-\\u0655]")
 
-    // 中文、英文:好的、行、可以、对、yes、sure、ok … / 不、别、算了、no、not、but … / 建议、要不要、我可以、shall I …
+    // Chinese, English: "好的", "行", "可以", "对", yes, sure, ok ... / "不", "别", "算了", no, not, but ... / "建议", "要不要", "我可以", shall I ...
     private val zhEn = Confirmations(
         name = "zh-en",
         yes = Regex("""^(?:(?:嗯+|恩+|呃|哦|噢|啊)[\s,，。.!！~～]*)?(?:好的?|好呀|好嘞|行|可以|对的?|是的?|没错|同意|就这样|就这么|ok(?:ay)?|yes|yeah|yep|sure|correct|exactly|agreed|sounds\s+good|go\s+ahead)(?=$|[\s,，。.!！:：;；~～])""", RegexOption.IGNORE_CASE),
@@ -30,7 +31,7 @@ internal object MemoryConfirmations {
         proposal = Regex("""建议|推荐|可以叫|叫我|命名为|起名|名字|要不要|不如|我可以|你觉得|怎么样|suggest|recommend|how\s+about|would\s+you\s+like|shall\s+(?:i|we)|you\s+can\s+call|i\s+(?:can|could)|let['’]s""", RegexOption.IGNORE_CASE),
     )
 
-    // 繁體中文:好的、可以、對、沒錯、沒問題 / 別記、不過、還是不要 / 建議、要不要、需不需要、我可以、你覺得
+    // Traditional Chinese: "好的", "可以", "對", "沒錯", "沒問題" / "別記", "不過", "還是不要" / "建議", "要不要", "需不需要", "我可以", "你覺得"
     private val zhHant = Confirmations(
         name = "zh-Hant",
         yes = Regex("""^(?:(?:嗯+|恩+|呃|哦|噢|啊)[\s,，。.!！~～]*)?(?:好(?:的|呀|嘞|哦|喔|啊|啦)?|行|可以(?:呀|喔|啊|的)?|對(?:的|啦|啊)?|是(?:的|啊)?|沒錯|沒問題|同意|就這樣|就這麼|ok(?:ay)?)(?=$|[\s,，。.!！:：;；~～])""", RegexOption.IGNORE_CASE),
@@ -38,7 +39,7 @@ internal object MemoryConfirmations {
         proposal = Regex("""建議|推薦|要不要|不如|需不需要|我可以|你覺得|怎麼樣|命名為|起名|可以叫|叫我"""),
     )
 
-    // 日本語:はい、ええ、うん、ぜひ、お願いします、いいですよ / いいえ、違います、ないで、要らない、でも / ですか、ますか、しましょうか、できます
+    // Japanese: "はい", "ええ", "うん", "ぜひ", "お願いします", "いいですよ" / "いいえ", "違います", "ないで", "要らない", "でも" / "ですか", "ますか", "しましょうか", "できます"
     private val ja = Confirmations(
         name = "ja",
         yes = Regex("""^(?:あ[、\s]*)?(?:はい(?:[、\s]*(?:ぜひ)?(?:お願い|おねがい)(?:します|ね|しますね)?)?|ええ|うん|ぜひ(?:お願い|おねがい)(?:します|ね|しますね)?|ぜひ(?=$|[\s、。，．!！?？])|お願い(?:します|ね)?|おねがい(?:します|ね)?|わかりました|分かりました|了解です|了解しました|かしこまりました|いいですよ|いいですね|いいよ|オーケー|おっけー|オッケー|そうしてください|そうしましょう)(?=$|[\s、。，．!！?？])"""),
@@ -54,7 +55,7 @@ internal object MemoryConfirmations {
         proposal = Regex("""까요|어떨까|좋겠어요|좋을 것 같|추천|제안|제가|저희가|해 드릴게요|드릴게요|하는 게 좋겠|하시겠어요|원하시나요|원하세요|하고 싶으세요|하실래요|해 볼까요|기억해 두면|저장해 두면"""),
     )
 
-    // Русский:да、конечно、давайте、хорошо、согласен / нет、не надо、стой、забудь、но / могу、хотите、предлагаю、стоит ли、как насчёт
+    // Russian: да, конечно, давайте, хорошо, согласен / нет, не надо, стой, забудь, но / могу, хотите, предлагаю, стоит ли, как насчёт
     private val ru = Confirmations(
         name = "ru",
         prepare = { it.lowercase() },
@@ -63,7 +64,7 @@ internal object MemoryConfirmations {
         proposal = Regex("""могу|мог бы|может быть|хотите|желаете|предлагаю|предложить|рекомендую|советую|стоит ли|надо ли|как насчёт|как насчет|что если|давайте я|давай я|может,? мне|может,? я|стоит запомнить|стоит сохранить"""),
     )
 
-    // Español:sí、vale、claro、de acuerdo、perfecto / no、pero、mejor no、todavía no、olvídalo / puedo、quieres que、te sugiero、qué te parece
+    // Spanish: sí, vale, claro, de acuerdo, perfecto / no, pero, mejor no, todavía no, olvídalo / puedo, quieres que, te sugiero, qué te parece
     private val es = Confirmations(
         name = "es",
         prepare = { it.lowercase() },
@@ -72,7 +73,7 @@ internal object MemoryConfirmations {
         proposal = Regex("""puedo|podría|podria|quieres que|te gustaría|te gustaria|qué te parece|que te parece|te sugiero|sugiero|recomiendo|te recomiendo|te propongo|propongo|cómo sería|como seria|sería (?:buena idea|bueno|útil|util)|seria (?:buena idea|bueno|util)|conviene|deberíamos|deberiamos|lo hago|lo guardo|lo recuerdo|lo apunto|te lo guardo|te lo apunto"""),
     )
 
-    // Português:sim、claro、com certeza、de acordo、tá bom / não、porém、melhor não、esquece、ainda não / posso、quer que、que tal、o que acha
+    // Portuguese: sim, claro, com certeza, de acordo, tá bom / não, porém, melhor não, esquece, ainda não / posso, quer que, que tal, o que acha
     private val pt = Confirmations(
         name = "pt",
         prepare = { it.lowercase() },
@@ -81,7 +82,7 @@ internal object MemoryConfirmations {
         proposal = Regex("""posso|quer que|gostaria|gostarias|sugiro|recomendo|te sugiro|te recomendo|te proponho|proponho|que tal|o que acha|o que você acha|o que você acharia|seria (?:bom|boa|uma boa|útil|util)|convém|conviém|aconselho|eu faço|eu lembro|eu guardo|eu anoto|vou lembrar|vou guardar|vou anotar"""),
     )
 
-    // Türkçe:evet、tabii、tamam、olur、elbette / hayır、ama、yapma、gerek yok、unut / ~ayım mı、olur mu、ister misin、öneririm
+    // Turkish: evet, tabii, tamam, olur, elbette / hayır, ama, yapma, gerek yok, unut / ~ayım mı, olur mu, ister misin, öneririm
     private val tr = Confirmations(
         name = "tr",
         prepare = { it.lowercase().replace("\u0307", "") },
@@ -90,7 +91,7 @@ internal object MemoryConfirmations {
         proposal = Regex("""(?:yım|yim|ım|im|ayım|eyim|layım|leyim)\s+(?:mı|mi)|olur mu|ister misin|ister misiniz|ister mi(?![\p{L}])|öneririm|öneriyorum|tavsiye ederim|ne dersin|ne dersiniz|nasıl olur|güzel olur|iyi olur|faydalı olur|abilirim|abilir miyim|abilir miyiz|hatırlayayım mı|kaydedeyim mi|not alayım mı|ekleyeyim mi|alayım mı"""),
     )
 
-    // العربية:نعم、بلى、أجل、حسنا、طيب、تمام、موافق、أكيد、حاضر、لا مشكلة / لا、لن、لا داعي、إلغاء、توقف、خطأ、لكن、انسَ / هل、أقترح、يمكنني、ما رأيك
+    // Arabic: نعم, بلى, أجل, حسنا, طيب, تمام, موافق, أكيد, حاضر, لا مشكلة / لا, لن, لا داعي, إلغاء, توقف, خطأ, لكن, انسَ / هل, أقترح, يمكنني, ما رأيك
     private val ar = Confirmations(
         name = "ar",
         prepare = { AR_DIACRITICS.replace(it, "") },
@@ -99,7 +100,7 @@ internal object MemoryConfirmations {
         proposal = Regex("""[وف]?هل(?![\p{L}])|[أإآٱا]قترح|اقتراح|[أإآٱا]رى [أإآٱا]ن|[أإآٱا]رى من|من ال[أإآٱا]فضل|يفضل|[أإآٱا]نصح|يمكنني|[أإآٱا]ستطيع|استطيع|ب[أإآٱا]مكاني|بامكاني|ما ر[أإآٱا]يك|ماذا عن|كيف لو|[أإآٱا]ذا [أإآٱا]ردت|في ر[أإآٱا]يي|من الجيد|من المفيد"""),
     )
 
-    // فارسی:بله、آره、باشه、حتما、خوبه、درسته / نه、نکن、یادت نباشه、لغو、اما、ولی、فراموش کن / می‌توانم、می‌خواهی、پیشنهاد、آیا、بسپارم
+    // Persian: بله, آره, باشه, حتما, خوبه, درسته / نه, نکن, یادت نباشه, لغو, اما, ولی, فراموش کن / می‌توانم, می‌خواهی, پیشنهاد, آیا, بسپارم
     private val fa = Confirmations(
         name = "fa",
         prepare = { it.replace('\u200C', ' ') },
@@ -108,7 +109,7 @@ internal object MemoryConfirmations {
         proposal = Regex("""می\s*تونم|می\s*توانم|بتوانم|می\s*خوای|می\s*خواهی|پیشنهاد|نظرت\s+(?:چیه|چطور)|بهتره|بهتر است|(?<!\p{L})آیا(?!\p{L})|بسپارم|ذخیره\s+کنم|یادت\s+باشه\s*\?|می\s*تونی یادت|می\s*تونید یادت"""),
     )
 
-    // Tiếng Việt:vâng、dạ、được、đúng rồi、đồng ý、ổn / không、chưa、đừng、thôi、nhưng、quên đi / có thể、có muốn、không?、nhé?、được không
+    // Vietnamese: vâng, dạ, được, đúng rồi, đồng ý, ổn / không, chưa, đừng, thôi, nhưng, quên đi / có thể, có muốn, không?, nhé?, được không
     private val vi = Confirmations(
         name = "vi",
         prepare = { it.lowercase() },
@@ -117,7 +118,7 @@ internal object MemoryConfirmations {
         proposal = Regex("""có thể|có muốn|có nên|đề xuất|gợi ý|nên nhớ|nên lưu|nên ghi|không\s*(?:[?？.]|$)|nh(?:é|è|nha|nhỉ)\s*(?:[?？]|$)|chứ\s*(?:[?？]|$)|được không|hay không|bạn nghĩ|bạn thấy|mình lưu|mình nhớ|mình ghi|tôi lưu|tôi nhớ|tôi ghi"""),
     )
 
-    // Bahasa Indonesia:iya、ya、boleh、silakan、tentu、setuju、benar / tidak、jangan、belum、tapi、batal、salah / apakah、maukah、saya bisa、sebaiknya、bagaimana kalau
+    // Indonesian: iya, ya, boleh, silakan, tentu, setuju, benar / tidak, jangan, belum, tapi, batal, salah / apakah, maukah, saya bisa, sebaiknya, bagaimana kalau
     private val id = Confirmations(
         name = "id",
         prepare = { it.lowercase() },
@@ -128,19 +129,19 @@ internal object MemoryConfirmations {
 
     private val blocks = listOf(zhEn, zhHant, ja, ko, ru, es, pt, tr, ar, fa, vi, id)
 
-    /** 各文字的问号:助手的回答里带一个就算提问。 */
+    /** Question marks of each script: one in the assistant's answer counts as a question. */
     private const val QUESTIONS = "?？؟"
 
-    /** 这句话是不是以明确肯定开头。 */
+    /** Whether this sentence starts with a clear affirmation. */
     fun confirms(text: String): Boolean = blocks.any { it.yes.containsMatchIn(it.prepare(text)) }
 
-    /** 这句话里有没有否定、纠错或「先别」。 */
+    /** Whether this sentence contains a negation, a correction or a "not yet". */
     fun negates(text: String): Boolean = blocks.any { it.no.containsMatchIn(it.prepare(text)) }
 
-    /** 助手上一轮的回答是不是建议或提问:带问号,或有某种语言里建议、提问的说法。 */
+    /** Whether the assistant's answer in the previous turn is a suggestion or question: it has a question mark, or a suggestion or question phrasing of some language. */
     fun isProposal(text: String): Boolean =
         text.any { it in QUESTIONS } || blocks.any { it.proposal.containsMatchIn(it.prepare(text)) }
 
-    /** 有哪几块(语言代码),测试里钉住清单用。 */
+    /** Which blocks exist (language codes), used in tests to pin the list. */
     internal val languages: List<String> get() = blocks.map { it.name }
 }

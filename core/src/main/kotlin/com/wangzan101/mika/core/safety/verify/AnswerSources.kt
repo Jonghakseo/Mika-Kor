@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.safety.verify
 
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -5,11 +6,11 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNames
 
 /**
- * 回答的一处来源:指回证据账本里的一条观察([obsId],见 [com.wangzan101.mika.core.screen.observation.Observation.id]),
- * 不论它是什么(一个界面、一页、一个文件、一段命令输出、一段回复)。
- * [kind] 是观察的种类([com.wangzan101.mika.core.screen.observation.ObsKind.wire];旧记录里是 screen / web / app_ai / output / fact);
- * [source] 是给出它的能力(旧记录没有);[place] 是在哪里读的(App 包名、「网站 域名」或网址、命令或文件),[title] 是那一页自己的标题;
- * [step] 是第几步读的;[mediaIds] 是那一步存下的画面编号(没有为空)。
+ * One source of an answer: points back to one observation in the evidence ledger ([obsId], see [com.wangzan101.mika.core.screen.observation.Observation.id]),
+ * whatever it is (a UI, a page, a file, a piece of command output, a reply).
+ * [kind] is the observation's kind ([com.wangzan101.mika.core.screen.observation.ObsKind.wire]; in old records it is screen / web / app_ai / output / fact);
+ * [source] is the capability that produced it (absent in old records); [place] is where it was read (app package name, "网站 <domain>" (site) or a URL, a command or a file), [title] is that page's own title;
+ * [step] is the step it was read at; [mediaIds] are the frame IDs saved at that step (empty if none).
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -18,14 +19,14 @@ data class AnswerSource(
     val mediaIds: List<Int> = emptyList(), val source: String? = null,
 )
 
-/** 回答的来源由代码找,不靠模型写:证据账本里回答的事实对得上的那几条观察。 */
+/** The sources of an answer are found by code, not written by the model: the observations in the evidence ledger that the answer's facts match. */
 object AnswerSources {
-    /** 至多列这么多处。 */
+    /** At most this many are listed. */
     const val MAX = 6
 
     /**
-     * [media] 是每一步存下的画面编号(步 → 编号)。回答里有对得上的事实时列出这些观察;
-     * 回答里没有可对的事实(「已打开蓝牙」)时用最后一条观察,那是回答说的那个结果所在的地方。什么也没读过时为空。
+     * [media] is the frame IDs saved at each step (step → IDs). When the answer has matching facts these observations are listed;
+     * when the answer has no facts to match ("已打开蓝牙" (Bluetooth turned on)) the last observation is used, as that is where the result the answer describes is. Empty when nothing was read.
      */
     fun of(ledger: EvidenceLedger, goal: String, answer: String, media: Map<Int, List<Int>>): List<AnswerSource> {
         val hits = ledger.supporting(goal, answer).ifEmpty { listOfNotNull(ledger.all.lastOrNull()) }

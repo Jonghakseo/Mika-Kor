@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.uistate
 
 import kotlinx.serialization.json.JsonArray
@@ -7,7 +8,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** 给模型看的手机窗口层级;节点只留结构与状态位(role/ref/children/交互态),文字、位置、resourceId 都在 elements 里按 ref 对应,省去重复序列化。 */
+/** The phone window hierarchy shown to the model; nodes keep only structure and state flags (role/ref/children/interaction state); text, position and resourceId are all in elements, matched by ref, to avoid serializing them twice. */
 object UiTreeJson {
     fun windows(s: ScreenSnapshot): JsonArray = buildJsonArray {
         for (w in s.windows) add(buildJsonObject {
@@ -40,14 +41,14 @@ object UiTreeJson {
         if (n.wheel) put("wheel", true)
     }
 
-    /** 路径按窗口和子节点序号定位;同一路径的属性变化只发该节点,新增节点发完整子树。 */
+    /** Paths locate nodes by window and child index; attribute changes at the same path only send that node, and new nodes send their full subtree. */
     fun changes(before: ScreenSnapshot, current: ScreenSnapshot): JsonObject {
         val old = index(before.windows)
         val now = index(current.windows)
         val updated = buildJsonArray {
             for ((path, n) in now) {
                 val previous = old[path]
-                if (previous == null && parent(path) in now && parent(path) !in old) continue // 新父节点已经带上完整子树
+                if (previous == null && parent(path) in now && parent(path) !in old) continue // The new parent node already carries its full subtree
                 if (previous == null || shallow(previous) != shallow(n)) add(buildJsonObject {
                     put("path", path)
                     put("node", if (previous == null) node(n) else shallow(n))

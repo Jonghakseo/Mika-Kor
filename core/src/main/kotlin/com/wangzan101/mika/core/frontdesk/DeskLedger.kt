@@ -1,11 +1,12 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.frontdesk
 
-/** 前台派出去的一件任务:[words] 是派单时的用户原话,[at] 是派单时刻。 */
+/** One task dispatched by the front desk: [words] is the user's own words at dispatch, [at] is the dispatch time. */
 data class DeskTaskEntry(val taskId: String, val title: String, val words: String, val at: Long)
 
-/** 这次对话里前台派过的任务,按派单先后;防重复派单、核对任务编号都看它。线程安全。 */
+/** The tasks the front desk dispatched in this conversation, in dispatch order; used to prevent duplicate dispatches and to check task IDs. Thread-safe. */
 class DeskLedger {
-    /** 每件和它的查重键(前台要的是哪件;默认就是原话)。 */
+    /** Each entry and its dedupe key (which task the front desk asked for; by default just the user's own words). */
     private val entries = mutableListOf<Pair<DeskTaskEntry, String>>()
 
     @Synchronized
@@ -19,7 +20,7 @@ class DeskLedger {
     @Synchronized
     fun get(taskId: String): DeskTaskEntry? = entries.firstOrNull { it.first.taskId == taskId }?.first
 
-    /** [since] 及之后派过的、查重键相同(忽略首尾空白)的最近一件;没有时为 null。 */
+    /** The most recent entry dispatched at or after [since] with the same dedupe key (ignoring leading and trailing whitespace); null if none. */
     @Synchronized
     fun find(asked: String, since: Long): DeskTaskEntry? {
         val key = asked.trim()

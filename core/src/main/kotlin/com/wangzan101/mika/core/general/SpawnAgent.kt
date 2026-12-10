@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.general
 
 import com.wangzan101.mika.core.run.ChildPhase
@@ -36,20 +37,20 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 internal object SpawnAgent : AgentTool {
-    /** 子任务默认的步数、步数上限。 */
+    /** Default step count and step limit of a subtask. */
     const val DEFAULT_STEPS = 15
     const val MAX_STEPS = 40
-    /** 子任务结果默认留多少字、最多留多少字、最少留多少字。 */
+    /** Default, maximum and minimum number of characters kept of a subtask's result. */
     const val DEFAULT_RESULT_CHARS = 4_000
     const val MAX_RESULT_CHARS = 8_000
     const val MIN_RESULT_CHARS = 500
-    /** 一次最多并排派几个。再多分几次调用,免得一轮的 token 预算被一次吃光。 */
+    /** At most how many are dispatched side by side at once. For more, split into several calls, so one turn's token budget is not eaten up at once. */
     const val MAX_BATCH = 20
 
     override val verb = Verb.SpawnAgent
     override val risk = Risk.Write
     override val offScreen = true
-    /** 子任务自己跑完整的任务循环,步数有上限,每一步动作各有时限。 */
+    /** A subtask runs a full task loop of its own, with a step limit and a time limit on each step's action. */
     override val boundedInside = true
     override val def = ToolDef("spawn_agent", Prompts.tool("spawn_agent",
         "steps" to DEFAULT_STEPS, "maxSteps" to MAX_STEPS, "chars" to DEFAULT_RESULT_CHARS, "maxChars" to MAX_RESULT_CHARS), mapOf(
@@ -66,14 +67,14 @@ internal object SpawnAgent : AgentTool {
         val parent = ctx.config.runSpec ?: error("no parent RunSpec")
         val host = ctx.config.childHost ?: error("no child host")
         val format = a.str("format")
-        // 只校验是整数;超出范围的拉回范围内,不当错误(子任务照样能派)
+        // Only checks that it is an integer; out-of-range values are pulled back into range, not treated as errors (the subtask is dispatched just the same)
         val steps = (a.int("maxSteps", Int.MIN_VALUE, Int.MAX_VALUE) ?: DEFAULT_STEPS).coerceIn(1, MAX_STEPS)
         val limit = (a.int("maxResultChars", Int.MIN_VALUE, Int.MAX_VALUE) ?: DEFAULT_RESULT_CHARS).coerceIn(MIN_RESULT_CHARS, MAX_RESULT_CHARS)
         val goals = a.strList("tasks", min = 1, max = MAX_BATCH, itemMax = 4000)
             ?: listOfNotNull(a.str("goal", max = 4000)).takeIf { it.isNotEmpty() }
             ?: return failure("给一个 goal,或用 tasks 一次派几个")
         if (goals.size == 1) return runOne(goals[0], parent, host, format, steps, limit)
-        // 多个:同时开跑,全等完成再回;任何一个失败都不影响别的,各自结果单独报
+        // Several: start them at the same time and return once all are done; any one failing does not affect the others, each result is reported separately
         val results = coroutineScope {
             goals.map { goal ->
                 async {
@@ -100,7 +101,7 @@ internal object SpawnAgent : AgentTool {
                                format: String?, steps: Int, limit: Int, parallelChild: Boolean = false): ToolExecution {
         val child = RunSpec(RunId(UUID.randomUUID().toString()), goal, parent.threadId,
             provenance = RunProvenance(RunOrigin.Child, Attendance.Unattended),
-            // 小应用只读(只剩 miniapp_open、miniapp_query);数据来源的 Run 派出的子任务也只能看它那一个小应用(设计稿 §10.1)
+            // Mini apps read-only (only miniapp_open and miniapp_query remain); a subtask dispatched by a data source's Run can also only see that one mini app (design doc §10.1)
             capabilities = setOf("web", "sandbox", MINIAPP), readOnly = true, parent = parent.id, stepBudget = steps,
             parallelChild = parallelChild, miniappScope = parent.miniappScope)
         val result = host.spawn(child, format)
@@ -119,7 +120,7 @@ internal object SpawnAgent : AgentTool {
         }, observations = listOf(Observation(ObsKind.Reply, text, source = "child", trust = Trust.Untrusted)))
     }
 
-    /** 合并正文，并按同一顺序返回每项的状态等元数据。 */
+    /** Merge the bodies, and return each item's status and other metadata in the same order. */
     private fun merge(results: List<Pair<String, ToolExecution>>): ToolExecution {
         val okAll = results.all { (_, r) -> r.content["ok"] == JsonPrimitive(true) }
         val text = results.joinToString("\n\n") { (goal, r) ->

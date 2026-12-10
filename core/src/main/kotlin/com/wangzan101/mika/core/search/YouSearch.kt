@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.search
 
 import com.wangzan101.mika.core.net.NetProxy
@@ -14,10 +15,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * You.com 网页搜索。没有密钥时走免费的 `GET https://api.you.com/v1/agents/search?query=&count=`(不用账号,每天 100 次);
- * 有密钥时走 `POST https://ydc-index.io/v1/search`,带 X-API-Key。两边返回同一种 `{"results":{"web":[…]}}`,
- * 摘要取 description,没有时取第一段 snippets。一条都没搜到时接口照样回 200,但 `results` 里没有 `web`(`{"results":{}}`),
- * 这是「没有结果」,不是出错。
+ * You.com web search. Without a key it uses the free `GET https://api.you.com/v1/agents/search?query=&count=` (no account needed, 100 calls a day);
+ * with a key it uses `POST https://ydc-index.io/v1/search` with X-API-Key. Both return the same `{"results":{"web":[…]}}`;
+ * the snippet is taken from description, or the first of snippets when absent. When nothing at all is found the API still returns 200, but `results` has no `web` (`{"results":{}}`);
+ * this is "no results", not an error.
  */
 class YouSearch(
     apiKey: String? = null,

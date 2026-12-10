@@ -1,9 +1,10 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 /**
- * 一轮对话里 Mika 生成并留在工作区的一段音频。路径是沙箱路径 `/workspace/out/audio/…`；
- * [durationMs] 读不出来时为 null；[text] 是当时合成的稿子（只给界面看）；[atMs] 是生成时刻。
- * 只记路径，不把音频字节存进对话文件。
+ * A piece of audio Mika generated in one turn and left in the workspace. The path is a sandbox path `/workspace/out/audio/…`;
+ * [durationMs] is null when it can't be read; [text] is the script synthesized at the time (only for the UI); [atMs] is when it was generated.
+ * Only the path is recorded; the audio bytes are not stored in the conversation file.
  */
 @kotlinx.serialization.Serializable
 data class GeneratedAudio(

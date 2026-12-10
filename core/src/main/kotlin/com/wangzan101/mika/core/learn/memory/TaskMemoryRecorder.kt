@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.memory
 
 import com.wangzan101.mika.core.model.takeWhole
@@ -7,8 +8,8 @@ import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.tool.PACKAGE_NAME_RE
 
 /**
- * 把一次运行的事件压成跨会话摘要。纯函数、不请模型:[label] 把工具名换成界面的说法,[appLabel] 把包名换成 App 名。
- * 只读几次屏、没做任何动作的碎片任务不记([record] 返回 null)。App 存包名、网站存主机名,是稳定的事实,按它过滤与追溯。
+ * Compresses the events of one run into a cross-conversation summary. A pure function, no model call: [label] turns tool names into UI wording, [appLabel] turns package names into app names.
+ * Fragmentary tasks that only read the screen a few times and took no action are not recorded ([record] returns null). Apps are stored as package names and websites as host names: they are stable facts to filter and trace back by.
  */
 object TaskMemoryRecorder {
 
@@ -21,7 +22,7 @@ object TaskMemoryRecorder {
         appLabel: (String) -> String = { it },
     ): TaskMemory? {
         val acts = events.filterIsInstance<RunEvent.Activity>()
-        // 没做过任何动作(控制类动作已在记录时排除),或只是草草看了一眼:不记
+        // No action taken at all (control actions are already excluded when recording), or just a quick look: do not record
         if (acts.none { it.kind != "observe" } && acts.size < 2) return null
 
         val reads = events.filterIsInstance<RunEvent.Observed>().filter { it.kind == ObsKind.Read.wire && it.text.isNotBlank() }
@@ -33,7 +34,7 @@ object TaskMemoryRecorder {
             val what = listOfNotNull(label(a.label), where(a.target, appLabel), a.title?.takeIf(String::isNotBlank)).joinToString(" · ")
             val tags = listOfNotNull("对外发出".takeIf { a.outward && !a.failed }, "没成功".takeIf { a.failed })
             val line = "第 ${a.step} 步 $what" + if (tags.isEmpty()) "" else "(${tags.joinToString("、")})"
-            // 连着读同一处只记一行
+            // Consecutive reads of the same place are recorded as one line
             if (a.kind == "observe" && line == lastObserve) continue
             lastObserve = if (a.kind == "observe") line else null
             steps += TaskMemoryStep(a.atMs, line.clip(LABEL_MAX), readByStep[a.step].orEmpty().clip(DETAIL_MAX))
@@ -42,7 +43,7 @@ object TaskMemoryRecorder {
 
         return TaskMemory(
             id = id,
-            // 照原样存(小应用页面值的标记留着,见 PageValues):按字搜时 TaskMemoryIndex 自己按原字比
+            // Stored as is (the markers of mini app page values are kept, see PageValues): when searching by text, TaskMemoryIndex compares the plain text itself
             goal = goal.clip(GOAL_MAX),
             conclusion = conclusion(events).clip(CONCLUSION_MAX),
             apps = apps(events, acts),
@@ -53,12 +54,12 @@ object TaskMemoryRecorder {
     }
 
     /**
-     * 只要结局那个词(「办成」「完成」「失败」…),不带回答或理由的文字。回答里多半转述了别人写的东西的任务用它
-     * (读过通知的,见 [com.wangzan101.mika.core.proactive.NoticeRuns]):摘要会被以后的任务搜到,那段字不留。
+     * Only the outcome word ("办成" (got done), "完成" (completed), "失败" (failed)...), without the text of the answer or the reason. Used for tasks whose answer mostly restates what others wrote
+     * (those that read notifications, see [com.wangzan101.mika.core.proactive.NoticeRuns]): the summary can be found by later tasks, so that text is not kept.
      */
     fun outcome(events: List<RunEvent>): String = conclusion(events, text = false)
 
-    /** 一句话结论:先看交出回答后判的结局,没有再退回任务本身的结局。[text] 为 false 时只留结局那个词。 */
+    /** One-sentence conclusion: first look at the outcome judged after the answer was given; if there is none, fall back to the outcome of the task itself. When [text] is false only the outcome word is kept. */
     private fun conclusion(events: List<RunEvent>, text: Boolean = true): String {
         events.filterIsInstance<RunEvent.OutcomeJudged>().lastOrNull()?.let { j ->
             val word = when (j.outcome) {
@@ -93,7 +94,7 @@ object TaskMemoryRecorder {
             events.filterIsInstance<RunEvent.Observed>().mapNotNull { it.place?.takeIf { p -> p.kind == PlaceKind.Site }?.name })
             .distinct().take(SITE_MAX)
 
-    /** 活动对象给人看的说法:「网站 域名」只留域名,包名换成 App 名,别的(网址、查询词)原样;空的为 null。 */
+    /** The human-facing wording of an activity target: "网站 " followed by a domain keeps only the domain, package names become app names, anything else (URLs, search queries) as is; null when empty. */
     private fun where(target: String?, appLabel: (String) -> String): String? = target?.let {
         when {
             it.isBlank() -> null
@@ -103,7 +104,7 @@ object TaskMemoryRecorder {
         }
     }
 
-    /** 运行记录里网页那一屏的对象写成「网站 <域名>」。 */
+    /** In the run record, the target of a web page screen is written as `网站 <domain>` (site <domain>). */
     private const val SITE_PREFIX = "网站 "
 
     private const val GOAL_MAX = 120

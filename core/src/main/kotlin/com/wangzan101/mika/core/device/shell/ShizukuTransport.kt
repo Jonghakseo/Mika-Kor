@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.device.shell
 
 /**
- * 手机内置助手走哪条通道启动。
- * [Auto] 优先用可用的 Shizuku,不行时按原有 root / 无线调试兜底;
- * [WirelessDebugging] 忽略 Shizuku,只走原有路线;
- * [Shizuku] 只走 Shizuku,绝不回落到 root 或无线调试。
+ * Which channel the built-in phone helper starts through.
+ * [Auto] prefers Shizuku when available, and otherwise falls back to the existing root / Wireless debugging paths;
+ * [WirelessDebugging] ignores Shizuku and only takes the existing route;
+ * [Shizuku] only takes Shizuku and never falls back to root or Wireless debugging.
  */
 enum class ShellTransport {
     Auto,
@@ -19,7 +20,7 @@ enum class ShellTransport {
     }
 }
 
-/** 平台上看到的 Shizuku 状态:有没有装、服务跑没跑、有没有给 Mika 授权。 */
+/** The Shizuku state seen on the platform: whether it is installed, whether its service is running, whether it has granted Mika permission. */
 data class ShizukuPlatformState(
     val installed: Boolean = false,
     val running: Boolean = false,

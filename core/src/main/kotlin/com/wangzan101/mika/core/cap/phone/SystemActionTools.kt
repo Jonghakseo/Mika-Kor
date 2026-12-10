@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.phone
 
 import com.wangzan101.mika.core.screen.observation.ObsKind
@@ -38,14 +39,14 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
 /*
- * 闹钟、计时器、日程:经安卓的标准接口交给手机上的时钟、日历 App,不去一格一格操作它们的界面。
- * 没有 App 接时报 not_supported,模型退回去操作界面。只改手机上的东西、不花钱:风险同打开 App。
+ * Alarms, timers, calendar events: handed to the phone's clock and calendar Apps through Android's standard interfaces, instead of operating their UIs step by step.
+ * When no App handles it, not_supported is reported and the model falls back to operating the UI. Only changes things on the phone and costs no money: the same risk as opening an App.
  */
 
-/** 一周七天在参数里的写法 → java.util.Calendar 的星期(周日 = 1)。 */
+/** How the seven days of the week are written in arguments -> the day of week in java.util.Calendar (Sunday = 1). */
 private val WEEKDAYS = listOf("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT")
 
-/** 结果里写给模型看的本地时间。 */
+/** Local time written in the result for the model. */
 private val LOCAL_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
 internal object SetAlarm : PhoneTool {
@@ -136,7 +137,7 @@ internal object SetTimer : PhoneTool {
     }
 }
 
-/** 在 Mika 的屏上打开时钟的闹钟列表:核对、删除、改闹钟都在那一页上操作。 */
+/** Open the clock's alarm list on Mika's screen: checking, deleting and changing alarms are all done on that page. */
 internal object ShowAlarms : PhoneTool {
     override val verb = Verb.ShowAlarms
     override val label = "查看闹钟"
@@ -155,7 +156,7 @@ internal object ShowAlarms : PhoneTool {
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext): String? = (r.content["handledBy"] as? JsonPrimitive)?.contentOrNull
 }
 
-/** 打开日历预填好的新日程页:保存由模型在那一页上点,这里不存任何东西;不要日历权限。 */
+/** Open the calendar's prefilled new-event page: saving is tapped by the model on that page, nothing is stored here; no calendar permission needed. */
 internal object AddCalendarEvent : PhoneTool {
     override val verb = Verb.AddCalendarEvent
     override val label = "添加日程"
@@ -197,8 +198,8 @@ internal object AddCalendarEvent : PhoneTool {
 }
 
 /**
- * 一次经日历提供方写入 1–100 条日程。整批先解析完才碰手机；全天按 UTC 日期边界，
- * 避免本地午夜在批量提供方那里被挪到另一天。这里不弹权限框，也不操作日历界面。
+ * Writes 1–100 events at once through the calendar provider. The whole batch is parsed before touching the phone; all-day events use UTC date boundaries,
+ * so local midnight is not moved to another day by the bulk provider. No permission dialog is shown here, and the calendar UI is not operated.
  */
 internal object BulkAddCalendarEvents : PhoneTool {
     override val verb = Verb.BulkAddCalendarEvents
@@ -239,7 +240,7 @@ internal object BulkAddCalendarEvents : PhoneTool {
         if (res.result is ActionResult.Ok &&
             (res.eventUris.size != events.size || res.eventUris.any { eventId(it) == null })
         ) {
-            // 提供方已开始写入后才拿到的坏结果不能当成“没写”，也不能自动重试。
+            // A bad result received after the provider has started writing must not be treated as "not written", and must not be retried automatically.
             res = SystemActionResult(ActionResult.Failed("calendar_write_unconfirmed"))
         }
         return systemResult(ctx, res) {
@@ -267,7 +268,7 @@ internal object BulkAddCalendarEvents : PhoneTool {
             ?.takeIf { it.toLongOrNull()?.let { id -> id > 0 } == true }
 }
 
-/** 单条界面预填和批量直写共用字段校验；批量全天用 UTC，单条界面保持原来的本地日期行为。 */
+/** Single-event UI prefill and bulk direct writes share field validation; bulk all-day events use UTC, while the single-event UI keeps the original local-date behavior. */
 private fun calendarEvent(a: Args, zone: ZoneId, utcAllDay: Boolean): SystemAction.AddCalendarEvent {
     val title = a.str("title", max = 200)!!
     val allDay = a.bool("allDay", false)
@@ -283,7 +284,7 @@ private fun calendarEvent(a: Args, zone: ZoneId, utcAllDay: Boolean): SystemActi
     )
 }
 
-/** 结果:端口的动作结果照常转(失败按错误码给说明),成功时加上接手的 App 和 [more]。 */
+/** Result: the port's action result is passed on as usual (on failure, an explanation by error code); on success, the App that handled it (handledBy) and [more] are added. */
 private fun systemResult(ctx: ToolContext, res: SystemActionResult, more: JsonObjectBuilder.() -> Unit): ToolExecution {
     val r = ctx.action(res.result)
     if (r.content["ok"] != JsonPrimitive(true)) return r
@@ -292,29 +293,29 @@ private fun systemResult(ctx: ToolContext, res: SystemActionResult, more: JsonOb
         if (res.showing) put("screenOpened", true)
         more()
     }
-    // 端口给的提示(被切走、开到主屏上……)排在前面,这里的说明接在后面
+    // The port's hints (switched away, opened on the main screen ...) come first; the explanation from here follows
     val hints = listOfNotNull((r.content["hint"] as? JsonPrimitive)?.content, (extra["hint"] as? JsonPrimitive)?.content)
     val merged = r.content + extra + (if (hints.isEmpty()) emptyMap() else mapOf("hint" to JsonPrimitive(hints.joinToString(" "))))
     return ToolExecution(JsonObject(merged), changed = r.changed)
 }
 
-/** 这一类结果的说明:本该悄悄设好的([silent])却开了界面时说这个,否则用 [normal]。 */
+/** The explanation for this kind of result: say this when something that should have been set quietly ([silent]) opened a screen; otherwise use [normal]. */
 private fun hint(b: JsonObjectBuilder, normal: String?, res: SystemActionResult, silent: Boolean) {
     (if (silent && res.showing) Feedback["system_action.screen_opened"] else normal)?.let { b.put("hint", it) }
 }
 
 private fun local(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(LOCAL_TIME)
 
-/** 系统报的下一个闹钟和要设的对不对得上。 */
+/** Whether the next alarm the system reports matches the one being set. */
 internal object AlarmCheck {
     enum class Status(val wire: String) {
-        /** 系统报的下一个闹钟就是这个时刻。 */
+        /** The next alarm the system reports is exactly this time. */
         VERIFIED("verified"),
-        /** 下一个是更早的另一个闹钟,这个看不到。 */
+        /** The next one is another, earlier alarm; this one can't be seen. */
         EARLIER_FIRST("earlier_alarm_first"),
-        /** 系统没报出它(没有下一个闹钟,或者下一个比它晚)。 */
+        /** The system did not report it (there is no next alarm, or the next one is later than it). */
         NOT_SEEN("not_seen"),
-        /** 读不到系统的下一个闹钟。 */
+        /** Can't read the system's next alarm. */
         UNKNOWN("unknown"),
     }
 
@@ -323,7 +324,7 @@ internal object AlarmCheck {
         val next = res.nextAlarmAfter ?: return Status.NOT_SEEN
         val at = Instant.ofEpochMilli(next).atZone(zone)
         if (at.hour == hour && at.minute == minute) return Status.VERIFIED
-        // 这个时刻下一次是什么时候:下一个闹钟比它早,就是被更早的挡住了
+        // When this time next occurs: if the next alarm is earlier than it, it is blocked by an earlier one
         val mine = nextOccurrence(hour, minute, Instant.ofEpochMilli(now).atZone(zone))
         return if (next < mine) Status.EARLIER_FIRST else Status.NOT_SEEN
     }
@@ -335,7 +336,7 @@ internal object AlarmCheck {
     }
 }
 
-/** 日程的时间:本地日期时间(或只有日期的全天),带时区偏移的也认。 */
+/** Time of a calendar event: local date-time (or date only for all-day); a time with a zone offset is accepted too. */
 internal object CalendarTime {
     fun parse(s: String, allDay: Boolean, zone: ZoneId, utcAllDay: Boolean = false): Long? {
         val t = s.trim()

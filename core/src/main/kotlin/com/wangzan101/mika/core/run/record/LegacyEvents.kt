@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.run.record
 
 import com.wangzan101.mika.core.net.scalar
@@ -12,9 +13,9 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
 /**
- * 旧运行记录里改了名的事件,读取前换成现在的写法(只在读的时候换,文件不动):
- * - screen_text(读屏交给模型的元素文字)→ observed:一条读到的观察,地方是那时的站点或 App,编号为 0;
- * - screen_saved(存下一帧读屏画面)→ media。
+ * Renamed events in old run records are converted to the current form before reading (only when reading; the file is untouched):
+ * - screen_text (element text from screen reading given to the model) → observed: one observation read, the place being the site or app at the time, ID 0;
+ * - screen_saved (one saved screen-reading frame) → media.
  */
 internal object LegacyEvents {
     fun upgrade(e: JsonElement): JsonElement {
@@ -27,7 +28,7 @@ internal object LegacyEvents {
                 put("kind", ObsKind.Read.wire)
                 val site = o.scalar("site")
                 val app = o.scalar("app")
-                // 那时网页上报站点,手机上报 App
+                // Back then web pages reported the site and the phone reported the app
                 (site?.let { PlaceKind.Site to it } ?: app?.let { PlaceKind.App to it })?.let { (k, n) ->
                     put("place", buildJsonObject { put("kind", k.wire); put("name", n) })
                     put("source", if (k == PlaceKind.Site) "web" else "phone")

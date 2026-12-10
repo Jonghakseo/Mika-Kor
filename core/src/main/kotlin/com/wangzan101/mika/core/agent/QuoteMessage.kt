@@ -1,43 +1,44 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.model.takeWhole
 
 /**
- * 用户的话里引用了前面的一条消息时怎么写:话的最前面一行标明引的是谁的话(固定的英文,模型一看就懂;对话页认这一行),
- * 接着每行以「> 」开头的是引的内容,空一行后是用户这次说的话。例如
+ * How to write it when the user's words quote an earlier message: the first line of the words says whose words are quoted (fixed English, which the model understands at a glance; the chat screen recognizes this line),
+ * then each line starting with "> " is the quoted content, and after a blank line comes what the user says this time. For example
  * ```
  * > [Quoting your earlier reply]
- * > 明天上午有小雨……
+ * > Light rain tomorrow morning...
  *
- * 那要带伞吗
+ * Should I bring an umbrella then
  * ```
- * 这句话原样存进对话、交给任务(新任务、插话都一样),模型看到的就是这样;对话页据此把引的内容画成气泡上方一小块淡色。
- * 引的那一段:语言提示和回答的语言检查不算;记忆、技能的引文只在引的是用户自己说过的话时算(见 [UserWords])。旧对话里的话没有这一行,照原样显示。
+ * These words are stored in the conversation as is and handed to the task (the same for a new task and a steer); this is exactly what the model sees. The chat screen uses it to draw the quoted content as a small pale block above the bubble.
+ * The quoted part: it does not count for the language hint and the answer's language check; it counts for quotes in memories and skills only when it quotes the user's own words (see [UserWords]). Words in old conversations have no such line and are shown as is.
  */
 object QuoteMessage {
-    /** 引的是谁的话:Mika 的回答,还是用户自己说过的话。 */
+    /** Whose words are quoted: Mika's answer, or something the user said earlier. */
     enum class From(val header: String) {
         Mika("> [Quoting your earlier reply]"),
         You("> [Quoting my earlier message]"),
     }
 
-    /** 引的内容最多交给模型这么多字,多的截掉、末尾加「…」。 */
+    /** At most this many characters of the quoted content are handed to the model; the rest is cut off and "…" is added at the end. */
     const val MAX_CHARS = 1000
 
     data class Quote(val from: From, val text: String)
 
-    /** 拆开的一句话:[quote] 是引的那条(没引为 null),[words] 是用户这次说的话(没引时是原话)。 */
+    /** A message split apart: [quote] is the quoted message (null when nothing is quoted), [words] is what the user says this time (the original words when nothing is quoted). */
     data class Parsed(val quote: Quote?, val words: String)
 
-    /** 引的内容:去掉首尾空白,超过 [max] 截断加「…」。 */
+    /** Quoted content: trim leading and trailing whitespace, and truncate beyond [max] with "…" added. */
     fun clip(text: String, max: Int = MAX_CHARS): String {
         val t = text.trim()
         return if (t.length <= max) t else t.takeWhole(max).trimEnd() + "…"
     }
 
     /**
-     * 引用在前,话在后;没有引用或引的内容是空的时就是原话。引的内容按 [max] 截(用户在输入框引一条是 [MAX_CHARS];
-     * 前台把一件任务的完整结果交给另一件时不截)。
+     * Quote first, words after; the original words when there is no quote or the quoted content is empty. The quoted content is cut at [max] (when the user quotes a message in the composer it is [MAX_CHARS];
+     * not cut when the front desk hands the complete result of one task to another).
      */
     fun compose(quote: Quote?, words: String, max: Int = MAX_CHARS): String {
         val body = quote?.let { clip(it.text, max) }?.takeIf { it.isNotEmpty() } ?: return words
@@ -57,6 +58,6 @@ object QuoteMessage {
         return Parsed(Quote(from, quoted.joinToString("\n").trim()), lines.drop(i).joinToString("\n").trim())
     }
 
-    /** 去掉引用后的话;没引用的原样返回。 */
+    /** The words with the quote removed; returned as is when there is no quote. */
     fun words(text: String): String = parse(text).words
 }

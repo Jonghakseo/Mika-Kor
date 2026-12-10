@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.search
 
 import com.wangzan101.mika.core.net.NetProxy
@@ -8,9 +9,9 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * 自建的 SearXNG 实例:`GET {实例地址}/search?q=&format=json`,结果在 `results[]`,摘要取 content。
- * 实例默认不开 JSON 输出,没开时回 403,要在 settings.yml 的 `search.formats` 里加上 json;这和密钥无关,单独说明。
- * SearXNG 不按条数返回,这里只取前 count 条。
+ * A self-hosted SearXNG instance: `GET {instance address}/search?q=&format=json`, results in `results[]`, snippet taken from content.
+ * Instances don't enable JSON output by default and return 403 when it is off; json must be added to `search.formats` in settings.yml. This has nothing to do with keys and is explained separately.
+ * SearXNG doesn't return results by count, so only the first count are taken here.
  */
 class SearxngSearch(
     private val base: HttpUrl,
@@ -18,8 +19,8 @@ class SearxngSearch(
 ) : WebSearch {
     override suspend fun search(query: String, count: Int): WebSearchResult {
         val n = count.coerceIn(1, WebSearch.MAX_COUNT)
-        // 填的是实例地址;已经写到 /search 的也认
-        // 写成 /search/ 时 pathSegments 末位是空串,取最后一个非空段才不会再拼出 /search/search
+        // What is filled in is the instance address; one already written out to /search is accepted too
+        // When written as /search/, the last of pathSegments is an empty string; only taking the last non-empty segment avoids building /search/search
         val path = if (base.pathSegments.lastOrNull { it.isNotEmpty() } == "search") base.newBuilder() else base.newBuilder().addPathSegment("search")
         val url = path.addQueryParameter("q", query).addQueryParameter("format", "json").build()
         return SearchHttp.call(client, Request.Builder().url(url).get().build(), special = { response ->

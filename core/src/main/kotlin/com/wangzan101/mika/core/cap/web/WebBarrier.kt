@@ -11,29 +11,29 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.net.URI
 
 /**
- * 网页上采集到的事实:[base] 同手机(可见文字、密码框、黑帧…),另加主文档 HTTP 状态、
- * 页面里框架的地址(只算跨源的)、当前页面主机名。
+ * Facts collected on a web page: [base] as on the phone (visible text, password fields, black frames…), plus the main document's HTTP status,
+ * the URLs of frames in the page (cross-origin ones only), and the current page's host name.
  */
 data class WebFacts(val base: ScreenFacts, val httpStatus: Int?, val frameUrls: List<String>, val host: String?)
 
-/** 网页障碍判定:先看网页独有的迹象,再落到和手机同一套 [ScreenDiagnosis.classify]。 */
+/** Web obstacle judgment: first look at signs unique to web pages, then fall through to the same [ScreenDiagnosis.classify] as the phone. */
 object WebBarrier {
     private val RISK_STATUS = setOf(403, 429, 503)
     private val RISK_WORDS = listOf("访问受限", "频繁", "异常", "blocked", "too many requests",
         // 한국어. 「잠시 후 다시 시도」는 점검·일시 오류에도 나오는 말이라 넣지 않는다
         "접근이 제한", "접속이 제한", "이용이 제한", "차단되었", "비정상적인", "요청이 너무 많")
 
-    /** 人机验证服务的框架主机(按域名后缀认)。 */
+    /** Frame hosts of CAPTCHA services (matched by domain suffix). */
     private val CAPTCHA_HOSTS = listOf(
         "recaptcha.net", "hcaptcha.com", "challenges.cloudflare.com", "geetest.com", "arkoselabs.com", "funcaptcha.com",
     )
-    /** 主机名本身不专门做验证、靠路径区分的(主机, 路径前缀)。 */
+    /** (host, path prefix) pairs where the host name itself is not dedicated to verification and the path tells it apart. */
     private val CAPTCHA_PATHS = listOf("google.com" to "/recaptcha", "gstatic.com" to "/recaptcha")
     private val CAPTCHA_HOST_WORDS = listOf("captcha")
 
     /**
-     * 风控拦截页(网站觉得这次访问不像人、环境不对)上的说法,单独出现就算(比对时去掉空白、不分大小写)。
-     * 只在页面字不多时认:正文很长的页面(讲这类问题的文章)不算。
+     * Wording on risk-control block pages (the site thinks this visit is not human, or the environment is wrong); any one of them alone counts (matching ignores whitespace and case).
+     * Recognized only when the page has little text: pages with long text (articles discussing such problems) do not count.
      */
     private val INTERSTITIAL_WORDS = listOf(
         "访问异常", "异常访问", "访问行为异常", "访问存在异常", "环境异常", "环境存在异常", "存在安全风险", "当前访问存在风险",
@@ -45,25 +45,25 @@ object WebBarrier {
         "자동화된접근", "자동화된요청", "매크로가감지", "접근이차단되었", "접속이차단되었", "접근이제한되었", "접속이제한되었",
         "이용이일시적으로제한", "일시적으로차단", "과도한요청", "과도한접속", "요청이너무많",
     )
-    /** 只是标题(「安全提示」「安全检查」)的,还要同页有异常、验证、频繁一类的字。 */
+    /** Those that are only titles ("安全提示" (security notice), "安全检查" (security check)) also need words such as "异常" (abnormal), "验证" (verify) or "频繁" (too frequent) on the same page. */
     private val INTERSTITIAL_TITLES = listOf("安全提示", "安全检查", "安全警告", "securitycheck", "securitynotice", "securityverification",
         "보안확인", "보안검사", "보안경고", "보안알림")
     private val INTERSTITIAL_CUES = listOf("异常", "验证", "频繁", "风险", "unusual", "verify", "suspicious", "robot", "automated",
         "비정상", "인증", "차단", "로봇", "매크로", "의심")
-    /** 算「页面字不多」的上限:可见文字合计字数(去掉空白)、条数。 */
+    /** Limits for "the page has little text": total character count of the visible text (whitespace removed) and number of text items. */
     private const val INTERSTITIAL_MAX_CHARS = 800
     private const val INTERSTITIAL_MAX_TEXTS = 40
 
-    /** 接口响应里表示被风控拦下的说法:和 [INTERSTITIAL_WORDS] 同一类,另加接口常用的写法。 */
+    /** Wording in API responses meaning a block by risk control: the same kind as [INTERSTITIAL_WORDS], plus forms that APIs commonly use. */
     private val API_RISK_WORDS = INTERSTITIAL_WORDS + listOf(
         "环境存在风险", "账号存在风险", "请求异常", "访问受限", "abnormal", "riskcontrol", "toomanyrequests", "ratelimit",
         "비정상적인", "접근이제한", "이용이제한", "요청횟수를초과", "요청횟수초과",
     )
-    /** 只看响应顶层报信息的这几个字段(小写比)。 */
+    /** Only these top-level message fields of the response are looked at (compared in lowercase). */
     private val API_MESSAGE_KEYS = setOf("message", "msg", "errmsg", "errormsg", "error_msg", "errormessage", "error", "tip", "tips", "toast", "reason")
     private const val API_MESSAGE_MAX = 200
 
-    /** 比对时去掉空白:「请下载 App 继续」和「请下载App继续」一样认。 */
+    /** Whitespace is removed for matching: "请下载 App 继续" and "请下载App继续" (download the app to continue) match the same. */
     private val UNSUPPORTED_WORDS = listOf(
         "请在浏览器中打开", "当前浏览器不支持", "不支持此浏览器", "请下载app继续", "browserisnotsupported", "browsernotsupported",
         // 한국어: 브라우저를 거부하거나 앱에서만 된다는 말. 「앱에서 열기」 같은 권유 배너는 넣지 않는다
@@ -72,7 +72,7 @@ object WebBarrier {
     )
 
     fun classify(f: WebFacts): ScreenCheck {
-        // 手机同一套规则已经判出要人处理(密码框、验证码字样、付款),以它为准
+        // The phone's rules already judged it as needing a person (password field, verification code wording, payment); go with that
         val base = ScreenDiagnosis.classify(f.base)
         if (base.state == ScreenState.NEEDS_HUMAN) return base
         val text = f.base.texts.joinToString("\n").lowercase()
@@ -96,7 +96,7 @@ object WebBarrier {
         return base
     }
 
-    /** 字不多的页面上风控拦截页的说法;不是为 null。 */
+    /** The risk-control block page wording on a page with little text; null if not. */
     private fun interstitial(texts: List<String>, compact: String): String? {
         if (texts.size > INTERSTITIAL_MAX_TEXTS || compact.length > INTERSTITIAL_MAX_CHARS) return null
         INTERSTITIAL_WORDS.firstOrNull { it in compact }?.let { return it }
@@ -105,8 +105,8 @@ object WebBarrier {
     }
 
     /**
-     * 页面自己收到的接口响应 [body] 是不是在说被风控拦下了:JSON 对象顶层报信息的字段(message、msg、error…)里有那类说法。
-     * 返回那段说法(截短);不是 JSON、没有这类字段或没说到为 null。
+     * Whether the API response [body] the page itself received says it was blocked by risk control: that kind of wording in the top-level message fields of a JSON object (message, msg, error…).
+     * Returns that wording (shortened); null if not JSON, no such field, or it doesn't say so.
      */
     fun apiRisk(body: String?): String? {
         val text = body?.trim()?.takeIf { it.startsWith("{") } ?: return null
@@ -121,7 +121,7 @@ object WebBarrier {
         return null
     }
 
-    /** 跨源(主机名和页面不同)且指向人机验证服务的框架。 */
+    /** A frame that is cross-origin (host name differs from the page's) and points to a CAPTCHA service. */
     private fun captchaFrame(url: String, pageHost: String?): Boolean {
         val h = WebUrlPolicy.host(url) ?: return false
         if (pageHost != null && h == pageHost.lowercase().removePrefix("www.")) return false

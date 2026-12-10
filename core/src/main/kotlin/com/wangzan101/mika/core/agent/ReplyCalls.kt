@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.model.Author
@@ -13,7 +14,7 @@ private const val PROGRESS_CALL = "task_progress"
 internal fun List<Part>.firstActionCall(): Part.ToolCall? =
     filterIsInstance<Part.ToolCall>().firstOrNull { it.name != PROGRESS_CALL }
 
-/** 保留提供方原有的调用顺序和 ID。误写成调用的进度走文字块的校验，实际动作仍只执行一个。 */
+/** Keep the provider's original call order and IDs. Progress mistakenly written as a call goes through the text block check, and still only one real action is executed. */
 internal class ReplyCalls(parts: List<Part>, accept: (CompletionPlanBlock.Extracted) -> Boolean) {
     private val calls = parts.filterIsInstance<Part.ToolCall>()
     val actions = calls.filter { it.name != PROGRESS_CALL }
@@ -41,7 +42,7 @@ internal class ReplyCalls(parts: List<Part>, accept: (CompletionPlanBlock.Extrac
         return Message(Role.Tool, results, Author.Mika)
     }
 
-    /** 回复被输出上限截断:参数可能只写了一半,一个调用也不执行,每个动作调用回一条截断错误让模型重来。 */
+    /** The reply was cut off by the output limit: the arguments may be only half written, so no call is executed, and each action call gets a truncation error back so the model tries again. */
     fun truncated(): Message = Message(Role.Tool, calls.map { call ->
         reports[call.id] ?: Part.ToolResult(call.id, buildJsonObject {
             put("ok", false)

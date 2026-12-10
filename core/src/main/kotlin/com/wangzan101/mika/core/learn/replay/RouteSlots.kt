@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.replay
 
 import com.wangzan101.mika.core.miniapp.PageValues
 
 /**
- * 从模板的固定字面片段之间取参数,保留完整原文(包括参数首尾的空白)。只接受唯一的分法。
- * 不做语义改写;复杂/歧义模板交还原模型,且两条路径都经 RouteMatcher.validated 校验。
+ * Takes parameters from between the template's fixed literal segments, keeping the full original text (including whitespace at the start and end of a parameter). Only a unique split is accepted.
+ * No semantic rewriting; complex/ambiguous templates are handed back to the original model, and both paths are checked by RouteMatcher.validated.
  */
 internal object RouteSlots {
     private val SLOT = Regex("\\{(\\d+)\\}")
@@ -13,20 +14,20 @@ internal object RouteSlots {
     private const val MAX_SEARCH = 128
 
     fun extract(route: Route, said: String): List<String>? {
-        // 原话和模板都按原字比(去掉小应用页面值的标记,见 PageValues)
+        // Both the user's words and the template are compared on the plain text (with mini app page-value markers removed, see PageValues)
         val goal = PageValues.plain(said)
         val template = PageValues.plain(route.template)
         if (goal.length > MAX_CHARS || template.length > MAX_CHARS || route.slots !in 0..MAX_SLOTS) return null
         val holes = SLOT.findAll(template).toList()
         val ids = holes.map { it.groupValues[1].toIntOrNull() ?: return null }
-        // 记录器按操作先后编号,不一定按原话顺序;重复或缺少编号的模板不猜。
+        // The recorder numbers slots in the order of actions, not necessarily the order in the user's words; templates with duplicate or missing numbers are not guessed at.
         if (ids.sorted() != (1..route.slots).toList()) return null
         val parts = SLOT.split(template)
         if (holes.isEmpty()) return emptyList<String>().takeIf {
             goal.filterNot(Char::isWhitespace) == parts.single().filterNot(Char::isWhitespace)
         }
-        // 参数边界按原始固定文字匹配,不能先删空白再把缩进或结尾换行丢掉。
-        // 固定片段的空白写法不同就交还原模型,不猜哪些空白属于参数。
+        // Parameter boundaries are matched against the original fixed text; whitespace must not be stripped first, dropping indentation or trailing line breaks.
+        // If the fixed segments differ in whitespace, hand back to the original model instead of guessing which whitespace belongs to the parameter.
         if (!goal.startsWith(parts.first())) return null
         if (parts.drop(1).dropLast(1).any(String::isBlank)) return null
         val slots = MutableList(route.slots) { "" }

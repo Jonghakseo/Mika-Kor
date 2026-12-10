@@ -1,11 +1,12 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.run
 
 import com.wangzan101.mika.core.action.ConfirmChoice
 
 /**
- * 渠道入站在这里验主人、问题编号与确认权限；普通新消息始终新开任务,停止指令([ChannelCommands])除外。
- * 用户暂停了 Mika([paused])时新消息不开任务、也不留着等恢复:先确认收到,再尽力回一句「已暂停」([Route.paused]);
- * 回复发不出去也不影响确认,渠道不会把这条重交、恢复后也不会自动跑起来;要办的事恢复后重新发。
+ * Channel inbound traffic is checked here for owner, question ID and confirmation permission; ordinary new messages always start a new task, except stop commands ([ChannelCommands]).
+ * While the user has paused Mika ([paused]), new messages start no task and are not kept for after resuming: acknowledge receipt first, then make a best effort to reply "paused" ([Route.paused]);
+ * if the reply can't be sent the acknowledgement still stands, the channel won't redeliver it, and it won't run automatically after resuming; to get it done, send it again after resuming.
  */
 class ChannelGateway(
     private val owners: OwnerIdentity,
@@ -15,15 +16,15 @@ class ChannelGateway(
 ) {
     interface Route {
         suspend fun newTask(peer: ChannelPeer, messageId: String, text: String)
-        /** 暂停期间收到的新消息(已确认收到):尽力告诉对方 Mika 已暂停、这条没有开始办。发不出去就算了,不重试。 */
+        /** A new message received while paused (receipt already acknowledged): make a best effort to tell the other side Mika is paused and this one was not started. If it can't be sent, let it go; no retry. */
         suspend fun paused(peer: ChannelPeer, messageId: String)
         suspend fun answer(threadId: String, askId: String, text: String): Boolean
         suspend fun confirm(threadId: String, askId: String, choice: ConfirmChoice): Boolean
         suspend fun stop(runId: RunId)
         suspend fun cancelAsk(threadId: String)
         /**
-         * 主人发了停止指令([ChannelCommands.isStop]):停掉这个对话里正在跑和排着的任务,并尽力回一句。
-         * 不支持的渠道照旧当新任务。
+         * The owner sent a stop command ([ChannelCommands.isStop]): stop the tasks running and queued in this conversation, and make a best effort to reply.
+         * Channels that don't support it still treat it as a new task.
          */
         suspend fun stopThread(peer: ChannelPeer, messageId: String, text: String) = newTask(peer, messageId, text)
     }
@@ -40,7 +41,7 @@ class ChannelGateway(
                     catch (_: Exception) { }
                     return@ChannelInputSink
                 }
-                // 停止指令不排在卡住的任务后面(#861);明确回复 Mika 提问的仍按回答处理
+                // Stop commands are not queued behind a stuck task (#861); an explicit reply to a Mika question is still handled as an answer
                 if (input.replyToAskId == null && ChannelCommands.isStop(input.text)) {
                     route.stopThread(input.peer, input.messageId, input.text)
                     channel.acknowledge(input.messageId)

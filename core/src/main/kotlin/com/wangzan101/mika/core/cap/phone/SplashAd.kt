@@ -22,16 +22,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * 开屏广告:App 刚打开那几秒里屏上的「跳过」按钮。打开 App 之后、把界面交给模型之前,本地认出来直接点掉,
- * 省一步模型调用和广告倒计时。只在刚打开的这段时间里看,别处的「跳过」(引导页、视频片头)不归它管。
+ * Splash ads: the "跳过" (Skip) button on screen in the first few seconds after an App opens. After opening the App and before handing the screen to the model, it is recognized locally and tapped away,
+ * saving a model call and the ad countdown. Only looks during this just-opened window; "跳过" buttons elsewhere (onboarding pages, video intros) are not its business.
  *
- * 找法(安卓通用,不分品牌):不读整棵树,让系统按字和控件 id 定向查([ScreenPort.skipScan]),只拿回命中的几个控件。
- * 认法:文字或描述是「跳过」「跳过 3」「3s 跳过」「Skip Ad」「关闭广告」一类;或者没文字、id 里带 skip 的小按钮。
- * 按钮得小(不到半屏宽、八分之一屏高),整页元素不多(开屏页就那么几个)。
- * 控件树里读不到(广告画在画布或网页里)、整页又几乎没东西时,用本机识字找同样的字,按位置点。
+ * How it finds them (generic Android, not brand-specific): instead of reading the whole tree, ask the system for a targeted query by text and control id ([ScreenPort.skipScan]), getting back only the few matching controls.
+ * How it recognizes them: text or description like "跳过", "跳过 3", "3s 跳过", "Skip Ad", "关闭广告" (Close ad); or a small button with no text whose id contains skip.
+ * The button must be small (under half the screen width and an eighth of the screen height), and the page must have few elements (a splash page only has a handful).
+ * When the control tree cannot read it (ad drawn on a canvas or in a web page) and the page has almost nothing, use on-device text recognition to find the same words and tap by position.
  */
 object SplashAd {
-    /** 一个要点的「跳过」:像素坐标,[how] 是认出来的途径(tree / ocr)。 */
+    /** A "跳过" (Skip) to tap: pixel coordinates, [how] is how it was recognized (tree / ocr). */
     data class Target(val x: Int, val y: Int, val label: String, val how: String)
 
     private val SKIP_WORD = "(跳过|跳過|skip)"
@@ -45,7 +45,7 @@ object SplashAd {
     private val KO_COUNT = "(\\d{1,2}초?후?)"
     private val KO_SKIP_TEXT = Regex("^$KO_COUNT?(광고)?(건너뛰기|스킵)$KO_COUNT?$|^$KO_COUNT?광고닫기$KO_COUNT?$|^" + KO_COUNT + "닫기$")
 
-    /** 整页有意义的元素不多于这个数时才去识字(控件树基本读不出东西)。 */
+    /** Only run text recognition when the page has no more meaningful elements than this (the control tree yields basically nothing). */
     const val OCR_PAGE_ELEMENTS = 10
 
     fun isSkipText(raw: String): Boolean {
@@ -55,8 +55,8 @@ object SplashAd {
     }
 
     /**
-     * 在定向查找的结果里挑;[pkg] 是刚打开的 App,屏上不是它就不点。不看整页满不满:有的广告是盖在已经加载好的首页上的,
-     * 靠字样(只有「跳过」加倒计时 / 「广告」)和按钮小来防误点。
+     * Pick from the targeted query results; [pkg] is the App just opened, and if the screen is not it, do not tap. Does not check whether the page is full: some ads are laid over an already loaded home page,
+     * so mis-taps are prevented by the wording (only "跳过" plus a countdown / "广告" (Ad)) and by the button being small.
      */
     fun pick(scan: SkipScan, pkg: String): SkipNode? {
         if (scan.packageName != pkg) return null
@@ -65,13 +65,13 @@ object SplashAd {
         }
     }
 
-    /** 按识字结果找;[lines] 的边界是 0–999,换成像素。 */
+    /** Find by text recognition results; bounds in [lines] are 0–999 and are converted to pixels. */
     fun findInText(lines: List<VisibleTextLine>, width: Int, height: Int): Target? =
         lines.firstOrNull { isSkipText(it.text) && it.bounds.size == 4 && small(it.bounds) }?.let { l ->
             Target(px((l.bounds[0] + l.bounds[2]) / 2, width), px((l.bounds[1] + l.bounds[3]) / 2, height), l.text, "ocr")
         }
 
-    /** bounds 已归一到 0–999。 */
+    /** bounds are already normalized to 0–999. */
     private fun small(b: List<Int>): Boolean =
         b.size == 4 && (b[2] - b[0]) in 1..500 && (b[3] - b[1]) in 1..125
 
@@ -79,62 +79,62 @@ object SplashAd {
 }
 
 /**
- * 打开 [pkg] 之后跑一遍:界面一变就定向查一次(便宜,不读整棵树;没变化时每 [POLL_MS] 也查),出了「跳过」就点,接连有第二个也点;
- * 已经是正常页面、或等够了就停。没有定向查找的端口直接返回。
- * 识字(一秒多)放在旁边跑,不挡着查找和点击;识字出错当作没认到,不算打开失败。
+ * Run once after opening [pkg]: do a targeted query whenever the UI changes (cheap, does not read the whole tree; also queries every [POLL_MS] without changes), tap when a "跳过" (Skip) appears, and tap a second one if it follows;
+ * stop once it is a normal page or it has waited long enough. Ports without targeted queries return right away.
+ * Text recognition (over a second) runs on the side, not blocking queries and taps; a text recognition error counts as nothing recognized, not as a failure to open.
  */
 object SplashAdSkipper {
-    /** 没等到界面变化时最多隔这么久也查一次(App 刚启动白屏时几乎不发事件,这时查一次只要几毫秒)。 */
+    /** Without a UI change, query at least once every this long (an App just starting on a white screen sends almost no events, and one query then takes only a few milliseconds). */
     const val POLL_MS = 100L
-    /** 两次查找至少隔这么久:启动时事件一阵一阵地来,每次都查会占着 App 的主线程。 */
+    /** Minimum gap between two queries: events come in bursts at startup, and querying every time would hog the App's main thread. */
     const val MIN_GAP_MS = 40L
-    /** 打开后(或点过之后)多久没出广告就放行;页面一满(正常页)立刻放行,所以这只在开屏还空着时才会等满。 */
+    /** How long after opening (or after a tap) with no ad before letting it through; a full page (normal page) is let through immediately, so this only runs out when the splash screen is still empty. */
     const val APPEAR_MS = 4_000L
     const val AFTER_TAP_MS = 1_200L
-    /** 一次打开最多点几下。 */
+    /** Maximum number of taps per opening. */
     const val MAX_TAPS = 3
-    /** 正常页面:有意义的控件这么多,就当没广告了。 */
+    /** Normal page: with this many meaningful controls, assume there is no ad. */
     const val LOADED_ELEMENTS = 25
-    /** 一次打开最多花这么久。 */
+    /** Maximum time spent per opening. */
     const val MAX_MS = 5_000L
-    /** 看到正常页面之后再看这么久。 */
+    /** Keep looking this long after seeing a normal page. */
     const val LINGER_MS = 600L
     /**
-     * 数整页控件最多等这么久,数不完就当页面大(正常页)。数的时候不查「跳过」:放到旁边数会和查找抢 App 的主线程,
-     * 查找一次从几十毫秒拖到一秒多(真机试过),所以宁可在这里短暂停一下。
+     * Wait at most this long for counting the page's controls; if counting does not finish, treat the page as large (normal page). No "跳过" query while counting: counting on the side would compete with the query for the App's main thread,
+     * dragging one query from tens of milliseconds to over a second (tried on a real device), so better to pause briefly here.
      */
     const val COUNT_BUDGET_MS = 250L
-    /** 每隔几轮查一次全部的字和控件 id,其余几轮只查最常见的。 */
+    /** Every few rounds, query all texts and control ids; the other rounds only query the most common ones. */
     const val THOROUGH_EVERY = 3
-    /** 点完等界面有反应最多这么久;同一处还在就改用手势再点一次。 */
+    /** After a tap, wait at most this long for the UI to react; if the same spot is still there, tap again with a gesture instead. */
     const val TAP_SETTLE_MS = 500L
 
-    /** 识字一次要一秒多:一次打开最多识这么多次,而且页面读得到、连着这么久几乎没东西才识。 */
+    /** Text recognition takes over a second each time: at most this many times per opening, and only when the page is readable and has had almost nothing for this long. */
     const val MAX_OCR = 2
     const val OCR_AFTER_SPARSE_MS = 1_000L
     const val OCR_TIMEOUT_MS = 1_500L
 
     data class Result(val tapped: List<SplashAd.Target>)
 
-    /** 交出屏幕之后再在后台盯这么久(有的广告等首页出来才弹,比如打开后四五秒)。 */
+    /** Keep watching in the background this long after handing over the screen (some ads only pop up once the home page appears, e.g. four or five seconds after opening). */
     const val WATCH_MS = 6_000L
     const val WATCH_POLL_MS = 200L
     const val WATCH_TAPS = 2
 
-    /** 盯广告要的那几样:定向查找、点控件、按坐标点、点完等一下。Mika 的屏和用户自己的屏各有一份。 */
+    /** The few things needed to watch for ads: targeted query, tapping a control, tapping by coordinates, waiting a moment after tapping. Mika's screen and the user's own screen each have one. */
     interface Port {
         suspend fun skipScan(thorough: Boolean, ids: List<String>): SkipScan?
         val memory: SplashMemory
         suspend fun clickSkip(key: Int): Boolean
         suspend fun tap(x: Int, y: Int)
         suspend fun settle(ms: Long)
-        /** 界面变了的信号。 */
+        /** Signal that the UI changed. */
         fun changes(): Flow<Unit>
     }
 
     /**
-     * 等下一次该查的时候:界面一变就醒(离上次查不到 [MIN_GAP_MS] 时补足),一直没变最多等 [maxMs]。
-     * 从建好起一直听着,查找期间来的变化也不会漏。
+     * Wait until the next time to query: wake as soon as the UI changes (padding out to [MIN_GAP_MS] since the last query if needed), and wait at most [maxMs] if nothing changes.
+     * It listens from the moment it is built, so changes arriving during a query are not missed either.
      */
     class Waker(scope: CoroutineScope, changes: Flow<Unit>) {
         private val ch = Channel<Unit>(Channel.CONFLATED)
@@ -153,14 +153,14 @@ object SplashAdSkipper {
     }
 
     /**
-     * 记住点掉过的按钮:打开时取出这个 App 记住的 id 交给每轮查找;点了带 id 的按钮之后,下一次查找还在同一个 App、
-     * 那个 id 不见了,就算点掉了,记下来。点完跳去别的 App(点到了广告)不记。
+     * Remember buttons that were tapped away: on opening, take the ids remembered for this App and pass them to each round's query; after tapping a button with an id, if the next query is still in the same App
+     * and that id is gone, it counts as tapped away and is remembered. Jumping to another App after the tap (the ad was hit) is not remembered.
      */
     internal class Recall(private val memory: SplashMemory, private val pkg: String) {
         private val known = memory.ids(pkg)
         private var pending: String? = null
 
-        /** 这一轮要先查的 id:记住的,加上刚点过、还没核实的那个(不查它就看不出它还在不在)。 */
+        /** The ids to query first this round: the remembered ones, plus the one just tapped and not yet verified (without querying it, there is no telling whether it is still there). */
         fun ids(): List<String> = pending?.let { (known + it).distinct() } ?: known
 
         fun tapped(node: SkipNode?) { pending = node?.id?.takeIf { it.contains(":id/") } }
@@ -185,8 +185,8 @@ object SplashAdSkipper {
         watch(scope, port(screen), pkg, WATCH_MS, onTap)
 
     /**
-     * 在 [scope] 里盯 [ms]:界面一变就做一次便宜的定向查找,出了「跳过」就点,点了调 [onTap]。
-     * 换成别的 App、屏没了、点够了、查找或点击时端口出错(比如前台换成了用户禁用的 App)就停。在 Mika 的屏上时模型可能也在操作,广告盖在页面上它本来也点不了别处。
+     * Watch in [scope] for [ms]: on every UI change do one cheap targeted query, tap when a "跳过" (Skip) appears, and call [onTap] after tapping.
+     * Stop when it switches to another App, the screen is gone, enough taps were made, or the port errors during a query or tap (e.g. the foreground switched to an App the user blocked). On Mika's screen the model may be operating too, but with the ad covering the page it could not tap anything else anyway.
      */
     fun watch(scope: CoroutineScope, port: Port, pkg: String, ms: Long, onTap: (SplashAd.Target) -> Unit = {}): Job = scope.launch {
         val clock = kotlin.time.TimeSource.Monotonic.markNow()
@@ -201,7 +201,7 @@ object SplashAdSkipper {
             val node = SplashAd.pick(scan, pkg)
             if (node == null) { wake.next(WATCH_POLL_MS); continue }
             val t = SplashAd.Target(node.centerX, node.centerY, node.text.ifBlank { node.id.orEmpty() }, "watch")
-            // 第一次走无障碍点击,同一处第二次改用真手势
+            // The first time use an accessibility click; the second time at the same spot use a real gesture
             if (tapped.none { it.x == t.x && it.y == t.y }) {
                 if (!port.clickSkip(node.key)) port.tap(t.x, t.y)
             } else port.tap(t.x, t.y)
@@ -212,12 +212,12 @@ object SplashAdSkipper {
         } } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Exception) {
-            // 后台盯着时出的错没有调用方接:和换了 App 一样停下,不往作用域外抛
+            // Errors while watching in the background have no caller to receive them: stop just as when the App changed, and do not throw out of the scope
         } finally { wake.close() }
     }
 
     suspend fun run(screen: ScreenPort, pkg: String, log: ((String) -> Unit)? = null): Result {
-        // 旁边的识字不跟着这次调用等:取消了也得等它读完,不能让收尾被它拖住
+        // The side text recognition is not awaited by this call: even if cancelled it would have to wait for it to finish reading, and the wrap-up must not be held up by it
         val side = CoroutineScope(currentCoroutineContext().minusKey(Job) + SupervisorJob())
         try {
             return skip(screen, pkg, side, log)
@@ -230,7 +230,7 @@ object SplashAdSkipper {
         val tapped = mutableListOf<SplashAd.Target>()
         val clock = kotlin.time.TimeSource.Monotonic.markNow()
         fun now() = clock.elapsedNow().inWholeMilliseconds
-        // 上一轮数到的整页控件数;还没数过为 -1
+        // The page's control count from the previous round; -1 if not counted yet
         var n = -1
         var ocr: Deferred<List<VisibleTextLine>?>? = null
         var ocrLeft = MAX_OCR
@@ -246,21 +246,21 @@ object SplashAdSkipper {
             recall.seen(scan)
             log?.invoke("t=$at scanMs=${now() - at} pkg=${scan.packageName} n=$n ids=${recall.ids().size} hits=${scan.nodes.map { it.text + "#" + it.id?.substringAfterLast('/') }}")
             val sameApp = scan.packageName == null || scan.packageName == pkg
-            // 点过之后跳去了别的 App(广告落地页),不再看
+            // After a tap it jumped to another App (the ad's landing page); stop looking
             if (!sameApp && tapped.isNotEmpty()) break
             val node = SplashAd.pick(scan, pkg)
             var target = node?.let { SplashAd.Target(it.centerX, it.centerY, it.text.ifBlank { it.id.orEmpty() }, "a11y") }
             if (target == null) {
-                // 没命中才数整页控件(查完再数,不和查找抢 App 的主线程),数满就是正常页面了。开屏页的树小,一下就数完;
-                // 数得慢说明页面大,也当正常页面(不等它数完,让它在旁边自己结束)
+                // Only count the page's controls when there was no hit (count after the query, so as not to compete with it for the App's main thread); reaching the count means a normal page. A splash page's tree is small and counted in no time;
+                // slow counting means a large page, which also counts as a normal page (do not wait for it to finish counting; let it end on its own on the side)
                 if (loadedAt == null) {
                     val counting = side.async { screen.pageContent(LOADED_ELEMENTS) }
                     n = withTimeoutOrNull(COUNT_BUDGET_MS) { counting.await() ?: -1 } ?: LOADED_ELEMENTS.also { log?.invoke("count slow at ${now()}") }
-                    // 正常页面出来了:再用便宜的查找看一小会儿,有的广告紧接着盖在首页上
+                    // A normal page appeared: keep looking a little longer with the cheap query, since some ads get laid over the home page right after
                     if (sameApp && n >= LOADED_ELEMENTS) loadedAt = now()
                 }
                 if (loadedAt != null && now() - loadedAt >= LINGER_MS) break
-                // 窗口读得到、却几乎没东西(广告画在画布或网页里,控件树读不出):旁边识一次字。窗口还读不到时多半是白屏,不识
+                // The window is readable but has almost nothing (ad drawn on a canvas or in a web page, unreadable from the control tree): run text recognition once on the side. When the window is not readable yet it is most likely a white screen, so do not recognize
                 sparseSince = if (scan.packageName == pkg && n in 0..SplashAd.OCR_PAGE_ELEMENTS) sparseSince ?: at else null
                 val pending = ocr
                 if (pending != null && pending.isCompleted) {
@@ -271,16 +271,16 @@ object SplashAdSkipper {
                     ocrLeft--
                     sparseSince = null
                     log?.invoke("ocr at $at")
-                    // 识字要等画面静下来,开屏在动时能等几十秒:到点就放弃;出错也当没认到(取消和应用访问拒绝照旧往外抛)
+                    // Text recognition waits for the image to settle, and with a moving splash screen it can wait tens of seconds: give up when time is up; errors also count as nothing recognized (cancellation and app access refusals are still thrown as before)
                     ocr = side.async { withTimeoutOrNull(OCR_TIMEOUT_MS) { screenAttempt { screen.readVisibleText() } } }
                 }
                 if (target == null) { wake.next(POLL_MS); continue }
             }
             val t = target ?: continue
             val before = tapped.count { it.x == t.x && it.y == t.y }
-            // 同一处点了两次没反应(按钮不认点击,只能等倒计时),不再点
+            // Tapped twice at the same spot with no reaction (the button ignores clicks, so only the countdown will do): stop tapping
             if (before >= 2) break
-            // 第一次走无障碍点击(最快),同一处第二次改用真手势
+            // The first time use an accessibility click (fastest); the second time at the same spot use a real gesture
             if (node != null && before == 0) {
                 if (!screen.clickSkip(node.key)) screen.tapSkip(t.x, t.y)
             } else screen.tapSkip(t.x, t.y)

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.run
 
 import kotlinx.coroutines.async
@@ -10,20 +11,20 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.coroutineContext
 
 /**
- * 本次运行里「有用户插话还没交给模型」的信号([RunInbox] 给出),装在运行的协程上下文里。
- * 撤掉也什么都不丢的调用(纯等待、动作之前的停留与间隔、只问看图模型)经 [waitOrSteer] 包起来,插话一到就提前结束,
- * 让模型马上读到这句话;已经开始的动作不受它影响。
+ * The signal for "a user steer message not yet handed to the model" in this run (given by [RunInbox]), installed in the run's coroutine context.
+ * Calls that lose nothing when withdrawn (pure waits, dwell and spacing before an action, asking only the vision model) are wrapped in [waitOrSteer] and end early as soon as a steer message arrives,
+ * so the model reads the message right away; actions already started are not affected.
  */
 class SteerSignal internal constructor(internal val pending: StateFlow<Boolean>) : AbstractCoroutineContextElement(SteerSignal) {
     companion object Key : CoroutineContext.Key<SteerSignal>
 }
 
-/** 撤掉的调用给模型的错误码:这次什么也没做(等待被截断、动作之前的停留没走完),先读用户的新话。 */
+/** Error code given to the model for a withdrawn call: nothing was done this time (the wait was cut short, the dwell before the action didn't finish); read the user's new message first. */
 const val SKIPPED_FOR_NEW_MESSAGE = "skipped_for_new_message"
 
 /**
- * 跑一段撤掉也什么都不丢的 [block]:用户插话已在等或在它进行中到达,就撤掉它、返回 null;否则返回它的结果。
- * 不在运行里(没有 [SteerSignal])时照常跑完。
+ * Run a [block] that loses nothing when withdrawn: if a user steer message is already waiting or arrives while it runs, withdraw it and return null; otherwise return its result.
+ * Outside a run (no [SteerSignal]) it runs to completion as usual.
  */
 suspend fun <T : Any> waitOrSteer(block: suspend () -> T): T? {
     val pending = coroutineContext[SteerSignal]?.pending ?: return block()

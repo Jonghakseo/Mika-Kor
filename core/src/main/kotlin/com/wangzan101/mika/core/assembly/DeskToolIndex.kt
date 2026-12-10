@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.assembly
 
 import com.wangzan101.mika.core.model.takeWhole
@@ -5,32 +6,32 @@ import com.wangzan101.mika.core.prompt.Prompts
 import com.wangzan101.mika.core.tool.AgentTool
 
 /**
- * 前台看得到的任务工具索引:一件任务能用的工具,按能力分组(顺序同 [allTools])。
- * 直接从工具声明现生成,工具的增删、改名、换说明自动跟上,不另手抄一份。
+ * The task tool index visible to the front desk: the tools a task can use, grouped by capability (in the same order as [allTools]).
+ * Generated on the fly straight from the tool declarations, so adding, removing, renaming or redescribing tools is picked up automatically, with no separate hand-written copy.
  *
- * 索引住在装配层:前台那边(core/frontdesk)按规矩不认识能力,只有这里同时认识几种能力。
- * 前台提示词 [com.wangzan101.mika.core.frontdesk.DeskPrompt.user] 由调用方把这段字传进去。
+ * The index lives in the assembly layer: by rule the front desk side (core/frontdesk) does not know capabilities; only here are several capabilities known at once.
+ * The caller passes this text into the front desk prompt [com.wangzan101.mika.core.frontdesk.DeskPrompt.user].
  *
- * 某一件任务手里的工具是开局按它自己的 [com.wangzan101.mika.core.tool.ToolDispatcher.definitions] 现算的,
- * 前台没有某一件任务,用的是声明处的全集 [allTools](也就是 definitions 的来源):这是「能做什么」,
- * 某件任务具体拿到哪几件由任务按自己的设置定。
+ * The tools a particular task holds are computed at the start from its own [com.wangzan101.mika.core.tool.ToolDispatcher.definitions];
+ * the front desk has no particular task, so it uses the full set from the declarations, [allTools] (which is where definitions come from): this is "what can be done",
+ * and which ones a particular task actually gets is decided by the task from its own settings.
  *
- * 每组只给入口工具(调用它就把整组带出来)一句短说明,其余只列名字:全部带说明要三四千 token,
- * 前台每次请求都带着不值当(见 #1092 的一两千 token)。入口的短说明取 `prompts/entries/<工具名>.md`
- * 的第一句,和后台任务收着那一组时看到的是同一份。
+ * Each group gives only its entry tool (calling it brings out the whole group) a short description, and only lists the names of the rest: describing all of them would take three to four thousand tokens,
+ * not worth carrying in every front desk request (see the one to two thousand tokens in #1092). The entry tool's short description is taken from `prompts/entries/<tool name>.md`
+ * (its first sentence), the same text a background task sees when that group is folded.
  *
- * 同一份工具表永远生成同样的字:系统提示词的前缀稳定,提示词缓存不受影响。
+ * The same tool list always produces the same text: the system prompt prefix stays stable and prompt caching is not affected.
  */
 object DeskToolIndex {
-    /** 这段是知识,不是前台能调的工具;标题把这一点再说一次。 */
+    /** This section is knowledge, not tools the front desk can call; the heading says so once more. */
     private const val HEADING = "Work tools (what a task you dispatch can use; you cannot call them yourself):"
 
-    /** 一句说明最多这么长;入口的短说明都很短,这里防以后写长。 */
+    /** The maximum length of one description line; entry tool short descriptions are all short, this guards against them getting long later. */
     private const val MAX_LINE_CHARS = 300
 
     /**
-     * 各能力在索引里的说法。新加能力时测试会指出漏了哪个;漏了也会退回能力 id,不会没有标题。
-     * 能力 id 见各能力的常量(手机、网页、沙箱……),核心自己的工具没有能力 id(null)。
+     * How each capability is named in the index. When a capability is added, a test points out which one is missing; even if missing it falls back to the capability id, so it never lacks a heading.
+     * Capability ids are in each capability's constants (phone, web, sandbox...); the core's own tools have no capability id (null).
      */
     private val LABELS: Map<String?, String> = mapOf(
         null to "General (task basics: questions, memory, knowledge, web search, scheduling, Mika itself)",
@@ -49,10 +50,10 @@ object DeskToolIndex {
         "channel_owner" to "Owner chat push: WeChat / Telegram / Discord / Slack (only when the task is asked to send to the user)",
     )
 
-    /** 整段索引;第一次用到时生成,之后逐字节一样。给别的模块用,所以是公开的。 */
+    /** The whole index; generated on first use, then byte-for-byte the same. Used by other modules, hence public. */
     val text: String by lazy { render(allTools()) }
 
-    /** 按 [tools] 现算(测试用别的工具表);分组按能力第一次出现的先后。 */
+    /** Computed from [tools] (tests use another tool list); groups follow the order in which each capability first appears. */
     internal fun render(tools: List<AgentTool>): String {
         val groups = LinkedHashMap<String?, MutableList<AgentTool>>()
         tools.forEach { groups.getOrPut(it.capability) { mutableListOf() } += it }
@@ -68,16 +69,16 @@ object DeskToolIndex {
         }
     }
 
-    /** 测试核对每个能力都有说法。 */
+    /** Lets tests check that every capability has a name. */
     internal fun label(capability: String?): String = LABELS[capability] ?: capability ?: "Other"
 
     internal fun knownCapabilities(): Set<String?> = LABELS.keys
 
-    /** 入口工具用它的短说明;其余工具只列名字。 */
+    /** Entry tools use their short description; other tools are only listed by name. */
     private fun entryLine(tool: AgentTool): String? =
         if (tool.entry == null) null else firstSentence(Prompts.entry(tool.name))
 
-    /** 第一句;没有句号一类结尾时整段(仍不超过 [MAX_LINE_CHARS])。 */
+    /** The first sentence; the whole text (still no longer than [MAX_LINE_CHARS]) when there is no ending such as a period. */
     private fun firstSentence(text: String): String {
         val sentence = SENTENCE.find(text)?.groupValues?.get(1) ?: text
         val line = sentence.replace(WHITESPACE, " ").trim()
@@ -86,7 +87,7 @@ object DeskToolIndex {
         return cut.substringBeforeLast(' ', cut).trimEnd() + "…"
     }
 
-    /** 句号、问号、叹号后面是空白或结尾;小数、路径里的点不算。 */
+    /** A period, question mark or exclamation mark followed by whitespace or the end; dots in decimals and paths do not count. */
     private val SENTENCE = Regex("""^(.+?[.!?])(?:\s|$)""", RegexOption.DOT_MATCHES_ALL)
     private val WHITESPACE = Regex("""\s+""")
 }

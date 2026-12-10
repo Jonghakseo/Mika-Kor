@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.mcp
 
 import com.wangzan101.mika.core.miniapp.ActionResult
@@ -27,11 +28,11 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * 电脑经 MCP 直接用小应用（设计稿 §13）：列出、查询、跑动作，不经模型。
- * 结果和 miniapp_* 同一个样子（[MiniAppResults]），只是表格不包不可信标记，导入的标 imported，由电脑端自己判断。
- * 电脑上的编程助手也能写小应用：读写法（内置技能 miniapp-authoring 原文）、打开、保存（和 miniapp_save 同一个保存器、
- * 同一份检查和增量版本）、导入整个 .mikaapp（和导入页同一条路 [install]，为 null 时没有这个工具）。
- * 端口每次调用现取，不缓存。
+ * The computer uses mini apps directly over MCP (design doc §13): list, query, run actions, without the model.
+ * Results look the same as miniapp_* ([MiniAppResults]), except tables are not wrapped in untrusted markers and imported ones are marked imported; the computer side judges for itself.
+ * A coding assistant on the computer can also write mini apps: read the how-to (the built-in skill miniapp-authoring verbatim), open, save (the same saver as miniapp_save,
+ * the same checks and incremental versions), and import a whole .mikaapp (the same path as the import page, [install]; when null this tool does not exist).
+ * The port is fetched fresh on each call, not cached.
  */
 internal class McpMiniAppTools(
     private val port: MiniAppPort,
@@ -111,7 +112,7 @@ internal class McpMiniAppTools(
                 val action = string(args, "action", MAX_ACTION)
                 val sql = string(args, "sql", MAX_SQL)
                 if ((action == null) == (sql == null)) throw McpTaskTools.ToolError("Give either action or sql")
-                // 和 miniapp_query 一样：行不带 app 名；找不到小应用是 no_app 拒绝
+                // Same as miniapp_query: rows carry no app name; a missing mini app is a no_app rejection
                 when (val r = port.query(id, action, sql, params(args), forModel = true)) {
                     is ActionResult.Rows -> MiniAppResults.rows(r, null) { it }
                     is ActionResult.Rejected -> MiniAppResults.rejected(id, r)
@@ -129,8 +130,8 @@ internal class McpMiniAppTools(
     }
 
     /**
-     * 写法：内置技能 miniapp-authoring 的正文（去掉头部）和它列出的每个例子（整份 miniapp_save 参数），
-     * 前面一段说明技能里手机上的工具名换成哪个 MCP 工具。每次现读资源。
+     * How-to: the body of the built-in skill miniapp-authoring (header removed) and each example it lists (full miniapp_save arguments),
+     * preceded by a paragraph saying which MCP tool replaces each phone tool name in the skill. The resources are read fresh each time.
      */
     private fun authoring(): JsonObject {
         val guide = resource("$SKILL_DIR/SKILL.md").replace(FRONT_MATTER, "").trim()
@@ -149,7 +150,7 @@ internal class McpMiniAppTools(
         }
     }
 
-    /** 和 miniapp_open 带 id 时一样：名片或一个文件；文件给全文（电脑端放得下），导入的标 imported。 */
+    /** Same as miniapp_open with an id: the card or one file; a file is given in full (the computer side has room), imported ones are marked imported. */
     private fun open(id: String, file: String?): JsonObject {
         val imported = port.list().firstOrNull { it.id == id }?.foreign ?: return MiniAppResults.noApp(id)
         if (file == null) {
@@ -161,8 +162,8 @@ internal class McpMiniAppTools(
     }
 
     /**
-     * 和手机上的 miniapp_save 同一个保存器、同一个结果样子（[MiniAppResults.save]）。电脑端的用户在那边答话，
-     * confirmDestructive 照传；新建的不绑对话，来源是自己建的。
+     * The same saver and the same result shape ([MiniAppResults.save]) as miniapp_save on the phone. The user on the computer side answers over there,
+     * so confirmDestructive is passed through; newly created ones are not bound to a conversation, and the source is self-created.
      */
     private suspend fun save(args: JsonObject): JsonObject {
         val req = SaveRequest(
@@ -178,7 +179,7 @@ internal class McpMiniAppTools(
         return MiniAppResults.save(port.save(req), port)
     }
 
-    /** 读包（[MiniAppPackage.read]，同导入页）→ [install]；结果同保存，再带上拷进去的行数或数据为什么没用上。 */
+    /** Read the package ([MiniAppPackage.read], same as the import page) -> [install]; the result is the same as save, plus the number of rows copied in or why the data was not used. */
     private suspend fun importPackage(args: JsonObject): JsonObject {
         val install = install ?: throw McpTaskTools.ToolError("Unknown mini app tool")
         val text = required(args, "package", Int.MAX_VALUE)
@@ -200,7 +201,7 @@ internal class McpMiniAppTools(
         }
     }
 
-    /** files 的每一项按 [FileChange] 读；写错了字段名、类型时点名是第几项（同 miniapp_save）。 */
+    /** Each item of files is read as a [FileChange]; a wrong field name or type names which item it is (same as miniapp_save). */
     private fun fileChanges(arr: JsonArray): List<FileChange> = arr.mapIndexed { i, e ->
         try {
             MiniAppJson.decodeFromJsonElement(FileChange.serializer(), e)
@@ -234,7 +235,7 @@ internal class McpMiniAppTools(
         else -> throw McpTaskTools.ToolError("$key must be true or false")
     }
 
-    /** 一个小应用一项；对话绑定、改进建议是本机的事，不给。 */
+    /** One entry per mini app; conversation bindings and improvement suggestions are local matters and are not given. */
     private fun list(): JsonObject {
         val apps = port.list()
         return buildJsonObject {
@@ -257,7 +258,7 @@ internal class McpMiniAppTools(
         }
     }
 
-    /** 写入结果里说写进了哪个小应用；每次现列，找不到用 id。 */
+    /** The write result says which mini app it was written to; listed fresh each time, the id is used if not found. */
     private fun nameOf(id: String): String = port.list().firstOrNull { it.id == id }?.name ?: id
 
     private fun params(args: JsonObject): JsonObject = when (val v = args["params"]) {
@@ -285,7 +286,7 @@ internal class McpMiniAppTools(
         const val OPEN = "mika_miniapp_open"
         const val SAVE = "mika_miniapp_save"
         const val IMPORT = "mika_miniapp_import"
-        /** 写入来源记 mcp（设计稿 §6.3 的 _source）。 */
+        /** The write source is recorded as mcp (the _source of design doc §6.3). */
         const val SOURCE = "mcp"
         private const val MAX_ID = 80
         private const val MAX_ACTION = 40
@@ -295,7 +296,7 @@ internal class McpMiniAppTools(
         private const val MAX_ITEMS = 200
         private const val SKILL_DIR = "skills/miniapp-authoring"
         private val FRONT_MATTER = Regex("\\A---\\n.*?\\n---\\n", RegexOption.DOT_MATCHES_ALL)
-        /** 技能正文里列出的例子（AuthoringExamplesTest 核对每个例子都列在里面）。 */
+        /** Examples listed in the skill body (AuthoringExamplesTest checks that every example is listed there). */
         private val EXAMPLE = Regex("examples/([a-z0-9-]+)\\.json")
 
         private fun resource(path: String): String =

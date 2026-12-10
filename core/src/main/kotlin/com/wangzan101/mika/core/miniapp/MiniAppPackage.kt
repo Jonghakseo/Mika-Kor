@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import kotlinx.serialization.Serializable
@@ -14,43 +15,43 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
-/** 包里的 meta.json：[format] 是包格式版本，[lib] 是组件库版本，[note] 是变更说明，[withData] 表示带了 data.db。 */
+/** meta.json in the package: [format] is the package format version, [lib] the component library version, [note] the change note, [withData] means data.db is included. */
 @Serializable
 data class PackageMeta(val format: Int = 1, val mikaVersion: String, val lib: Int, val note: String, val withData: Boolean)
 
-/** 一个包的全部内容；[files] 是 ui/、scripts/ 下的文件和 icon.png（相对路径 → 字节），[data] 是 data.db。 */
+/** The full content of a package; [files] are the files under ui/ and scripts/ and icon.png (relative path -> bytes), [data] is data.db. */
 data class PackageContent(val manifest: MiniAppManifest, val files: Map<String, ByteArray>, val meta: PackageMeta, val data: ByteArray?)
 
 /**
- * 装一个包的结果（导入页、电脑经 MCP 导入同一条路）：[outcome] 是保存器的结果；成了且包里带数据时，[dataRows] 是拷进去的行数，
- * [dataError] 是数据没能用的原因（这时小应用照样装好，只是空的；英文细节只进日志）。
+ * Result of installing a package (the import page and import by the computer over MCP take the same path): [outcome] is the saver's result; when it succeeded and the package carried data, [dataRows] is the number of rows copied in,
+ * and [dataError] is why the data could not be used (the mini app is still installed, just empty; English details only go to the log).
  */
 data class InstallResult(val outcome: SaveOutcome, val dataRows: Int? = null, val dataError: DataProblem? = null)
 
-/** 包为什么收不了：界面按它给出当地语言的说法。 */
+/** Why a package cannot be accepted: the UI gives a localized wording from it. */
 enum class PackageProblem {
-    /** 不是合格的包（zip 坏了、条目不对、清单或 meta 读不了等）。 */
+    /** Not a valid package (broken zip, wrong entries, unreadable manifest or meta, etc.). */
     Invalid,
 
-    /** 包本身或解开后超过 5 MB。 */
+    /** The package itself, or its unpacked content, is over 5 MB. */
     TooLarge,
 
-    /** 包的格式比这一版 Mika 认得的新。 */
+    /** The package format is newer than this version of Mika understands. */
     NewerFormat,
 
-    /** 这个地址不让从这里打开（应用层用）。 */
+    /** This address may not be opened from here (used by the app layer). */
     NotAllowed,
 
-    /** 没拿到包（应用层用）。 */
+    /** No package was received (used by the app layer). */
     Empty,
 }
 
-/** 读包失败；[problem] 给界面，消息是只进日志的英文细节。 */
+/** Reading the package failed; [problem] is for the UI, the message is an English detail that only goes to the log. */
 class PackageException(message: String, val problem: PackageProblem = PackageProblem.Invalid) : Exception(message)
 
 /**
- * 分享用的 .mikaapp 包（设计稿 §12）：一个 zip，里面 app.json、meta.json、ui/…、scripts/…、icon.png，带数据时还有 data.db。
- * 读包面对的是别人给的文件：路径逐条检查、按实际解压的字节数和文件数设上限，任何一处不对整个失败，不给部分内容。
+ * The .mikaapp package used for sharing (design doc §12): a zip containing app.json, meta.json, ui/…, scripts/…, icon.png, and data.db when it carries data.
+ * Reading a package means facing a file someone else gave: every path is checked, limits are set on the actual number of unpacked bytes and files, and anything wrong fails the whole thing, with no partial content.
  */
 object MiniAppPackage {
     const val MAX_BYTES = 5L * 1024 * 1024
@@ -64,12 +65,12 @@ object MiniAppPackage {
     private val DIRS = listOf("ui/", "scripts/")
     private val TOP_FILES = setOf(APP_JSON, META_JSON, ICON, DATA_DB)
 
-    /** meta.json 先看格式版本再按当前格式解析；不认识的键不报错，交给格式版本把关。 */
+    /** meta.json: look at the format version first, then parse by the current format; unknown keys are not an error, the format version guards that. */
     private val META_CODEC = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     /**
-     * 打包。条目顺序固定（app.json、meta.json、icon.png、ui/ 和 scripts/ 按路径排序、data.db 最后），
-     * 时间一律写成同一个值，所以同样的内容打出同样的字节。绑定项要先用 [stripBindings] 清掉，这里原样写出。
+     * Builds the package. Entry order is fixed (app.json, meta.json, icon.png, ui/ and scripts/ sorted by path, data.db last),
+     * and all times are written as the same value, so the same content produces the same bytes. Bindings must be cleared with [stripBindings] first; here they are written out as is.
      */
     fun export(content: PackageContent): ByteArray {
         content.files.keys.forEach { p -> fileIssue(p)?.let { throw IllegalArgumentException("bad file path \"$p\": $it") } }
@@ -81,7 +82,7 @@ object MiniAppPackage {
             content.files.filterKeys { it != ICON }.toSortedMap().forEach { (p, b) -> add(p to b) }
             content.data?.let { add(DATA_DB to it) }
         }
-        // 按当地时区换算的固定时刻，写成 DOS 时间后在任何时区都是 2000-01-01 00:00，不带扩展时间戳
+        // A fixed moment converted by the local time zone, which as DOS time reads 2000-01-01 00:00 in any time zone, with no extended timestamp
         val fixedTime = LocalDateTime.of(2000, 1, 1, 0, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zip ->
@@ -94,17 +95,17 @@ object MiniAppPackage {
         return out.toByteArray()
     }
 
-    /** 读一个别人给的包。任何检查不过都返回失败（消息说明哪里不对），不返回读到一半的内容。 */
+    /** Reads a package someone else gave. Any failed check returns failure (the message says what is wrong), never half-read content. */
     fun read(bytes: ByteArray): Result<PackageContent> = try {
         Result.success(readChecked(bytes))
     } catch (e: PackageException) {
         Result.failure(e)
     } catch (e: Exception) {
-        // zip 结构坏了（ZipException、EOF、名字不是合法 UTF-8 等）
+        // Broken zip structure (ZipException, EOF, name not valid UTF-8, etc.)
         Result.failure(PackageException("not a valid package: ${e.message ?: e.javaClass.simpleName}"))
     }
 
-    /** 清掉和本机有关的绑定项：每个通知数据来源的 apps。别的都不动。 */
+    /** Clears bindings tied to this phone: the apps of each notification data source. Nothing else is touched. */
     fun stripBindings(m: MiniAppManifest): MiniAppManifest = m.copy(
         feeds = m.feeds.map { f ->
             val n = f.on.notification ?: return@map f
@@ -113,9 +114,9 @@ object MiniAppPackage {
     )
 
     /**
-     * 把 [db] 导出成一份可以放进包里的库 [target]（不能已存在）：先 checkpoint 再 VACUUM INTO，
-     * 然后用 [opener] 打开副本，删掉 _mika_log、每张用户表的 _source 改成 import、_mika_meta 去掉日志批次相关的记录，
-     * 最后整理一遍，让删掉的内容不留在空闲页里。原库不动。
+     * Exports [db] to a database [target] that can go into a package ([target] must not exist yet): checkpoint first, then VACUUM INTO,
+     * then open the copy with [opener], delete _mika_log, set _source of every user table to import, and remove the log-batch records from _mika_meta,
+     * and finally compact it so deleted content does not linger in free pages. The original database is untouched.
      */
     fun exportData(db: SqlDb, target: File, opener: SqlOpener) {
         db.checkpoint()
@@ -137,7 +138,7 @@ object MiniAppPackage {
         }
     }
 
-    /** 用户表：除了 _mika_ 开头的内部表和 sqlite_ 开头的系统表以外的全部表。 */
+    /** User tables: all tables except internal tables starting with _mika_ and system tables starting with sqlite_. */
     private fun userTables(db: SqlDb): List<String> = db.query(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_mika\\_%' ESCAPE '\\' " +
             "AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' ORDER BY name",
@@ -153,13 +154,13 @@ object MiniAppPackage {
             while (true) {
                 val entry = zip.nextEntry ?: break
                 val name = entry.name
-                // 目录也算条目：不然几万个空目录条目也能塞进 5 MB
+                // Directories count as entries too: otherwise tens of thousands of empty directory entries could fit in 5 MB
                 if (++count > MAX_FILES) fail("package has more than $MAX_FILES entries")
                 if (name in entries || name in dirs) fail("duplicate entry \"$name\"")
                 if (entry.isDirectory) {
                     dirIssue(name)?.let { fail("bad entry \"$name\": $it") }
-                    // 目录条目不该有内容。不读就跳过的话，下一次 nextEntry 会把它的数据整个解压掉且不计数（目录形式的 zip 炸弹）；
-                    // 只试读一个字节，有就直接失败
+                    // A directory entry should have no content. If it were skipped without reading, the next nextEntry would decompress all its data without counting it (a zip bomb in directory form);
+                    // so try to read just one byte, and fail right away if there is one
                     if (zip.read() >= 0) fail("directory entry \"$name\" has data")
                     dirs += name
                     continue
@@ -194,7 +195,7 @@ object MiniAppPackage {
     }
 
     /**
-     * 从当前条目读出全部字节，最多 [budget] 个；超了就失败。按实际解压出来的字节计，不信条目头里写的大小。
+     * Reads all bytes of the current entry, at most [budget]; fails if over. Counts the bytes actually decompressed and does not trust the size in the entry header.
      */
     private fun readLimited(input: InputStream, budget: Long): ByteArray {
         val out = ByteArrayOutputStream()
@@ -210,20 +211,20 @@ object MiniAppPackage {
         return out.toByteArray()
     }
 
-    /** 包里一个文件条目的路径哪里不对；null 表示可以。 */
+    /** What is wrong with the path of a file entry in the package; null means it is fine. */
     private fun entryIssue(name: String): String? = when {
         name in TOP_FILES -> null
         else -> fileIssue(name)
     }
 
-    /** ui/、scripts/ 下的文件和 icon.png 的路径规则：沿用版本目录的规则 [MiniAppStore.pathIssue]，再限定顶层位置。 */
+    /** Path rules for files under ui/ and scripts/ and icon.png: reuse the version directory rule [MiniAppStore.pathIssue], and also restrict the top-level location. */
     private fun fileIssue(path: String): String? {
         if (path == ICON) return null
         MiniAppStore.pathIssue(path)?.let { return it }
         return if (DIRS.any { path.startsWith(it) }) null else "only app.json, meta.json, icon.png, data.db, ui/ and scripts/ are allowed"
     }
 
-    /** 目录条目只能是 ui/、scripts/ 或它们下面合规的子目录。 */
+    /** Directory entries may only be ui/, scripts/ or valid subdirectories under them. */
     private fun dirIssue(name: String): String? {
         val path = name.removeSuffix("/")
         if ("$path/" in DIRS) return null

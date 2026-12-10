@@ -24,24 +24,24 @@ import com.wangzan101.mika.core.screen.vision.ImageOps
 import com.wangzan101.mika.core.screen.vision.ModelImage
 
 /**
- * 核查时对照的标准:[items] 是做成之后应当看得到的事实;[kind] 为 read / irreversible(做过发送、提交、下单、删除、付款一类收不回的事)。
- * [fallback] 表示没有另列标准,[items] 只是用户原话本身(任务路径上一向如此,不另花一次模型调用去列)。
+ * The criteria the check compares against: [items] are facts that should be visible once it is done; [kind] is read / irreversible (did something that can't be taken back, such as sending, submitting, ordering, deleting or paying).
+ * [fallback] means no separate criteria were listed and [items] is just the user's own words (always the case on the task path, which does not spend an extra model call to list them).
  */
 data class Criteria(val items: List<String>, val kind: String, val fallback: Boolean) {
     companion object {
-        /** 任务路径用的标准:用户原话本身。 */
+        /** Criteria used on the task path: the user's own words. */
         fun of(goal: String, irreversible: Boolean) = Criteria(listOf(goal), if (irreversible) "irreversible" else "read", fallback = true)
     }
 }
 
 enum class Verdict(val wire: String) { Pass("pass"), Fail("fail"), CannotVerify("cannot_verify") }
 
-/** 一条标准的核对结果;[status] 为 met / unmet / unknown,[quote] 是支持它的屏幕原文。 */
+/** The check result of one criterion; [status] is met / unmet / unknown, [quote] is the on-screen text that supports it. */
 data class CriterionCheck(val criterion: String, val status: String, val quote: String?)
 
 /**
- * [groundedBy] 为 "image":文字证据里找不到的只有画面上的状态(不带数字的引文),由看过截图的核查器判 pass;
- * 运行记录里与按文字核实的 pass 区分开。[notFound] 是兜底在任何证据来源里都没找到的回答事实。
+ * [groundedBy] is "image": the only things not found in the text evidence are on-screen states (quotes without numbers), and the checker that saw the screenshot judged pass;
+ * this keeps it apart from a pass verified by text in the run record. [notFound] are answer facts that the catch-all found in no evidence source.
  */
 data class Verification(
     val verdict: Verdict,
@@ -50,17 +50,17 @@ data class Verification(
     val groundedBy: String? = null,
     val notFound: List<String> = emptyList(),
 ) {
-    /** 没满足的标准;核查器判 fail 却没指出哪条时用它给的理由。 */
+    /** Criteria not met; when the checker judged fail without naming which one, the reason it gave is used. */
     val unmet: List<String>
         get() = checks.filter { it.status == "unmet" }.map { it.criterion }.ifEmpty { if (verdict == Verdict.Fail) listOf(reason) else emptyList() }
 }
 
 /**
- * 交给核查器的证据。[fresh] 是回答之后由最近在用的那个能力重新看的一眼([com.wangzan101.mika.core.capability.Capability.freshLook]:
- * 界面状态、网页正文的开头……),[freshImage] 是同一时刻的画面(只在要附图时有);
- * [ledger] 是本次任务读到的全部观察(证据账本,见 [EvidenceLedger];核查时按回答挑出相关的条目),
- * [actions] 是精简的动作清单(「第3步 tap(搜索) 生效」)。
- * [protected] 表示此刻的页面受防截屏保护。[appOpened] 为 false 表示本次任务没有成功打开过 App。
+ * Evidence handed to the checker. [fresh] is a fresh look taken after the answer by the capability most recently in use ([com.wangzan101.mika.core.capability.Capability.freshLook]:
+ * UI state, the start of the page body...), [freshImage] is the frame at the same moment (only when an image is to be attached);
+ * [ledger] is every observation read in this task (the evidence ledger, see [EvidenceLedger]; the check picks the relevant entries based on the answer),
+ * [actions] is a condensed action list ("第3步 tap(搜索) 生效", step 3 tap(search) took effect).
+ * [protected] means the page at this moment is protected against screenshots. [appOpened] false means this task never opened an app successfully.
  */
 class Evidence(
     val fresh: List<Observation>,
@@ -69,52 +69,52 @@ class Evidence(
     val actions: List<String>,
     val protected: Boolean,
     val appOpened: Boolean = true,
-    /** 每次接管的结局,不随动作清单滚出(跳过、超时说明用户没有处理)。 */
+    /** The outcome of each takeover, which does not scroll out with the action list (skipped or timed out means the user did not handle it). */
     val takeovers: List<String> = emptyList(),
-    /** 用户给的事实:记忆检索结果、本次任务里对提问的回答。 */
+    /** Facts the user gave: memory search results and answers to questions asked in this task. */
     val userFacts: List<String> = emptyList(),
-    /** 运行时钟:核查当下的时刻和时区。回答正文里紧挨着「明天」「周日」的日期按它换算核对(见 [Grounding.check])。 */
+    /** Run clock: the time and time zone at the moment of the check. Dates in the answer body right next to "明天" (tomorrow) or "周日" (Sunday) are converted and checked against it (see [Grounding.check]). */
     val nowMs: Long = System.currentTimeMillis(),
     val zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
 ) {
-    /** 运行时钟的日期。 */
+    /** The date of the run clock. */
     val today: java.time.LocalDate get() = java.time.Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
 
-    /** 再看一眼读到的文字,一条观察一段。 */
+    /** Text read by the fresh look, one block per observation. */
     val freshText: String get() = fresh.joinToString("\n") { it.text }
 
-    /** 没打开 App、也没读到任何界面、网页或命令输出:回答只能凭对话或常识,没有可对照的材料。 */
+    /** No app opened, and no screen, web page or command output read: the answer can only rest on the conversation or common knowledge, with no material to compare against. */
     val nothingRead: Boolean get() = !appOpened && !protected && freshText.isBlank() && ledger.isEmpty && userFacts.isEmpty()
 
-    /** 账本里某几类观察的原文,按读到的先后(看账本记了什么用)。 */
+    /** Original text of observations of certain kinds in the ledger, in the order they were read (to see what the ledger recorded). */
     fun read(vararg kinds: ObsKind): List<String> = ledger.all.filter { it.kind in kinds }.map { it.text }
 
-    /** 能对照回答的全部文字,一次读的一处:再看的一眼、账本里挑出的条目 [chosen](全文)、用户给的每条事实。 */
+    /** All text the answer can be compared against, one place read per entry: the fresh look, the entries [chosen] from the ledger (full text), and each fact the user gave. */
     fun sources(chosen: List<Observation>): List<String> =
         (listOf(freshText) + chosen.map { it.text } + userFacts).filter { it.isNotBlank() }
 }
 
 /**
- * 最终回答交出前的独立核查(只在做过不可逆、对外的事,或字面核对有对不上的时候才请它,见 AnswerReview):一次新的模型调用,不带工具、不带干活模型的历史,只看目标、标准、回答和证据。
- * 有截图且配了视觉模型时用 [visionModel] 并附图,否则用 [textModel]。
- * 分工:代码兜底([Grounding])只核字面——模型判 pass 但回答里的具体事实(引文、带单位的数、编号、日期)在证据文字里找不到
- * → cannot_verify;附了截图、找不到的只是画面上的状态 → pass,记为看图核实。一个值是不是属于回答说的那个东西
- * (哪个页面、哪个商品、哪一行)由核查模型判:交给它的账本条目是节选([EvidenceLedger.excerpt]),带着来处。
- * 出错、回复解析不了 → cannot_verify;超时按证据多少放宽([timeoutMs]),超时后精简证据再问一次,还超时才 cannot_verify。
- * 什么也没读过的任务([Evidence.nothingRead])没有材料可对照,不做这条兜底,只告诉核查器没有读到任何材料,由它判断回答是否切题。
+ * Independent check before the final answer is handed over (requested only when something irreversible or outward was done, or the literal check found a mismatch, see AnswerReview): a new model call, with no tools and none of the working model's history, looking only at the goal, criteria, answer and evidence.
+ * With a screenshot and a vision model configured, it uses [visionModel] and attaches the image; otherwise [textModel].
+ * Division of work: the code catch-all ([Grounding]) only checks the literal text: the model judged pass but concrete facts in the answer (quotes, numbers with units, IDs, dates) cannot be found in the evidence text
+ * → cannot_verify; with a screenshot attached and only on-screen states not found → pass, recorded as verified by image. Whether a value belongs to the thing the answer talks about
+ * (which page, which product, which row) is judged by the check model: the ledger entries handed to it are excerpts ([EvidenceLedger.excerpt]) with their origin.
+ * Error, or a reply that can't be parsed → cannot_verify; the timeout is relaxed by the amount of evidence ([timeoutMs]); after a timeout it asks once more with trimmed evidence, and only a second timeout gives cannot_verify.
+ * A task that read nothing ([Evidence.nothingRead]) has no material to compare against, so this catch-all is skipped; the checker is only told that no material was read and judges whether the answer is on topic.
  */
 class Verifier(
     private val textModel: ChatModel,
     private val visionModel: ChatModel?,
-    /** 截图按 [ModelImage] 的统一编码发出;为空时原样发。 */
+    /** Screenshots are sent with the uniform encoding of [ModelImage]; when it is null, they are sent as is. */
     private val ops: ImageOps? = null,
 ) {
-    /** 有视觉模型时才值得附画面。 */
+    /** Attaching a frame is only worthwhile with a vision model. */
     val wantsImage: Boolean get() = visionModel != null
 
     /**
-     * [earlierGoals] 是本对话之前几轮用户说的话(只有用户原话,没有干活模型的任何东西),追问时用来理解指代。
-     * 目标、回答、读屏、动作清单都是不可信的材料,编成一个 JSON 对象发出,里面的换行伪造不出新的段落。
+     * [earlierGoals] is what the user said in earlier turns of this conversation (only the user's own words, nothing from the working model), used to resolve references in follow-up questions.
+     * Goal, answer, screen reads and action list are all untrusted material, packed into one JSON object, so newlines inside cannot forge new sections.
      */
     suspend fun verify(goal: String, criteria: Criteria, answer: String, evidence: Evidence, earlierGoals: List<String> = emptyList()): Verification {
         val chosen = evidence.ledger.forAnswer(goal, answer)
@@ -125,7 +125,7 @@ class Verifier(
         val v = when (val first = ask(model, goal, criteria, answer, evidence, chosen, EvidenceLedger.EXCERPT_CHARS, earlierGoals, image)) {
             is Asked.Done -> first.v
             is Asked.Failed -> return cannot(first.reason)
-            // 证据多的长任务容易超时:精简后再问一次
+            // Long tasks with a lot of evidence time out easily: trim and ask once more
             Asked.TimedOut -> when (val second = ask(model, goal, criteria, answer, trimmed(evidence), chosen, TRIM_EXCERPT_CHARS, earlierGoals, image)) {
                 is Asked.Done -> second.v
                 is Asked.Failed -> return cannot(second.reason)
@@ -134,12 +134,12 @@ class Verifier(
         }
         return when (v.verdict) {
             Verdict.Pass -> when {
-                // 没有逐条核对每一条标准的 pass 不算数
+                // A pass that did not check every criterion one by one does not count
                 v.checks.size < criteria.items.size -> v.copy(verdict = Verdict.CannotVerify, reason = VerifyTexts.text(VerifyText.NotEveryCriterion))
                 evidence.nothingRead -> v
                 else -> backstop(v, goal, answer, reads, imageSent = image != null, evidence.today)
             }
-            // 接着上文的追问没列出标准,只能对照一句没头没尾的原话,判 fail 不可靠
+            // A follow-up continuing the earlier context listed no criteria and can only be compared against one context-less sentence of the user's own words; a fail judgment is unreliable
             Verdict.Fail -> if (criteria.fallback && earlierGoals.isNotEmpty()) v.copy(verdict = Verdict.CannotVerify, reason = VerifyTexts.text(VerifyText.FollowUpUnclear))
                 else if (v.reason.isBlank()) v.copy(reason = VerifyTexts.text(VerifyText.FailWithoutReason)) else v
             Verdict.CannotVerify -> v
@@ -163,7 +163,7 @@ class Verifier(
         var unparsed = false
         return try {
             withTimeoutOrNull(timeoutMs(body.length, if (image != null) 1 else 0)) {
-                // 回复走容错解析;读不出来时再问一次、只要 JSON;还不行才算解析不了
+                // The reply is parsed leniently; when it can't be read, ask once more for JSON only; only if that fails too does it count as unparseable
                 ModelJson.completeParsed(model, PROMPT, listOf(Message(Role.User, parts, Author.Mika)), ::parse).also { unparsed = it == null }
             }?.let { Asked.Done(it) } ?: if (unparsed) Asked.Failed(VerifyTexts.text(VerifyText.Unparsed)) else Asked.TimedOut
         } catch (e: CancellationException) {
@@ -173,14 +173,14 @@ class Verifier(
         }
     }
 
-    /** 超时那次重问用的精简证据:此刻一屏和截图保留,动作只留最近的,每段截短;账本条目的节选另按更小的字数上限([TRIM_EXCERPT_CHARS])。 */
+    /** Trimmed evidence for the retry after a timeout: the current screen and the screenshot are kept, only the latest actions remain, each section is cut short; ledger entry excerpts use a separate, smaller character limit ([TRIM_EXCERPT_CHARS]). */
     private fun trimmed(e: Evidence) = Evidence(
         trimmedFresh(e.fresh), e.freshImage, e.ledger,
         e.actions.takeLast(TRIM_ACTIONS), e.protected, e.appOpened, e.takeovers,
         e.userFacts.map { it.take(TRIM_CHARS) }, e.nowMs, e.zone,
     )
 
-    /** 再看的一眼合起来至多 [TRIM_FRESH_CHARS] 字(按先后截)。 */
+    /** The fresh look is at most [TRIM_FRESH_CHARS] characters in total (cut in order). */
     private fun trimmedFresh(fresh: List<Observation>): List<Observation> {
         var room = TRIM_FRESH_CHARS
         return fresh.mapNotNull { o ->
@@ -215,7 +215,7 @@ class Verifier(
     }
 
     companion object {
-        /** 核查不该把任务拖住:基础等待时间;证据多时按 [timeoutMs] 放宽,最多 [MAX_TIMEOUT_MS]。 */
+        /** The check should not hold the task up: the base wait time; relaxed by [timeoutMs] when there is a lot of evidence, up to [MAX_TIMEOUT_MS]. */
         const val TIMEOUT_MS = 60_000L
         const val MAX_TIMEOUT_MS = 150_000L
         private const val PER_IMAGE_MS = 20_000L
@@ -224,11 +224,11 @@ class Verifier(
         private const val TRIM_CHARS = 3_000
         private const val TRIM_ACTIONS = 10
         private const val TRIM_EXCERPT_CHARS = EvidenceLedger.EXCERPT_CHARS / 2
-        /** 再看的一眼长过这么多字时只给节选(开头和对上回答事实的行)。 */
+        /** When the fresh look is longer than this many characters, only an excerpt is given (the start and the lines matching answer facts). */
         private const val FRESH_CHARS = 4_000
         const val IMAGE = "image"
 
-        /** 等多久与要读的东西成正比:基础 60 秒,每张图、每 KB 文字另加,封顶 150 秒。 */
+        /** How long to wait is proportional to what there is to read: a base of 60 seconds, plus extra per image and per KB of text, capped at 150 seconds. */
         fun timeoutMs(textChars: Int, images: Int): Long =
             minOf(MAX_TIMEOUT_MS, TIMEOUT_MS + images * PER_IMAGE_MS + textChars / 1024 * PER_KB_MS)
         const val NOT_IN_READS = "回答的依据在读到的界面、网页或命令输出里都找不到"
@@ -242,8 +242,8 @@ class Verifier(
         val PROMPT: String by lazy { Prompts.role("verifier") }
 
         /**
-         * 交给核查模型的账本条目:每条换成节选([EvidenceLedger.excerpt]),对上回答事实的行一定留下,条目一条不丢。
-         * 先按前后各 [EvidenceLedger.EXCERPT_CONTEXT] 行取,总字数超过 [budget] 就减少前后的行数,还超就把每条截到平均的份额(至少 [EvidenceLedger.MIN_EXCERPT] 字)。
+         * Ledger entries handed to the check model: each becomes an excerpt ([EvidenceLedger.excerpt]); lines matching answer facts are always kept, and no entry is dropped.
+         * First take [EvidenceLedger.EXCERPT_CONTEXT] lines before and after; if the total exceeds [budget], reduce the lines before and after, and if it still exceeds, cut each entry to an even share (at least [EvidenceLedger.MIN_EXCERPT] characters).
          */
         internal fun excerpts(goal: String, answer: String, chosen: List<Observation>, budget: Int, today: java.time.LocalDate? = null): List<Observation> {
             val hits = chosen.map { Grounding.hitLines(goal, answer, it.text, today) }
@@ -255,7 +255,7 @@ class Verifier(
             return chosen.mapIndexed { i, r -> r.copy(text = EvidenceLedger.excerpt(r.text, hits[i], 0, cap)) }
         }
 
-        /** 交给核查模型的再看一眼:不长时原样,长了给开头和对上回答事实的行。 */
+        /** The fresh look handed to the check model: as is when not long; when long, the start and the lines matching answer facts. */
         private fun freshShown(goal: String, answer: String, e: Evidence): String {
             val t = e.freshText
             if (t.length <= FRESH_CHARS) return t
@@ -263,16 +263,16 @@ class Verifier(
         }
 
         /**
-         * 模型判 pass 之后的兜底(规则见 [Grounding.check]):只核字面,不判断值属于哪个东西。文字对不上时:附了截图、没对上的只有画面上的状态(不带数字的引文;
-         * 引文还要求回答别处已在文字里对上),看过图的 pass 算数,记为看图核实;数和日期能写成文字,对不上就否决。
-         * [today] 是运行时钟的日期(相对日期按它换算,见 [Grounding.check])。离线重算录下来的运行也用它。
+         * Catch-all after the model judged pass (rules in [Grounding.check]): it only checks the literal text and does not judge which thing a value belongs to. When the text doesn't match: if a screenshot was attached and only on-screen states failed to match (quotes without numbers;
+         * a quote also requires that the answer already matched in text elsewhere), the pass from the model that saw the image counts, recorded as verified by image; numbers and dates can be written as text, so a mismatch vetoes.
+         * [today] is the date of the run clock (relative dates are converted by it, see [Grounding.check]). Offline recomputation of recorded runs uses it too.
          */
         internal fun backstop(v: Verification, goal: String, answer: String, screens: List<String>, imageSent: Boolean, today: java.time.LocalDate? = null): Verification {
             val g = Grounding.check(goal, answer, screens, today)
             val ok = when (g.found) {
                 true -> true
                 false -> false
-                // 回答里没有可核对的东西,或只有数对上、没有引文定位:至少要有一条 met 的引文真在屏上
+                // Nothing checkable in the answer, or only numbers matched with no quote to locate them: at least one met quote must really be on screen
                 null -> v.checks.any { it.status == "met" && it.quote != null && Grounding.quoteInReads(it.quote, screens) }
             }
             val missing = g.unmatched.map { it.text }
@@ -282,13 +282,13 @@ class Verifier(
                     v.copy(groundedBy = IMAGE, notFound = missing)
                 else -> v.copy(verdict = Verdict.CannotVerify, reason = VerifyTexts.text(VerifyText.NotInReads), notFound = missing)
             }
-            // 依据是屏上被截断的文字(以 … 结尾):只看到了一部分,核实不了全貌
+            // The basis is text cut off on screen (ending in …): only part of it was seen, the whole can't be verified
             return if (result.verdict == Verdict.Pass && Grounding.builtOnTruncated(answer, screens)) result.copy(verdict = Verdict.CannotVerify, reason = VerifyTexts.text(VerifyText.Truncated)) else result
         }
 
         /**
-         * 回复里第一个能读的 JSON 对象(见 [ModelJson]:容忍代码块、前后的话、键名写法);结论缺失或不认识时返回 null。
-         * 各条结论和总结论矛盾时按各条算。
+         * The first readable JSON object in the reply (see [ModelJson]: tolerates code blocks, text before and after, key spellings); returns null when the verdict is missing or unknown.
+         * When the individual verdicts contradict the overall verdict, the individual ones win.
          */
         internal fun parse(text: String): Verification? {
             val obj = ModelJson.firstObject(text) ?: return null

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.search
 
 import com.wangzan101.mika.core.model.ApiKeyText
@@ -49,7 +50,7 @@ class GoogleGroundingSearch private constructor(
 
     private sealed interface ExecuteResult {
         class Ok(val text: String) : ExecuteResult
-        /** [rejection] 不为空时这次失败是这把密钥被拒,池里记账后换下一把重发。 */
+        /** When [rejection] is not null, this failure is this key being rejected; the pool records it and resends with the next key. */
         class Failure(val failure: WebSearchResult.Failure, val rejection: KeyRejection? = null) : ExecuteResult
     }
 
@@ -98,7 +99,7 @@ class GoogleGroundingSearch private constructor(
         }
         val url = (baseUrl.trim().trimEnd('/').removeSuffix("/v1beta") + "/v1beta/models/$cleanModel:generateContent").toHttpUrlOrNull()
             ?: return ExecuteResult.Failure(WebSearchResult.Failure("invalid_config", "The Gemini search endpoint URL is invalid."))
-        // 密钥池里的一把被拒时记账换下一把重发,和对话模型同一套判定与轮换(见 [withKeyRotation]、[keyRejectionOf])
+        // When a key in the key pool is rejected, record it and resend with the next one, using the same judgment and rotation as chat models (see [withKeyRotation], [keyRejectionOf])
         return withKeyRotation(::resolveKey, onKeyRejected, { (it as? ExecuteResult.Failure)?.rejection }) { key ->
             execute(url, payload, cleanModel, key.orEmpty())
         }

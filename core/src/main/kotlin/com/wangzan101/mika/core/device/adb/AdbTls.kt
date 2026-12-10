@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.device.adb
 
 import java.net.InetSocketAddress
@@ -12,14 +13,14 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.X509ExtendedKeyManager
 import javax.net.ssl.X509ExtendedTrustManager
 
-/** TLS 导出密钥(RFC 8446 §7.5)。JDK 没有公开接口,由平台提供:Android 上是 `SSLSockets.exportKeyingMaterial`。 */
+/** TLS keying material export (RFC 8446 §7.5). The JDK has no public API, so the platform provides it: on Android it is `SSLSockets.exportKeyingMaterial`. */
 fun interface KeyingMaterialExporter {
     fun export(socket: SSLSocket, label: String, length: Int): ByteArray
 }
 
 /**
- * adb 用的 TLS 1.3:双方都出示自签名证书,互不校验证书链。
- * 配对时身份由 SPAKE2 绑定到导出密钥上;连接时由设备比对我们证书里的公钥。只连本机自己的地址。
+ * TLS 1.3 as adb uses it: both sides present self-signed certificates and neither checks the certificate chain.
+ * When pairing, SPAKE2 binds the identity to the exported key; when connecting, the device compares the public key in our certificate. Only connects to this phone's own addresses.
  */
 class AdbTls(
     val identity: AdbIdentity,
@@ -32,7 +33,7 @@ class AdbTls(
         ctx
     }
 
-    /** 用调用方已核对的 [target] 新建 TCP 连接并完成 TLS 握手;不重新解析主机名。 */
+    /** Opens a new TCP connection to the [target] the caller has already checked and completes the TLS handshake; does not resolve the host name again. */
     fun connect(target: InetSocketAddress, timeoutMs: Int): SSLSocket {
         val plain = Socket()
         try {
@@ -46,7 +47,7 @@ class AdbTls(
         return wrap(plain, target, client = true)
     }
 
-    /** 在已有连接上做 TLS 握手;[client] = false 只给测试里的假服务端用。 */
+    /** Does the TLS handshake on an existing connection; [client] = false is only for the fake server in tests. */
     fun wrap(plain: Socket, target: InetSocketAddress, client: Boolean): SSLSocket {
         val host = target.address?.hostAddress ?: throw IllegalArgumentException("ADB address must be resolved")
         val s = context.socketFactory.createSocket(plain, host, target.port, true) as SSLSocket

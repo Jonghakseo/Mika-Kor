@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import kotlinx.serialization.json.Json
@@ -19,13 +20,13 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * Gemini generateContent 原生接口。
- * - 角色只有 user / model;相邻同角色合并。历史里的 System 消息并入 systemInstruction。
- * - Gemini 不给调用编号:合成 "gemini-<序号>-<名称>"(响应带 id 则用之);
- *   回传 functionResponse 时按 callId 到历史里的 ToolCall 找函数名。
- * - thought 部分解析为 Thinking;选了思考强度时用 `generationConfig.thinkingConfig.thinkingLevel` 控制深度。
+ * Native Gemini generateContent interface.
+ * - Only user / model roles; adjacent same-role messages are merged. System messages in the history are merged into systemInstruction.
+ * - Gemini doesn't give call IDs: "gemini-<number>-<name>" is synthesized (the response's id is used if it has one);
+ *   when sending functionResponse back, the function name is found by callId among the ToolCalls in the history.
+ * - thought parts are parsed as Thinking; when a thinking effort is chosen, `generationConfig.thinkingConfig.thinkingLevel` controls the depth.
  */
-/** Google 给的占位签名:调用不是 Gemini 自己产生的(带不出原签名)时用它跳过签名校验。 */
+/** Placeholder signature given by Google: used to skip signature validation when a call wasn't produced by Gemini itself (so there's no original signature). */
 internal const val SKIP_SIGNATURE = "skip_thought_signature_validator"
 
 class GeminiModel(
@@ -34,21 +35,21 @@ class GeminiModel(
     private val model: String,
     override val capabilities: Capabilities,
     private val http: OkHttpClient,
-    /** 每个请求都带的头(见 [ClientHeaders]);Key 的头由适配器自己加。 */
+    /** Headers sent with every request (see [ClientHeaders]); the adapter adds the key header itself. */
     private val headers: Map<String, String> = emptyMap(),
     /**
-     * 回复最多多少 token(`generationConfig.maxOutputTokens`);null 按 [OutputLimit.known]:模型资料写明了上限才发,
-     * 没写明的按服务端默认。
+     * The most tokens in a reply (`generationConfig.maxOutputTokens`); null uses [OutputLimit.known]: sent only when the model facts state a limit,
+     * otherwise the server default applies.
      */
     maxOutputTokens: Int? = null,
-    /** 用户选的思考档位;null 不发,`none` 尽量关掉思考,其余作为 `thinkingConfig.thinkingLevel` 发出。 */
+    /** The thinking level the user chose; null sends nothing, `none` turns thinking off as far as possible, anything else is sent as `thinkingConfig.thinkingLevel`. */
     private val reasoningEffort: String? = null,
     private val keySupplier: (() -> String?)? = null,
-    /** 密钥被上游拒绝(429/401/403)时带上 HTTP 状态码回调;接线处按状态决定冷却(429)还是标耗尽(401/403)。 */
+    /** Callback with the HTTP status code when the upstream rejects the key (429/401/403); the wiring decides by status between a cooldown (429) and marking it exhausted (401/403). */
     private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
 ) : StreamingChatModel {
     override val name: String get() = model
-    // 地址末尾带了 /v1beta 的去掉,免得拼成 /v1beta/v1beta/models/…
+    // Remove a trailing /v1beta from the address, so it doesn't become /v1beta/v1beta/models/…
     private val base = baseUrl.trim().trimEnd('/').removeSuffix("/v1beta")
     private val endpoint = "$base/v1beta/models/$model:generateContent"
     private val streamEndpoint = "$base/v1beta/models/$model:streamGenerateContent?alt=sse"
@@ -117,8 +118,8 @@ class GeminiModel(
 
     private fun mapError(status: Int, retryAfter: String?, body: String): ModelError = ModelHttp.geminiError(status, retryAfter, body, model)
 
-    // Gemini 不接受 additionalProperties / $schema / $id / allOf 等 OpenAPI 子集之外的键;
-    // title、minLength、maxLength、pattern、default 在它的 Schema 里,原样保留
+    // Gemini doesn't accept keys outside the OpenAPI subset, such as additionalProperties / $schema / $id / allOf;
+    // title, minLength, maxLength, pattern and default are in its Schema and are kept as is
     private val rejectedKeys = setOf(
         "additionalProperties", "\$schema", "\$id", "\$defs", "definitions", "\$ref",
         "allOf", "not", "const", "examples", "\$comment",
@@ -130,7 +131,7 @@ class GeminiModel(
         "readOnly", "writeOnly", "deprecated",
     )
 
-    // 只在 schema 位置剔除并降级 OpenAPI 子集之外的结构;properties 是 名称->schema 的映射,名称本身不动
+    // Strips and downgrades structures outside the OpenAPI subset only at schema positions; properties is a name->schema map, and the names themselves are left alone
     private fun sanitize(el: JsonElement, isRoot: Boolean = false): JsonElement = when (el) {
         is JsonObject -> {
             val out = linkedMapOf<String, JsonElement>()
@@ -162,7 +163,7 @@ class GeminiModel(
                         out["items"] = first?.let { sanitize(it, isRoot = false) }
                             ?: buildJsonObject { put("type", "string") }
                     }
-                    // oneOf 在 Gemini 里没有,按 anyOf 发(只是放宽了「恰好一个」)
+                    // Gemini has no oneOf, so it is sent as anyOf (only relaxing "exactly one")
                     (k == "anyOf" || k == "oneOf") && v is JsonArray -> {
                         val nonNull = v.filterNot { branch ->
                             val obj = branch as? JsonObject ?: return@filterNot false
@@ -211,8 +212,8 @@ class GeminiModel(
                 out.remove("properties")
                 out.remove("required")
             } else if (!isRoot && effType == "object") {
-                // 没写 properties 的 object 是「任意键值」(内置 do_steps 的 args、read_script 的 args 都是),照原样发;
-                // 降成 string 会让模型传字符串、工具按「必须是对象」拒掉
+                // An object without properties means "any key-values" (the args of the built-in do_steps and read_script both are), and is sent as is;
+                // downgrading it to string would make the model pass a string, and the tool would reject it as "must be an object"
                 val propsObj = (out["properties"] as? JsonObject)?.takeIf { it.isNotEmpty() }
                 if (propsObj == null) {
                     out.remove("properties")
@@ -225,7 +226,7 @@ class GeminiModel(
                 }
             }
 
-            // 只有原本写了东西、却被剥得一个键不剩的节点(比如只有 $ref)兜底成 string;没写 type 的节点原样发
+            // Only a node that had something written but was stripped down to no keys at all (such as one with only $ref) falls back to string; nodes without a type are sent as is
             if (!isRoot && out.isEmpty() && el.isNotEmpty()) {
                 out["type"] = JsonPrimitive("string")
             }
@@ -241,7 +242,7 @@ class GeminiModel(
         val schema = try { json.parseToJsonElement(t.parametersJsonSchema) } catch (e: Exception) {
             throw IllegalArgumentException("工具 ${t.name} 的参数 schema 不是合法 JSON", e)
         }
-        // 无参数工具:Gemini 拒绝没有 properties 的 object schema,省略 parameters
+        // Tool without parameters: Gemini rejects an object schema without properties, so parameters is omitted
         val clean = sanitize(schema, isRoot = true)
         val hasProps = (clean as? JsonObject)?.get("properties")?.let { it is JsonObject && it.isNotEmpty() } == true
         if (hasProps) put("parameters", clean)
@@ -266,7 +267,7 @@ class GeminiModel(
     }
 
     private fun userParts(m: Message, nameById: Map<String, String>): List<JsonObject> {
-        // functionResponse 紧跟在 functionCall 之后,排在其它部分之前
+        // functionResponse follows functionCall directly, before the other parts
         val results = m.parts.filterIsInstance<Part.ToolResult>().map { r ->
             buildJsonObject {
                 putJsonObject("functionResponse") {
@@ -292,8 +293,8 @@ class GeminiModel(
     }
 
     private fun modelParts(m: Message): List<JsonObject> {
-        // 一轮里只有第一个调用带签名(并行调用的其余几个本来就没有);第一个没有签名说明调用不是本适配器产生的
-        // (换了模型、或回放补的调用),按 Google 的说明发跳过校验的占位签名
+        // Only the first call in a turn carries a signature (the others of parallel calls never have one); if the first has no signature, the call wasn't produced by this adapter
+        // (model switched, or a call added by replay), so the placeholder signature that skips validation is sent, as Google's documentation says
         val firstCall = m.parts.firstOrNull { it is Part.ToolCall }
         return m.parts.mapNotNull { p -> modelPart(p, first = p === firstCall) }
     }
@@ -356,7 +357,7 @@ class GeminiModel(
         val u = el as? JsonObject ?: return null
         fun n(k: String) = (u[k] as? JsonPrimitive)?.intOrNull
         val inT = n("promptTokenCount") ?: return null
-        // promptTokenCount 已含缓存命中部分,与统一口径一致
+        // promptTokenCount already includes the cache-hit part, consistent with the unified measure
         val thoughts = n("thoughtsTokenCount") ?: 0
         val cached = n("cachedContentTokenCount")
         return Usage(inT, (n("candidatesTokenCount") ?: 0) + thoughts, cached ?: 0, thoughts, cacheReported = cached != null)
@@ -378,17 +379,17 @@ private class GeminiStream(
     fun accept(data: String): Boolean {
         val root = try { json.parseToJsonElement(data).jsonObject }
         catch (e: Exception) { throw ModelError.BadResponse("流式响应不是合法 JSON", e, inStream = true) }
-        // 提示词被拦的那一帧只有 promptFeedback、没有候选:不能当成没收尾的流去重试
+        // The frame where the prompt was blocked has only promptFeedback and no candidates: it must not be retried as an unfinished stream
         Refusal.check(Refusal.geminiBlocked(root))
         var usageInEvent = false
         usageOf(root["usageMetadata"])?.let { usage = it; usageInEvent = true }
         val candidate = (root["candidates"] as? JsonArray)?.firstOrNull() as? JsonObject
         if (candidate == null) {
-            // finishReason 后可能另有一帧只带用量;收到它才算完整的终态,不能提前关流把它丢掉
+            // After finishReason there may be another frame carrying only usage; only receiving it makes a complete final state, so the stream must not be closed early and lose it
             return finishReason != null && usageInEvent
         }
         (candidate["finishReason"] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotEmpty)?.let { finishReason = it }
-        // 一帧里的内容缺东少西(如函数调用没有名称)和坏帧一样,是这一次流的问题
+        // Content missing pieces in a frame (such as a function call without a name) is, like a broken frame, a problem with this stream
         val reply = try { parseChunk(data) } catch (e: ModelError.BadResponse) { throw e.inStream() }
         var chunkCalls = 0
         reply.parts.forEach { part ->
@@ -402,12 +403,12 @@ private class GeminiStream(
                 else -> Unit
             }
         }
-        // 当前帧收到用量且已见 finishReason 时可立即收尾;否则继续等可能的 usage-only 帧或 EOF
+        // When the current frame has usage and finishReason has been seen, it can finish right away; otherwise keep waiting for a possible usage-only frame or EOF
         return finishReason != null && usageInEvent
     }
 
     fun finish(): ModelReply {
-        // Gemini 的流没有单独的结束标记,带 finishReason 的那一帧就是收尾;没等到它是连接中途被断开
+        // Gemini's stream has no separate end marker; the frame with finishReason is the end. Not getting it means the connection was cut midway
         if (finishReason == null) throw ModelError.StreamCut()
         Refusal.check(finishReason in Refusal.GEMINI_FINISHES)
         val parts = buildList<Part> {

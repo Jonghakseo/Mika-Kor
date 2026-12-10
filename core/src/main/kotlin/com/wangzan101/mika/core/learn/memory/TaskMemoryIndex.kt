@@ -1,11 +1,12 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.memory
 
 import com.wangzan101.mika.core.miniapp.PageValues
 
-/** 跨会话任务摘要的检索:按关键词、App 包名、时间范围筛,给回最相关的几条(最新的在前)。 */
+/** Search over cross-conversation task summaries: filter by keyword, app package name and time range, and return the few most relevant (newest first). */
 class TaskMemoryIndex(private val items: List<TaskMemory>) {
 
-    /** 一层索引里的一条:标题、时间、用到的 App/网站、一句话结论和步数,不给步骤原文。 */
+    /** One entry in the first-layer index: title, time, apps/websites used, one-sentence conclusion and number of steps, without the raw text of steps. */
     data class Hit(
         val id: String,
         val goal: String,
@@ -16,7 +17,7 @@ class TaskMemoryIndex(private val items: List<TaskMemory>) {
         val steps: Int,
     )
 
-    /** [query] 在目标、结论、步骤标签里找(空 = 不过滤);[app] 按包名过滤;[since] 只要这之后(含)的。 */
+    /** [query] is searched in the goal, conclusion and step labels (empty = no filter); [app] filters by package name; [since] keeps only those at or after this time. */
     fun search(query: String, app: String?, since: Long?, limit: Int): List<TaskMemory> {
         val q = PageValues.plain(query).trim()
         val appKey = app?.trim()?.takeIf { it.isNotEmpty() }

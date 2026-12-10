@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.sandbox
 
 import java.io.File
@@ -6,14 +7,14 @@ import java.nio.file.LinkOption
 import com.wangzan101.mika.core.workspace.SandboxError
 import com.wangzan101.mika.core.workspace.SandboxPaths
 
-/** 存到「下载/Mika」的规则;share_file 工具和沙箱里的 `mika share` 共用,两条路一样严。 */
+/** Rules for saving to "Download/Mika"; shared by the share_file tool and `mika share` in the sandbox, so both paths are equally strict. */
 object ShareRules {
     const val MAX_BYTES = 100L shl 20
 
     /**
-     * [path] 是沙箱路径(相对路径以 /workspace 为基),必须在工作区里、经 [SandboxPort.hostPath] 解析(链接逃逸为 null),
-     * 是普通文件(不跟随链接)、不超过 100 MB;[name] 默认用文件自己的名字,必须是不含控制字符的单个文件名。
-     * 返回宿主文件与保存名;不合规则抛 [SandboxError]。
+     * [path] is a sandbox path (relative paths are based on /workspace); it must be inside the workspace and resolve through [SandboxPort.hostPath] (null on a link escape),
+     * be a regular file (links not followed) and at most 100 MB; [name] defaults to the file's own name and must be a single file name without control characters.
+     * Returns the host file and the save name; throws [SandboxError] when the rules aren't met.
      */
     fun check(sandbox: SandboxPort, workspace: String, path: String, name: String?): Pair<File, String> {
         val p = SandboxPaths.normalize(path)?.takeIf(SandboxPaths::isWritable)
@@ -33,10 +34,10 @@ object ShareRules {
 
     fun plainName(n: String): Boolean = SandboxPaths.plainName(n)
 
-    /** 文件名上限 255 字节(UTF-8),留出系统加「 (n)」序号的余地。 */
+    /** File names are limited to 255 bytes (UTF-8); leave room for the " (n)" number the system adds. */
     const val NAME_MAX_BYTES = 240
 
-    /** 按 UTF-8 字节(和可选的字数)截短,保留扩展名(扩展名本身太长时不保留),不劈开字符。 */
+    /** Truncates by UTF-8 bytes (and optionally character count), keeping the extension (not kept if the extension itself is too long), without splitting characters. */
     fun fitName(name: String, maxBytes: Int = NAME_MAX_BYTES, maxChars: Int = Int.MAX_VALUE): String {
         fun bytes(t: String) = t.toByteArray(Charsets.UTF_8).size
         fun chars(t: String) = t.codePointCount(0, t.length)

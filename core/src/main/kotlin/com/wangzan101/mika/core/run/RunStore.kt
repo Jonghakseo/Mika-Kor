@@ -1,6 +1,7 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.run
 
-/** 运行状态的最小持久化记录。运行中断后只告知并允许重跑，不从屏幕中途续跑。 */
+/** Minimal persisted record of run state. After a run is interrupted, only report it and allow a rerun; never resume from the middle of a screen. */
 data class StoredRun(
     val id: RunId,
     val threadId: String,
@@ -11,19 +12,19 @@ data class StoredRun(
     val roundInProgress: Boolean = false,
     val triggerWindowKey: String? = null,
     val runSucceeded: Boolean? = null,
-    /** 非本机任务的回复地址与入站编号；旧记录缺省时仍按本机任务恢复。 */
+    /** Reply address and inbound ID of a task not from this phone; old records without them are still recovered as local tasks. */
     val channelPeer: ChannelPeer? = null,
     val channelMessageId: String? = null,
-    /** 给人看、记进对话的原话;条件检查运行的 [goal] 是生成的检查目标,这里存用户写的条件原文。 */
+    /** The original words shown to people and recorded in the conversation; the [goal] of a condition-check run is a generated check goal, so the condition text the user wrote is stored here. */
     val userText: String? = null,
-    /** 持久排队项的编号;恢复时据此防止已登记的运行被再次入队执行。 */
+    /** ID of the persisted queue item; on recovery it prevents an already registered run from being queued and executed again. */
     val followUpId: String? = null,
-    /** 详细运行记录的编号;进程中断后只读它生成交代,不据此重放工具调用。 */
+    /** ID of the detailed run record; after the process is interrupted it is only read to produce a wrap-up note, and tool calls are not replayed from it. */
     val recordId: String? = null,
     /**
-     * 运行创建(入队)时这个对话的持久代次(见 app 模块 ConversationStore 的 epoch)。
-     * 对话被删一次代次加一,收尾和恢复写回时核对:过期运行写的那一轮不再把已删的对话写回来。
-     * 旧记录没有这一项,当作 0(从没删过的对话也是 0)。
+     * The persisted epoch of this conversation when the run was created (queued) (see the epoch of ConversationStore in the app module).
+     * Each time the conversation is deleted the epoch goes up by one, and it is checked on writes at finish and recovery: the turn written by a stale run doesn't write the deleted conversation back.
+     * Old records don't have it and are treated as 0 (a conversation never deleted is 0 too).
      */
     val epoch: Long = 0,
 )
@@ -33,7 +34,7 @@ interface RunStore {
     fun get(id: RunId): StoredRun?
     fun all(): List<StoredRun>
 
-    /** 重启时逐个标记中断，不能静默把工具调用再跑一遍。[live] 里是此刻还在跑的运行,不动它们。 */
+    /** On restart mark each one as interrupted; tool calls must not be silently run again. [live] holds runs still running at this moment, which are left alone. */
     fun interruptUnfinished(live: Set<RunId> = emptySet()): List<StoredRun> {
         val interrupted = all().filter { it.phase != RunPhase.Ended && it.phase != RunPhase.Interrupted && it.id !in live }
         interrupted.forEach { save(it.copy(phase = RunPhase.Interrupted)) }

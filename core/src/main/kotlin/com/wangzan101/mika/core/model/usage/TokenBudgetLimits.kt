@@ -1,6 +1,7 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model.usage
 
-/** 用户可设的 Token 预算范围；null 在设置层表示不限制。 */
+/** Range of token budget the user may set; null in the settings layer means no limit. */
 object TokenBudgetLimits {
     const val MIN = 10_000L
     const val MAX = 100_000_000L

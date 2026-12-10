@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model.usage
 
 import com.wangzan101.mika.core.model.Usage
@@ -28,10 +29,10 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 
-/** 一格的归属:哪个服务商、哪个模型、哪个用途。 */
+/** What a cell belongs to: which provider, which model, which role. */
 data class UsageKey(val providerId: String, val model: String, val purpose: UsagePurpose)
 
-/** 一格里累计的数:输入(含缓存命中)、输出、缓存命中的 token,实际 HTTP 请求次数,其中没有对应最终用量的次数。 */
+/** Counts accumulated in a cell: input (including cache hits), output, cache-hit tokens, actual HTTP requests, and how many of those have no corresponding final usage. */
 data class UsageCounts(
     val input: Long = 0,
     val output: Long = 0,
@@ -57,10 +58,10 @@ data class UsageCounts(
     }
 }
 
-/** [hour] 是 UTC 整点桶:从 1970-01-01T00:00Z 起的第几个小时。 */
+/** [hour] is the UTC hour bucket: the number of hours since 1970-01-01T00:00Z. */
 data class UsageRow(val hour: Long, val key: UsageKey, val counts: UsageCounts)
 
-/** 账本此刻的全部内容;[providerNames] 是每个服务商最近一次记账时的名字(服务商删了也留着)。 */
+/** The full content of the ledger at this moment; [providerNames] is each provider's name at its latest entry (kept even if the provider is deleted). */
 data class UsageSnapshot(val rows: List<UsageRow>, val providerNames: Map<String, String>) {
     companion object {
         val EMPTY = UsageSnapshot(emptyList(), emptyMap())
@@ -68,12 +69,12 @@ data class UsageSnapshot(val rows: List<UsageRow>, val providerNames: Map<String
 }
 
 /**
- * 本机的 token 用量账本按 UTC 小时累计。若本地午夜落在小时内，午夜后的用量另存一格供每日预算使用。
- * 本地时区每次用时现取([zone]):进程没退出时手机改了时区,之后的拆格和「今天」就按新时区算。
+ * The token usage ledger on this phone, accumulated per UTC hour. If local midnight falls inside an hour, usage after midnight is kept in a separate cell for the daily budget.
+ * The local time zone is read fresh each time it is used ([zone]): if the phone's time zone changes while the process is alive, later splitting and "today" follow the new zone.
  *
- * 记账([record])只在内存里加一笔,多个线程同时记也安全;改动后等 [flushDelayMs] 由一个后台线程整份写出
- * (先写临时文件再改名,写到一半断电不会坏掉原文件),进程被杀时最多丢掉最后这几秒。
- * 只留最近 [keepDays] 天,更早的在读入和写出时丢掉。文件读不出(损坏)时当作空账本重新开始。
+ * Recording ([record]) only adds an entry in memory and is safe with several threads at once; after a change, a background thread writes the whole thing out after [flushDelayMs]
+ * (first to a temp file, then renamed, so a power loss mid-write doesn't corrupt the original), and at most the last few seconds are lost if the process is killed.
+ * Only the last [keepDays] days are kept; older ones are dropped on read and write. If the file can't be read (corrupt), it starts over as an empty ledger.
  */
 class UsageLedger(
     private val file: File,
@@ -98,7 +99,7 @@ class UsageLedger(
     }
 
     private val _version = MutableStateFlow(0L)
-    /** 每记一笔加一;界面跟着它重新统计。 */
+    /** Incremented with every entry; the UI recomputes its statistics from it. */
     val version: StateFlow<Long> = _version.asStateFlow()
 
     init {
@@ -108,7 +109,7 @@ class UsageLedger(
     override fun record(source: UsageSource, usage: Usage?) = record(source, usage, httpAttempts = 1)
 
     override fun record(source: UsageSource, usage: Usage?, httpAttempts: Int) {
-        // 本地组包就失败、从未发请求时,运行记录仍算逻辑调用,但用量账本没有可计的次数或 token。
+        // When local request building fails and no request was ever sent, the run record still counts a logical call, but the usage ledger has no requests or tokens to count.
         if (httpAttempts <= 0 && usage == null) return
         val at = now()
         val hour = Math.floorDiv(at, HOUR_MS)
@@ -133,20 +134,20 @@ class UsageLedger(
         UsageSnapshot(hours.map { (c, n) -> UsageRow(c.hour, c.key, n) }, HashMap(names))
     }
 
-    /** 这家服务商在当前本地日历日的已报告输入加输出;主动能力的用量有自己的预算,不算在内。 */
+    /** This provider's reported input plus output for the current local calendar day; Proactive usage has its own budget and is not included. */
     fun providerTokensToday(providerId: String): Long =
         tokensToday { it.providerId == providerId && it.purpose != UsagePurpose.Proactive }
 
-    /** 主动能力在当前本地日历日的已报告输入加输出,各服务商合计。 */
+    /** Proactive's reported input plus output for the current local calendar day, summed across providers. */
     fun proactiveTokensToday(): Long = tokensToday { it.purpose == UsagePurpose.Proactive }
 
-    /** 主动能力在当前本地日历日实际发出的请求数,各服务商合计;服务商不报用量时 Token 数是 0,靠它兜底。 */
+    /** Requests Proactive actually sent in the current local calendar day, summed across providers; when the provider doesn't report usage the token count is 0, and this is the catch-all. */
     fun proactiveCallsToday(): Long = today({ it.purpose == UsagePurpose.Proactive }) { it.calls }
 
-    /** 当前本地日历日里、[key] 选中的格子的输入加输出。 */
+    /** Input plus output of the cells selected by [key] in the current local calendar day. */
     private fun tokensToday(key: (UsageKey) -> Boolean): Long = today(key) { it.input + it.output }
 
-    /** 当前本地日历日里、[key] 选中的格子各取 [amount] 再合计。 */
+    /** Takes [amount] from each cell selected by [key] in the current local calendar day and sums them. */
     private fun today(key: (UsageKey) -> Boolean, amount: (UsageCounts) -> Long): Long {
         val z = zone()
         val today = Instant.ofEpochMilli(now()).atZone(z).toLocalDate()
@@ -159,7 +160,7 @@ class UsageLedger(
         }
     }
 
-    /** 有没写出的改动就当场写出(后台线程定时调;测试和退出前也可直接调)。写失败时留着改动,下次再写。 */
+    /** If there are unwritten changes, write them out right then (called periodically by the background thread; tests and shutdown may also call it directly). On write failure the changes are kept and written next time. */
     fun flush() {
         synchronized(writeLock) {
             val text = synchronized(lock) {

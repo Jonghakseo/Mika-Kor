@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.model.TokenEstimate
@@ -7,17 +8,17 @@ import com.wangzan101.mika.core.model.Usage
 import kotlin.math.ceil
 
 /**
- * 下一次请求整份有多大(系统提示词 + 工具定义 + 消息,和 [ContextLimits] 同一口径),固定开销只算一次:
+ * How big the whole next request is (system prompt + tool definitions + messages, measured the same way as [ContextLimits]), with the fixed overhead counted only once:
  *
- * - 有锚点(同一模型最近一条带真实用量的回复):那次请求的输入 token(服务商报的,已含当时的提示词和工具定义)
- *   + 这条回复里会再发出去的输出(输出减去服务商单独报出的思考 token,思考不算上下文增长)
- *   + 其后消息的估算 + 固定开销自那次以来的变化(展开了一组工具之类)的估算。
- * - 没有锚点(第一步、换了模型、刚压缩过):消息 + 固定开销,全部估算。
+ * - With an anchor (the most recent reply from the same model that carries real usage): that request's input tokens (reported by the provider, already including the prompt and tool definitions at the time)
+ *   + the output in this reply that will be sent again (output minus the thinking tokens the provider reports separately; thinking does not count as context growth)
+ *   + the estimate of the messages after it + the estimate of the change in fixed overhead since then (a tool group was opened and the like).
+ * - Without an anchor (the first step, a switched model, just compacted): messages + fixed overhead, all estimated.
  *
- * 估算一律是 [TokenEstimate] 乘同一个校准比值 [scale](见 [ContextCompressor.scale])。
+ * Estimates are always [TokenEstimate] multiplied by the same calibration ratio [scale] (see [ContextCompressor.scale]).
  */
 internal object UsageMeter {
-    /** 一条回复的真实用量,和发出那次请求时固定开销的估算(未乘比值)。 */
+    /** The real usage of a reply, and the estimate of the fixed overhead when that request was sent (not multiplied by the ratio). */
     data class Anchor(val usage: Usage, val overhead: Int)
 
     fun of(messages: List<Message>, overhead: Int, scale: Double, anchorOf: (Message) -> Anchor? = { null }): Int {
@@ -28,7 +29,7 @@ internal object UsageMeter {
         return a.usage.inputTokens + resent(a.usage) + estimate(later, scale)
     }
 
-    /** 回复里下一次会作为输入再发出去的部分:输出减去单独报出的思考 token。 */
+    /** The part of a reply that will be sent again as input next time: output minus the thinking tokens reported separately. */
     fun resent(u: Usage): Int = (u.outputTokens - u.reasoningTokens).coerceAtLeast(0)
 
     fun estimate(tokens: Int, scale: Double): Int = ceil(tokens * scale).toInt()

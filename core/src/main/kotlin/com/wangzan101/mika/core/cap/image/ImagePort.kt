@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.image
 
 import com.wangzan101.mika.core.model.GeneratedImage
@@ -7,31 +8,31 @@ import com.wangzan101.mika.core.model.ImageRequest
 import com.wangzan101.mika.core.model.ImageResponse
 
 /**
- * 图片能力的 App 侧实现:调图片模型、把产物写进工作区、把工作区里的图存进相册。
- * 工作区路径的规范化、符号链接检查、文件句柄核实都由 App 侧做;核心只认 `/workspace/...` 这种路径。
+ * App-side implementation of the image capability: call the image model, write the outputs into the workspace, save images from the workspace into the gallery.
+ * Workspace path normalization, symlink checks and file handle verification are all done on the App side; the core only accepts paths like `/workspace/...`.
  */
 interface ImagePort {
-    /** 当前选的图片模型名，只用于记录。 */
+    /** Name of the currently selected image model, only used for records. */
     val modelName: String
 
-    /** 当前模型能做什么；工具在发请求前按它拒绝不支持的调用。 */
+    /** What the current model can do; tools use it to refuse unsupported calls before sending a request. */
     val capabilities: ImageCapabilities
 
-    /** 发一次生成/改图请求；失败抛 [com.wangzan101.mika.core.model.ModelError] 或 [com.wangzan101.mika.core.model.ImageError]。 */
+    /** Send one generate/edit request; on failure throws [com.wangzan101.mika.core.model.ModelError] or [com.wangzan101.mika.core.model.ImageError]. */
     suspend fun generate(request: ImageRequest): ImageResponse
 
-    /** 读工作区里的一张参考图；路径越界、不是图片、太大时抛 [com.wangzan101.mika.core.model.ImageError]。 */
+    /** Read one reference image from the workspace; throws [com.wangzan101.mika.core.model.ImageError] when the path is out of bounds, not an image, or too large. */
     suspend fun readReference(path: String): ImageReference
 
-    /** 把一张图写进工作区 `/workspace/out/images/`，返回最终路径和字节数；写入经工作区 gate，不覆盖、不跟随链接。 */
+    /** Write an image into the workspace `/workspace/out/images/` and return the final path and byte count; the write goes through the workspace gate, does not overwrite and does not follow links. */
     suspend fun store(image: GeneratedImage, nameHint: String?, prompt: String): StoredImage
 
-    /** 把工作区里的一张图存进相册 `Pictures/Mika`，返回相册路径和 content URI。 */
+    /** Save an image from the workspace into the gallery `Pictures/Mika` and return the gallery path and content URI. */
     suspend fun saveToGallery(path: String, name: String?): SavedImage
 }
 
-/** 已经写进工作区的一张图。 */
+/** An image already written into the workspace. */
 class StoredImage(val path: String, val bytes: Int, val width: Int, val height: Int)
 
-/** 已经存进相册的一张图。 */
+/** An image already saved into the gallery. */
 class SavedImage(val savedAs: String, val uri: String, val bytes: Long)

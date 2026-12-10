@@ -1,30 +1,31 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.memory
 
 import com.wangzan101.mika.core.model.TokenEstimate
 
-/** [message] 为 null 表示这次没有记忆可带;[usedIds] 是块里实际列出的条目,顺序同列表。 */
+/** [message] null means there is no memory to bring this time; [usedIds] are the items actually listed in the block, in list order. */
 data class MemoryBlock(val message: String?, val usedIds: List<String>)
 
 /**
- * 每个任务的记忆块:作为一条用户消息放在对话上文之后、任务原文之前。
+ * The memory block of each task: placed as one user message after the conversation history and before the task text.
  *
- * 两种给法:
- * - [Mode.Relevant]:置顶的 + 过阈值的检索结果(已批准的做法单列且有上限),总长受 [MAX_TOKENS] 约束。记忆多的老做法。
- * - [Mode.Full]:一条不落全给(做法仍受 [MAX_PROCEDURES] 约束),总长受 [FULL_MAX_TOKENS] 约束。
+ * Two ways of giving it:
+ * - [Mode.Relevant]: pinned ones + search results above the threshold (approved how-tos listed separately with a cap), total length bound by [MAX_TOKENS]. The old way for lots of memory.
+ * - [Mode.Full]: give everything without leaving any out (how-tos still bound by [MAX_PROCEDURES]), total length bound by [FULL_MAX_TOKENS].
  *
- * 产品的默认是 [Mode.Auto]:记忆加起来没超过 [FULL_MAX_TOKENS] 就全量注入(做法也全给),超了才退回检索。
- * 记忆本来就不多(几十条、几千字),而现在的模型上下文动辄几十万;全量注入不会漏,
- * 前缀还固定,命中上下文缓存后比"每次检索出来的都不一样"更便宜。
- * 但记忆涨到几万字以后全塞会把上下文吃光,所以保留检索这条退路。
+ * The product default is [Mode.Auto]: when the memories together don't exceed [FULL_MAX_TOKENS] they are all injected (how-tos too), and only beyond that does it fall back to search.
+ * Memory is small to begin with (dozens of items, a few thousand characters), while current models' contexts easily run to hundreds of thousands; full injection misses nothing,
+ * and the prefix stays fixed, so after a context cache hit it is cheaper than "what the search finds differs every time".
+ * But once memory grows to tens of thousands of characters, stuffing it all in would eat up the context, so search is kept as a fallback.
  */
 object MemoryContext {
     const val MAX_TOKENS = 800
-    /** 全量注入的总上限;超过就说明该退回检索了(见 [Mode.Auto])。 */
+    /** Total cap for full injection; exceeding it means it is time to fall back to search (see [Mode.Auto]). */
     const val FULL_MAX_TOKENS = 4_000
-    /** 上下文窗口大时全量注入能放得更多;最少仍是 [FULL_MAX_TOKENS],最多 [FULL_CAP_TOKENS]。 */
+    /** With a large context window, full injection can hold more; at least [FULL_MAX_TOKENS], at most [FULL_CAP_TOKENS]. */
     const val FULL_CAP_TOKENS = 32_000
 
-    /** 全量注入的上限跟着主模型窗口走:窗口的 1/16,夹在 [FULL_MAX_TOKENS] 与 [FULL_CAP_TOKENS] 之间;窗口未知(≤0)按最小值。 */
+    /** The cap for full injection follows the main model's window: 1/16 of the window, clamped between [FULL_MAX_TOKENS] and [FULL_CAP_TOKENS]; when the window is unknown (<=0) the minimum is used. */
     fun fullBudget(contextTokens: Int?): Int =
         ((contextTokens ?: 0) / 16).coerceIn(FULL_MAX_TOKENS, FULL_CAP_TOKENS)
     const val MAX_PINNED = 5
@@ -32,7 +33,7 @@ object MemoryContext {
     const val MAX_PROCEDURES = 3
     const val MIN_SCORE = 0.5
 
-    /** [Relevant]:只带置顶与检索到的;[Full]:全量(超预算时丢最旧的);[Auto]:能全量就全量,否则退回 [Relevant]。 */
+    /** [Relevant]: only pinned and retrieved ones; [Full]: everything (oldest dropped when over budget); [Auto]: full when it fits, otherwise fall back to [Relevant]. */
     enum class Mode { Relevant, Full, Auto }
 
     private const val FACTS_HEADER = "Memories about the user (things the user told you; may be out of date; when they conflict with what the user says now, follow what they say now):"
@@ -41,8 +42,8 @@ object MemoryContext {
     private const val PROCEDURES_HEADER = "Ways of doing things the user approved (when they conflict with what the user says now, follow what they say now):"
 
     /**
-     * [rewrite]:做法里提到的旧工具名换成现在的(见 LegacyNames.rewrite);默认原样。
-     * [mode] 默认保持老的检索行为;产品路径(AgentLoop)显式传 [Mode.Auto]。
+     * [rewrite]: old tool names mentioned in how-tos are replaced with current ones (see LegacyNames.rewrite); unchanged by default.
+     * [mode] keeps the old search behaviour by default; the product path (AgentLoop) passes [Mode.Auto] explicitly.
      */
     fun build(
         items: List<MemoryItem>,
@@ -50,21 +51,21 @@ object MemoryContext {
         lastUserTurn: String?,
         rewrite: (String) -> String = { it },
         mode: Mode = Mode.Relevant,
-        /** 主模型上下文窗口(token);决定全量注入的上限,见 [fullBudget]。 */
+        /** The main model's context window (tokens); determines the cap for full injection, see [fullBudget]. */
         contextTokens: Int? = null,
     ): MemoryBlock {
         val fullMax = fullBudget(contextTokens)
         val active = items.filter { it.status == MemoryStatus.active }
         if (active.isEmpty()) return MemoryBlock(null, emptyList())
         if (mode == Mode.Full) full(active, rewrite, fullMax)?.let { return it }
-        // Auto:装得下就一条不落全给;装不下(记忆已经很多)退回检索,不硬塞几万字进上下文
+        // Auto: if it fits, give everything without leaving any out; if not (memory is already large), fall back to search rather than forcing tens of thousands of characters into the context
         if (mode == Mode.Auto) fullIfFits(active, rewrite, fullMax)?.let { return it }
 
         val query = listOfNotNull(goal, lastUserTurn).joinToString("\n")
         val ranked = MemoryIndex(active).search(query, limit = active.size)
         val score = ranked.associate { it.first.id to it.second }
 
-        // 做法的上限把置顶的也算在内
+        // The how-to cap counts pinned ones too
         var procedures = 0
         fun procedureFits(m: MemoryItem) = m.kind != MemoryKind.procedure || procedures < MAX_PROCEDURES
 
@@ -84,7 +85,7 @@ object MemoryContext {
             relevant += item
         }
 
-        // 保留优先级从高到低:置顶(按分数)在前,相关(按分数)在后;超长从末尾去掉
+        // Keep priority from high to low: pinned (by score) first, relevant (by score) after; when too long, drop from the end
         val keep = (pinned + relevant).toMutableList()
         while (keep.isNotEmpty()) {
             val (message, ids) = render(keep, rewrite)
@@ -95,8 +96,8 @@ object MemoryContext {
     }
 
     /**
-     * 全量:置顶的在前,其余按更新时间倒序;做法最多 [MAX_PROCEDURES] 条。
-     * 超 [FULL_MAX_TOKENS] 时先丢最旧的普通条目,再丢做法;全丢光了还超就返回 null(交给检索)。
+     * Full: pinned ones first, the rest by update time, newest first; at most [MAX_PROCEDURES] how-tos.
+     * Over [FULL_MAX_TOKENS], drop the oldest regular items first, then how-tos; if it is still over after dropping everything, return null (hand over to search).
      */
     private fun full(active: List<MemoryItem>, rewrite: (String) -> String, max: Int): MemoryBlock? {
         val (allFacts, allProcedures) = ordered(active)
@@ -111,8 +112,8 @@ object MemoryContext {
     }
 
     /**
-     * 装得下才全量;装不下返回 null,由调用方退回检索。
-     * 做法也一条不落:按更新时间截前几条会丢掉和这次任务相关的那条(截断只在检索里按相关度做)。
+     * Full only if it fits; if not, return null and the caller falls back to search.
+     * How-tos are not left out either: cutting to the first few by update time would drop the one relevant to this task (truncation is only done by relevance in search).
      */
     private fun fullIfFits(active: List<MemoryItem>, rewrite: (String) -> String, max: Int): MemoryBlock? {
         val (facts, procedures) = ordered(active, maxProcedures = Int.MAX_VALUE)
@@ -132,7 +133,7 @@ object MemoryContext {
         val message = sections.joinToString("\n\n") { (header, list) ->
             header + "\n" + list.withIndex().joinToString("\n") { (i, m) ->
                 "${i + 1}. ${if (m.kind == MemoryKind.procedure) rewrite(m.content) else m.content}" +
-                    // Mika 自己归纳出来的那几条不是用户说的:这一段的标题说的是「用户告诉你的」,逐条标出来
+                    // The items Mika summed up itself were not said by the user: this section's heading says "what the user told you", so mark them one by one
                     if (m.source.type == INFERRED) INFERRED_MARK else ""
             }
         }

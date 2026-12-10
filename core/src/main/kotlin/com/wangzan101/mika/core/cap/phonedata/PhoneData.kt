@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.phonedata
 
 import com.wangzan101.mika.core.action.ActionRisk
@@ -15,13 +16,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.*
 
 /**
- * 手机数据能力:直接读写短信、通话记录、联系人、日历、健康、媒体、剪贴板、系统设置、App 管理等,不经界面。
- * 权限由内置助手(shell 身份)替 Mika 一次授好,之后走标准接口;只有 shell 才有的(后台剪贴板、部分开关)每次经助手做。
- * 某项拿不到权限时如实报 permission_missing,原来经界面操作的路照样能用。
+ * Phone data capability: reads and writes SMS, call log, contacts, calendar, health, media, clipboard, system settings, App management and so on directly, without the UI.
+ * Permissions are granted once on Mika's behalf by the built-in helper (shell identity), after which standard APIs are used; things only shell can do (background clipboard, some toggles) go through the helper every time.
+ * When a permission can't be obtained, it truthfully reports permission_missing, and the original path through the UI still works.
  */
 const val PHONE_DATA = "phonedata"
 
-/** 读哪类数据;App 侧按这些名字分发。 */
+/** Which kind of data to read; the App side dispatches by these names. */
 object PhoneDataKinds {
     val read = listOf(
         "sms", "sms_thread", "call_log", "contacts", "contact", "calendar", "health", "media",
@@ -31,14 +32,14 @@ object PhoneDataKinds {
         "sms_insert", "sms_mark_read", "sms_delete", "call_log_delete", "contact_save", "contact_delete",
         "calendar_save", "calendar_delete", "health_write", "clipboard", "system_setting", "toggle", "app", "screen",
     )
-    /** 删掉东西、卸载、清数据:改了收不回,每次先问用户。 */
+    /** Deleting things, uninstalling, clearing data: changes can't be undone, so ask the user every time first. */
     val irreversible = setOf("sms_delete", "call_log_delete", "contact_delete", "calendar_delete")
     val irreversibleAppOps = setOf("uninstall", "clear_data")
 }
 
 /**
- * App 侧实现。参数原样交给 App(工具已校验过 kind);结果是给模型的 JSON,失败时为
- * `{"ok":false,"error":码,"message":...}`。写入的结果带 before/after/changed/verified(写完读回核对)。
+ * Implemented on the App side. Arguments are handed to the App as is (the tool has already validated kind); the result is JSON for the model, on failure
+ * `{"ok":false,"error":码,"message":...}`. Write results carry before/after/changed/verified (read back after writing to check).
  */
 interface PhoneDataPort {
     suspend fun read(kind: String, args: JsonObject): JsonObject
@@ -47,14 +48,14 @@ interface PhoneDataPort {
 }
 
 /**
- * 把 phone_data_read kind=media 找到的一项(id 或 content:// uri)复制进 [workspace] 的 /workspace/inbox/,
- * 走与读媒体同一项权限;返回实际的工作区路径和字节数。
+ * Copies one item found by phone_data_read kind=media (id or content:// uri) into /workspace/inbox/ of [workspace],
+ * using the same permission as reading media; returns the actual workspace path and byte count.
  */
 fun interface MediaImporter {
     suspend fun import(id: String, workspace: String): DeviceFileImport
 }
 
-/** [mediaTools]:装配层给的、要同时用到沙箱的工具(copy_media_to_workspace),有 [media] 时才给。 */
+/** [mediaTools]: tools from the assembly layer that also need the sandbox (copy_media_to_workspace), given only when [media] is present. */
 internal class PhoneDataCapability(val port: PhoneDataPort, val media: MediaImporter? = null,
     private val mediaTools: List<AgentTool> = emptyList()) : Capability {
     override val id = PHONE_DATA

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.uistate.tools
 
 import com.wangzan101.mika.core.screen.uistate.ScreenFamily
@@ -64,7 +65,7 @@ internal class Tap(f: ScreenFamily) : ScreenTool(f, "tap") {
         val holdMs = a.int("holdMs", HOLD_MIN_MS, HOLD_MAX_MS)?.toLong()
         if (holdMs != null && clicks == 2) throw ArgError("holdMs", "use either clicks=2 or holdMs, not both")
         val target = a.str("target", max = 80)
-        // 执行入口已把描述换成编号;走到这里还带着描述说明没经执行入口,不猜
+        // The execution entry point has already turned the description into a ref; still carrying a description here means it did not go through the execution entry point, so do not guess
         if (a.str(DESCRIBED_ELEMENT) != null) throw ArgError(DESCRIBED_ELEMENT, "could not be resolved to an element here; use ref+snapshotId")
         if (ref == null && ctx.described && target == null) {
             throw ArgError("target", "required for a coordinate tap after ${family.tool("describe")}: say what you are tapping")
@@ -96,14 +97,14 @@ internal class Tap(f: ScreenFamily) : ScreenTool(f, "tap") {
         else -> ctx.screen.tapXY(x, y)
     }
 
-    /** 点 find_visually 找到的点:先重新截图,和找到时的画面差太多(或截不到)就不点。 */
+    /** Taps a point found by find_visually: takes a new screenshot first, and does not tap if it differs too much from the frame when the point was found (or cannot be captured). */
     private suspend fun tapLocated(ref: String, snapshotId: String, twice: Boolean, holdMs: Long?, ctx: ToolContext): ToolExecution {
         val (x, y) = locatedPixel(ctx, ref, snapshotId) ?: return refExpired(Feedback["located_stale"], "located_stale")
         val info = ctx.locatedInfo[ref]
         val target = info?.target
         val r = ctx.action(tapAt(ctx, x, y, twice, holdMs))
         if (target == null || r.content["ok"] != JsonPrimitive(true)) return r
-        // 没佐证的点:点了有没有用只能看效果,提示里先说清楚
+        // A point without corroboration: whether tapping it worked can only be seen from the effect, so say so up front in the hint
         val hint = listOfNotNull(Feedback["located.unverified"].takeIf { info.unverified }, (r.content["hint"] as? JsonPrimitive)?.content)
         val extra = mapOf("located" to JsonPrimitive(target)) +
             (if (info.unverified) mapOf("unverifiedPoint" to JsonPrimitive(true)) else emptyMap()) +
@@ -116,8 +117,8 @@ internal class Tap(f: ScreenFamily) : ScreenTool(f, "tap") {
 }
 
 /**
- * find_visually 找到的点([ref] 是 @vN)此刻的像素位置:先重新截图,和找到时的画面差太多(或截不到)为 null,不往那里点。
- * 换算像素按此刻的一屏(读不到再退回最近一次)。
+ * The current pixel position of a point found by find_visually ([ref] is @vN): takes a new screenshot first; null if it differs too much from the frame when the point was found (or cannot be captured), so nothing is tapped there.
+ * Pixels are converted using the current screen (falling back to the most recent one if it cannot be read).
  */
 internal suspend fun locatedPixel(ctx: ToolContext, ref: String, snapshotId: String): Pair<Int, Int>? {
     val (p, hash) = ctx.located.get(ref, snapshotId) ?: return null
@@ -128,7 +129,7 @@ internal suspend fun locatedPixel(ctx: ToolContext, ref: String, snapshotId: Str
     return toPx(p.x, s.width) to toPx(p.y, s.height)
 }
 
-/** 按编号操作时动作清单里写的对象:看图找到的点写它找的是什么,其余写元素的名字,都没有写编号。 */
+/** The object written in the action list when operating by ref: for a point found by vision, what it was looking for; otherwise the element's name; if neither, the ref. */
 internal fun refTarget(o: JsonObject, r: ToolExecution, last: ScreenSnapshot?): String? = o.argStr("ref")?.let { ref ->
     (r.content["located"] as? JsonPrimitive)?.content
         ?: last?.elements?.firstOrNull { it.ref == ref }?.name?.takeIf(String::isNotBlank) ?: ref
@@ -137,13 +138,13 @@ internal fun refTarget(o: JsonObject, r: ToolExecution, last: ScreenSnapshot?): 
 internal const val DESCRIBE_TAP = "Instead of ref+snapshotId: the element's visible text or accessible name, as shown on the screen. It must match exactly one element on the screen right now."
 internal const val DESCRIBE_ROLE = "Optional with element: the element's role as shown in the element list (e.g. button, link, textbox), to tell same-named elements apart."
 
-/** 长按时长下限:安卓默认的长按识别阈值是 400 毫秒(部分机型 500),更短的按住会退化成普通点击。 */
+/** Lower bound for long-press duration: Android's default long-press threshold is 400 milliseconds (500 on some models); a shorter hold degrades into an ordinary tap. */
 internal const val HOLD_MIN_MS = 500
 internal const val HOLD_MAX_MS = 5000
 
 /**
- * 说明里补的一句长按;各块屏都有 holdMs,参数表完全一致。
- * 手机上有原生长按动作的控件直接发该动作、不看时长,其余与网页才真的按 holdMs 按住,这里如实说明。
+ * The extra sentence about long-press in the description; every screen has holdMs, with an identical parameter table.
+ * On the phone, a control with a native long-press action gets that action directly, ignoring the duration; only the others and web pages are really held for holdMs. This says so truthfully.
  */
 internal const val HOLD_DOC = " holdMs=500-5000 long-presses the target instead of tapping, for menus that open only on a long press (not with clicks=2): on the phone a control that declares its own long-press action gets that action, otherwise it is held in place for holdMs; on a web page it is held for holdMs."
 

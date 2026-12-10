@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.mcp
 
 import kotlinx.coroutines.CancellationException
@@ -24,26 +25,26 @@ import java.io.Reader
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-/** 一条长驻的 stdio 进程;由宿主(手机的 Linux 沙箱)启动,不是 App 直接 exec。 */
+/** A long-running stdio process; started by the host (the phone's Linux sandbox), not exec'd directly by the App. */
 interface McpStdioProcess : Closeable {
     val stdin: OutputStream
     val stdout: InputStream
     val stderr: InputStream
 }
 
-/** 启动 stdio server;[workspace] 是沙箱里的对话工作区,[environment] 是解析出的显式环境(秘密经这里进进程,不进 argv)。 */
+/** Start a stdio server; [workspace] is the conversation workspace in the sandbox, [environment] is the resolved explicit environment (secrets enter the process through here, not through argv). */
 fun interface McpStdioLauncher {
     suspend fun launch(workspace: String, argv: List<String>, environment: Map<String, String>): McpStdioProcess
 }
 
 /**
- * MCP 的 stdio 传输(换行分隔的 JSON-RPC):stdin 写请求,stdout 读响应,stderr 只读不解析。
+ * The stdio transport of MCP (newline-delimited JSON-RPC): requests are written to stdin, responses read from stdout, stderr is only read, not parsed.
  *
- * 进程必须在 Linux 沙箱里启动,而不是 App 进程直接 exec:stdio server 是用户装的第三方程序,
- * 不应该拿到 App 私有目录(令牌、对话)的读取权限。这里的 [McpStdioLauncher] 由 App 的沙箱实现。
+ * The process must be started in the Linux sandbox, not exec'd directly by the App process: a stdio server is a third-party program the user installed,
+ * and should not get read access to the App's private directory (tokens, conversations). The [McpStdioLauncher] here is implemented by the App's sandbox.
  *
- * 和别的传输一样:目录在连接时冻结,已送达的 `tools/call` 不自动重试,关闭时杀掉整条进程树。
- * 进程输出关闭后记成已断([McpLinkState]),之后的请求立即抛 [McpSessionLostException],由 [ResilientMcpEndpoint] 重连。
+ * Same as the other transports: the catalog is frozen at connect time, a delivered `tools/call` is not retried automatically, and on close the whole process tree is killed.
+ * After the process output closes it is recorded as lost ([McpLinkState]); later requests throw [McpSessionLostException] immediately and [ResilientMcpEndpoint] reconnects.
  */
 class StdioMcpEndpoint private constructor(
     override val serverId: String,
@@ -70,7 +71,7 @@ class StdioMcpEndpoint private constructor(
         val deferred = CompletableDeferred<JsonObject>()
         pending[id] = deferred
         try {
-            // 进程输出已关(进程退出)就不发:回复永远回不来,干等只会等满超时
+            // Do not send when the process output is closed (the process exited): the reply would never come back, and waiting would just run out the timeout
             link.ensureAlive()
             write(buildJsonObject {
                 put("jsonrpc", "2.0")
@@ -113,8 +114,8 @@ class StdioMcpEndpoint private constructor(
         private val json = Json { ignoreUnknownKeys = true }
 
         /**
-         * 启动并完成 initialize / tools/list 等握手。命令按 argv 直接执行(不经过 shell),
-         * 由 [launcher] 在沙箱里启动;[workspace] 是沙箱里的对话 ID。
+         * Start it and complete the handshake (initialize / tools/list etc.). The command is executed directly as argv (not through a shell),
+         * started by [launcher] in the sandbox; [workspace] is the conversation ID in the sandbox.
          */
         suspend fun connect(
             serverId: String,
@@ -235,14 +236,14 @@ class StdioMcpEndpoint private constructor(
                     val line = readLine(reader) ?: break
                     if (line.isBlank()) continue
                     val message = runCatching { json.parseToJsonElement(line) as? JsonObject }.getOrNull() ?: continue
-                    // 带 method 的是服务端发来的请求,id 可能和我们待回复的请求相同;既没有 result 也没有 error 的也不是回复
+                    // One with method is a request from the server, and its id may equal that of a request of ours awaiting a reply; one with neither result nor error is not a reply either
                     if ("method" in message || ("result" !in message && "error" !in message)) continue
                     val id = (message["id"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: continue
                     pending.remove(id)?.complete(message)
                 }
                 throw McpClientException("MCP stdio server closed its output")
             } catch (e: Throwable) {
-                // 先记「已断」再让挂起中的请求失败:之后的请求不会再挂上去干等
+                // First record "lost", then fail the pending requests: later requests will not get queued up to wait in vain
                 link.markLost(e)
                 pending.values.forEach { it.completeExceptionally(e) }
                 pending.clear()
@@ -256,7 +257,7 @@ class StdioMcpEndpoint private constructor(
             }
         }
 
-        /** 读一行,最多 [MAX_LINE_CHARS];超过就报错,避免恶意 server 用一条超长行撑爆内存。 */
+        /** Read one line, at most [MAX_LINE_CHARS]; beyond that report an error, so a malicious server cannot blow up memory with one overly long line. */
         private fun readLine(reader: Reader): String? {
             val out = StringBuilder()
             var any = false
@@ -275,8 +276,8 @@ class StdioMcpEndpoint private constructor(
 }
 
 /**
- * 把命令字符串拆成 argv:支持单/双引号与反斜杠转义,不做变量展开,也不经过 shell。
- * 引号没闭合时抛 [McpClientException]。
+ * Split a command string into argv: supports single/double quotes and backslash escapes, does no variable expansion, and does not go through a shell.
+ * Throws [McpClientException] when a quote is not closed.
  */
 fun parseStdioCommand(line: String): List<String> {
     val out = mutableListOf<String>()

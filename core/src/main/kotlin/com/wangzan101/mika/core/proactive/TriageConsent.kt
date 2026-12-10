@@ -1,33 +1,34 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.proactive
 
 import com.wangzan101.mika.core.model.ChatModel
 
-/** 判定实际会用的服务商和模型(轻量模型,没有用主模型);[providerName] 只给界面说是哪一家。 */
+/** The provider and model triage will actually use (the light model, not the main model); [providerName] is only for the UI to say which provider it is. */
 data class TriageTarget(val providerId: String, val providerName: String, val model: String)
 
 /**
- * 后台的模型请求是哪一种。回复有多长差得很远:判定、归纳话题回的是几条短的标记;分段、当日、周、月归纳回的是
- * 十几句、每句上百字的话([long])。建模型时据此定回复上限,不能一个上限管所有的。
+ * Which kind of background model request this is. Reply lengths differ widely: triage and topic digests reply with a few short marks; segment, daily, weekly and monthly digests reply with
+ * a dozen or so lines of over a hundred characters each ([long]). The reply limit is set from this when building the model; one limit can't fit them all.
  */
 enum class ProactiveCall(val long: Boolean) {
     Triage(false), Learn(false), Notes(true), Day(true), Span(true),
 }
 
-/** 建好的模型和它用的服务商、模型:两样出自同一次读配置,发请求前就对着这个 [target] 查同意。 */
+/** The built model and the provider and model it uses: both come from the same configuration read, and consent is checked against this [target] before sending a request. */
 class TargetedModel(val target: TriageTarget, val model: ChatModel)
 
-/** 用户同意把通知文字发给哪一家的哪个模型。只记服务商 id 和模型名,不含任何通知内容。 */
+/** Which provider's which model the user agreed to send notification text to. Only the provider id and model name are recorded, without any notification content. */
 data class TriageConsent(val providerId: String, val model: String) {
-    /** 实际要用的 [target] 是不是同意过的那个;没有模型时不算。 */
+    /** Whether the [target] actually to be used is the one agreed to; no model does not count. */
     fun covers(target: TriageTarget?): Boolean = target != null && target.providerId == providerId && target.model == model
 
     companion object {
         fun of(target: TriageTarget) = TriageConsent(target.providerId, target.model)
 
         /**
-         * 总开关一动,同意跟着怎么变。关掉(或这个版本上用不了)就清掉:再打开要重新确认,不沿用上一次的。
-         * 打开时用户在确认框里点了同意的([confirmed] 是确认框里写着的那一家、那个模型)记下它;
-         * 打开时没有可确认的(还没配模型)保持 [current]——之后配好了,在页面上确认。
+         * How consent changes when the main switch is toggled. Turning it off (or it being unavailable on this version) clears it: turning it on again needs a new confirmation, the last one is not reused.
+         * When turning it on, if the user tapped agree in the confirmation dialog ([confirmed] is the provider and model shown in the dialog), that is recorded;
+         * when there is nothing to confirm on turning it on (no model set up yet), [current] is kept; once a model is set up later, it is confirmed on the page.
          */
         fun afterSwitch(on: Boolean, confirmed: TriageTarget?, current: TriageConsent?): TriageConsent? = when {
             !on -> null
@@ -37,12 +38,12 @@ data class TriageConsent(val providerId: String, val model: String) {
     }
 }
 
-/** 后台的模型请求(判定和归纳)现在能不能发。 */
+/** Whether background model requests (triage and digests) may be sent now. */
 enum class TriageGate {
     Off,
-    /** 开着,但没配模型。 */
+    /** On, but no model is set up. */
     NoModel,
-    /** 开着,但实际要用的服务商或模型和同意过的不一样:停下,等用户重新确认。 */
+    /** On, but the provider or model actually to be used differs from the one agreed to: stop, and wait for the user to confirm again. */
     NeedsConsent,
     Ready;
 

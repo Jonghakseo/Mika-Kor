@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.transcribe
 
 import com.wangzan101.mika.core.model.ModelError
@@ -21,7 +22,7 @@ import com.wangzan101.mika.core.workspace.SandboxPaths
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.put
 
-/** 把工作区里的一段音频转成文字;只读,不动屏幕。 */
+/** Transcribes a piece of audio in the workspace into text; read-only, doesn't touch the screen. */
 internal object AudioTranscribe : AgentTool {
     override val capability: String get() = TRANSCRIBE
     override val verb = Verb.AudioTranscribe

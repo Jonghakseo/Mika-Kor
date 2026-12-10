@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import kotlinx.serialization.json.JsonObject
 import java.io.File
 
 /**
- * 开局索引里的一个小应用（设计稿 §10.2）：[tables] 是各表行数，[foreign] 为 true 时说明是别人写的（导入、目录）。
+ * One mini app in the opening index (design doc §10.2): [tables] is the row count per table, [foreign] true means someone else wrote it (import, directory).
  */
 data class IndexApp(
     val id: String,
@@ -17,25 +18,25 @@ data class IndexApp(
 )
 
 /**
- * 端口自己办不了、要宿主（App）办的事。核心只认这个接口，App 侧实现；测试里用假的。
+ * Things the port cannot do by itself and the host (App) has to do. The core only knows this interface; the App side implements it; tests use a fake.
  */
 interface MiniAppHost {
-    /** 「暂停 Mika」开着：ask_mika、ai、script 都不跑（设计稿 §13）。 */
+    /** "Pause Mika" is on: ask_mika, ai and script do not run (design doc §13). */
     fun paused(): Boolean
 
-    /** 这台手机能不能跑脚本动作（沙箱装好、是 arm64）。 */
+    /** Whether this phone can run script actions (sandbox installed, arm64). */
     fun scriptsAvailable(): Boolean
 
-    /** 把 [goal] 派给 Mika 当一个用户在场的任务；返回「已派出」的说明。 */
+    /** Dispatches [goal] to Mika as a user-present task; returns a "dispatched" note. */
     suspend fun askMika(appId: String, goal: String): String
 
-    /** 调一次轻量模型（没配用主模型）；返回模型原文。 */
+    /** Calls the light model once (the main model if none is configured); returns the model's raw text. */
     suspend fun ai(appId: String, prompt: String): String
 
     /**
-     * [ai] 可以多久没有任何进展（发请求、收到回复、流里来数据）：这次要用的模型一次请求的读超时（用户可为慢速本地推理调大）
-     * 加 [AI_QUIET_MARGIN_MS]。端口只截一直没动静的调用；在动的（重试、换密钥、组里转移、流式出字）不截，所以以前能答完的照样答完。
-     * 默认按模型请求默认的读超时（120 秒）算。
+     * How long [ai] may go without any progress (sending a request, receiving a reply, data arriving on the stream): the read timeout of one request to the model used this time (users may raise it for slow local inference)
+     * plus [AI_QUIET_MARGIN_MS]. The port only cuts calls that have gone silent; moving ones (retry, key switch, failover within the group, streaming text) are not cut, so what could finish before still finishes.
+     * The default uses the default read timeout of model requests (120 seconds).
      */
     fun aiQuietMs(appId: String): Long = DEFAULT_AI_QUIET_MS
 
@@ -44,66 +45,66 @@ interface MiniAppHost {
         const val DEFAULT_AI_QUIET_MS = 120_000L + AI_QUIET_MARGIN_MS
     }
 
-    /** 在这个小应用的沙箱工作区里跑 [file]，[input] 是输入 JSON；返回标准输出全文，失败抛异常。 */
+    /** Runs [file] in this mini app's sandbox workspace, with [input] as the input JSON; returns the full stdout, throws on failure. */
     suspend fun script(appId: String, file: File, input: String): String
 }
 
 /**
- * 页面经桥发起的调用（设计稿 §8.3）。页面脚本想调就调：一打开就调、循环调、定时调都行，
- * 所以交给模型的活由端口按这一条看用户是不是真在场（§6：ask_mika 是「用户在场」的派活）。
+ * A call the page makes through the bridge (design doc §8.3). The page script can call whenever it likes: on open, in a loop, on a timer,
+ * so for jobs handed to the model the port uses this to check whether the user is really present (§6: ask_mika is a "user present" dispatch).
  */
 fun interface PageCaller {
     /**
-     * 用户刚真的点过这个页面（原生收到的触摸、按键、无障碍点击，页面脚本造不出来）：有就拿走这一次并返回 true，
-     * 同一下点按只放行一次派活；没有返回 false。
+     * The user has just really tapped this page (a native touch, key press or accessibility click, which page scripts cannot fake): if so, consume it and return true,
+     * so one tap lets through only one dispatch; otherwise return false.
      */
     fun takeTouch(): Boolean
 }
 
 /**
- * 所有调用方（模型工具、界面的桥、MCP、数据来源）用小应用都经这里。
- * 找不到小应用时：读的返回 null，动作返回 `Rejected("no_app", …)`。
+ * All callers (model tools, the UI bridge, MCP, data sources) use mini apps through here.
+ * When the mini app is not found: reads return null, actions return `Rejected("no_app", …)`.
  */
 interface MiniAppPort {
-    /** 全部小应用，每个一项（开局索引、列表）。 */
+    /** All mini apps, one entry each (opening index, list). */
     fun list(): List<IndexApp>
 
-    /** 小应用的「名片」（[MiniAppCard]）；没有这个小应用为 null。 */
+    /** The mini app's "card" ([MiniAppCard]); null if there is no such mini app. */
     fun card(id: String): String?
 
-    /** 当前版本里一个文件的全文（含 app.json）；没有为 null。 */
+    /** Full text of a file in the current version (app.json included); null if missing. */
     fun file(id: String, path: String): String?
 
     /**
-     * 跑一个声明的 query/aggregate 动作（[action]），或一条只读 SQL（[sql]），二选一。
-     * [forModel] 时最多 50 行，否则 1,000 行；[ActionResult.Rows.total] 是不截断时的行数。
-     * 用 [sql] 时 [params] 只能是空的，或 `{"args":[…]}` 依次填 SQL 里的 `?`。
+     * Runs either a declared query/aggregate action ([action]) or one read-only SQL ([sql]).
+     * With [forModel] at most 50 rows, otherwise 1,000 rows; [ActionResult.Rows.total] is the row count without truncation.
+     * With [sql], [params] can only be empty, or `{"args":[…]}` filling the `?` in the SQL in order.
      */
     fun query(id: String, action: String?, sql: String?, params: JsonObject, forModel: Boolean): ActionResult
 
     /**
-     * 跑一个声明的动作；写入的来源记 [source]。ask_mika、ai、script 也在这里办完；
-     * [allowAsk] 为 false（调用方就是 Mika）时 ask_mika 被拒。
-     * [page] 不为 null 表示是页面发起的（界面的桥）：ask_mika 要用户刚点过页面（不然 `needs_gesture`），
-     * ai 同一个小应用同时只跑一个（不然 `busy`）。别的调用方给 null。
+     * Runs a declared action; writes record [source] as the source. ask_mika, ai and script are also completed here;
+     * when [allowAsk] is false (the caller is Mika), ask_mika is rejected.
+     * [page] not null means it was initiated by the page (the UI bridge): ask_mika needs the user to have just tapped the page (otherwise `needs_gesture`),
+     * and ai runs only one at a time per mini app (otherwise `busy`). Other callers pass null.
      */
     suspend fun run(id: String, action: String, params: JsonObject, source: String, allowAsk: Boolean, page: PageCaller? = null): ActionResult
 
-    /** 按撤销编号撤销一批。 */
+    /** Undoes a batch by its undo number. */
     fun undo(id: String, batch: Long, source: String): ActionResult
 
     /**
-     * 插入了 [table] 里第 [row] 行的那一批（变化记录里最新的一次插入，撤销放回的也算）；
-     * 界面上按行「撤销这条」靠它找撤销编号。变化记录里没有（超过 30 天被清掉、行是迁移带来的）或没有这个小应用为 null。
+     * The batch that inserted row [row] of [table] (the latest insert in the change log; putting it back on undo counts too);
+     * the per-row "Undo this" in the UI relies on it to find the undo number. Null if not in the change log (cleared after 30 days, or the row came from a migration) or there is no such mini app.
      */
     fun batchOf(id: String, table: String, row: Long): Long?
 
-    /** 新建或存新版本（设计稿 §11）。 */
+    /** Create, or save a new version (design doc §11). */
     suspend fun save(req: SaveRequest): SaveOutcome
 
-    /** 绑定了这个对话的小应用；绑了几个时取最近建立或最近绑上的。 */
+    /** The mini app bound to this conversation; with several bound, the most recently created or bound one. */
     fun boundTo(conversationId: String): String?
 
-    /** 一次任务里这个小应用出现的改进信号（设计稿 §11.5），交给起草建议的一方。 */
+    /** Improvement signals for this mini app that came up in one task (design doc §11.5), handed to whoever drafts suggestions. */
     fun signals(id: String, signals: Set<String>)
 }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.screen.observation.ObsKind
@@ -12,7 +13,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 
-/** 数量或边界进度；总数未知时只报已确认的数量和最新边界。 */
+/** Count or boundary progress; when the total is unknown, only the confirmed count and the latest boundary are reported. */
 internal data class ProgressMetric(
     val name: String,
     val done: Int? = null,
@@ -33,7 +34,7 @@ internal data class ProgressMetric(
     fun state() = RunProgress.Task(name, done, total, boundary)
 }
 
-/** 多个目标逐项确认；只有单目标的任务级数量到达时才可据此收尾。 */
+/** Multiple goals are confirmed one by one; only when a single-goal task-level count is reached can it wrap up on that basis. */
 internal data class CompletionPlan(
     val criteria: List<String> = emptyList(),
     val metric: ProgressMetric? = null,
@@ -76,7 +77,7 @@ internal data class CompletionUpdate(
     val confirmed: Set<Int> = emptySet(),
 )
 
-/** 只在正常的模型请求里带上待确认目标。不根据操作次数、工具成功或自由文本推算完成数。 */
+/** Pending goals are included only in normal model requests. The done count is never inferred from the number of operations, tool successes or free text. */
 internal class TaskProgressTracker(private val now: () -> Long, private val emit: (RunEvent) -> Unit) {
     var plan = CompletionPlan()
         private set
@@ -105,7 +106,7 @@ internal class TaskProgressTracker(private val now: () -> Long, private val emit
         return parsed.text
     }
 
-    /** 处理已解析好的进度块(可能来自文字块,也可能来自被误写成工具调用的 `task_progress` 调用)。返回是否有效。 */
+    /** Handle an already parsed progress block (it may come from a text block, or from a `task_progress` call mistakenly written as a tool call). Returns whether it is valid. */
     fun acceptParsed(parsed: CompletionPlanBlock.Extracted, step: Int): Boolean {
         var valid = parsed.errors.isEmpty()
         fun invalid(reason: String) {
@@ -130,8 +131,8 @@ internal class TaskProgressTracker(private val now: () -> Long, private val emit
 }
 
 /**
- * 主模型随实际工具调用或最终回答写出的 <task_progress> JSON 块。它不是工具，不增加请求或 schema；
- * 代码取走后，界面和后续历史只看到外面的普通说明。
+ * The <task_progress> JSON block the main model writes along with a real tool call or the final answer. It is not a tool and adds no request or schema;
+ * once the code takes it out, the UI and later history see only the plain note around it.
  */
 internal object CompletionPlanBlock {
     private const val OPEN = "<task_progress>"
@@ -141,7 +142,7 @@ internal object CompletionPlanBlock {
 
     class Extracted(val text: String, val updates: List<CompletionUpdate>, val errors: List<String>, val stage: Int?)
 
-    /** 流式文字也可能只到半个开始标记；完整块和末尾未写完的块都不显示。 */
+    /** Streaming text may also stop at half an opening tag; neither a complete block nor an unfinished block at the end is shown. */
     fun visible(text: String): String {
         val complete = BLOCK.replace(text, "")
         val incomplete = incompleteStart(complete)
@@ -246,21 +247,21 @@ private const val MAX_NAME = 80
 private const val MAX_BOUNDARY = 200
 
 /**
- * 连续没有新数据的采集停止。读到没见过的新内容就重置计数:命令输出、子 Agent 回报、连接器的结果这些
- * 同样算任务在推进,只有模型自己写的进度说明不算(它不进观察)。别的工具不增加计数。
+ * Collection stops after consecutive steps with no new data. Reading new content not seen before resets the count: command output, subagent reports, connector results and the like
+ * also count as the task making progress; only the progress notes the model writes itself do not (they don't go into observations). Other tools do not add to the count.
  */
 internal class NewDataTracker {
     private val seen = mutableSetOf<Long>()
     var stale = 0
         private set
 
-    /** 返回 true 表示已到连续无新数据上限。失败、没有文字的调用不打断也不增加计数。 */
+    /** Returns true when the limit of consecutive steps without new data is reached. Failed calls and calls without text neither interrupt nor add to the count. */
     fun after(verb: Verb?, exec: ToolExecution): Boolean {
         if (exec.content["ok"] != JsonPrimitive(true)) return false
         val reads = exec.observations.filter { it.kind != ObsKind.Fact && it.text.isNotBlank() }
         if (reads.isEmpty()) return false
         val fresh = reads.map { seen.add(fingerprint(it)) }.any { it }
-        // 采集以外的调用(命令、子 Agent、连接器……)不是反复看同一处:读到新内容说明任务在推进
+        // Calls other than collection (commands, subagents, connectors...) are not repeatedly looking at the same spot: reading new content means the task is progressing
         if (verb !in COLLECTION_VERBS) {
             if (fresh) stale = 0
             return false

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.web
 
 import com.wangzan101.mika.core.safety.guard.JsSource
@@ -10,58 +11,58 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 
 /**
- * 页面脚本(web_script)里 `mika.*` 的调用交给 Mika 的入口。端口只管传话:
- * 每个调用原样交给 [call],返回值(`{ok, value}` 或 `{ok:false, error, message}`)原样交回脚本。
- * 读页面的调用(query、queryAll、text)返回 `{ok:true, read:{…}}`:参数已校验、已计数,由端口在读取世界里照它读。
+ * The entry point through which `mika.*` calls in page scripts (web_script) reach Mika. The port only relays:
+ * each call goes as is to [call], and the return value (`{ok, value}` or `{ok:false, error, message}`) goes back to the script as is.
+ * Page-reading calls (query, queryAll, text) return `{ok:true, read:{…}}`: the arguments are already validated and counted, and the port reads accordingly in the reader world.
  */
 interface ScriptBridge {
-    /** 抛 [ScriptAbort] 结束整个脚本(超上限、要确认、被守卫叫停、页面交给了用户)。 */
+    /** Throw [ScriptAbort] to end the whole script (limit exceeded, confirmation needed, stopped by a guard, page handed to the user). */
     suspend fun call(op: String, args: JsonObject): JsonObject
-    /** `mika.log`:不等回复。 */
+    /** `mika.log`: does not wait for a reply. */
     fun log(text: String)
 }
 
 class ScriptAbort(val error: String, message: String) : Exception(message)
 
 sealed interface ScriptRun {
-    /** 跑完了;[valueJson] 是返回值的 JSON(没有返回值为 null)。 */
+    /** Finished; [valueJson] is the JSON of the return value (null when there is none). */
     data class Done(val valueJson: String?) : ScriptRun
-    /** 整页跳走,脚本停在这里。 */
+    /** The whole page navigated away; the script stops here. */
     data object Navigated : ScriptRun
-    /** [error]:script_error | timeout | devtools_unavailable | no_tab_open,或 [ScriptAbort] 的错误码。[line] 是脚本里的行号(从 1 起)。 */
+    /** [error]: script_error | timeout | devtools_unavailable | no_tab_open, or an error code from [ScriptAbort]. [line] is the line number in the script (from 1). */
     data class Failed(val error: String, val message: String, val line: Int? = null) : ScriptRun
 }
 
-/** 页面脚本里一次 `mika.*` 调用。[id] 为 0 表示不等回复(log)。 */
+/** One `mika.*` call in a page script. [id] 0 means no reply is awaited (log). */
 data class ScriptCall(val id: Int, val op: String, val args: JsonObject)
 
 /**
- * 页面脚本的做法:模型代码拿不到任何页面对象(按构造,不靠禁用清单)。
- * - 脚本世界:一个新的隔离世界,前置脚本只做两件事——用事先存下的 AsyncFunction 编译模型代码,把这个世界全局对象上
- *   (含原型链)所有名字都当成参数遮住、传 undefined,只放行 [ALLOWED_GLOBALS](纯 ECMAScript 内置,碰不到 DOM);
- *   再把能把字符串当代码跑、能拿到全局对象的路(Function 构造器家族、eval、调用栈 API)封掉。模型代码能用的只有 `mika`,
- *   `mika` 的每个调用都是发给 Mika 的 JSON 消息,回来的也只是 JSON。
- * - 读取世界:另一个隔离世界,只装固定的 [READER](Mika 自己写的),按校验过的参数读 DOM、返回纯数据(密码一类的值打码);
- *   模型代码和它不在一个世界,拿不到它手里的任何对象。
+ * How page scripts work: model code cannot get any page object (by construction, not through a deny list).
+ * - Script world: a new isolated world whose prelude script does only two things: compile the model code with an AsyncFunction saved in advance, shadowing every name on this world's global object
+ *   (including the prototype chain) as a parameter passed undefined, and letting only [ALLOWED_GLOBALS] through (pure ECMAScript built-ins that cannot reach the DOM);
+ *   then seal the paths that run strings as code or reach the global object (the Function constructor family, eval, call stack APIs). All the model code can use is `mika`;
+ *   every `mika` call is a JSON message sent to Mika, and only JSON comes back.
+ * - Reader world: another isolated world holding only the fixed [READER] (written by Mika itself), which reads the DOM with validated arguments and returns plain data (password-like values masked);
+ *   the model code is not in the same world and cannot get any object it holds.
  */
 object PageScriptProtocol {
     const val SOURCE_URL = "mika-script.js"
     const val PRELUDE_URL = "mika-prelude.js"
-    /** 单次 mika.wait 的上限(毫秒)。 */
+    /** Upper limit of a single mika.wait (milliseconds). */
     const val MAX_WAIT_MS = 10_000
     const val WORLD_PREFIX = "mika-script-"
     const val READER_WORLD_PREFIX = "mika-reader-"
-    /** 脚本读到密码一类输入框的值时得到的东西(和运行记录的打码一致)。 */
+    /** What a script gets when it reads the value of a password-like input field (matches the masking in run records). */
     const val SECRET_MASK = "***"
 
     /**
-     * 不读值的输入框:和页面读屏脚本(page.js)同一条规则——密码框、隐藏字段,
-     * 以及 autocomplete 标着密码、银行卡、一次性验证码的。
+     * Input fields whose value is not read: the same rule as the page screen-reading script (page.js): password fields, hidden fields,
+     * and those whose autocomplete marks a password, a bank card or a one-time verification code.
      */
     val SECRET_AUTOCOMPLETE = listOf("current-password", "new-password", "cc-number", "cc-csc", "cc-exp", "cc-exp-month", "cc-exp-year", "one-time-code")
     val SECRET_INPUT_TYPES = listOf("password", "hidden")
 
-    /** 模型代码里能用的全局名:只有 ECMAScript 本身的值和函数,没有一个能通到 DOM 或全局对象。 */
+    /** Global names model code can use: only ECMAScript's own values and functions; none of them leads to the DOM or the global object. */
     val ALLOWED_GLOBALS = listOf(
         "undefined", "NaN", "Infinity", "Object", "Array", "Number", "Boolean", "String", "Symbol", "BigInt", "Date", "RegExp", "Promise",
         "Map", "Set", "WeakMap", "WeakSet", "WeakRef", "JSON", "Math", "Intl", "Reflect", "Proxy",
@@ -71,7 +72,7 @@ object PageScriptProtocol {
         "parseInt", "parseFloat", "isNaN", "isFinite", "encodeURI", "encodeURIComponent", "decodeURI", "decodeURIComponent", "Iterator",
     )
 
-    /** 不能当参数名的(严格模式的保留字);eval 另外封掉。 */
+    /** Names that can't be parameter names (strict-mode reserved words); eval is sealed separately. */
     internal val RESERVED = listOf(
         "eval", "arguments", "break", "case", "catch", "class", "const", "continue", "debugger", "default", "delete", "do", "else", "enum",
         "export", "extends", "false", "finally", "for", "function", "if", "import", "in", "instanceof", "new", "null", "return", "super",
@@ -79,7 +80,7 @@ object PageScriptProtocol {
         "interface", "package", "private", "protected", "public", "await", "async", "mika",
     )
 
-    /** 模型代码的第 1 行前面,编译后的源码还有几行(`(async function anonymous(…`、`) {`、`'use strict';`、`return (async () => {`)。 */
+    /** How many lines the compiled source has before line 1 of the model code (`(async function anonymous(…`, `) {`, `'use strict';`, `return (async () => {`). */
     private const val LINE_OFFSET = 4
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -87,9 +88,9 @@ object PageScriptProtocol {
     private fun js(v: List<String>): String = v.joinToString(",", "[", "]") { JsonPrimitive(it).toString() }
 
     /**
-     * 装进脚本世界的前置脚本:存下要用的原件,封掉把字符串当代码跑的路,算出要遮住的名字,定义 `__mikaRun`。
-     * 每个 mika 调用带编号放进发件箱,Kotlin 一直挂着一个 [TAKE](等到下一条就交回),结果用 `__mikaSettle(id, r)` 回传;
-     * `__mikaEnd()` 让之后的调用都失败,挂着的 [TAKE] 交回 null。不用 DevTools 的绑定:绑定要打开 Runtime,开着它页面察觉得到调试器。
+     * Prelude script installed in the script world: saves the originals it needs, seals the paths that run strings as code, works out the names to shadow, and defines `__mikaRun`.
+     * Each mika call is numbered and put in the outbox; Kotlin always keeps one [TAKE] pending (it returns when the next one arrives), and results are sent back with `__mikaSettle(id, r)`;
+     * `__mikaEnd()` makes all later calls fail and returns null to the pending [TAKE]. DevTools bindings are not used: bindings need Runtime enabled, and with it enabled the page can detect the debugger.
      */
     val PRELUDE: String = """
 (() => {
@@ -175,20 +176,20 @@ object PageScriptProtocol {
 //# sourceURL=$PRELUDE_URL
 """.trimStart()
 
-    /** 跑模型代码的表达式(在脚本世界里求值,等 Promise)。 */
+    /** Expression that runs the model code (evaluated in the script world, awaiting the Promise). */
     fun run(code: String): String = "globalThis.__mikaRun(${JsonPrimitive(code)})"
 
     /**
-     * 模型代码里不许有 import(按词法查,字符串、注释、正则之外出现就拦):动态 import 在全局作用域里跑模块,拿得到全局对象。
-     * 返回问题说明,没问题为 null。
+     * Model code may not contain import (checked lexically; blocked when it appears outside strings, comments and regexes): dynamic import runs a module in the global scope, which can reach the global object.
+     * Returns a description of the problem; null if there is none.
      */
     fun codeProblem(code: String): String? =
         if (JsSource.usesImport(code)) "import is not available in page scripts (write the word only inside strings or comments)" else null
 
     /**
-     * 读取世界里固定的读取器:按 `{mode, selector, fields, limit, maxChars}` 读 DOM,只返回纯数据。
-     * mode:one(第一个)、all(列表与总数)、count(个数)、text(合起来的可见文字)、has(页面文字里有没有 [selector] 这段字)。
-     * 密码一类的值和 value 属性打码,on* 属性不给。
+     * The fixed reader in the reader world: reads the DOM per `{mode, selector, fields, limit, maxChars}` and returns only plain data.
+     * mode: one (the first), all (list and total), count (number), text (combined visible text), has (whether the page text contains the string [selector]).
+     * Password-like values and value attributes are masked; on* attributes are not given.
      */
     val READER: String = """
 (() => {
@@ -246,12 +247,12 @@ object PageScriptProtocol {
 })();
 """.trimStart()
 
-    /** 在读取世界里照 [spec] 读的表达式。 */
+    /** Expression that reads per [spec] in the reader world. */
     fun read(spec: JsonObject): String = "globalThis.__mikaRead($spec)"
 
     /**
-     * 兜底:脚本还是发出了请求时,`Network.requestWillBeSent` 的发起调用栈里会有模型脚本或前置脚本。
-     * 看整条栈(含异步的 parent 链)。
+     * Catch-all: if a script still sends a request, the initiator call stack of `Network.requestWillBeSent` will contain the model script or the prelude script.
+     * Look at the whole stack (including the async parent chain).
      */
     fun requestFromScript(params: JsonObject): Boolean {
         var stack = (params["initiator"] as? JsonObject)?.get("stack") as? JsonObject
@@ -264,16 +265,16 @@ object PageScriptProtocol {
         return false
     }
 
-    /** 兜底:脚本跑着、又没有 mika 动作在做时,主框架要跳转——不是 mika 动作带来的,一律拦下。 */
+    /** Catch-all: while a script runs and no mika action is in progress, a main-frame navigation is not caused by a mika action, so it is always blocked. */
     fun navigationOutsideAction(params: JsonObject, mainFrameId: String, inAction: Boolean): Boolean =
         !inAction && (params["frameId"] as? JsonPrimitive)?.contentOrNull == mainFrameId
 
     private val SCRIPT_URLS = setOf(SOURCE_URL, PRELUDE_URL)
 
-    /** 取发件箱里下一条消息的表达式(在脚本世界里求值,等 Promise;收尾后交回 null)。 */
+    /** Expression that takes the next message from the outbox (evaluated in the script world, awaiting the Promise; returns null after the wrap-up). */
     const val TAKE = "globalThis.__mikaTake()"
 
-    /** 发件箱里的一条消息;不是合法的调用为 null。 */
+    /** One message from the outbox; null if it is not a valid call. */
     fun parseCall(payload: String): ScriptCall? {
         val o = runCatching { json.parseToJsonElement(payload).jsonObject }.getOrNull() ?: return null
         val id = (o["id"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull?.takeIf { it >= 0 } ?: return null
@@ -282,7 +283,7 @@ object PageScriptProtocol {
         return ScriptCall(id, op, args)
     }
 
-    /** 回传第 [id] 个调用的结果。结果是 JSON 对象字面量,直接嵌进表达式。 */
+    /** Send back the result of call [id]. The result is a JSON object literal, embedded directly in the expression. */
     fun settle(id: Int, result: JsonObject): String = "globalThis.__mikaSettle && globalThis.__mikaSettle($id, $result)"
 
     const val END = "globalThis.__mikaEnd && globalThis.__mikaEnd()"
@@ -290,8 +291,8 @@ object PageScriptProtocol {
     private val STACK_LINE = Regex(Regex.escape(SOURCE_URL) + ":(\\d+):\\d+")
 
     /**
-     * `Runtime.evaluate` 的 exceptionDetails → (说明, 脚本里的行号)。行号取调用栈里模型脚本的位置,换算成模型写的第几行(从 1 起);
-     * 语法错没有这样的栈,不报行号。
+     * exceptionDetails of `Runtime.evaluate` → (description, line number in the script). The line number is taken from the model script's position in the call stack and converted to the line the model wrote (from 1);
+     * syntax errors have no such stack, so no line number is reported.
      */
     fun error(details: JsonObject): Pair<String, Int?> {
         val exception = details["exception"] as? JsonObject

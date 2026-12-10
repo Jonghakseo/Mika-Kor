@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.proactive
 
 import java.security.MessageDigest
@@ -5,51 +6,51 @@ import java.time.Instant
 import java.time.ZoneId
 
 /**
- * 一条通知(按键)在某个发出时间的判定结果。键的发出时间变了(通知更新了)就不再算数;判过的键更新后先冷却一段
- * (见 [TriagePlanner.cooldownMs]),到点再待判定,冷却期间界面照旧显示这个旧结果。
+ * The triage result of one notification (by key) at a given post time. It no longer counts once the key's post time changes (the notification was updated); a judged key that gets updated first cools down
+ * for a while (see [TriagePlanner.cooldownMs]) and then waits for triage again; during the cooldown the UI still shows this old result.
  */
 sealed interface TriageMark {
     val postedAtMs: Long
 
     data class Done(override val postedAtMs: Long, val verdict: TriageVerdict) : TriageMark
-    /** 那一批的请求失败了;不自动重试,等用户点「再试一次」。 */
+    /** That batch's request failed; no automatic retry, it waits for the user to tap "Retry the failed ones once". */
     data class Failed(override val postedAtMs: Long) : TriageMark
 }
 
-/** 现在该不该发一批。 */
+/** Whether a batch should be sent now. */
 sealed interface TriagePlan {
     data class Send(val packageName: String) : TriagePlan
-    /** 有待判定的在等这个 App 凑一凑,或有判过的通知在冷却、已有新内容;到 [atMs](最早的那个)再看。 */
+    /** Notifications waiting for triage are waiting for this app to gather a few more, or judged notifications are cooling down and already have new content; check again at [atMs] (the earliest of them). */
     data class WaitUntil(val atMs: Long) : TriagePlan
     data class Idle(val why: Why) : TriagePlan
 
     enum class Why { Locked, Nothing, BudgetUsedUp, Busy, InFlight }
 }
 
-/** 某个 App 的待判定:最早看到它有待判定的时间、条数。 */
+/** One app's pending triage: when it was first seen to have pending notifications, and how many. */
 data class PendingApp(val firstAtMs: Long, val count: Int)
 
-/** 界面上的几个数:待判定(不含正在发的)、已判定、失败、正在发的、冷却中(判过后又有新内容、还没到再判的时候)。 */
+/** The counts in the UI: waiting for triage (excluding those being sent), judged, failed, being sent, and cooling down (new content after being judged, not yet time to judge again). */
 data class TriageCounts(val pending: Int = 0, val judged: Int = 0, val failed: Int = 0, val sending: Int = 0, val cooling: Int = 0)
 
 /**
- * 判定的状态:哪些通知待判定、按 App 分批、每个 App 每天「值得提醒」的会话数上限、各条的结果、「失败的再试一次」。纯逻辑,
- * 不碰时间以外的任何东西;调用方(App 里的串行协程)每次有变化先 [sync] 收件箱,再问 [plan]。
- * 结果只在内存里,跟着收件箱:收件箱里没了的键,结果也丢掉。通知文字只经 [begin] 交出去,不在这里另存。
+ * Triage state: which notifications wait for triage, batching by app, the daily per-app cap on conversations "worth a look", each one's result, and "Retry the failed ones once". Pure logic,
+ * touches nothing other than time; the caller (the serial coroutine in the app) first [sync]s the inbox on every change, then asks [plan].
+ * Results live only in memory and follow the inbox: when a key is gone from the inbox, its result is dropped too. Notification text is handed out only through [begin] and not stored separately here.
  *
- * 一次只有一批在发;锁屏或关掉时调用方取消请求并 [abort],这一批照旧待判定,不算失败。
+ * Only one batch is being sent at a time; on screen lock or when turned off, the caller cancels the request and calls [abort], and the batch still waits for triage; it does not count as a failure.
  *
- * 冷却:聊天类 App 每来一句就把同一条通知(同一个键)重发一遍。一个键判过之后,它的更新不马上待判定,先等到冷却结束
- * (从这次判定算起;时长只看我们自己的判定和次数,见 [cooldownMs];判成值得提醒、请求期间又更新了的按忽略、记下算,
- * 见 [finish]),到点有新内容才待判定、照常凑批,一次请求就带上这期间攒下的文字。冷却不计时:到点由 [plan] 给出
- * [TriagePlan.WaitUntil],调用方只在解锁时计时。
- * 用户处理了这条(收件箱里没了这个键:点开、划掉、不再勾选这个 App、清空)就忘掉它的冷却和次数,以后同一个键从头算。
+ * Cooldown: chat apps repost the same notification (same key) with every new message. After a key is judged, its updates do not wait for triage right away but first wait for the cooldown to end
+ * (counted from this judgment; the duration depends only on our own judgments and their count, see [cooldownMs]; one judged worth a look and updated during the request counts as ignore or remember,
+ * see [finish]); when the time comes and there is new content it waits for triage and is batched as usual, so one request carries the text gathered in the meantime. The cooldown has no timer: when it is due, [plan] returns
+ * [TriagePlan.WaitUntil], and the caller only keeps time while unlocked.
+ * When the user handles this notification (the key is gone from the inbox: opened, swiped away, the app unchecked, cleared), its cooldown and count are forgotten, and the same key starts over later.
  *
- * 失败也要停一段:失败的请求一样算进每天的请求次数,坏掉的模型加上一直在说话的聊天,不停就会每 20 秒发一次。
- * 一批失败后,其中每个键按连续失败的次数停 2、5、15、30 分钟([BACKOFF_MS]),停着期间的更新不待判定(界面仍是「判定失败」,
- * 算失败的数);到点有新内容才照常凑批再判,没有新内容就一直是失败、不自动重试。判成功一次就把失败次数清零。
- * 「再试一次」不管停没停完,马上发一次;再失败就从加了一的次数接着停。
- * 全新的键(这个 App 别的键在停着)照常凑批就发:模型坏着时每个新会话仍会发一次请求,这可以接受,有每天的请求上限兜底。
+ * Failures also pause for a while: failed requests count toward the daily request count too, and a broken model plus a chat that keeps talking would send a request every 20 seconds without a pause.
+ * After a batch fails, each key in it pauses for 2, 5, 15 or 30 minutes depending on how many times in a row it failed ([BACKOFF_MS]); updates during the pause do not wait for triage (the UI still shows "Triage failed",
+ * and it counts as failed); when the time comes and there is new content it is batched and judged again as usual; without new content it stays failed and is not retried automatically. One successful judgment resets the failure count to zero.
+ * "Retry the failed ones once" sends once right away whether or not the pause is over; if it fails again, the pause continues from the count plus one.
+ * Brand-new keys (while other keys of this app are paused) are batched and sent as usual: while the model is broken, each new conversation still sends one request, which is acceptable; the daily request cap is the last resort.
  */
 class TriagePlanner(
     private val zone: () -> ZoneId = ZoneId::systemDefault,
@@ -57,37 +58,37 @@ class TriagePlanner(
     private val batchMax: Int = NoticeTriage.MAX_BATCH,
     surfaceCap: Int = SURFACE_CAP_PER_APP,
 ) {
-    /** 每个 App 每天最多提醒几个不同的会话;跟着激进程度变([LearnLevel.surfaceCap]),由调度在用上结果之前设好。 */
+    /** At most how many different conversations per app per day get a hint; follows How far Mika goes ([LearnLevel.surfaceCap]), and is set by the scheduler before results are applied. */
     var surfaceCap: Int = surfaceCap
 
     private val marks = HashMap<String, TriageMark>()
-    /** 判过或判失败的键的冷却(失败的停一段),和 [marks] 分开记;收件箱里没了的键一并丢掉。 */
+    /** Cooldowns of keys that were judged or failed (failed ones pause for a while), recorded apart from [marks]; dropped too when the key is gone from the inbox. */
     private val cools = HashMap<String, Cool>()
-    /** 最近一次 [sync] / [plan] 的时间:冷却到没到点按它算。 */
+    /** The time of the latest [sync] / [plan]: whether a cooldown is due is computed from it. */
     private var nowMs = Long.MIN_VALUE
     private val firstAt = HashMap<String, Long>()
     private var records: List<NoticeRecord> = emptyList()
     private var history: Map<String, List<NoticeLine>> = emptyMap()
-    /** 正在发的那一批:(键, 发出时间),和它的 App。 */
+    /** The batch being sent: (key, post time), and its app. */
     private var inFlight: List<Pair<String, Long>>? = null
     private var inFlightPackage: String? = null
     /**
-     * 今天各 App 判成过「值得提醒」的通知键(只存键的指纹,只在内存里);按会话算,同一个键再判成值得提醒不再占名额。
-     * 和 [marks] 分开记,结果被清掉、键从收件箱里没了又回来,都不重置上限。
+     * Notification keys of each app judged "worth a look" today (only fingerprints of the keys, only in memory); counted per conversation, so the same key judged worth a look again doesn't take another slot.
+     * Recorded apart from [marks]: neither results being cleared nor a key leaving the inbox and coming back resets the cap.
      */
     private val surfaced = HashMap<String, HashSet<Long>>()
     private var surfacedDay = Long.MIN_VALUE
-    /** 请求时发现主动能力今天的预算用完了的那天;那天里不再发。 */
+    /** The day on which a request found Proactive's budget for today used up; no more are sent that day. */
     private var budgetOutDay: Long? = null
 
-    /** 收件箱现在的样子;去掉已不在收件箱里的结果和冷却,记下冷却中的键第一次有新内容的时间、各 App 最早有待判定的时间。 */
+    /** The inbox as it is now; drops results and cooldowns no longer in the inbox, and records when a cooling key first got new content and when each app first had notifications waiting for triage. */
     fun sync(snapshot: NoticeInbox.Snapshot, nowMs: Long) {
         records = snapshot.records
         history = snapshot.history
         val keys = records.mapTo(HashSet()) { it.key }
         marks.keys.retainAll(keys)
         cools.keys.retainAll(keys)
-        // 请求期间被用户处理掉的键不再记结果(之后同一个键再来是新的一条,不该带上冷却)
+        // Keys the user dealt with during the request no longer get a result recorded (if the same key comes again later it is a new item and should not carry the cooldown)
         inFlight = inFlight?.filter { it.first in keys }
         for (r in records) {
             val c = cools[r.key] ?: continue
@@ -96,16 +97,16 @@ class TriagePlanner(
         refresh(nowMs)
     }
 
-    /** 这条记录(这个发出时间)的结果;没有、或是更早那次的,为 null。 */
+    /** The result for this record (this posted time); null when there is none, or when it belongs to an earlier time. */
     fun mark(record: NoticeRecord): TriageMark? = marks[record.key]?.takeIf { it.postedAtMs == record.postedAtMs }
 
-    /** 现有结果的副本,给界面用:[TriageMark.postedAtMs] 对上记录的是这次的结果,比记录旧的是有新内容前那次的结果。 */
+    /** A copy of the current results, for the UI: one whose [TriageMark.postedAtMs] matches the record is this time's result; one older than the record is the result from before the new content arrived. */
     fun marks(): Map<String, TriageMark> = HashMap(marks)
 
-    /** 待判定:这个发出时间还没有结果、没在发、也不在冷却。 */
+    /** Pending triage: this posted time has no result yet, is not being sent, and is not cooling down. */
     fun pending(): List<NoticeRecord> = records.filter { unjudged(it) && !cooling(it) }
 
-    /** 冷却中:判过、之后又有新内容,还没到再判的时候。 */
+    /** Cooling down: judged, then new content arrived, and it is not yet time to judge again. */
     fun cooling(): List<NoticeRecord> = records.filter { unjudged(it) && cooling(it) }
 
     fun pendingApps(): Map<String, PendingApp> = pending().groupBy { it.packageName }
@@ -119,17 +120,17 @@ class TriagePlanner(
             is TriageMark.Failed -> failed++
             null -> {}
         }
-        // 判失败后停着、又有新内容的,界面上还是失败,算失败的数
+        // Items held after a failed triage that then got new content still show as failed in the UI, so they count as failed
         val (heldFailed, cooling) = cooling().partition { marks[it.key] is TriageMark.Failed }
         return TriageCounts(pending().size, judged, failed + heldFailed.size, inFlight?.size ?: 0, cooling.size)
     }
 
     val inFlightNow: Boolean get() = inFlight != null
 
-    /** 正在发的那一批是哪个 App 的;没在发为 null。 */
+    /** Which app the batch being sent belongs to; null when nothing is being sent. */
     val inFlightApp: String? get() = inFlightPackage
 
-    /** 现在该做什么。[budgetLeft] 是账本那边还够不够;请求时发现用完了的那天([budgetExhausted])也当不够。 */
+    /** What to do now. [budgetLeft] is whether the ledger still has enough; the day a request found the budget used up ([budgetExhausted]) also counts as not enough. */
     fun plan(unlocked: Boolean, busy: Boolean, budgetLeft: Boolean, nowMs: Long): TriagePlan {
         refresh(nowMs)
         if (unlocked && inFlight != null) return TriagePlan.Idle(TriagePlan.Why.InFlight)
@@ -138,25 +139,25 @@ class TriagePlanner(
         return decide(unlocked, busy, left, pendingApps(), nowMs, windowMs, batchMax, wake)
     }
 
-    /** 开始发 [packageName] 的一批:它最早的至多 [batchMax] 条待判定,连同各自先后的文字。 */
+    /** Start sending a batch for [packageName]: its earliest pending items, at most [batchMax], each with the text before and after it. */
     fun begin(packageName: String): List<TriageItem> {
         check(inFlight == null) { "one batch at a time" }
         val batch = pending().filter { it.packageName == packageName }.sortedBy { it.postedAtMs }.take(batchMax)
         if (batch.isEmpty()) return emptyList()
         inFlight = batch.map { it.key to it.postedAtMs }
         inFlightPackage = packageName
-        // 这次的新内容交出去了;之后再来的新内容另算起点
+        // This time's new content has been handed over; new content that arrives later starts its own clock
         batch.forEach { r -> cools[r.key]?.let { cools[r.key] = it.copy(newerAtMs = null) } }
         return batch.map { TriageItem(it, history[it.key].orEmpty()) }
     }
 
     /**
-     * 这一批判完了:只记还在收件箱里的;这个 App 当天判成值得提醒的会话(不同的键)到了上限后,新的键再判成值得提醒的
-     * 按忽略记(内置说明);今天已经算过的键照样提醒。结果记在发出去的那个
-     * 发出时间上;请求期间又更新了的,照样从现在开始冷却(否则一直在说话的聊天会每批都重来一遍),新内容等冷却到点再判。
-     * 这时判成值得提醒的,结果对不上新的发出时间,提醒出不来([NoticeHints] 只认对得上的),冷却按忽略、记下的逐级时长算,
-     * 不按「已经标出来了」的 [SURFACE_COOLDOWN_MS]。
-     * 先 [sync] 一次,收件箱在请求期间的变化才算得上。
+     * This batch is judged: record only the items still in the inbox. Once the conversations (distinct keys) of this app judged worth surfacing that day reach the cap, new keys that are judged worth surfacing
+     * are recorded as ignored (explained by a built-in note); keys already counted today still surface as usual. The result is recorded on the
+     * posted time that was sent; items updated again during the request still start cooling down from now (otherwise a chat that keeps talking would start over in every batch), and the new content is judged when the cooldown is due.
+     * Items judged worth surfacing at this point have a result that doesn't match the new posted time, so no reminder comes out ([NoticeHints] only accepts matching ones), and the cooldown uses the stepped durations for ignored or noted,
+     * not the "already marked" [SURFACE_COOLDOWN_MS].
+     * [sync] once first, so that changes to the inbox during the request count.
      */
     fun finish(verdicts: Map<String, TriageVerdict>, nowMs: Long) {
         val batch = takeBatch() ?: return
@@ -178,14 +179,14 @@ class TriagePlanner(
             val updated = record.postedAtMs != posted
             val wait = if (updated && v.decision == TriageDecision.Surface) cooldownMs(TriageDecision.Ignore, n)
                 else cooldownMs(v.decision, n)
-            // 判成功了:失败次数清零
+            // Judged successfully: reset the failure count to zero
             cools[key] = Cool(nowMs + wait, n, newerAtMs = nowMs.takeIf { updated })
         }
     }
 
     /**
-     * 这一批的请求失败了([nowMs] 是失败的时间):还在收件箱里的记成失败(记在发出去的那个发出时间上),不再自动发;
-     * 每个键按连续失败的次数停一段([failureHoldMs]),停着期间的更新不待判定。判定次数不变。
+     * The request for this batch failed ([nowMs] is when it failed): items still in the inbox are recorded as failed (on the posted time that was sent) and are no longer sent automatically;
+     * each key is held for a while by its number of consecutive failures ([failureHoldMs]), and updates during the hold are not pending triage. The triage count does not change.
      */
     fun fail(nowMs: Long) {
         val batch = takeBatch() ?: return
@@ -199,19 +200,19 @@ class TriagePlanner(
         }
     }
 
-    /** 这一批没发成(锁屏、关掉而取消,或预算用完):照旧待判定,不算失败。 */
+    /** This batch was not sent (cancelled because of screen lock or being turned off, or the budget ran out): still pending triage as before, does not count as a failure. */
     fun abort() {
         inFlight = null
         inFlightPackage = null
     }
 
-    /** 请求时发现预算用完了:这批照旧待判定,当天不再发。 */
+    /** A request found the budget used up: this batch is still pending triage as before, and nothing more is sent that day. */
     fun budgetExhausted(nowMs: Long) {
         abort()
         budgetOutDay = dayOf(nowMs)
     }
 
-    /** 用户改了预算:不再认「今天已用完」,按账本重新算。 */
+    /** The user changed the budget: no longer go by "used up today", recompute from the ledger. */
     fun clearBudgetLatch() {
         budgetOutDay = null
     }
@@ -219,8 +220,8 @@ class TriagePlanner(
     fun budgetLatched(nowMs: Long): Boolean = budgetOutDay == dayOf(nowMs)
 
     /**
-     * 「判定失败的再试一次」:失败的(包括停着、又有新内容的)重新待判定,不用再等凑批,也不管失败后停没停完;
-     * 点一次只多试一次(再失败就又是失败,从加了一的失败次数接着停)。返回几条。
+     * "Retry the failed ones once": failed items (including ones held that then got new content) become pending triage again, without waiting to fill a batch and regardless of whether the hold after the failure is over;
+     * one tap gives exactly one more try (if it fails again it is failed again, and the hold continues from the failure count plus one). Returns how many.
      */
     fun retryFailed(nowMs: Long): Int {
         val failed = records.filter { marks[it.key] is TriageMark.Failed }
@@ -234,7 +235,7 @@ class TriagePlanner(
         return failed.size
     }
 
-    /** 关掉功能或判定时:全部结果、冷却、计时起点都不留;每天的上限计数留着(同一天里关了再开不重置)。 */
+    /** When the feature or triage is turned off: keep none of the results, cooldowns or timer start points; the daily cap counts stay (turning it off and on again within the same day does not reset them). */
     fun clear() {
         marks.clear()
         cools.clear()
@@ -245,13 +246,13 @@ class TriagePlanner(
     }
 
     /**
-     * 按 [now] 更新各 App 凑批的起点(冷却到点的键也在这里变成待判定,[plan] 时也要算)。冷却中有了新内容的键,
-     * 起点是冷却结束和第一次看到新内容里晚的那个:锁着时到点的,解锁后不用再等;冷却过后才来的更新照常等凑批。
+     * Update each app's batch start point by [now] (keys whose cooldown is due also become pending triage here, which [plan] needs too). For keys that got new content while cooling down,
+     * the start point is the later of the cooldown end and the first time the new content was seen: if it became due while locked, there is no extra wait after unlocking; updates that arrive after the cooldown wait to fill a batch as usual.
      */
     private fun refresh(now: Long) {
         nowMs = now
         val pending = pending()
-        // 正在发的那个 App 的起点也留着:这批被取消(锁屏)后照旧待判定,解锁后不用重新等
+        // Keep the start point of the app being sent too: if this batch is cancelled (screen locked) it stays pending triage, and there is no need to wait again after unlocking
         val apps = pending.mapTo(HashSet()) { it.packageName } + listOfNotNull(inFlightPackage)
         firstAt.keys.retainAll(apps)
         for (r in pending) {
@@ -261,7 +262,7 @@ class TriagePlanner(
         inFlightPackage?.let { firstAt.putIfAbsent(it, now) }
     }
 
-    /** 这个发出时间还没有结果,也没在发。 */
+    /** This posted time has no result yet and is not being sent. */
     private fun unjudged(r: NoticeRecord) = mark(r) == null && !sending(r)
 
     private fun cooling(r: NoticeRecord) = (cools[r.key]?.untilMs ?: Long.MIN_VALUE) > nowMs
@@ -272,7 +273,7 @@ class TriagePlanner(
 
     private fun dayOf(ms: Long): Long = Instant.ofEpochMilli(ms).atZone(zone()).toLocalDate().toEpochDay()
 
-    /** 通知键的指纹(SHA-256 的前 8 个字节):计数里不留键本身。 */
+    /** Fingerprint of a notification key (the first 8 bytes of SHA-256): the counts do not keep the key itself. */
     private fun fingerprint(key: String): Long {
         val d = MessageDigest.getInstance("SHA-256").digest(key.toByteArray(Charsets.UTF_8))
         var h = 0L
@@ -286,36 +287,36 @@ class TriagePlanner(
     }
 
     /**
-     * 一个键的冷却:[untilMs] 到点(按最近一次判定或失败算);[verdicts] 是用户没处理它期间判成功过几次;
-     * [newerAtMs] 是冷却中第一次看到新内容的时间(没有新内容为 null);[failures] 是上次判成功以来连续失败了几次。
+     * The cooldown of one key: due at [untilMs] (computed from the latest triage or failure); [verdicts] is how many times it was judged successfully while the user had not dealt with it;
+     * [newerAtMs] is when new content was first seen during the cooldown (null when there is none); [failures] is how many consecutive failures since the last successful triage.
      */
     private data class Cool(val untilMs: Long, val verdicts: Int, val newerAtMs: Long? = null, val failures: Int = 0)
 
     companion object {
-        /** 一个 App 有了第一条待判定后最多等多久凑一批。 */
+        /** How long at most to wait to fill a batch after an app gets its first pending item. */
         const val WINDOW_MS = 20_000L
-        /** 每个 App 每天最多几个会话(不同的通知键)判成「值得提醒」。 */
+        /** How many conversations (distinct notification keys) per app per day can at most be judged "worth surfacing". */
         const val SURFACE_CAP_PER_APP = 10
 
         private const val MINUTE_MS = 60_000L
-        /** 判成「值得提醒」后的冷却:已经标出来了,最新的文字用户自己就看得到。 */
+        /** Cooldown after being judged "worth surfacing": it is already marked, and the user can see the latest text on their own. */
         const val SURFACE_COOLDOWN_MS = 30 * MINUTE_MS
-        /** 判成忽略、记下后的冷却,按用户没处理它期间判过的次数逐级拉长,之后都是最后一级。 */
+        /** Cooldown after being judged ignore or note: grows step by step with the number of times it was judged while the user had not dealt with it, and stays at the last step after that. */
         val BACKOFF_MS: List<Long> = listOf(2 * MINUTE_MS, 5 * MINUTE_MS, 15 * MINUTE_MS, 30 * MINUTE_MS)
 
-        /** 一个键第 [verdicts] 次(从 1 起)判成 [decision] 之后,要冷却多久才再判。只看我们自己的判定和次数,不看通知内容。 */
+        /** How long a key cools down before being judged again after its [verdicts]-th (from 1) judgment of [decision]. Looks only at our own judgments and counts, not at the notification content. */
         fun cooldownMs(decision: TriageDecision, verdicts: Int): Long =
             if (decision == TriageDecision.Surface) SURFACE_COOLDOWN_MS
             else BACKOFF_MS[(verdicts - 1).coerceIn(0, BACKOFF_MS.lastIndex)]
 
-        /** 一个键连续第 [failures] 次(从 1 起)判定失败之后停多久:和忽略、记下用同一组时长。 */
+        /** How long a key is held after its [failures]-th (from 1) consecutive triage failure: the same set of durations as ignore and note. */
         fun failureHoldMs(failures: Int): Long = BACKOFF_MS[(failures - 1).coerceIn(0, BACKOFF_MS.lastIndex)]
 
         /**
-         * 该不该发一批:纯函数。锁着什么都不做(也不计时);没有待判定的、预算用完、有任务在跑都不发;
-         * 否则凑够 [batchMax] 条、或等满 [windowMs] 的 App 里最早的那个发;都没到就等到最早的那个到点。
-         * [coolingUntilMs] 是有新内容的冷却里最早到点的时间(没有为 null,须晚于 [nowMs]):只有它时也要等到那时再看,
-         * 和凑批一起时等先到的那个。
+         * Whether to send a batch: a pure function. When locked, do nothing (and do not run the timer); send nothing when there is nothing pending, the budget is used up, or a task is running;
+         * otherwise send the earliest app among those that have [batchMax] items or have waited the full [windowMs]; if none is due yet, wait until the earliest one is due.
+         * [coolingUntilMs] is the earliest due time among cooldowns with new content (null when there is none; must be later than [nowMs]): when it is the only one, also wait until then and look again,
+         * and together with batch filling, wait for whichever comes first.
          */
         fun decide(
             unlocked: Boolean, busy: Boolean, budgetLeft: Boolean, pending: Map<String, PendingApp>, nowMs: Long,

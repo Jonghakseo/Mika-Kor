@@ -1,17 +1,18 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.frontdesk
 
-/** 前台要说的一条汇报:[event] 是后台任务的变化,[title] 是派单时给这件任务起的短名。 */
+/** One report the front desk is to say: [event] is the change in the background task, [title] is the short name given to the task at dispatch. */
 data class DeskReport(val event: DeskEvent, val title: String)
 
 /**
- * 此刻接着前台的入口(聊天页、语音通话、电话……),按自己的说话方式把汇报说出来。
- * 返回 false 表示入口不在线、没说;说到一半被用户打断时抛 [kotlinx.coroutines.CancellationException]。
+ * The entry point currently attached to the front desk (chat screen, voice call, phone call...), which says the report in its own way of speaking.
+ * Returns false if the entry point is not online and nothing was said; throws [kotlinx.coroutines.CancellationException] when the user interrupts it midway.
  */
 interface DeskSurface {
     suspend fun deliver(report: DeskReport): Boolean
 }
 
-/** 没有入口在线时的兜底:写回这条会话、发通知,由 app 层实现。 */
+/** The catch-all when no entry point is online: writes back to this conversation and posts a notification; implemented by the app layer. */
 interface DeskSink {
     suspend fun record(conversationId: String, report: DeskReport)
 }

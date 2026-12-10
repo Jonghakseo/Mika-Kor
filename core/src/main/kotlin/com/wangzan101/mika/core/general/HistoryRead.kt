@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.general
 
 import com.wangzan101.mika.core.agent.NoticeTurn
@@ -35,22 +36,22 @@ import java.util.Locale
 const val HISTORY_READ = "history_read"
 
 /**
- * 查这个对话之前几轮的记录:不带 turn 列出之前的轮次(新的在前:第几轮、用户说了什么、结局、时刻),
- * 带 turn 读那一轮记下的东西(完整结局、验收与已确认进度、Mika 的进度说明、读到的原文),按条分页。
- * 只认本次运行开局带来的那几轮([com.wangzan101.mika.core.run.RunSpec.priorTurns],同一个对话),只读;
- * 原文取自运行记录(落盘时已脱敏、截短),不带截图。读到的原文作为观察交给核查,回答里可以引用。
- * 只在给了运行记录、而之前有记过运行的轮次时提供。
+ * Read the record of earlier turns of this conversation: without turn, list the earlier turns (newest first: turn number, what the user said, outcome, time),
+ * with turn, read what was recorded for that turn (full outcome, acceptance and confirmed progress, Mika's progress notes, original text it read), paged by item.
+ * Only accepts the turns brought along at the start of this run ([com.wangzan101.mika.core.run.RunSpec.priorTurns], same conversation), read-only;
+ * the original text comes from the run record (redacted and shortened when persisted to disk), without screenshots. The original text read is handed to the check as observations and can be quoted in the answer.
+ * Only offered when a run record is given and earlier turns had recorded runs.
  */
 internal object HistoryRead : AgentTool {
-    /** 列表最多列几轮(新的在前)。 */
+    /** At most how many turns the list shows (newest first). */
     const val LIST_MAX = 20
-    /** 一页里各条原文加起来大约多少字(至少给一条)。 */
+    /** About how many characters of original text one page holds in total (at least one item). */
     const val PAGE_CHARS = 8_000
-    /** 一条原文最多留多少字。 */
+    /** At most how many characters are kept of one item of original text. */
     const val ITEM_CHARS = 2_000
-    /** 读一轮时结局最多留多少字。 */
+    /** At most how many characters of the outcome are kept when reading one turn. */
     const val OUTCOME_CHARS = 3_000
-    /** 列表里用户原话、结局各留多少字。 */
+    /** How many characters each are kept of the user's own words and the outcome in the list. */
     private const val GIST_CHARS = 200
 
     private val TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ENGLISH)
@@ -135,21 +136,21 @@ internal object HistoryRead : AgentTool {
                 if (next < items.size) put("nextOffset", next)
             }
         }
-        // 读到的原文交给核查:回答里用到之前几轮读到的东西时有据可查(出处另记为 history,不指回当时的画面)
+        // The original text read is handed to the check: when the answer uses something read in earlier turns, it can be traced (the source is recorded separately as history and does not point back to the frame from that time)
         val observations = page.mapNotNull { item ->
             item.obsKind?.let { Observation(it, item.text, source = SOURCE, title = item.where, trust = if (item.untrusted) Trust.Untrusted else Trust.Trusted) }
         }
         return ToolExecution(content, observations = observations)
     }
 
-    /** 记录里一条可读的东西:验收/进度、Mika 的进度说明(note),或读到的原文(观察的种类)。 */
+    /** One readable thing in the record: acceptance/progress, Mika's progress note (note), or original text it read (the kind of observation). */
     private class Item(val kind: String, val text: String, val where: String?, val untrusted: Boolean, val obsKind: ObsKind?)
 
     private fun items(events: List<RunEvent>): List<Item> {
         val seen = mutableSetOf<String>()
         return events.mapNotNull { e ->
             when (e) {
-                // 不带调用的回复就是那一轮的回答,已经在 outcome 里
+                // A reply without a call is that turn's answer, which is already in outcome
                 is RunEvent.ModelReply -> e.text.trim().takeIf { e.acted && e.tool != null && it.isNotEmpty() && seen.add(it) }
                     ?.let { Item(NOTE, clip(it, ITEM_CHARS), null, false, null) }
                 is RunEvent.Observed -> e.text.trim().takeIf { it.isNotEmpty() && seen.add(it) }?.let {
@@ -184,16 +185,16 @@ internal object HistoryRead : AgentTool {
     private fun clip(s: String, max: Int) = if (s.length <= max) s else s.takeWhole(max - 1) + "…"
 
     /**
-     * 一轮的结果。通知提醒那一轮([NoticeTurn])列的是别的 App、别人写的字:套上不可信标记再给,并标上 [NOTICE]——
-     * 模型据此知道这一轮不是用户说的;记运行记录时据此不记它的内容([com.wangzan101.mika.core.run.record.Redactor.result])。
+     * The result of one turn. For a notification-reminder turn ([NoticeTurn]), the list holds text written by other apps and other people: wrap it in the untrusted marker before handing it over, and mark it with [NOTICE];
+     * from this the model knows the turn was not said by the user, and the run record does not record its content ([com.wangzan101.mika.core.run.record.Redactor.result]).
      */
     private fun outcome(t: Turn, max: Int): String = clip(t.outcome, max).let { if (NoticeTurn.isNotice(t)) NoticeTurn.untrusted(it) else it }
 
-    /** 读记录出错当没有:查不到不影响任务。 */
+    /** An error reading the record counts as nothing found: not finding it does not affect the task. */
     private suspend fun <T> safe(fallback: T, read: suspend () -> T): T =
         try { read() } catch (e: CancellationException) { throw e } catch (e: Exception) { fallback }
 
-    /** 结果里标「这一轮是通知提醒」的字段。 */
+    /** Field in the result that marks "this turn is a notification reminder". */
     const val NOTICE = "notice"
     private const val NOTE = "note"
     private const val PROGRESS = "progress"

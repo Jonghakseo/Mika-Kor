@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model.decision
 
 import com.wangzan101.mika.core.model.HttpSupport
@@ -78,7 +79,7 @@ class GoogleDecisionModel(
     http: OkHttpClient = NetProxy.shared.client(),
     private val onUsage: (Usage?, Int) -> Unit = { _, _ -> },
     private val keySupplier: (() -> String?)? = null,
-    /** 密钥被上游拒绝(429/401/403)时带上 HTTP 状态码回调;接线处按状态决定冷却(429)还是标耗尽(401/403)。 */
+    /** Callback with the HTTP status code when the upstream rejects the key (429/401/403); the wiring decides by status between a cooldown (429) and marking it exhausted (401/403). */
     private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
 ) : DecisionModel {
     private val url = DecisionConfig.endpointUrl(endpoint)
@@ -172,16 +173,16 @@ class GoogleDecisionModel(
         }
     }
 
-    /** 每次请求现取密钥池里的一把;没有接池的用构造时给的这一把。 */
+    /** Each request takes a key fresh from the key pool; without a pool, the key given at construction is used. */
     private fun resolveKey(): String = keySupplier?.invoke()?.trim()?.takeIf { it.isNotEmpty() } ?: key
 
     /**
-     * HTTP 失败按 Gemini 的说法分类:失效的 Key(Gemini 对它的答复是 400 + API_KEY_INVALID)和
-     * 401/403 一样是鉴权失败;402 是额度;429 是限流。这三类用通用的 [ModelError],密钥池据此冷却或耗尽这把、换下一把;
-     * 其余的 5xx 等照旧记成 HTTP 失败。
-     * 403 也可能说的是「这个账号用不了这个模型」(没开通、没权限):那不是 Key 的问题,和对话、搜索接地一样认成模型用不了,
-     * [com.wangzan101.mika.core.model.keyRejectionOf] 对它只换这一把、不在池里记账——借用的 Gemini 服务商密钥池,
-     * 记账会把对话、生图还能用的 Key 标成耗尽。
+     * HTTP failures are classified the Gemini way: an invalid key (Gemini answers it with 400 + API_KEY_INVALID) is an auth failure like
+     * 401/403; 402 is quota; 429 is rate limiting. These three use the generic [ModelError], from which the key pool cools down or exhausts this key and switches to the next;
+     * other failures such as 5xx are still recorded as HTTP failures as before.
+     * A 403 may also say "this account can't use this model" (not activated, no permission): that's not a key problem, so like chat and search grounding it is recognized as model unavailable,
+     * and [com.wangzan101.mika.core.model.keyRejectionOf] only switches away from this key for it, without recording it in the pool: this is the borrowed Gemini provider's key pool,
+     * and recording it would mark keys still usable for chat and image generation as exhausted.
      */
     private fun httpFailure(reply: ModelHttp.Reply): Exception = when {
         reply.status == 403 -> (ModelAccessErrors.of(reply.status, reply.body, modelName) as? ModelError.ModelNotAvailable) ?: ModelError.Auth()

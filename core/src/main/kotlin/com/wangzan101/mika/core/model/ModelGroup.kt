@@ -1,20 +1,21 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 /**
- * 一个组的策略。v1 实现 [Failover]；[Weighted]、[LeastLatency]、[CostFirst] 先留接口,
- * 选择和记录已经能跑,界面上逐步放开。
+ * A group's strategy. v1 implements [Failover]; [Weighted], [LeastLatency], [CostFirst] keep their interface for now:
+ * selection and recording already work, and the UI opens them up step by step.
  */
 enum class GroupStrategy(val wire: String) {
-    /** 按 priority 顺序,前一个失败才用下一个。 */
+    /** In priority order; the next one is used only when the previous one fails. */
     Failover("failover"),
 
-    /** 新对话按 weight 分配一个成员,之后粘住;不是按每个请求轮询。 */
+    /** A new conversation is assigned a member by weight and then sticks to it; not round-robin per request. */
     Weighted("weighted"),
 
-    /** 按近期成功率和延迟选;样本少的成员保留一点探索。 */
+    /** Choose by recent success rate and latency; members with few samples keep a little exploration. */
     LeastLatency("least-latency"),
 
-    /** 按用户填的费用档位选;没有费用数据的成员排在后面。 */
+    /** Choose by the cost level the user filled in; members without cost data go last. */
     CostFirst("cost-first");
 
     companion object {
@@ -23,23 +24,23 @@ enum class GroupStrategy(val wire: String) {
 }
 
 /**
- * 组里的一个成员。[configId] 指向 [com.wangzan101.mika.settings.ProviderConfig] 的 id;
- * 组成员会让这条配置不被 `ProviderStore.prune` 删掉。
+ * One member of a group. [configId] points to the id of a [com.wangzan101.mika.settings.ProviderConfig];
+ * being a group member keeps this config from being deleted by `ProviderStore.prune`.
  */
 data class GroupMember(
     val configId: String,
-    /** 越小越先;同优先级按成员列表顺序。 */
+    /** Smaller goes first; equal priority goes by member list order. */
     val priority: Int = 0,
-    /** 1..100,只有 [GroupStrategy.Weighted] 用。 */
+    /** 1..100, only used by [GroupStrategy.Weighted]. */
     val weight: Int = 1,
     val enabled: Boolean = true,
-    /** 覆盖角色选的思考档位;null 跟随角色。成员不支持时忽略。 */
+    /** Overrides the thinking level chosen for the role; null follows the role. Ignored when the member doesn't support it. */
     val reasoningEffort: String? = null,
-    /** 只有 [GroupStrategy.CostFirst] 用:越小越便宜;null 表示用户没填。 */
+    /** Only used by [GroupStrategy.CostFirst]: smaller is cheaper; null means the user didn't fill it in. */
     val costRank: Int? = null,
 )
 
-/** 限额;v1 不读,v2 接。 */
+/** Limits; not read in v1, wired up in v2. */
 data class GroupLimits(
     val requestsPerMinute: Int? = null,
     val maxConcurrent: Int? = null,
@@ -48,25 +49,25 @@ data class GroupLimits(
 )
 
 /**
- * 模型组:一组具体模型,按 [strategy] 选一个来回答。[members] 的顺序是界面上的顺序;
- * 实际先后看 [GroupMember.priority]。组不能套组。
+ * Model group: a set of concrete models, one of which is chosen by [strategy] to answer. The order of [members] is the order in the UI;
+ * the actual order follows [GroupMember.priority]. Groups can't contain groups.
  */
 data class ModelGroup(
     val id: String,
     val name: String,
     val strategy: GroupStrategy = GroupStrategy.Failover,
     val members: List<GroupMember> = emptyList(),
-    /** 同一对话尽量固定在一个成员上,保护前缀缓存;默认开。 */
+    /** Keep the same conversation on one member as far as possible, to protect the prefix cache; on by default. */
     val sticky: Boolean = true,
-    /** v3:允许无工具、只读的并行 racing;默认关。 */
+    /** v3: allow tool-free, read-only parallel racing; off by default. */
     val raceReadOnly: Boolean = false,
     val limits: GroupLimits = GroupLimits(),
 ) {
     val enabledMembers: List<GroupMember> get() = members.filter { it.enabled }
 
     /**
-     * 这个组能不能被某个用途选中。主模型要求全员支持工具调用;看图要求至少一个成员能看图;
-     * 轻量不强制(不支持工具时 lightSteps 自己不会启用)。[capsOf] 取不到配置时按不满足算。
+     * Whether this group can be chosen for a role. The main model requires all members to support tool calling; vision requires at least one member that can view images;
+     * light is not enforced (lightSteps doesn't turn itself on when tools aren't supported). When [capsOf] can't get a config, it counts as not meeting the requirement.
      */
     fun usableFor(role: ModelRole, capsOf: (String) -> Capabilities?): Boolean {
         val caps = enabledMembers.mapNotNull { capsOf(it.configId) }
@@ -79,16 +80,16 @@ data class ModelGroup(
     }
 }
 
-/** 成员的稳定身份:按服务商 + 模型名,不按配置 id(配置删了重建会变)。 */
+/** A member's stable identity: by provider + model name, not by config id (which changes when a config is deleted and recreated). */
 data class MemberKey(val providerId: String, val model: String) {
     override fun toString(): String = if (providerId.isEmpty()) model else "$providerId/$model"
 }
 
-/** 这一次请求对成员的要求;由 ModelCaller 按实际请求算。 */
+/** What this request requires of a member; computed by ModelCaller from the actual request. */
 data class ModelNeed(
     val toolCalls: Boolean = false,
     val vision: Boolean = false,
     val images: Int = 0,
-    /** 估算的整份请求 token(消息 + 固定开销),用来筛掉窗口太小的成员。 */
+    /** Estimated tokens of the whole request (messages + fixed overhead), used to filter out members whose window is too small. */
     val estimatedTokens: Int = 0,
 )

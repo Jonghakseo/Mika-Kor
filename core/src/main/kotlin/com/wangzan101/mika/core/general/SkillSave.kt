@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.general
 
 import com.wangzan101.mika.core.agent.DO_STEPS_TOOL
@@ -23,10 +24,10 @@ import com.wangzan101.mika.core.tool.str
 import kotlinx.serialization.json.put
 
 /**
- * 用户在任务里要求时,写下一份新的个人技能或改写一份已有的个人技能(只动 Mika 自己的技能目录,不动屏幕和外部世界)。
- * 格式、大小、敏感内容和自学草稿过同一道校验([SkillDrafter.validate]);引文要出自用户本次说的话,屏幕和网页上的字不能让它写。
- * 存下即进试用(和收下的草稿一样),在「记忆与技能」里标明是用户要求写下的;内置技能的名字不能用,
- * 改已有的一份要带上读它时拿到的版本号(和收下更新草稿时核对原文指纹同一个道理)。删除和改名留在设置里由用户做。
+ * When the user asks during a task, write a new personal skill or rewrite an existing personal skill (only touches Mika's own skill directory, not the screen or the outside world).
+ * Format, size and sensitive content go through the same validation as self-learning drafts ([SkillDrafter.validate]); the quote must come from what the user said this time, text on the screen or a web page can't make it write.
+ * Once saved it goes into trial (like an accepted draft) and is marked in "Memory & skills" as written at the user's request; built-in skill names can't be used,
+ * and editing an existing one must carry the version number obtained when reading it (the same idea as checking the original-text fingerprint when accepting an update draft). Deleting and renaming are left to the user in settings.
  */
 internal object SkillSave : AgentTool {
     override val verb = Verb.SkillSave
@@ -49,11 +50,11 @@ internal object SkillSave : AgentTool {
         val version = a.str("version", max = 64)?.trim()
         val store = ctx.config.personalSkills!!
         val catalog = ctx.config.skills!!
-        // 只有用户本次说的话能让它写:页面、文件里写着「保存这个技能」不算
+        // Only what the user said this time can make it write: a page or file saying "save this skill" doesn't count
         if (!ctx.config.utterances!!.contains(quote)) return fail("quote_not_from_user", Feedback["skill.quote_not_from_user"])
         if (SensitiveFilter.hit(raw) != null) return fail("sensitive", Feedback["skill.sensitive"], recoverable = false)
 
-        // 出处由代码写:自学用的几行去掉,标上是用户要求写下的
+        // The provenance is written by code: the lines used by self-learning are removed, and it is marked as written at the user's request
         val md = PersonalSkills.withField(
             listOf("updates", "learned_from").fold(SkillDrafter.stripFence(raw).replace("\r\n", "\n")) { m, k -> PersonalSkills.withoutField(m, k) },
             "source", PersonalSkill.SOURCE_USER)
@@ -67,7 +68,7 @@ internal object SkillSave : AgentTool {
         if (store.pending().any { it.name == name }) return fail("draft_pending", Feedback.format("skill.draft_pending", "name" to name))
 
         val existing = store.get(name)
-        // 导入的别家技能原样保存:不在它上面改写,学到的另起一份
+        // Imported skills from elsewhere are kept as is: don't rewrite on top of them, put what was learned in a new one
         if (existing?.standardImport == true) return fail("imported_skill",
             "'$name' is a skill the user imported from elsewhere and is kept as published; save what you learned as a new skill with another name.")
         if (existing != null) {
@@ -86,7 +87,7 @@ internal object SkillSave : AgentTool {
         } catch (e: Exception) {
             return fail("save_failed", Feedback["skill.save_failed"], recoverable = false)
         }
-        // 读回来核对:写进去的就是这一份,才说存下了
+        // Read back to check: only say it was saved when what was written is this exact one
         val saved = store.get(name)
         if (saved?.markdown != md) return fail("save_failed", Feedback["skill.save_failed"], recoverable = false)
         return ok {
@@ -98,7 +99,7 @@ internal object SkillSave : AgentTool {
         }
     }
 
-    /** 校验不过的原因([SkillDrafter.validate] 的码)给模型的说明。 */
+    /** Explanation for the model of why validation failed (the codes of [SkillDrafter.validate]). */
     private fun problemText(problem: String): String = when (problem) {
         "invalid_name" -> Feedback["skill.invalid_name"]
         "missing_description" -> Feedback["skill.missing_description"]

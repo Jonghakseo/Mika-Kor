@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.net
 
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -9,7 +10,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** 正文在 OkHttp 回调线程内读完再交回，等待响应和读取正文期间都能取消。 */
+/** The body is read completely on the OkHttp callback thread before being handed back; both waiting for the response and reading the body can be cancelled. */
 internal suspend fun <T> Call.awaitBody(timeoutSec: Int? = null, read: (Response) -> T): T =
     suspendCancellableCoroutine { continuation ->
         if (timeoutSec != null) timeout().timeout(timeoutSec.toLong(), TimeUnit.SECONDS)

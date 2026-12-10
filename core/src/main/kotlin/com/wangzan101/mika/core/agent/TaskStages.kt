@@ -129,7 +129,7 @@ private val ambiguousOrder = Regex("或者|或是|还是|如果|任选其一|任
 private val appPrefix = Regex("(?:按|依次|顺序[是为：:]?|在|用|打开|到|上|切到|切换到|进入|回到|去|先|然后|接着|最后|再|\\b(?:in|on|open|then|use)\\s+)\\s*$", RegexOption.IGNORE_CASE)
 private val listSeparator = Regex("\\s*(?:→|->|、|，|,|再|然后|接着)\\s*")
 
-// “12306 查票，携程看酒店” names each app at the head of its own clause.
+// "12306 查票，携程看酒店" names each app at the head of its own clause.
 private val clauseBoundary = Regex("""[,，;；。!！:：→]\s*$""")
 private val choiceQuestion = Regex("""^\s*(?:里|中|里面)?\s*(?:哪个|哪一个|选一个|二选一|三选一)""")
 

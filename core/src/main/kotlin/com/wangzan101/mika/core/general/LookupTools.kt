@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.general
 
 import com.wangzan101.mika.core.learn.knowledge.GuideView
@@ -27,7 +28,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** 查 App 与网站知识;只读目录,有目录才提供。 */
+/** Search app and site knowledge; only reads the directory, offered only when there is a directory. */
 internal object KnowledgeSearch : AgentTool {
     override val verb = Verb.KnowledgeSearch
     override val label = "查找 App/网站知识"
@@ -51,7 +52,7 @@ internal object KnowledgeSearch : AgentTool {
     }
 }
 
-/** 查技能(内置技能与用户在用的个人技能);只读目录,有目录才提供。 */
+/** Search skills (built-in skills and the personal skills the user has in use); only reads the directory, offered only when there is a directory. */
 internal object SkillSearch : AgentTool {
     override val verb = Verb.SkillSearch
     override val label = "查找技能"
@@ -65,7 +66,7 @@ internal object SkillSearch : AgentTool {
         matches(ctx, a.str("query", max = 200)!!, null, SKILL_KINDS)
 }
 
-/** 读 App 或网站知识的正文或附件。 */
+/** Read the body or an attachment of app or site knowledge. */
 internal object KnowledgeRead : AgentTool {
     override val verb = Verb.KnowledgeRead
     override val label = "查看 App/网站知识"
@@ -83,7 +84,7 @@ internal object KnowledgeRead : AgentTool {
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution = read(a, ctx, KNOWLEDGE_KINDS)
 }
 
-/** 读技能的正文或附件,含用户的个人技能。 */
+/** Read the body or an attachment of a skill, including the user's personal skills. */
 internal object SkillRead : AgentTool {
     override val verb = Verb.SkillRead
     override val label = "查看技能"
@@ -124,15 +125,15 @@ private suspend fun read(a: Args, ctx: ToolContext, among: Set<String>): ToolExe
     return when (val v = catalog.view(name, file, toolsNote(runner?.offered() == true), among)) {
         is GuideView.Failed -> fail(v.error, v.message)
         is GuideView.Found -> {
-            // 能跑脚本时列出这一条带的脚本和此刻能不能跑;scriptSource 是跑脚本时 source 要填的值
-            // Mika 自己的个人技能只有文字(导入的别家技能带脚本,source 是 imported/<名字>);插件技能走插件自己的工具
+            // When scripts can run, list the scripts this entry carries and whether they can run right now; scriptSource is the value to put in source when running a script
+            // Mika's own personal skills are text only (imported skills from elsewhere carry scripts, source is imported/<name>); plugin skills go through the plugin's own tools
             val dir = catalog.scriptSource(v.info)
             val scripts = if (ready && dir.isNotEmpty()) runner!!.scripts(dir) else emptyList()
             ok {
                 put("name", v.info.name); put("kind", v.info.kind); put("file", v.file)
                 put("content", v.content); put("truncated", v.truncated)
                 put("files", JsonArray(v.info.files.map(::JsonPrimitive)))
-                // 个人技能的版本号:改写它(skill_save)时带上,中途被别处改过就对不上
+                // Version of a personal skill: pass it when rewriting it (skill_save); if it was changed elsewhere in the meantime it won't match
                 if (v.info.kind == PERSONAL_KIND && v.file == v.info.files.firstOrNull())
                     ctx.config.personalSkills?.get(v.info.name)?.let { put("version", PersonalSkills.version(it.markdown)) }
                 if (scripts.isNotEmpty()) {

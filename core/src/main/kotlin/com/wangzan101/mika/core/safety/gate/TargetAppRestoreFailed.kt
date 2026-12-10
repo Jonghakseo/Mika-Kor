@@ -1,6 +1,7 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.safety.gate
 
-/** 目标 App 无法恢复到 Mika 的屏幕,把原因交给模型。 */
+/** The target app can't be restored to Mika's screen; the reason is passed to the model. */
 class TargetAppRestoreFailed(val packageName: String, message: String) : Exception(message) {
     internal companion object { const val CODE = "target_app_restore_failed" }
 }

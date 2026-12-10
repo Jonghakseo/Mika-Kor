@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 data class Capabilities(
@@ -6,27 +7,27 @@ data class Capabilities(
     val contextTokens: Int,
     val reasoning: Boolean,
     /**
-     * 看图定位(在截图上框出元素)的准度已经过验证。没验证的模型框出来的点,find_visually 要另有佐证才交出去。
+     * The accuracy of visual grounding (boxing elements on a screenshot) has been verified. For a model that isn't verified, find_visually needs separate corroboration before handing over the point it boxes.
      */
     val groundingVerified: Boolean = false,
-    /** 服务端怎样复用相同的提示词开头(省钱、提速);由适配器按它决定请求里带不带缓存标记。 */
+    /** How the server reuses an identical prompt beginning (cheaper, faster); the adapter uses it to decide whether requests carry cache marks. */
     val promptCaching: PromptCaching = PromptCaching.Implicit,
-    /** 服务商明确公布的一次请求图片上限;未知时不猜。 */
+    /** The per-request image limit the provider has explicitly published; not guessed when unknown. */
     val maxImages: Int = Int.MAX_VALUE,
-    /** 可选的本地压缩触发点，按整份请求的 token 数计。 */
+    /** Optional local compaction trigger point, counted in tokens of the whole request. */
     val compactionTriggerTokens: Int? = null,
-    /** 按往返轮数触发压缩:活着的工具往返超过 keepRecent + 这个值就折(null=不按轮数,只按大小)。 */
+    /** Trigger compaction by round trips: fold when live tool round trips exceed keepRecent + this value (null = not by rounds, only by size). */
     val compactionEveryRounds: Int? = null,
     /**
-     * 这个模型一次回复最多多少 token(内置模型资料的 `limit.output`,见 [ModelFacts]);null 是不知道。
-     * 适配器和上下文预留都经 [OutputLimit] 取用,不直接读它。
+     * The most tokens this model gives in one reply (`limit.output` in the built-in model facts, see [ModelFacts]); null means unknown.
+     * Adapters and the context reserve get it through [OutputLimit] and don't read it directly.
      */
     val maxOutputTokens: Int? = null,
 )
 
 /**
- * [Implicit]:服务端自动按相同开头复用,请求里不用标。[Explicit]:要在消息上标出缓存到哪里(cache_control),
- * 不标就不复用。[None]:不复用。
+ * [Implicit]: the server reuses identical beginnings automatically, no marks needed in the request. [Explicit]: messages must be marked with where to cache up to (cache_control),
+ * otherwise nothing is reused. [None]: no reuse.
  */
 enum class PromptCaching(val wire: String) {
     Implicit("implicit"), Explicit("explicit"), None("none");

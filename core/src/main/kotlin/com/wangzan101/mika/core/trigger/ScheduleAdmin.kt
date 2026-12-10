@@ -1,20 +1,21 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.trigger
 
-/** 本机用户的计划管理；宿主负责持久化和重新布置闹钟。 */
+/** Plan management for the user on this phone; the host is responsible for persistence and for setting the alarms again. */
 interface ScheduleAdmin {
     fun list(threadId: String): List<TriggerDefinition>
     fun setEnabled(threadId: String, id: String, enabled: Boolean): Boolean
     fun remove(threadId: String, id: String): Boolean
     fun reschedule(threadId: String, id: String, atMs: Long): Boolean
     fun runNow(threadId: String, id: String): Boolean
-    /** 保存完整编辑后的同一计划；宿主再次核对当前归属，且保留最新执行账本。 */
+    /** Saves the same plan after a full edit; the host checks the current ownership again and keeps the latest execution ledger. */
     fun edit(threadId: String, id: String, change: (TriggerDefinition) -> TriggerDefinition): EditedSchedule? = null
 }
 
 data class EditedSchedule(val plan: TriggerDefinition, val scheduled: Scheduled)
 
 /**
- * 存下一个定时任务之后的情况:[onTime] 为 false 表示系统没准许准时闹钟(到点可能不准时或起不来);
- * 这时 [userNotified] 说这次有没有真的给用户发出去开启的提示。
+ * What happened after a scheduled task was saved: [onTime] false means the system has not granted exact alarms (at the due time it may be late or not start at all);
+ * in that case [userNotified] says whether a prompt to turn it on was actually sent to the user this time.
  */
 data class Scheduled(val onTime: Boolean, val userNotified: Boolean = false)

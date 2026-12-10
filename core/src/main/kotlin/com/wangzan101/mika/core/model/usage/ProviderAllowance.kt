@@ -14,7 +14,7 @@ import okhttp3.Request
 import java.math.BigDecimal
 import java.util.concurrent.TimeUnit
 
-/** 查询地址固定在官方服务上，配置里的 Base URL 只用于选择服务商。 */
+/** The query URL is fixed to the official service; the Base URL in the configuration is only used to choose the provider. */
 enum class AllowanceSource(internal val url: String) {
     // 한국향 포크: 원본에 있던 중국 서비스 세 곳의 잔액 조회는 그 프리셋과 함께 뺐다
     OpenRouter("https://openrouter.ai/api/v1/key"),
@@ -25,7 +25,7 @@ data class AllowanceMoney(val amount: BigDecimal, val currency: String)
 sealed interface ProviderAllowance {
     data class Balance(val amounts: List<AllowanceMoney>) : ProviderAllowance
 
-    /** remaining 为 null 表示这把 Key 没有配置支出上限。 */
+    /** remaining null means this key has no spending limit configured. */
     data class KeyLimit(val remaining: AllowanceMoney?, val reset: ResetPeriod? = null) : ProviderAllowance
 }
 

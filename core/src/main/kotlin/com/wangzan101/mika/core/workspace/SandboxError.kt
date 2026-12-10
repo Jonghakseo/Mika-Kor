@@ -1,4 +1,5 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.workspace
 
-/** 沙箱实现报给工具层的已知错误;[code] 原样成为工具结果的 error(如 sandbox_network_isolation_unavailable)。 */
+/** Known errors the sandbox implementation reports to the tool layer; [code] becomes the tool result's error unchanged (such as sandbox_network_isolation_unavailable). */
 class SandboxError(val code: String, message: String, val recoverable: Boolean = false) : Exception(message)

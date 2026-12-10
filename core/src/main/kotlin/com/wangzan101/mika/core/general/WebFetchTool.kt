@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.general
 
 import com.wangzan101.mika.core.model.wholeEnd
@@ -23,11 +24,11 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * 不开浏览器把一页取成文字(见 [WebFetch]);长页分段,用 offset 接着读。
- * 取不到正文时明确让模型改用内置浏览器读这一页,不自己去开。
+ * Fetch a page as text without opening a browser (see [WebFetch]); long pages are split into segments, continue reading with offset.
+ * When the body can't be fetched, explicitly tell the model to read this page with the built-in browser instead, rather than opening it itself.
  */
 internal object WebFetchTool : AgentTool {
-    /** 一次最多带这么多正文字符:不把整页不可信内容一次送进模型上下文。 */
+    /** At most this many body characters at a time: the whole page of untrusted content is not sent into the model context at once. */
     const val MAX_CHARS = 30_000
     private const val DEFAULT_CHARS = 12_000
     private const val MAX_LINKS = 30

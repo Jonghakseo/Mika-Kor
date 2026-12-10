@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.run.record
 
-/** 运行记录的接收方。实现方自己吞掉写盘错误:记录失败不能影响任务。 */
+/** Receiver of the run record. Implementations swallow their own disk write errors: a failure to record must not affect the task. */
 interface RunSink {
     fun event(e: RunEvent)
 
-    /** [png] 是第 [mediaId] 张存下的画面。 */
+    /** [png] is the [mediaId]-th saved frame. */
     fun media(mediaId: Int, png: ByteArray) {}
 
     companion object {

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.trigger
 
 import com.wangzan101.mika.core.screen.observation.Untrusted
@@ -6,12 +7,12 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.serialization.Serializable
 
-/** 条件满足时什么时候执行动作。存盘用枚举名,[wire] 是 schedule_task 参数里的写法。 */
+/** When to run the action once the condition is met. Stored as the enum name; [wire] is how it is written in the schedule_task arguments. */
 @Serializable
 enum class ConditionNotify(val wire: String) {
-    /** 只在条件从不满足变成满足时执行。 */
+    /** Run only when the condition goes from not met to met. */
     BecomesMet("becomes_met"),
-    /** 每次检查满足都执行。 */
+    /** Run every time a check finds it met. */
     EachTimeMet("each_time_met");
 
     companion object {
@@ -19,17 +20,17 @@ enum class ConditionNotify(val wire: String) {
     }
 }
 
-/** 一次有效检查之后:要不要执行动作、不执行的原因(时段账本里的机器码)、更新后的计划。 */
+/** After a valid check: whether to run the action, the reason for not running it (machine code in the window ledger), and the updated plan. */
 data class ConditionDecision(val fire: Boolean, val reason: String?, val next: TriggerDefinition)
 
 const val CONDITION_NOT_MET = "condition_not_met"
 const val CONDITION_UNCHANGED = "condition_unchanged"
 const val CONDITION_COOLDOWN = "cooldown"
 const val CONDITION_PLAN_EDITED = "plan_edited"
-/** 用户暂停了条件计划:正在跑的那次检查办完也不再派发动作。 */
+/** The user paused the condition plan: even when the check currently running finishes, no action is fired. */
 const val CONDITION_PLAN_DISABLED = "plan_disabled"
 
-/** 编辑界面可能打开了很久，保留存储中的最新检查状态，除非用户修改了检查规则。 */
+/** The edit screen may have been open for a long time; keep the latest check state from storage unless the user changed the check rules. */
 internal fun TriggerDefinition.withConditionHistoryFrom(previous: TriggerDefinition): TriggerDefinition {
     val sameCondition = conditionGoal == previous.conditionGoal && notifyWhen == previous.notifyWhen &&
         cooldownMs == previous.cooldownMs && reminderText == previous.reminderText
@@ -43,12 +44,12 @@ internal fun TriggerDefinition.withConditionHistoryFrom(previous: TriggerDefinit
 }
 
 /**
- * 有效检查之后怎么办。想执行:满足,且每次满足都执行或上次不是满足。
- * 冷却从上次执行动作那次检查的计划时间([slotMs])算起,检查跑得快慢不影响;
- * 冷却期内想执行的这次跳过、不补跑:[TriggerDefinition.lastConditionMet] 不动,冷却结束后的检查满足照样执行;
- * 设备的真实时间回调到上次执行之前时算冷却已结束;
- * 计划时间早于上次执行(如「立即执行」之后才认领的晚到时段)仍算冷却期内,执行了也不把上次执行时间往回改。
- * 基准从没有过时记下这次看到的值;执行时换成这次的值(没给值时留着原来的)。基准时间用实际时间 [nowMs]。
+ * What to do after a valid check. Wants to run: the condition is met, and either it runs every time it is met or last time it was not met.
+ * The cooldown counts from the scheduled time ([slotMs]) of the check that last ran the action, regardless of how fast or slow checks run;
+ * a run wanted during the cooldown is skipped and not run late: [TriggerDefinition.lastConditionMet] is left alone, so a check after the cooldown that finds it met still runs;
+ * when the device's real time is set back to before the last run, the cooldown counts as over;
+ * a scheduled time earlier than the last run (such as a late window claimed only after a "run now") still counts as within the cooldown, and running it does not move the last run time backward.
+ * When there has never been a baseline, record the value seen this time; on a run, replace it with this value (keep the old one when no value was given). The baseline time uses the actual time [nowMs].
  */
 fun TriggerDefinition.afterCheck(outcome: ConditionOutcome.Checked, nowMs: Long, slotMs: Long = nowMs): ConditionDecision {
     val want = outcome.met && (notifyWhen == ConditionNotify.EachTimeMet || lastConditionMet != true)
@@ -68,8 +69,8 @@ fun TriggerDefinition.afterCheck(outcome: ConditionOutcome.Checked, nowMs: Long,
 }
 
 /**
- * 动作没能启动:当作这次没有执行,下次满足再试。检查前已有基准时退回它;检查前没有基准时留着这次记下的
- * (仍是「第一次检查到的值」)。这次检查看到的值([TriggerDefinition.lastValue])留着。
+ * The action failed to start: treat it as not run this time and try again the next time the condition is met. If there was a baseline before the check, go back to it; if not, keep the one recorded this time
+ * (it is still "the value seen by the first check"). The value seen by this check ([TriggerDefinition.lastValue]) is kept.
  */
 fun TriggerDefinition.revertFire(before: TriggerDefinition): TriggerDefinition =
     copy(lastConditionMet = false, lastFiredAtMs = before.lastFiredAtMs,
@@ -78,7 +79,7 @@ fun TriggerDefinition.revertFire(before: TriggerDefinition): TriggerDefinition =
 
 private val CHECK_TIME: DateTimeFormatter = DateTimeFormatter.ISO_OFFSET_DATE_TIME
 
-/** 条件检查运行的目标:条件原文、比较基准、只输出 JSON 的要求。没有条件时为 null。 */
+/** Goal of the condition check run: the condition text as written, the comparison baseline, and the requirement to output only JSON. Null when there is no condition. */
 fun TriggerDefinition.conditionCheckGoal(zone: ZoneId): String? {
     val condition = conditionGoal ?: return null
     val baseline = baselineValue

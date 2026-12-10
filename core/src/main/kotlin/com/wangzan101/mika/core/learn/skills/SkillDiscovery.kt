@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.skills
 
 import com.wangzan101.mika.core.learn.memory.SensitiveFilter
@@ -8,13 +9,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import java.security.MessageDigest
 
-/** 一棵文件树:相对路径(`/` 分隔,不以 `/` 开头)→ 内容。 */
+/** A file tree: relative path (`/`-separated, not starting with `/`) -> content. */
 object SkillTree {
-    /** 每份技能的上限,和 `npx skills` 一致。 */
+    /** Limits per skill, the same as `npx skills`. */
     const val MAX_BYTES = 10L shl 20
     const val MAX_FILES = 1000
 
-    /** 整棵目录的指纹:按路径排序,路径、长度、内容依次进 SHA-256。 */
+    /** Fingerprint of the whole directory: sorted by path, path, length and content are fed into SHA-256 in turn. */
     fun hash(files: Map<String, ByteArray>): String {
         val md = MessageDigest.getInstance("SHA-256")
         for ((rel, bytes) in files.toSortedMap()) {
@@ -25,33 +26,33 @@ object SkillTree {
         return md.digest().joinToString("") { "%02x".format(it) }
     }
 
-    /** 路径安全:相对、没有 `..`、没有空段、不是隐藏的版本库目录。 */
+    /** Path safety: relative, no `..`, no empty segments, not a hidden version-control directory. */
     fun safe(rel: String): Boolean =
         rel.isNotEmpty() && !rel.startsWith("/") && '\\' !in rel && '\u0000' !in rel &&
             rel.split('/').none { it.isEmpty() || it == "." || it == ".." } && !rel.startsWith(".git/")
 }
 
-/** 导入时找到的一份技能,预览、加入都用它。[files] 是技能目录里除 SKILL.md 之外的文件(相对技能目录)。 */
+/** One skill found on import, used for both preview and adding. [files] are the files in the skill directory other than SKILL.md (relative to the skill directory). */
 data class ImportCandidate(
-    /** 规范化后的名字(也是存放目录名)。 */
+    /** The normalized name (also the storage directory name). */
     val name: String,
-    /** 原文写的名字(规范化前)。 */
+    /** The name written in the original (before normalization). */
     val originalName: String?,
-    /** 技能在来源树里的位置:目录,或单文件技能的文件路径;根目录为空串。 */
+    /** The skill's location in the source tree: a directory, or the file path for a single-file skill; empty string for the root directory. */
     val path: String,
-    /** 原样的主文件内容,存成 SKILL.md。 */
+    /** The main file's content as is, stored as SKILL.md. */
     val markdown: String,
     val files: Map<String, ByteArray>,
     val meta: SkillMeta,
-    /** 修正码:导入时按规则补、改了什么(原文不动的补法也记)。 */
+    /** Fix codes: what was filled in or changed by rule on import (fixes that leave the original unchanged are recorded too). */
     val fixes: List<String>,
-    /** 提示码:不拦,只给用户看(敏感内容、正文很长、要 MCP……)。 */
+    /** Warning codes: not blocking, only shown to the user (sensitive content, very long body, needs MCP...). */
     val warnings: List<String>,
-    /** 标准写法(目录里有 SKILL.md);false 是命令、规则、README 这类适配来的。 */
+    /** Standard form (the directory has a SKILL.md); false means it was built from a command, rule, README or the like by adaptation. */
     val standard: Boolean,
-    /** 太大或没有正文,不能加入。 */
+    /** Too large or has no body; can't be added. */
     val blocked: String? = null,
-    /** Codex `agents/openai.yaml` 里写的显示名、是否只能手动调用、MCP 依赖。 */
+    /** Display name, manual-invocation-only flag and MCP dependencies written in Codex `agents/openai.yaml`. */
     val codexDisplay: String? = null,
     val codexManualOnly: Boolean = false,
     val codexMcp: List<String> = emptyList(),
@@ -60,20 +61,20 @@ data class ImportCandidate(
     val manualOnly: Boolean get() = meta.manualOnly || codexManualOnly
     val mcp: List<String> get() = (meta.mcp + codexMcp).distinct()
     val totalBytes: Long get() = markdown.toByteArray().size.toLong() + files.values.sumOf { it.size.toLong() }
-    /** 整份技能(SKILL.md + 附件)的指纹。 */
+    /** Fingerprint of the whole skill (SKILL.md + attachments). */
     val treeHash: String get() = SkillTree.hash(files + (SKILL_FILE to markdown.toByteArray(Charsets.UTF_8)))
 
     companion object { const val SKILL_FILE = "SKILL.md" }
 }
 
 /**
- * 从一棵文件树里找技能,规则照 `npx skills`(和生态一致):
- * 1. `.claude-plugin/marketplace.json` / `plugin.json` 声明的技能目录;
- * 2. 根目录的 SKILL.md;
- * 3. 约定目录(`skills/`、`.claude/skills/`、`.agents/skills/`……)往下最多 3 层,浅的遮住深的;
- * 4. 全树递归找 SKILL.md(不分大小写,跳过 node_modules、.git、测试样例);
- * 5. 还没有:非标准写法逐个适配(Claude 命令和子代理、Cursor `.mdc` 规则、带头部的平铺 md、只有 README 的仓库)。
- * 每份技能按 [build] 补名字、描述,修正码记在 [ImportCandidate.fixes]。
+ * Finds skills in a file tree, with the rules of `npx skills` (consistent with the ecosystem):
+ * 1. skill directories declared in `.claude-plugin/marketplace.json` / `plugin.json`;
+ * 2. SKILL.md in the root directory;
+ * 3. conventional directories (`skills/`, `.claude/skills/`, `.agents/skills/`...) down to at most 3 levels, shallower ones shadowing deeper ones;
+ * 4. a recursive search of the whole tree for SKILL.md (case-insensitive, skipping node_modules, .git and test fixtures);
+ * 5. if still none: adapt non-standard forms one by one (Claude commands and subagents, Cursor `.mdc` rules, flat md files with a header, repositories with only a README).
+ * Each skill gets its name and description filled in by [build], and fix codes are recorded in [ImportCandidate.fixes].
  */
 object SkillDiscovery {
     private val CONVENTIONAL = listOf(
@@ -87,8 +88,8 @@ object SkillDiscovery {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
     /**
-     * [focus] 是来源指定的子路径(GitHub `/tree/<ref>/<路径>`、`/blob/.../SKILL.md`),只在它下面找;
-     * 指到一个文件时就是那一份。
+     * [focus] is the sub-path specified by the source (GitHub `/tree/<ref>/<path>`, `/blob/.../SKILL.md`); only search below it;
+     * when it points to a file, that file is the one skill.
      */
     fun discover(tree: Map<String, ByteArray>, focus: String = ""): List<ImportCandidate> {
         val all = tree.filterKeys(SkillTree::safe)
@@ -110,7 +111,7 @@ object SkillDiscovery {
         return unique(candidates.map { it.copy(path = (prefix + it.path).trimEnd('/')) })
     }
 
-    /** 同一次导入里重名的加序号。 */
+    /** Duplicate names within the same import get a sequence number. */
     private fun unique(list: List<ImportCandidate>): List<ImportCandidate> {
         val seen = HashMap<String, Int>()
         return list.map { c ->
@@ -128,7 +129,7 @@ object SkillDiscovery {
 
     private fun declared(tree: Map<String, ByteArray>): List<String>? {
         val dirs = linkedSetOf<String>()
-        // 去掉空段和 `.` 段:`./`、`.` 是根目录,`./plugins/x/` 是 `plugins/x`
+        // Drop empty segments and `.` segments: `./` and `.` are the root directory, `./plugins/x/` is `plugins/x`
         fun norm(p: String) = p.split('/').filter { it.isNotEmpty() && it != "." }.joinToString("/")
         fun addSkillsOf(root: String, skills: kotlinx.serialization.json.JsonElement?) {
             val base = norm(root)
@@ -173,7 +174,7 @@ object SkillDiscovery {
             .filter { d -> d.split('/').none { it in SKIP_DIRS } }
             .let(::shadow)
 
-    /** [root] 下最多 [depth] 层里有 SKILL.md 的目录。 */
+    /** Directories at most [depth] levels below [root] that contain a SKILL.md. */
     private fun within(tree: Map<String, ByteArray>, root: String, depth: Int): List<String> {
         val p = if (root.isEmpty()) "" else "$root/"
         return tree.keys.filter { it.startsWith(p) && it.substringAfterLast('/').equals(ImportCandidate.SKILL_FILE, true) }
@@ -182,13 +183,13 @@ object SkillDiscovery {
             .let(::shadow)
     }
 
-    /** 浅的遮住深的:一个技能目录里面再嵌的 SKILL.md 算它的附件。 */
+    /** Shallower shadows deeper: a SKILL.md nested inside a skill directory counts as its attachment. */
     private fun shadow(dirs: List<String>): List<String> = dirs.sortedBy { it.count { c -> c == '/' } }.fold(mutableListOf()) { acc, d ->
         if (acc.none { a -> a.isEmpty() || d.startsWith("$a/") }) acc += d
         acc
     }
 
-    /** 没有 SKILL.md 时:带头部(有 description 或 name)的 md / mdc 各算一份;都没有时用 README。 */
+    /** When there is no SKILL.md: each md / mdc with a header (having description or name) counts as one skill; if there are none, use the README. */
     private fun nonStandard(tree: Map<String, ByteArray>): List<ImportCandidate> {
         val mds = tree.keys.filter { k ->
             val n = k.substringAfterLast('/').lowercase()
@@ -207,9 +208,9 @@ object SkillDiscovery {
     }
 
     /**
-     * 一份技能:[dir] 是技能目录(单文件技能为文件路径本身,这时没有附件),[file] 是主文件。
-     * [taken] 是同一次找到的其他技能目录:嵌在本目录里的那些不算本技能的附件。
-     * [rootName] 是 [dir] 为空时的目录名(来源指到的那个目录;整个来源的根目录没有名字,为空串)。
+     * One skill: [dir] is the skill directory (for a single-file skill, the file path itself, and then there are no attachments), [file] is the main file.
+     * [taken] are the other skill directories found in the same pass: those nested in this directory do not count as this skill's attachments.
+     * [rootName] is the directory name when [dir] is empty (the directory the source points to; the root of the whole source has no name and is an empty string).
      */
     private fun build(tree: Map<String, ByteArray>, dir: String, file: String, standard: Boolean, taken: Set<String>, rootName: String = ""): ImportCandidate {
         val fixes = mutableListOf<String>()
@@ -225,7 +226,7 @@ object SkillDiscovery {
             k.startsWith(p) && k != file && others.none { o -> k.startsWith("$o/") }
         }.mapKeys { it.key.removePrefix(p) }
         if (!single && file.substringAfterLast('/') != ImportCandidate.SKILL_FILE) fixes += "skill_file_renamed"
-        // 名字:原文的 name → 目录名(单文件为文件名)→ skill-<短指纹>
+        // Name: the original's name -> directory name (file name for a single file) -> skill-<short fingerprint>
         val base = (if (single) file.substringAfterLast('/').substringBeforeLast('.') else dir.ifEmpty { rootName }.substringAfterLast('/'))
         val original = meta.name
         val fromName = original?.let(::normalizeName)?.takeIf { it.isNotEmpty() }
@@ -247,7 +248,7 @@ object SkillDiscovery {
         if (meta.body.lines().size > 500) warnings += "body_long"
         if (SensitiveFilter.hit(markdown) != null) warnings += "sensitive"
         if (meta.mcp.isNotEmpty()) warnings += "needs_mcp"
-        // Codex:agents/openai.yaml 写的显示名、能不能自动调用、MCP 依赖
+        // Codex: display name, whether it can be invoked automatically, and MCP dependencies written in agents/openai.yaml
         val openai = files["agents/openai.yaml"]?.decodeToString()?.let { SkillYaml.parse("---\n$it\n---\n").fields }.orEmpty()
         val iface = SkillYaml.map(openai, "interface")
         val policy = SkillYaml.map(openai, "policy")
@@ -271,7 +272,7 @@ object SkillDiscovery {
         )
     }
 
-    /** 非标准来源的种类(修正码)。 */
+    /** Kind of non-standard source (fix code). */
     private fun sourceKind(file: String, single: Boolean): String? {
         if (!single) return null
         val lower = file.lowercase()
@@ -285,7 +286,7 @@ object SkillDiscovery {
         }
     }
 
-    /** 小写字母、数字、连字符;不含 ASCII 字母数字的(中文名)为空串,由调用方退到目录名。 */
+    /** Lowercase letters, digits and hyphens; empty string if it contains no ASCII letters or digits (Chinese names), and the caller falls back to the directory name. */
     fun normalizeName(raw: String): String =
         raw.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').take(64).trim('-')
 }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import com.wangzan101.mika.core.prompt.Feedback
@@ -7,15 +8,15 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * 小应用的「名片」（设计稿 §10.1 miniapp_open 带 id、§10.2 绑定对话的开局）：给模型看的紧凑文字——
- * 说明、表结构和行数、动作和参数、数据来源和开关、界面文件大小与大纲。不放文件全文，要看时按文件读。
+ * The mini app's "card" (design doc §10.1 miniapp_open with an id, §10.2 opening of a bound conversation): compact text for the model,
+ * with the description, table structure and row counts, actions and parameters, data sources and their switches, UI file sizes and outlines. No full file text; read by file when needed.
  */
 object MiniAppCard {
     private val TAG = Regex("<(mika-[a-z0-9-]+)")
     private val FUNCTION = Regex("""\bfunction\s+([A-Za-z_$][\w$]*)|\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\(""")
     private val TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
-    /** [counts] 是各表行数；[files] 是界面、脚本文件的字节数；[outline] 是各文件的大纲（[outline] 算的）。时间按 [zone] 写。 */
+    /** [counts] are the row counts per table; [files] are the byte sizes of UI and script files; [outline] is each file's outline (computed by [outline]). Times are written in [zone]. */
     fun render(
         entry: MiniAppEntry,
         m: MiniAppManifest,
@@ -58,8 +59,8 @@ object MiniAppCard {
     }.trimEnd()
 
     /**
-     * 还关着的数据来源要谁、在哪打开（`miniapp.feeds_off`，有通知类时 `miniapp.feeds_off_notification`）：只有用户能在小应用页的「数据来源」里打开，Mika 开不了；
-     * 通知类还要通知使用权。都开着（或没有数据来源）为 null。名片、存好的结果都带这一句，模型被要求打开时就告诉用户去哪点，不去试。
+     * Who can turn on the data sources still off, and where (`miniapp.feeds_off`, or `miniapp.feeds_off_notification` when there are notification ones): only the user can turn them on under "Data sources" on the mini app page, Mika cannot;
+     * notification ones also need notification access. Null when all are on (or there are no data sources). The card and the saved result both carry this sentence, so when the model is asked to turn one on it tells the user where to tap instead of trying.
      */
     fun feedsOffNote(m: MiniAppManifest, states: Map<String, FeedState>): String? {
         val off = m.feeds.filter { states[it.id]?.enabled != true }
@@ -68,14 +69,14 @@ object MiniAppCard {
         return Feedback.format(key, "feeds" to off.joinToString(", ") { "${it.id} (${it.title})" })
     }
 
-    /** 界面文件的大纲：出现的 `mika-*` 组件名（去重、按先后），再接 `function 名字` 和 `const 名字 = (` 的名字。 */
+    /** Outline of a UI file: the `mika-*` component names that appear (deduplicated, in order), followed by the names from `function name` and `const name = (`. */
     fun outline(html: String): List<String> {
         val tags = TAG.findAll(html).map { it.groupValues[1] }
         val functions = FUNCTION.findAll(html).map { it.groupValues[1].ifEmpty { it.groupValues[2] } }
         return (tags + functions).distinct().toList()
     }
 
-    /** `amount money required`、`category enum(吃饭|交通) default 其他`、`product ref→products`。 */
+    /** `amount money required`, `category enum(吃饭|交通) default 其他`, `product ref→products`. */
     private fun column(name: String, d: ColumnDecl): String = buildString {
         append(name).append(' ').append(d.type.name)
         if (d.type == ColType.enum) append(d.values.joinToString("|", "(", ")"))
@@ -84,7 +85,7 @@ object MiniAppCard {
         d.default?.let { append(" default ").append((it as? JsonPrimitive)?.content ?: it.toString()) }
     }
 
-    /** `add(amount*, category) insert entries · 记一笔`；* 是不给就被拒的参数。 */
+    /** `add(amount*, category) insert entries · 记一笔`; * marks parameters that get the call rejected if not given. */
     private fun action(name: String, a: ActionDecl, m: MiniAppManifest): String {
         val table = a.table?.let { m.tables[it] }
         val params: List<String> = when (a.kind) {
@@ -94,7 +95,7 @@ object MiniAppCard {
             }
             ActionKind.update -> listOf("_id*") + (a.params ?: table?.columns?.keys?.toList().orEmpty())
             ActionKind.delete -> listOf("_id*")
-            // 过滤参数带上比的列和比较符（from: at >=）：只给日期时 < 和 <= 差一整天，模型得看得到
+            // Filter parameters carry the compared column and operator (from: at >=): when only a date is given, < and <= differ by a whole day, and the model has to see that
             ActionKind.query, ActionKind.aggregate -> a.filters.map { (param, expr) -> "$param: ${expr.trim()}" }
             ActionKind.ask_mika, ActionKind.ai -> {
                 val used = templateParams(a.goal.orEmpty() + "\n" + a.prompt.orEmpty()).toSet()

@@ -1,11 +1,12 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.run.record.RunSink
 
 /**
- * 运行记录按因果先后写:一次调用里读到、记进证据账本的观察([observed])先存着,跟在这次调用的工具结果后面写出;
- * 没有工具结果的读取(交还时读的一屏、批做完后看的一眼)在下一条别的事件之前写出。模型回复与工具结果之间不插别的。
+ * Run records are written in causal order: observations read during a call and recorded in the evidence ledger ([observed]) are held back and written out after that call's tool result;
+ * reads without a tool result (the screen read on hand back, the glance after a batch finishes) are written out before the next other event. Nothing else goes between a model reply and its tool results.
  */
 internal class RecordOrder(private val sink: RunSink) : RunSink {
     private val pending = mutableListOf<RunEvent.Observed>()

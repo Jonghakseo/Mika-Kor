@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.device.access
 
 import com.wangzan101.mika.core.model.*
@@ -7,8 +8,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.*
 
 /**
- * 按主要用途给应用分类(只用于整理和推荐,不改变权限)。
- * [language] 是分类理由用的语言(界面语言),由调用方给;分类名本身是固定的英文枚举。
+ * Categorizes apps by their main use (only for organizing and recommendations; doesn't change permissions).
+ * [language] is the language of the categorization reason (the UI language), given by the caller; the category names themselves are a fixed English enum.
  */
 class AppClassifier(
     private val model: ChatModel,

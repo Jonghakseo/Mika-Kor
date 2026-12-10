@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.sandbox
 
 import com.wangzan101.mika.core.model.Part
@@ -13,14 +14,14 @@ import com.wangzan101.mika.core.safety.guard.Severity
 import com.wangzan101.mika.core.safety.guard.actionSignature
 import com.wangzan101.mika.core.safety.guard.OffScreenGuard
 
-/** 一个任务里沙箱命令累计最多跑这么久。 */
+/** The longest total time sandbox commands may run in one task. */
 const val SANDBOX_BUDGET_MS = 30 * 60_000L
 private val SANDBOX_COMMANDS = setOf(RunCommand.name, RunBundledScript.name)
 private const val SANDBOX_LOOP_WARN = 3
 private const val SANDBOX_LOOP_STOP = 5
 private const val SANDBOX_LOOP_HINT = "This exact command has failed several times in a row. Do not repeat it unchanged: read the error, then try a different approach."
 
-/** 沙箱命令的守卫(每次任务一份):同一条命令原样重复且失败的次数,和累计运行时长。屏幕守卫不看沙箱工具。 */
+/** Guard for sandbox commands (one per task): how many times the same command was repeated verbatim and failed, and total run time. The screen guard doesn't look at sandbox tools. */
 class SandboxGuard(private val budgetMs: Long = SANDBOX_BUDGET_MS) : OffScreenGuard {
     private var usedMs = 0L
     private var lastSignature: String? = null
@@ -29,7 +30,7 @@ class SandboxGuard(private val budgetMs: Long = SANDBOX_BUDGET_MS) : OffScreenGu
     override var stop: GuardVerdict? = null
         private set
 
-    /** 时长用完时代替执行的结果;没用完为 null。分钟数跟着实际预算走(默认 30,设置里可调档位)。 */
+    /** The result returned instead of executing once the time is used up; null if not used up. The minute count follows the actual budget (30 by default; the level is adjustable in settings). */
     override fun exhausted(tool: String): JsonObject? {
         if (tool !in SANDBOX_COMMANDS || usedMs < budgetMs) return null
         return buildJsonObject {
@@ -39,7 +40,7 @@ class SandboxGuard(private val budgetMs: Long = SANDBOX_BUDGET_MS) : OffScreenGu
         }
     }
 
-    /** 命令的时限不超过剩下的时长,一条命令不会把累计时长冲过上限。参数不对的原样交给工具层去拒。 */
+    /** A command's time limit doesn't exceed the remaining time, so no single command pushes the total past the cap. Invalid arguments are passed on unchanged for the tool layer to reject. */
     override fun capTimeout(call: Part.ToolCall, args: JsonObject): Part.ToolCall {
         if (call.name !in SANDBOX_COMMANDS || args.isEmpty()) return call
         val leftSec = ((budgetMs - usedMs) / 1000).coerceAtLeast(1)

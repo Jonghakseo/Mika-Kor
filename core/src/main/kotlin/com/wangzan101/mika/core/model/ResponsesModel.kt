@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import com.wangzan101.mika.core.net.jsonObjectOrNull
@@ -20,43 +21,43 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * 请求时带的 Bearer 令牌。[fresh] 为真表示上一个被拒了(HTTP 401),要先换一个新的;换不到抛 [ModelError]。
- * 没有令牌(本地服务)为 null。[refreshable] 为假的(固定的 API Key)被拒后不再重试。
+ * The Bearer token sent with requests. [fresh] true means the previous one was rejected (HTTP 401) and a new one must be obtained first; throws [ModelError] when none can be obtained.
+ * Null when there is no token (local services). One whose [refreshable] is false (a fixed API key) is not retried after rejection.
  */
 interface BearerToken {
     val refreshable: Boolean get() = false
     suspend fun get(fresh: Boolean): String?
 
     companion object {
-        /** 固定的 API Key。 */
+        /** A fixed API key. */
         fun fixed(key: String?): BearerToken = object : BearerToken {
             override suspend fun get(fresh: Boolean): String? = key
         }
     }
 }
 
-/** OpenAI Responses 的显式速度档位;不选时由服务端决定。 */
+/** Explicit speed levels of OpenAI Responses; when none is chosen, the server decides. */
 enum class OpenAiServiceTier(val requestValue: String) {
     Fast("priority"),
     Ultrafast("ultrafast"),
 }
 
 /**
- * OpenAI Responses 接口(`POST {base}/responses`),一律流式、不在服务端存对话(`store:false`):每次把要用的上下文都放在
- * `input` 数组里发,系统提示词放 `instructions`,对话里的系统消息改成 developer 消息(system 消息条目有的服务端不收)。
- * 工具是 function 工具(`strict:false`,Mika 的参数 schema 不按严格模式写);结果按 `function_call_output` 回给模型。
- * 思考强度和速度仅在用户选择时分别发 `reasoning.effort`、`service_tier`。温度不发;回复上限(`max_output_tokens`)
- * 只在模型资料写明了上限时发([OutputLimit.known]),ChatGPT 套餐那条路不收,不发。
+ * OpenAI Responses API (`POST {base}/responses`), always streaming, without storing the conversation on the server (`store:false`): each time all the needed context is sent in the
+ * `input` array, the system prompt goes in `instructions`, and system messages in the conversation become developer messages (some servers don't accept system message items).
+ * Tools are function tools (`strict:false`, Mika's argument schemas aren't written for strict mode); results go back to the model as `function_call_output`.
+ * Thinking effort and speed are sent as `reasoning.effort` and `service_tier` only when the user chooses them. Temperature is not sent; the reply limit (`max_output_tokens`)
+ * is only sent when the model data states a limit ([OutputLimit.known]); the ChatGPT plan route doesn't accept it, so it isn't sent there.
  *
- * 推理模型的思考:请求加密后的思考内容(`include: reasoning.encrypted_content`),原样存在这一回合第一个工具调用的
- * [Part.ToolCall.opaque] 里,回放时放回工具调用前面,模型接着上一步的思路做;只给文字回答的回合不需要接着想,不存。
- * 服务端说不收 `include` 时去掉再发一次。
- * 调用方每轮只执行一个工具调用时([SingleToolCall]),带工具的请求发 `parallel_tool_calls: false`;服务端回 400 点了它的名时
- * 去掉再发,这个模型之后都不带([parallelRejected])。
+ * Thinking of reasoning models: request the encrypted thinking content (`include: reasoning.encrypted_content`), store it as is in the
+ * [Part.ToolCall.opaque] of this turn's first tool call, and on replay put it back before the tool call so the model continues its previous line of thought; turns that only give a text answer don't need to continue thinking and don't store it.
+ * When the server says it doesn't accept `include`, drop it and send again.
+ * When the caller executes only one tool call per turn ([SingleToolCall]), requests with tools send `parallel_tool_calls: false`; when the server returns a 400 naming it,
+ * drop it and send again, and this model never includes it afterwards ([parallelRejected]).
  *
- * 只有收到 `response.completed`(或 `response.incomplete`)才算成功;流在这之前断开当作网络故障(会重试)。
- * [chatGptPlan] 为真时请求用的是用户的 ChatGPT 套餐额度:HTTP 429 是额度到了上限、403 是账号不能这样用,都不重试。
- * [accountLogin] 是用别家账号登录(如 xAI)时那一家的名字:HTTP 403 是订阅档位不能用这个接口([ModelError.AccountPlanNotAllowed])。
+ * Only receiving `response.completed` (or `response.incomplete`) counts as success; a stream cut off before that is treated as a network failure (retried).
+ * When [chatGptPlan] is true the request uses the user's ChatGPT plan allowance: HTTP 429 means the allowance hit its limit, 403 means the account can't be used this way; neither is retried.
+ * [accountLogin] is the provider's name when signed in with another provider's account (such as xAI): HTTP 403 means the subscription level can't use this API ([ModelError.AccountPlanNotAllowed]).
  */
 class ResponsesModel(
     baseUrl: String,
@@ -65,22 +66,22 @@ class ResponsesModel(
     override val capabilities: Capabilities,
     private val http: OkHttpClient,
     private val chatGptPlan: Boolean = false,
-    /** 每个请求都带的头(见 [ClientHeaders]);令牌的头由适配器自己加。 */
+    /** Headers sent with every request (see [ClientHeaders]); the adapter adds the token's header itself. */
     private val headers: Map<String, String> = emptyMap(),
-    /** null 使用服务端默认;服务端拒绝所选档位时照常报错,不悄悄换档重试。 */
+    /** null uses the server default; when the server rejects the chosen level, report the error as usual instead of quietly retrying with another level. */
     private val reasoningEffort: String? = null,
     private val accountLogin: String? = null,
     private val serviceTier: OpenAiServiceTier? = null,
-    /** 固定 API Key 那条路:每次请求现取密钥池里的一把;null 表示用 [token](订阅登录、账号登录)。 */
+    /** The fixed API key route: each request takes a key fresh from the key pool; null means use [token] (subscription sign-in, account sign-in). */
     private val keySupplier: (() -> String?)? = null,
-    /** 密钥被上游拒绝(429/401/403)时带上 HTTP 状态码回调;接线处按状态决定冷却(429)还是标耗尽(401/403)。 */
+    /** Callback with the HTTP status code when the upstream rejects the key (429/401/403); the wiring decides by status between a cooldown (429) and marking it exhausted (401/403). */
     private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
 ) : StreamingChatModel {
     override val name: String get() = model
     private val endpoint = baseUrl.trim().trimEnd('/') + "/responses"
     private val json = Json { ignoreUnknownKeys = true }
     private val maxOutputTokens = if (chatGptPlan) null else OutputLimit.known(capabilities)
-    /** 服务端拒过 `parallel_tool_calls`:之后不再发。 */
+    /** The server has rejected `parallel_tool_calls`: never sent again. */
     @Volatile private var parallelRejected = false
 
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply =
@@ -100,8 +101,8 @@ class ResponsesModel(
             val (status, retryAfter, text) = if (supplier == null) {
                 HttpSupport.stream(http, request(bearer, system, messages, tools, includeReasoning, serial), stream::accept)
             } else {
-                // 固定 Key:先按适配器自己的说法分类(401 是这把密钥被拒,余额不足、模型无权等不算),
-                // 只有真鉴权/真限流才照池里的记账换下一把重发,和别的对话适配器同一套
+                // Fixed key: first classify by the adapter's own interpretation (401 means this key was rejected; insufficient balance, no permission for the model, etc. don't count),
+                // and only real auth/rate-limit failures are recorded in the pool and resent with the next key, the same way as the other chat adapters
                 requestWithKeyRotation({ supplier.invoke()?.takeIf { it.isNotBlank() } ?: bearer }, onKeyRejected,
                     { status, retryAfter, text -> httpError(status, retryAfter, text, errorBody(text)) }) { key ->
                     stream = ResponsesStream(onText, ::errorOf)
@@ -116,7 +117,7 @@ class ResponsesModel(
             }
             val err = errorBody(text)
             when {
-                // 固定 Key 的 401 是这把密钥被拒,已经在上面换过池里的下一把;没有别的可用密钥才走到这里,照常报错
+                // A 401 for a fixed key means this key was rejected, and the next one in the pool was already tried above; we only get here when no other key is usable, so report the error as usual
                 status == 401 && token.refreshable && !fresh -> fresh = true
                 status == 400 && includeReasoning && (err?.param == "include" || text.contains("reasoning.encrypted_content")) ->
                     includeReasoning = false
@@ -166,7 +167,7 @@ class ResponsesModel(
         put("strict", false)
     }
 
-    /** 一条内部消息展开成若干 `input` 条目:助手的话、思考、工具调用;工具结果各占一条;文字和图片合成一条消息。 */
+    /** One internal message expands into several `input` items: the assistant's words, thinking, tool calls; each tool result takes one; text and images are combined into one message. */
     private fun serialize(m: Message): List<JsonObject> {
         if (m.role == Role.Assistant) return assistantItems(m)
         val out = mutableListOf<JsonObject>()
@@ -219,7 +220,7 @@ class ResponsesModel(
         return root.str("detail")?.let { ErrorBody(null, it, null) }
     }
 
-    /** 流里的 `response.failed` / `error`,以及 HTTP 出错时内容里的 `error.code`。认不出的代码为 null。 */
+    /** `response.failed` / `error` in the stream, and `error.code` in the body of an HTTP error. Null for codes that aren't recognized. */
     private fun errorOf(code: String?, message: String, param: String?): ModelError? {
         if (serviceTier != null && param == "service_tier") {
             return ModelError.ServiceTierRejected(ModelAccessErrors.clip(message))
@@ -227,7 +228,7 @@ class ResponsesModel(
         return when (code) {
             "subscription_sharing_usage_limit_exceeded" -> ModelError.ChatGptLimitReached()
             "subscription_sharing_user_not_eligible" -> ModelError.ChatGptNotEligible(message.take(200))
-            // 服务端一时不可用:保留登录,过一会儿再试
+            // The server is temporarily unavailable: keep the sign-in and try again a little later
             "subscription_sharing_usage_unavailable", "subscription_sharing_user_unavailable" -> ModelError.Server(503)
             "subscription_sharing_unsupported_capability" -> ModelError.BadResponse("服务端不支持请求里的 ${param ?: "某项内容"}")
             "subscription_sharing_route_not_supported" -> ModelError.BadResponse("服务端不支持这个接口")
@@ -245,7 +246,7 @@ class ResponsesModel(
 
     private fun httpError(status: Int, retryAfter: String?, body: String, err: ErrorBody?): ModelError =
         err?.let { errorOf(it.code, it.message, it.param) }
-            // 账号登录已经核对过身份:没有认得出的错误代码的 403 是档位不够,不当成 Key 不对或某个模型没开通
+            // Account sign-in has already verified the identity: a 403 without a recognizable error code means the subscription level isn't enough; don't treat it as a wrong key or a model that isn't activated
             ?: (if (status == 403 && accountLogin != null) ModelError.AccountPlanNotAllowed(accountLogin, err?.message.orEmpty().take(200)) else null)
             ?: ModelHttp.reasoningEffortRejected(status, body)
             ?: ModelAccessErrors.of(status, body, model) ?: when {
@@ -267,8 +268,8 @@ class ResponsesModel(
 
 
 /**
- * 读 Responses 的事件流:`response.output_text.delta` 是逐段文字,`response.output_item.done` 是做完的一项
- * (消息、工具调用、思考),`response.completed` / `response.incomplete` 收尾,`response.failed` / `error` 是失败。
+ * Reads the Responses event stream: `response.output_text.delta` is text piece by piece, `response.output_item.done` is a finished item
+ * (message, tool call, thinking), `response.completed` / `response.incomplete` finish it, `response.failed` / `error` are failures.
  */
 private class ResponsesStream(
     private val onText: (String) -> Unit,
@@ -307,7 +308,7 @@ private class ResponsesStream(
         return errorOf(code, message, e?.str("param")) ?: ModelError.BadResponse(listOfNotNull(code, message.take(200)).joinToString(" "))
     }
 
-    /** 服务端没按流式回、直接给了整个 response 对象。 */
+    /** The server didn't reply as a stream and gave the whole response object directly. */
     fun fromBody(text: String): ModelReply {
         val root = json.jsonObjectOrNull(text)
             ?: throw ModelError.BadResponse("返回内容不是合法 JSON")
@@ -317,9 +318,9 @@ private class ResponsesStream(
         return finish(streamed = false)
     }
 
-    /** [streamed]:内容是从事件流里攒的(读不懂算流里的问题,见 [ModelError.BadResponse.inStream]),不是整份给的。 */
+    /** [streamed]: the content was accumulated from the event stream (unreadable content counts as a stream problem, see [ModelError.BadResponse.inStream]), not given whole. */
     fun finish(streamed: Boolean = true): ModelReply {
-        // 没等到 response.completed / response.incomplete 是连接中途被断开
+        // Not receiving response.completed / response.incomplete means the connection was cut midway
         val response = final ?: throw ModelError.StreamCut()
         val output = items.ifEmpty { (response["output"] as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty() }
         val reasoning = mutableListOf<JsonObject>()
@@ -331,7 +332,7 @@ private class ResponsesStream(
             when (item.str("type")) {
                 "reasoning" -> {
                     (item["summary"] as? JsonArray)?.forEach { s -> (s as? JsonObject)?.str("text")?.let(thinking::append) }
-                    // 回放用:去掉只在服务端有意义的编号和状态,留下加密的思考
+                    // For replay: drop the ID and status that only mean something on the server, keep the encrypted thinking
                     if (item["encrypted_content"] != null) reasoning += JsonObject(item - "id" - "status")
                 }
                 "message" -> (item["content"] as? JsonArray)?.forEach { c ->

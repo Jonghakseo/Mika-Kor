@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.sandbox
 
 import java.io.File
 import java.security.MessageDigest
 
 object Sha256 {
-    /** 流式计算,返回小写十六进制。 */
+    /** Computed as a stream; returns lowercase hex. */
     fun ofFile(f: File): String {
         val md = MessageDigest.getInstance("SHA-256")
         f.inputStream().use { input ->

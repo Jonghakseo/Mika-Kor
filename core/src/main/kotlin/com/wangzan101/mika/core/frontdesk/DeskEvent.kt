@@ -1,34 +1,35 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.frontdesk
 
 import com.wangzan101.mika.core.agent.TaskState
 
-/** 后台任务一次值得前台知道的变化;[taskId] 是这件任务的编号。 */
+/** A change in a background task worth the front desk knowing about; [taskId] is the ID of this task. */
 sealed interface DeskEvent {
     val taskId: String
 
-    /** 开始做了(包括排队轮到)。 */
+    /** Started (including when its turn in the queue came). */
     data class Started(override val taskId: String) : DeskEvent
-    /** 排在后面,[position] 从 1 起,表示前面还有几件。 */
+    /** Queued behind others; [position] starts from 1 and says how many are ahead. */
     data class Queued(override val taskId: String, val position: Int) : DeskEvent
-    /** 在做什么的一句话,已剥掉细节并截短。 */
+    /** One sentence on what it is doing, with details stripped and truncated. */
     data class Progress(override val taskId: String, val line: String) : DeskEvent
-    /** 任务在问用户一个问题,[options] 非空时是可选的几项。 */
+    /** The task is asking the user a question; when [options] is not empty, these are the choices. */
     data class NeedsAnswer(override val taskId: String, val prompt: String, val options: List<String>?) : DeskEvent
-    /** 要用户在手机上动手(确认、接管、满足前置条件)。 */
+    /** The user has to act on the phone (confirm, take over, satisfy a prerequisite). */
     data class NeedsAction(override val taskId: String, val kind: ActionKind) : DeskEvent
-    /** 后台已经收尾并给出回答,[answer] 是完整原文(交给模型、读出来时各自再截到 [DESK_RESULT_MAX_CHARS] 字内)。 */
+    /** The background has wrapped up and given an answer; [answer] is the full original text (cut to within [DESK_RESULT_MAX_CHARS] characters separately when handed to the model or read aloud). */
     data class Succeeded(override val taskId: String, val answer: String) : DeskEvent
     data class Failed(override val taskId: String, val reason: String) : DeskEvent
     data class Cancelled(override val taskId: String) : DeskEvent
 }
 
-/** 要用户动手的几类:同意一次不可逆操作、接管手机、让前置条件满足。 */
+/** The kinds of things the user has to act on: approve an irreversible operation, take over the phone, satisfy a prerequisite. */
 enum class ActionKind { Confirm, Takeover, Prerequisite }
 
 object DeskEvents {
     /**
-     * 把任务状态从 [previous] 变到 [next] 归成一个前台事件;没变、或者这次变化不用前台知道时为 null。
-     * [previous] 为 null 表示第一次看到这件任务。排队不从状态里判:排第几只有发起时知道,由发起方给出 [DeskEvent.Queued]。
+     * Classifies the change of a task's state from [previous] to [next] as a front desk event; null when nothing changed or the front desk does not need to know about this change.
+     * [previous] null means this task is seen for the first time. Queueing is not judged from the state: the queue position is only known at dispatch, so the dispatcher gives [DeskEvent.Queued].
      */
     fun classify(taskId: String, previous: TaskState?, next: TaskState): DeskEvent? {
         if (previous == next) return null
@@ -50,7 +51,7 @@ object DeskEvents {
         }
     }
 
-    /** 进度说明清洗后有字、且和上一句清洗后不同时才算新进度(只差坐标、引号里的细节不算变了)。 */
+    /** Counts as new progress only when the cleaned progress text is non-empty and differs from the previous cleaned line (differing only in coordinates or quoted details does not count as a change). */
     private fun progressLine(before: String?, after: String?): String? {
         val line = deskLine(after) ?: return null
         return line.takeIf { it != deskLine(before) }

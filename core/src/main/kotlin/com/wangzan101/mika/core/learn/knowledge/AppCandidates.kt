@@ -2,8 +2,8 @@
 package com.wangzan101.mika.core.learn.knowledge
 
 /**
- * 用户常按「种类」说的 App(计算器、备忘录、相机……)。各厂商自带的那一个叫法和包名各不相同,
- * 所以这里只记种类和人们怎么说它;这台手机上是哪个,问系统([AppKindLookup])或比对手机上的 App 名称。
+ * Apps users often name by "kind" (calculator, notes, camera...). The one each vendor ships has a different name and package name,
+ * so only the kind and how people say it are recorded here; which one it is on this phone is asked of the system ([AppKindLookup]) or found by comparing with the app names on the phone.
  */
 enum class AppKind(val words: List<String>) {
     CALCULATOR(listOf("计算器", "計算機", "calculator", "계산기")),
@@ -25,26 +25,26 @@ enum class AppKind(val words: List<String>) {
     RECORDER(listOf("录音", "錄音", "voice recorder", "녹음")),
 }
 
-/** 这台手机上系统登记的、负责某一类的 App 包名(默认应用、角色、能接这类动作的);查不到为空。 */
+/** Package names of the apps the system on this phone has registered as handling a kind (default app, role, apps that can take this kind of action); empty when none is found. */
 fun interface AppKindLookup {
     suspend fun holders(kind: AppKind): List<String>
 }
 
 /**
- * 开局时找出用户这句话可能指的、这台手机上装着的 App,作为候选交给模型(省掉先列出全部 App 的那一轮)。
- * 只给候选、不替模型决定、不打开;都对不上或太多时不给,模型照旧自己列。
+ * At the start of a run, find the apps installed on this phone that the user's sentence may refer to, and hand them to the model as candidates (saving the turn that would first list all apps).
+ * Only gives candidates, does not decide for the model, does not open anything; when none match or there are too many, none are given and the model lists them itself as usual.
  *
- * 两层,共用一套「这段字算不算在说一个 App」的规矩:
- * 1. 话里出现了某个已装 App 的完整显示名;
- * 2. 话里出现了某一类的说法([AppKind]):系统登记的这一类 App,加上显示名本身就是这一类说法的 App(如说「备忘录」,手机上叫「笔记」)。
+ * Two layers, sharing one set of rules for "does this stretch of text count as naming an app":
+ * 1. the sentence contains the full display name of an installed app;
+ * 2. the sentence contains a phrasing for a kind ([AppKind]): the apps the system registered for this kind, plus apps whose display name is itself a phrasing of this kind (e.g. saying "备忘录" (memo) when the app on the phone is called "笔记" (notes)).
  *
- * 规矩:长的名字优先(「微信读书」里的「微信」不算);种类说法紧跟在某个 App 名字后面(中间至多夹「里的」这类字)的不算(「小红书笔记」说的是小红书);
- * 英文词要单词边界;过于泛的显示名(「设置」「相机」这类)不按显示名算,交给种类那一层。
+ * Rules: longer names win (the "微信" in "微信读书" does not count); a kind phrasing right after some app's name (with at most words like "里的" (in) between) does not count ("小红书笔记" means Xiaohongshu);
+ * English words need word boundaries; overly generic display names (ones like "设置" (Settings) and "相机" (Camera)) don't count as display names and are left to the kind layer.
  */
 object AppCandidates {
     data class Candidate(val label: String, val pkg: String, val kind: AppKind?)
 
-    /** 一类里候选多于这个数就当说不准,不给。 */
+    /** When a kind has more candidates than this, it counts as unsure and none are given. */
     internal const val MAX_PER_KIND = 3
     internal const val MAX_TOTAL = 5
     private const val HEADER = "Installed apps the request may refer to (matched from this phone's app names and the system's default apps; " +
@@ -53,7 +53,7 @@ object AppCandidates {
     private data class Span(val start: Int, val end: Int, val label: String?, val pkg: String?, val kind: AppKind?)
 
     /**
-     * [installed] 是(包名, 显示名);[covered] 是已经由别处(App 知识的渠道行)给过包名的,不重复给。
+     * [installed] is (package name, display name); [covered] holds package names already given elsewhere (the channel line of app knowledge), not given again.
      */
     suspend fun resolve(
         text: String, installed: List<Pair<String, String>>, lookup: AppKindLookup?, covered: Set<String> = emptySet(),
@@ -61,11 +61,11 @@ object AppCandidates {
     ): List<Candidate> {
         val t = text.lowercase()
         val labels = installed.filter { it.second.trim().length >= 2 }
-        // 太泛的显示名不当名字用,那段字留给种类那一层(「新建一条笔记」按「笔记」这一类找)
+        // Overly generic display names are not used as names; that stretch of text is left to the kind layer ("新建一条笔记" (create a note) is looked up by the kind "笔记" (notes))
         val named = labels.filter { it.second.trim().lowercase() !in GENERIC_LABELS }
-        // 所有可能算数的片段:已装 App 的名字、别处(知识条目)认得的名字、种类说法
+        // All stretches that might count: names of installed apps, names recognized elsewhere (knowledge entries), kind phrasings
         val raw = mutableListOf<Span>()
-        // 片段的长度按转小写后的写法算(个别字母转小写后变长,如土耳其语的 İ)
+        // The length of a stretch is measured on the lowercased form (a few letters get longer when lowercased, such as Turkish İ)
         named.forEach { (pkg, label) ->
             val term = label.trim().lowercase()
             occurrences(t, term).forEach { raw += Span(it, it + term.length, label.trim(), pkg, null) }
@@ -73,14 +73,14 @@ object AppCandidates {
         otherNames.map { it.trim().lowercase() }.filter { it.length >= 2 }.distinct()
             .forEach { n -> occurrences(t, n).forEach { raw += Span(it, it + n.length, null, null, null) } }
         AppKind.entries.forEach { k -> k.words.forEach { w -> w.lowercase().let { term -> occurrences(t, term, kindWord = true).forEach { raw += Span(it, it + term.length, null, null, k) } } } }
-        // 长的优先;同长时具体的 App 名字先于种类说法
+        // Longer first; at equal length, a specific app name comes before a kind phrasing
         val accepted = mutableListOf<Span>()
         for (s in raw.sortedWith(compareBy({ -(it.end - it.start) }, { it.pkg == null }, { it.start }))) {
             if (accepted.any { it.start < s.end && s.start < it.end }) continue
             accepted += s
         }
-        // 种类说法紧跟在一个 App 名字后面(「小红书笔记」「小红书里的笔记」)说的是那个 App 里的东西;
-        // 两个 App 名字挨着(「淘宝京东比价」)各算各的
+        // A kind phrasing right after an app name ("小红书笔记", "小红书里的笔记") means something inside that app;
+        // two app names next to each other ("淘宝京东比价", compare prices on Taobao and JD.com) each count on their own
         val kept = accepted.filter { s ->
             s.kind == null || accepted.none { it.kind == null && it.end <= s.start && t.substring(it.end, s.start).let { gap -> gap.length <= MAX_INSIDE && gap.all { c -> c in INSIDE } } }
         }
@@ -105,7 +105,7 @@ object AppCandidates {
         return out.values.filter { it.pkg !in covered }.take(MAX_TOTAL)
     }
 
-    /** 给模型的一行;没有候选为 null。 */
+    /** The line for the model; null when there are no candidates. */
     fun line(candidates: List<Candidate>): String? {
         if (candidates.isEmpty()) return null
         return HEADER + candidates.joinToString(" | ") { c ->
@@ -134,7 +134,7 @@ object AppCandidates {
     }
 
     /**
-     * 「某 App 里的」那几个字:夹在 App 名字和种类说法中间时,种类说法仍是那个 App 里的东西。
+     * The characters for "in some app": when they sit between an app name and a kind phrasing, the kind phrasing is still something inside that app.
      * 한국어는 띄어 쓰므로 공백도 넣는다(「네이버 지도」「카카오톡의 캘린더」「유튜브에서 음악」).
      */
     private const val INSIDE = "里的中内上 의에서안내속"
@@ -158,7 +158,7 @@ object AppCandidates {
 
     private fun Char.isAsciiAlnum() = this in 'a'..'z' || this in '0'..'9'
 
-    /** 太泛、常在话里当普通词用的显示名:不按显示名算(「设置一个闹钟」不是要开设置)。 */
+    /** Display names that are too generic and often used as ordinary words in a sentence: they don't count as display names ("设置一个闹钟" (set an alarm) is not asking to open Settings). */
     private val GENERIC_LABELS = setOf(
         "设置", "設定", "settings", "相机", "相機", "camera", "电话", "電話", "phone", "信息", "訊息", "messages", "文件", "檔案", "files",
         "手机", "手機", "音乐", "音樂", "music", "视频", "影片", "videos", "主题", "主題", "themes", "工具", "tools", "健康", "health",

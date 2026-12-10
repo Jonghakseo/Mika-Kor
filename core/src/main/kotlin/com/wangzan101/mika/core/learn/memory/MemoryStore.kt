@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.memory
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** 一次变更;[undoToken] 交给 [MemoryStore.undo] 可恢复到变更之前。 */
+/** One change; passing [undoToken] to [MemoryStore.undo] restores the state before the change. */
 sealed interface Change {
     val undoToken: String
 
@@ -13,18 +14,18 @@ sealed interface Change {
     data class Forgot(val before: MemoryItem, override val undoToken: String) : Change
 }
 
-/** 整份读写;加密落盘由 app 层实现。 */
+/** Reads and writes the whole file; encrypted persistence to disk is implemented in the app layer. */
 interface MemoryPersistence {
     fun load(): List<MemoryItem>
     fun save(items: List<MemoryItem>)
 }
 
-/** [code]:`sensitive`|`too_long`|`memory_full`|`not_found`|`duplicate_id`|`unavailable`(记忆文件暂时读不出)。 */
+/** [code]: `sensitive`|`too_long`|`memory_full`|`not_found`|`duplicate_id`|`unavailable` (the memory file can't be read for now). */
 class MemoryRejected(val code: String) : Exception(code)
 
 /**
- * 记忆的唯一写入口。所有写方法共用一把锁:并行任务的写入串行化。
- * 写入前过 [SensitiveFilter];每次变更整份落盘;撤销令牌只在内存里保留最近 [UNDO_KEEP] 个。
+ * The single write entry point for memory. All write methods share one lock: writes from parallel tasks are serialized.
+ * Writes go through [SensitiveFilter] first; every change persists the whole file to disk; undo tokens are kept in memory only, the latest [UNDO_KEEP] of them.
  */
 class MemoryStore(
     private val persistence: MemoryPersistence,
@@ -32,21 +33,21 @@ class MemoryStore(
     private val ids: () -> String,
     val limit: Int = 500,
     /**
-     * 用户让 Mika 记一件事、而内容里有用户自己没说过的具体值时:false(默认)不收;true 照存,来源记成 `inferred`
-     * (见 [MemorySource])。由「记忆与技能」里的开关定,每次保存时现读。
+     * When the user asks Mika to remember something and the content contains specific values the user did not say: false (default) rejects it; true saves it as is, with the source recorded as `inferred`
+     * (see [MemorySource]). Set by the switch in "Memory & skills"; read fresh on every save.
      */
     val inferenceAllowed: () -> Boolean = { false },
 ) {
     private val lock = Any()
-    // 读不出(密钥库一时不可用)时先当空的用,但不许写:写了就会用空表盖掉真正的记忆文件
+    // When it can't be read (the keystore is briefly unavailable), use it as empty for now, but do not allow writes: a write would overwrite the real memory file with an empty list
     @Volatile private var loaded = false
     private val _items = MutableStateFlow(tryLoad() ?: emptyList())
     val items: StateFlow<List<MemoryItem>> = _items.asStateFlow()
 
-    /** 记忆文件这次读到了没有;false 时写入一律拒绝(`unavailable`),[reloadIfNeeded] 下次再试。 */
+    /** Whether the memory file was read this time; when false every write is rejected (`unavailable`), and [reloadIfNeeded] tries again next time. */
     val available: Boolean get() = loaded
 
-    /** 之前没读出来就再读一次(每个任务开始、每次写入前调用);读到返回 true。 */
+    /** If it was not read before, read it again (called at the start of every task and before every write); returns true if it was read. */
     fun reloadIfNeeded(): Boolean = synchronized(lock) {
         if (loaded) return true
         val got = tryLoad() ?: return false
@@ -60,7 +61,7 @@ class MemoryStore(
         null
     }
 
-    // 插入顺序即新旧顺序,超出时丢最旧的
+    // Insertion order is age order; when over the limit the oldest is dropped
     private val undos = LinkedHashMap<String, Change>()
 
     fun add(kind: MemoryKind, content: String, keywords: List<String>, source: MemorySource): Result<Change.Added> = synchronized(lock) {
@@ -82,8 +83,8 @@ class MemoryStore(
     }
 
     /**
-     * [keywords]/[source] 为 null 时沿用原值。做法的内容被新的非手写来源(模型提取、memory_save / memory_edit)改动后要重新批准;
-     * 只改关键词不算。用户在设置里改(manual)或不带来源的改动保持原状态。
+     * When [keywords]/[source] is null the original value is kept. A how-to whose content is changed by a new non-manual source (model extraction, memory_save / memory_edit) needs approval again;
+     * changing only the keywords does not count. Changes made by the user in settings (manual) or without a source keep the current status.
      */
     fun update(id: String, content: String, keywords: List<String>?, source: MemorySource?): Result<Change.Updated> = synchronized(lock) {
         if (!reloadIfNeeded()) return Result.failure(MemoryRejected("unavailable"))
@@ -97,7 +98,7 @@ class MemoryStore(
         val reapprove = before.kind == MemoryKind.procedure && source != null && source.type != "manual" && text != before.content
         val item = before.copy(
             content = text, keywords = kws, source = src, updatedAt = clock(),
-            // 还在待批准时再改,replaces 仍是上一次批准过的那份(新条目没有,为 null):「不要」只回到批准过的内容
+            // Edited again while still pending: replaces stays the last approved version (a new item has none, so null): "No thanks" only goes back to approved content
             replaces = when {
                 before.status == MemoryStatus.pending -> before.replaces
                 text != before.content -> before.content
@@ -119,8 +120,8 @@ class MemoryStore(
     }
 
     /**
-     * 令牌未知、过期或已用过 → false。更新的撤销只在条目仍是这次改后的样子时才做(之后又被改过/忘掉 → false),
-     * 免得把后来的改动一并抹掉。落盘失败时抛出,令牌保留可重试。
+     * Unknown, expired or already used token -> false. Undoing an update only happens if the item still looks as this change left it (changed/forgotten again since -> false),
+     * so that later changes are not wiped out along with it. Throws if persisting to disk fails; the token is kept so it can be retried.
      */
     fun undo(token: String): Boolean = synchronized(lock) {
         val change = undos[token] ?: return false
@@ -128,7 +129,7 @@ class MemoryStore(
         val next = when (change) {
             is Change.Added -> cur.filter { it.id != change.item.id }
             is Change.Updated -> {
-                // 只看这次改动的字段;之后的使用计数、置顶不算「又被改过」,恢复时也保留
+                // Only look at the fields this change touched; later use counts and pinning do not count as "changed again", and are kept on restore
                 val now = cur.find { it.id == change.item.id }
                 if (now == null || now.content != change.item.content || now.keywords != change.item.keywords || now.source != change.item.source) return false
                 val restored = change.before.copy(useCount = now.useCount, lastUsedAt = now.lastUsedAt, pinned = now.pinned)
@@ -150,8 +151,8 @@ class MemoryStore(
     }
 
     /**
-     * 用户拒绝一条待批准的修改:把内容恢复成 [MemoryItem.replaces] 里那份并保持生效,而不是删掉整条。
-     * 只对待批准的已有条目(有 replaces)有效;新的待批准条目没有旧内容,返回 false。
+     * The user rejects a pending edit: restore the content to the version in [MemoryItem.replaces] and keep it active, instead of deleting the whole item.
+     * Only works for pending existing items (with replaces); a new pending item has no old content, returns false.
      */
     fun revertPending(id: String): Boolean = synchronized(lock) {
         if (!loaded) return false
@@ -179,7 +180,7 @@ class MemoryStore(
         commit(_items.value.map { if (it.id in set) it.copy(useCount = it.useCount + 1, lastUsedAt = now) else it })
     }
 
-    /** 用户要全部清除:读不出的原文件也一并用空表覆盖,这正是用户的意思。 */
+    /** The user wants to clear everything: an unreadable original file is also overwritten with an empty list, which is exactly what the user means. */
     fun clearAll(): Unit = synchronized(lock) {
         undos.clear()
         loaded = true
@@ -197,7 +198,7 @@ class MemoryStore(
         keywords.map(::clean).filter { it.isNotEmpty() }.distinct().take(MAX_KEYWORDS)
 
     private fun commit(next: List<MemoryItem>) {
-        // 兜底:任何写入都不能在没读到原文件时发生
+        // Last-resort safeguard: no write may happen without the original file having been read
         check(loaded) { "memory not loaded" }
         persistence.save(next)
         _items.value = next
@@ -216,10 +217,10 @@ class MemoryStore(
         const val UNDO_KEEP = 50
         private val WHITESPACE = Regex("\\s+")
 
-        // 换行、连续空白压成一个空格:记忆块按行编号,内容里不能有换行
+        // Line breaks and runs of whitespace are collapsed to one space: the memory block numbers items by line, so content cannot contain line breaks
         private fun clean(content: String) = WHITESPACE.replace(content.trim(), " ")
 
-        /** 输入框里的字数按存进去的样子算([clean] 之后),免得和实际能不能存对不上。 */
+        /** The character count in the input field is computed as it would be stored (after [clean]), so it does not disagree with whether it can actually be saved. */
         fun storedLength(content: String): Int = clean(content).length
     }
 }

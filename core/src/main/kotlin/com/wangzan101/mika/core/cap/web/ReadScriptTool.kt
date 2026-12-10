@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.web
 
 import com.wangzan101.mika.core.learn.knowledge.SiteCommandFile
@@ -25,7 +26,7 @@ import com.wangzan101.mika.core.screen.uistate.lastSnapshot
 
 private fun timeoutProp() = int("Time limit, 1000-$READ_SCRIPT_MAX_TIMEOUT_MS ms (default $READ_SCRIPT_DEFAULT_TIMEOUT_MS).", 1000, READ_SCRIPT_MAX_TIMEOUT_MS)
 
-/** 读脚本(读数据脚本、站点命令)跑在端口上;结果来自网页,交给模型时套不可信标记,也作为观察交给核查。 */
+/** Read scripts (data-reading scripts, site commands) run on the port; the results come from the web page, so they are wrapped in the untrusted marker when given to the model, and also go to the check as observations. */
 private suspend fun readScript(ctx: ToolContext, code: String, args: JsonObject?, timeoutMs: Int, what: String): ToolExecution {
     val r = try {
         ctx.web!!.evaluate(code, timeoutMs.toLong(), args)
@@ -47,7 +48,7 @@ private suspend fun readScript(ctx: ToolContext, code: String, args: JsonObject?
     }
 }
 
-/** 读数据脚本:在当前页面的读取世界里只读地跑(真实 DOM、同源 GET);要动页面走动作工具。 */
+/** Data-reading script: runs read-only in the current page's reader world (real DOM, same-origin GET); to change the page, use the action tools. */
 internal object EvaluateJs : WebTool {
     override val verb = Verb.EvaluateJs
     override val label = "读取网页数据"
@@ -69,8 +70,8 @@ internal object EvaluateJs : WebTool {
 }
 
 /**
- * 站点命令:当前站点知识里声明的 `scripts/<name>.js`,在读取世界里只读地跑,参数按声明校验。
- * 只有内置知识里有站点命令时才提供;只认当前页面所属站点的命令。
+ * Site command: a `scripts/<name>.js` declared in the current site knowledge, run read-only in the reader world, with arguments validated against the declaration.
+ * Offered only when built-in knowledge has site commands; only commands of the site the current page belongs to are accepted.
  */
 internal object RunSiteCommand : WebTool {
     override val verb = Verb.SiteCommand
@@ -107,7 +108,7 @@ internal object RunSiteCommand : WebTool {
         return readScript(ctx, command.body, args, timeout, "站点命令 ${command.site}/${command.decl.name} 的结果")
     }
 
-    /** 当前标签的网址:按标签列表,读不到时用最近一次读屏的。 */
+    /** URL of the current tab: from the tab list; when that can't be read, from the latest screen read. */
     private suspend fun currentUrl(ctx: ToolContext): String? {
         val tabs = try { ctx.web!!.tabs() } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
         return tabs.firstOrNull { it.current }?.url?.takeIf { it.isNotBlank() } ?: ctx.lastSnapshot?.web?.url

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.mcp
 
 import com.wangzan101.mika.core.remote.RemoteStatus
@@ -21,8 +22,8 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * 电脑能用的工具:只给高层的「把事交给 Mika」,具体怎么做由手机上的 Mika 自己决定。
- * 任务、附件、结果文件、导出调 [RemoteTaskService],亮屏/通话/小应用调 [PhoneTools];HTTP 接口(CLI)调的是同一份。
+ * Tools the computer can use: only the high-level "hand the job to Mika"; how it is done is up to Mika on the phone.
+ * Tasks, attachments, result files and export call [RemoteTaskService]; wake screen/calls/mini apps call [PhoneTools]; the HTTP API (CLI) calls the same ones.
  */
 class McpTaskTools(
     private val service: RemoteTaskService,
@@ -33,7 +34,7 @@ class McpTaskTools(
         device: DeviceAccess? = null,
         calls: com.wangzan101.mika.core.calls.PhoneCallPort? = null,
         miniapps: com.wangzan101.mika.core.miniapp.MiniAppPort? = null,
-        /** 装一个 .mikaapp（和导入页同一条路）；为 null 时没有 mika_miniapp_import。 */
+        /** Installs a .mikaapp (the same path as the import page); when null there is no mika_miniapp_import. */
         miniappInstall: (suspend (com.wangzan101.mika.core.miniapp.PackageContent) -> com.wangzan101.mika.core.miniapp.InstallResult)? = null,
     ) : this(service, PhoneTools(device, calls, miniapps, miniappInstall, service.paused))
 
@@ -134,7 +135,7 @@ class McpTaskTools(
             }, readOnly = true),
     )
 
-    /** MCP 的工具定义(tools/list 的一项)。 */
+    /** MCP tool definitions (one item of tools/list). */
     fun definitions(): JsonArray = buildJsonArray {
         tools.forEach { t ->
             add(buildJsonObject {
@@ -152,7 +153,7 @@ class McpTaskTools(
 
     fun has(name: String) = tools.any { it.name == name }
 
-    /** 只做协议参数转换和 MCP 展示;业务规则由两个入口共用的 service 执行。 */
+    /** Only does protocol argument conversion and MCP presentation; business rules are carried out by the service shared by both entry points. */
     suspend fun call(name: String, args: JsonObject): JsonObject = try {
         when (name) {
             RUN -> {
@@ -186,7 +187,7 @@ class McpTaskTools(
                 put("task_id", r.taskId); put("accepted", r.accepted)
                 r.status?.let { put("status", it) }
             } }
-            // 和 HTTP GET /tasks 同一个服务方法、同一份任务描述和翻页游标
+            // Same service method, same task description and paging cursor as HTTP GET /tasks
             LIST -> service.page(optInt(args, "limit") ?: DEFAULT_LIST, optString(args, "before")).let { page -> buildJsonObject {
                 putJsonArray("tasks") { page.tasks.forEach { add(describe(it)) } }
                 page.nextBefore?.let { put("next_before", it) }
@@ -194,7 +195,7 @@ class McpTaskTools(
             else -> if (phone.has(name)) phone.call(name, args) else throw ToolError("Unknown tool: $name")
         }
     } catch (e: RemoteTaskError) {
-        // 按错误类型换回原 MCP 客户端看到的说法(带 MCP 工具名);共用服务不包含 MCP 命令名。
+        // Map each error type back to the wording the original MCP client saw (with MCP tool names); the shared service has no MCP command names.
         throw ToolError(when (e) {
             is RemoteTaskError.NoSuchTask -> "No MCP task with id ${e.id}"
             is RemoteTaskError.NoSuchRecord -> e.message.orEmpty()
@@ -213,7 +214,7 @@ class McpTaskTools(
         else -> throw ToolError("attachments must be an array of upload_ids")
     }
 
-    /** 三步同 HTTP:POST /uploads、POST /uploads/ID、POST /uploads/ID/discard,都调同一个服务方法。 */
+    /** Three steps, same as HTTP: POST /uploads, POST /uploads/ID, POST /uploads/ID/discard, all calling the same service method. */
     private fun upload(args: JsonObject): JsonObject {
         val id = optString(args, "upload_id")
         if (id == null) {

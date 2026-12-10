@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.web
 
 import com.wangzan101.mika.core.prompt.Feedback
@@ -17,7 +18,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * 留下的那一页为什么关了;[wire] 记进对话。到时间、内存不够被系统收回、渲染进程崩了、用户关的、留了另一页、Mika 退出了。
+ * Why the kept page was closed; [wire] is recorded in the conversation. Time ran out, reclaimed by the system for low memory, the renderer crashed, closed by the user, another page was kept, Mika exited.
  */
 enum class KeptPageClose(val wire: String) {
     Expired("expired"), Memory("memory"), Crashed("crashed"), User("user"), Replaced("replaced"), AppExit("app_exit");
@@ -27,12 +28,12 @@ enum class KeptPageClose(val wire: String) {
     }
 }
 
-/** 任务结束后留下的那一页至多留几个小时(到时自动关)。 */
+/** The kept page stays at most this many hours after the task ends (closed automatically when time is up). */
 const val KEEP_OPEN_HOURS = 2
 
 /**
- * 任务结束时默认关掉这个任务的全部网页;要页面在回答之后接着运行(接着播放、挂着、等它自己走完)时,用它把当前这一页留下。
- * 只是记下「结束时留下」,此刻什么也不动;全局只留一页,留新的会关掉旧的;撤销用 keep=false。
+ * By default all of a task's web pages close when it ends; when a page should keep running after the answer (keep playing, stay open, finish on its own), use this to keep the current page.
+ * It only records "keep at the end" and changes nothing right now; only one page is kept globally, keeping a new one closes the old one; undo with keep=false.
  */
 internal object KeepOpen : WebTool {
     override val verb = Verb.KeepOpen

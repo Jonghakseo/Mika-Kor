@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.web
 
 import com.wangzan101.mika.core.safety.gate.GateTarget
@@ -22,9 +23,9 @@ import com.wangzan101.mika.core.screen.uistate.action
 import com.wangzan101.mika.core.screen.uistate.withPortRef
 
 /**
- * 把工作区里的文件交给页面上的文件控件;要点文件控件,和点击一样判不可逆。
- * 做法是真实点一下、接住页面弹出的文件选择框,所以点的可以是文件输入框本身(role file),也可以是页面自己做的「选择文件」按钮
- * (常见写法把真正的输入框藏起来,读屏里没有它);点了没弹出选择框时端口报 upload_not_opened。
+ * Hands files in the workspace to a file control on the page; it taps a file control, so irreversibility is judged as for a tap.
+ * It works by really tapping and catching the file chooser the page opens, so what is tapped can be the file input itself (role file) or the page's own "Choose file" button
+ * (a common pattern hides the real input, so it is not in the screen read); when tapping opens no chooser, the port reports upload_not_opened.
  */
 internal object Upload : WebTool {
     override val verb = Verb.Upload
@@ -47,7 +48,7 @@ internal object Upload : WebTool {
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution {
         val ref = a.ref()!!
         val paths = a.strList("paths", 1, UPLOAD_MAX_FILES)!!.map(String::trim)
-        // 没接工作区检查时一律当越界:宁可传不了,不能把工作区外的文件交给页面
+        // Without a workspace check wired in, everything is treated as out of bounds: better unable to upload than handing files outside the workspace to the page
         val pathCheck = ctx.workspacePath ?: { WorkspacePathCheck.Outside }
         for (p in paths) {
             val check = if (!workspaceShaped(p)) WorkspacePathCheck.Outside else pathCheck(p)
@@ -58,11 +59,11 @@ internal object Upload : WebTool {
                 WorkspacePathCheck.Ok -> Unit
             }
         }
-        // 稳定编号开着时,模型手里的编号要先换回端口编号与端口那一屏;过期原因原样交给统一的 ref_expired
+        // With stable refs on, the ref the model holds is first mapped back to the port ref and the port's screen; the expiry reason goes as is to the common ref_expired
         return ctx.withPortRef(ref) { r -> ctx.action(ctx.web!!.upload(r!!.first, r.second, paths)) }
     }
 
-    /** /workspace/ 下、没有 . 和 .. 段、没有连续斜杠的路径;其余交给 app 侧规范化后再判。 */
+    /** A path under /workspace/ with no . or .. segments and no repeated slashes; everything else is judged after the app side normalizes it. */
     private fun workspaceShaped(p: String): Boolean {
         if (!p.startsWith(WORKSPACE_PREFIX) || "//" in p) return false
         return p.removePrefix(WORKSPACE_PREFIX).split('/').none { it == "." || it == ".." || it.isEmpty() }

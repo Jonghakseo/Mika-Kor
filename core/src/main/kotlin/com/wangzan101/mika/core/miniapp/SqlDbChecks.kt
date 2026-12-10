@@ -1,14 +1,15 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import java.io.File
 
 /**
- * [SqlDb] 的契约检查，不依赖 JUnit：值类型归一、事务回滚、WAL 与外键、只读、截断计数、超时、VACUUM INTO、事务外 VACUUM。
- * 测试里的 `SqlDbContract`（core testFixtures，JVM 与真机 androidTest 共用）逐条调 [check]；
- * App 开发者菜单的「小应用库自检」调 [run]。加检查只加在这里，两边都跟着有。
+ * Contract checks for [SqlDb], independent of JUnit: value type normalization, transaction rollback, WAL and foreign keys, read-only, truncation count, timeout, VACUUM INTO, VACUUM outside a transaction.
+ * `SqlDbContract` in tests (core testFixtures, shared by JVM and on-device androidTest) calls [check] for each one;
+ * the "Mini app self-test" in the app's developer menu calls [run]. New checks are added only here, and both sides get them.
  */
 object SqlDbChecks {
-    /** 检查没过；继承 [AssertionError]，JUnit 当失败而不是出错。 */
+    /** A check didn't pass; extends [AssertionError] so JUnit treats it as a failure rather than an error. */
     class Failed(message: String) : AssertionError(message)
 
     private class Ctx(val dir: File, private val opener: SqlOpener) {
@@ -20,7 +21,7 @@ object SqlDbChecks {
             db().use { db ->
                 db.exec("CREATE TABLE t (i INTEGER, r REAL, s TEXT, n TEXT, b BLOB)")
                 eq(1, db.exec("INSERT INTO t VALUES (?, ?, ?, ?, ?)", listOf(42L, 1.5, "你好", null, byteArrayOf(1, 2))))
-                // 小整数在 JDBC 里读出来是 Integer，这里要归一成 Long
+                // Small integers are read as Integer in JDBC and must be normalized to Long here
                 db.exec("INSERT INTO t (i) VALUES (7)")
                 val r = db.query("SELECT i, r, s, n, b FROM t ORDER BY rowid")
                 eq(listOf("i", "r", "s", "n", "b"), r.columns)
@@ -36,7 +37,7 @@ object SqlDbChecks {
                 val e = thrown {
                     db.tx {
                         db.exec("INSERT INTO t VALUES (1)")
-                        // 内层直接并进外层，外层抛出时一起回滚
+                        // The inner one just joins the outer one, and both roll back together when the outer one throws
                         db.tx { db.exec("INSERT INTO t VALUES (2)") }
                         error("boom")
                     }
@@ -79,7 +80,7 @@ object SqlDbChecks {
                 ensure(e is SqlTimeout) { "expected SqlTimeout but was $e" }
                 val ms = (System.nanoTime() - start) / 1_000_000
                 ensure(ms < 1500) { "took $ms ms" }
-                // 中断过的连接照常能用
+                // A connection that was interrupted still works as usual
                 eq(listOf(listOf<Any?>(1L)), db.query("SELECT 1").rows)
             }
         },
@@ -92,14 +93,14 @@ object SqlDbChecks {
             }
             db("snap.db", readOnly = true).use { eq(listOf(listOf<Any?>("a")), it.query("SELECT x FROM t").rows) }
         },
-        // 导出时在拷出来的库上最后跑一次 VACUUM（事务外）；带结果行的 PRAGMA 也能经 exec 跑
+        // Export runs a final VACUUM (outside a transaction) on the copied database; PRAGMAs that return rows can also run through exec
         "vacuumAndPragmaRunThroughExec" to {
             db().use { db ->
                 db.exec("CREATE TABLE t (x TEXT)")
                 db.exec("INSERT INTO t VALUES ('a')")
                 db.exec("DELETE FROM t")
                 db.exec("INSERT INTO t VALUES ('b')")
-                // 返回值不比：sqlite-jdbc 对 VACUUM 报的是上一条写入的改动行数
+                // The return value isn't compared: sqlite-jdbc reports the changed row count of the previous write for VACUUM
                 db.exec("VACUUM")
                 db.exec("PRAGMA wal_checkpoint(TRUNCATE)")
                 eq(listOf(listOf<Any?>("b")), db.query("SELECT x FROM t").rows)
@@ -107,16 +108,16 @@ object SqlDbChecks {
         },
     )
 
-    /** 全部检查的名字，按顺序。 */
+    /** Names of all checks, in order. */
     val names: List<String> get() = CASES.keys.toList()
 
-    /** 在空目录 [dir] 里跑一条检查；没过抛 [Failed]，库本身抛的异常原样抛出。 */
+    /** Runs one check in the empty directory [dir]; throws [Failed] if it doesn't pass, and exceptions thrown by the database itself are rethrown as is. */
     fun check(name: String, opener: SqlOpener, dir: File) {
         val case = CASES[name] ?: throw IllegalArgumentException("no check named $name")
         Ctx(dir, opener).case()
     }
 
-    /** 每条检查各用 [dir] 下一个新目录，跑完删掉；返回「名字: 原因」，空列表即全部通过。 */
+    /** Each check uses a new directory under [dir], deleted afterwards; returns "name: reason" entries, and an empty list means all passed. */
     fun run(opener: SqlOpener, dir: File): List<String> {
         dir.deleteRecursively()
         return try {

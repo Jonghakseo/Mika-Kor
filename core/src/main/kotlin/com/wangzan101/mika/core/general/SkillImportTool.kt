@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.general
 
 import com.wangzan101.mika.core.agent.DO_STEPS_TOOL
@@ -29,9 +30,9 @@ import java.io.IOException
 import java.util.UUID
 
 /**
- * 对话里一句话导入别人的技能:用户给的链接(GitHub 仓库或目录、SKILL.md、zip)下载下来,按 [SkillDiscovery] 找出技能,
- * 原样放进「记忆与技能 › 待确认」,用户在那里看过、点收下才用。链接必须出自用户本次说的话(和 skill_save 引用户原话同一个规则),
- * 页面、文件里写的链接不算。
+ * Import someone else's skill with one sentence in the chat: the link the user gave (GitHub repo or directory, SKILL.md, zip) is downloaded, skills are found via [SkillDiscovery],
+ * and put unchanged into "Memory & skills > To review", where the user looks them over and taps accept before they are used. The link must come from what the user said this time (the same rule as skill_save quoting the user's own words);
+ * links written in pages or files don't count.
  */
 internal object SkillImportTool : AgentTool {
     override val verb = Verb.SkillImport

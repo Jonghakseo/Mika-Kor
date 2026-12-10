@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.search
 
 import com.wangzan101.mika.core.net.NetProxy
@@ -14,8 +15,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * Exa 搜索:`POST https://api.exa.ai/search`,`Authorization: Bearer`,请求体 `{"query","numResults","contents":{"highlights":true}}`。
- * 只要 highlights(和查询相关的片段,不另收费),不要整页 text;摘要取 highlights,没有时取 summary 或 text。
+ * Exa search: `POST https://api.exa.ai/search`, `Authorization: Bearer`, request body `{"query","numResults","contents":{"highlights":true}}`.
+ * Only highlights (snippets relevant to the query, at no extra charge), not the full page text; the snippet is taken from highlights, or summary or text when absent.
  */
 class ExaSearch(
     apiKey: String,

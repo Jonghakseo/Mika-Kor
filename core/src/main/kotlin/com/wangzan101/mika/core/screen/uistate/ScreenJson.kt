@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.uistate
 
 import kotlinx.serialization.json.JsonArray
@@ -8,11 +9,11 @@ import kotlinx.serialization.json.put
 
 object ScreenJson {
     /**
-     * observe 的元素数组;center 换成与 tap 坐标相同的 0–999(像素只在端口内部用);bounds 换成 size=[宽,高](同一网格,省两个冗余角坐标);返回数组与被截掉的元素数。
-     * 状态位(states、editable、scrollable、focused、secret)平时由窗口树([UiTreeJson])带着;快照没有窗口树时(网页)写在元素上,
-     * 否则模型分不清勾没勾、能不能点、哪块能滚。链接目标 href 只有网页有,一直写。
-     * 只能长按的行(#1242 起也建条目、窗口树里带 ref)自己也留在表里,树里的 ref 才都对得上;
-     * 它没名字也不可点,[UiElement.meaningful] 不算它(效果判定、质量判定的元素数不变)。
+     * The element array for observe; center becomes 0–999, the same as tap coordinates (pixels are only used inside the port); bounds becomes size=[width,height] (same grid, saving two redundant corner coordinates); returns the array and the number of elements cut off.
+     * State flags (states, editable, scrollable, focused, secret) normally come with the window tree ([UiTreeJson]); when the snapshot has no window tree (web) they are written on the elements,
+     * otherwise the model cannot tell what is checked, what can be tapped, or which part can scroll. The link target href only exists on the web and is always written.
+     * Rows that can only be long-pressed (since #1242 they also get entries and carry a ref in the window tree) stay in the table themselves, so every ref in the tree matches;
+     * such a row has no name and is not clickable, so [UiElement.meaningful] does not count it (element counts for effect judgment and quality judgment are unchanged).
      */
     fun elements(s: ScreenSnapshot, maxElements: Int): Pair<JsonArray, Int> {
         val all = s.elements.filter { it.meaningful || it.longClickable }

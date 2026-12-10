@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.slack
 
 import com.wangzan101.mika.core.run.ChannelMarkup
@@ -65,17 +66,17 @@ data class SlackMessage(
     val files: List<SlackFile> = emptyList(),
 )
 
-/** 频道里 @机器人 的事件类型;转成的 [SlackMessage.channelType] 也记成它,和私信("im")分开。 */
+/** Event type for @bot in a channel; the resulting [SlackMessage.channelType] is recorded as it too, kept apart from DMs ("im"). */
 const val SLACK_MENTION = "app_mention"
 
 /**
- * 私信里的一条消息(Socket 事件或 conversations.history 里的一项)转成 [SlackMessage]:
- * 只认普通消息和带文件的消息,机器人发的、编辑删除这类子类型都不要。两条来路同一套规则。
+ * Converts one DM message (a Socket event or an item in conversations.history) into a [SlackMessage]:
+ * only plain messages and messages with files are accepted; ones sent by bots and subtypes such as edits and deletions are dropped. Both sources follow the same rules.
  */
 internal fun slackImMessageOf(json: Json, event: JsonObject, channelId: String, eventId: String?, teamId: String): SlackMessage? =
     slackMessageOf(json, event, channelId, eventId, teamId)
 
-/** [slackImMessageOf] 的规则,事件类型和记下的会话类型可换(频道里 @机器人 的事件见 [SLACK_MENTION])。 */
+/** The rules of [slackImMessageOf], with the event type and recorded conversation type swappable (for @bot events in a channel see [SLACK_MENTION]). */
 internal fun slackMessageOf(
     json: Json, event: JsonObject, channelId: String, eventId: String?, teamId: String,
     type: String = "message", channelType: String = "im",
@@ -102,7 +103,7 @@ internal fun slackMessageOf(
     )
 }
 
-/** Slack 的 ts("秒.微秒")按数值比先后。 */
+/** Compares Slack ts values ("seconds.microseconds") numerically for order. */
 fun slackTsAfter(ts: String, other: String): Boolean =
     (ts.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO) > (other.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO)
 
@@ -118,7 +119,7 @@ class SlackAuthException(
 
 class SlackSocketDisabledException(message: String) : IOException(message)
 
-/** Slack Web API。[http] 由调用方按代理设置构造(见 SlackRuntime),这里不自己建客户端。 */
+/** Slack Web API. [http] is built by the caller per the proxy settings (see SlackRuntime); no client is built here. */
 class SlackApi(
     private val http: OkHttpClient,
     private val baseUrl: String = DEFAULT_BASE_URL,
@@ -155,7 +156,7 @@ class SlackApi(
             val payload = buildJsonObject {
                 put("channel", channelId)
                 put("text", chunk)
-                // 切成几条时每条都挂进同一个消息列,不让后面几条落到频道顶层
+                // When split into several messages, attach each one to the same thread, so the later ones don't land at the channel's top level
                 if (!threadTs.isNullOrBlank()) {
                     put("thread_ts", threadTs)
                 }
@@ -171,7 +172,7 @@ class SlackApi(
         firstTs
     }
 
-    /** 私信 [channelId] 里 [oldestTs] 之后的消息(不含它),按时间从旧到新。离线期间漏掉的消息靠它补。 */
+    /** Messages in the DM [channelId] after [oldestTs] (excluding it), oldest to newest. Used to catch up on messages missed while offline. */
     suspend fun historyAfter(rawBotToken: String, channelId: String, oldestTs: String, limit: Int = 100): List<SlackMessage> =
         withContext(Dispatchers.IO) {
             val token = sanitizeToken(rawBotToken)
@@ -203,7 +204,7 @@ class SlackApi(
         bytes: ByteArray,
         fileName: String,
         caption: String = "",
-        /** 有值时发到这个消息列里(和文字的 thread_ts 同一个值)。 */
+        /** When set, posts into this thread (the same value as the text's thread_ts). */
         threadTs: String? = null,
     ) = withContext(Dispatchers.IO) {
         val token = sanitizeToken(rawBotToken)
@@ -320,7 +321,7 @@ class SlackApi(
         const val APPS_PORTAL_URL = "https://api.slack.com/apps"
         const val MAX_MESSAGE_CHARS = 3900
         const val MAX_DOWNLOAD_BYTES = 20L * 1024L * 1024L
-        /** token 被拒、被撤销、过期,或账号/工作区被停用:重试不会好,要重新绑定。 */
+        /** Token rejected, revoked or expired, or the account/workspace deactivated: retrying won't help; it must be bound again. */
         val AUTH_ERRORS = setOf(
             "invalid_auth", "not_authed", "token_revoked", "token_expired", "account_inactive",
             "team_disabled",

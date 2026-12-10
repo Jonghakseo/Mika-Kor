@@ -18,38 +18,38 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * 把任务结果投递到机主绑定的消息渠道(微信、Telegram、Discord、Slack)的出口;
- * 绑定校验、去重与真实发送都在 app 一侧,core 只认这个接口。
+ * The outlet that delivers task results to the messaging channels the owner bound (WeChat, Telegram, Discord, Slack);
+ * binding checks, deduplication and the actual sending are all on the app side; core only knows this interface.
  */
 interface ChannelOwnerPort {
-    /** 机主已绑定、现在能收消息的渠道 id;第一个是不指定渠道时的默认目标。 */
+    /** IDs of the channels the owner has bound and that can receive messages now; the first one is the default target when no channel is given. */
     fun channels(): List<String>
 
-    /** [channel] 为空时发到默认渠道;指定了没绑定的渠道照实回报不可用。 */
+    /** When [channel] is empty, send to the default channel; a channel that is given but not bound is reported truthfully as unavailable. */
     suspend fun send(text: String, channel: String? = null): ChannelOwnerResult
 }
 
 /**
- * 一次推送的结局。[Uncertain] 是「交给渠道了但没拿到确证」,与失败一样如实告诉模型,都不许自动重发;
- * [message] 是给模型看的实话(失败原因、不可用缘由),原样进结果。
+ * The outcome of one push. [Uncertain] means "handed to the channel but no confirmation received"; like a failure it is told to the model truthfully, and neither may be resent automatically;
+ * [message] is the plain truth for the model (failure reason, why unavailable), passed into the result as is.
  */
 data class ChannelOwnerResult(val status: Status, val message: String? = null) {
     enum class Status { Delivered, Uncertain, Failed, Unavailable }
 }
 
 /**
- * 一种语言的闸门模式:发送动词与机主渠道目标都出现、且动词之前没有否定词,才算明确要发。
+ * The gate pattern for one language: only when a send verb and an owner-channel target both appear, and no negation word comes before the verb, does it count as an explicit request to send.
  * [negationAnywhere]: 한국어처럼 부정이 동사 뒤에 붙는 말(보내지 마)은 부정이 문장 어디에 있든 요청이 아닌 것으로 본다.
  */
 private class GatePattern(val verb: Regex, val target: Regex, val negation: Regex, val negationAnywhere: Boolean = false)
 
-/** 渠道名:微信、Telegram(电报)、Discord、Slack。以后加渠道在这里添。 */
+/** Channel names: WeChat ("微信"), Telegram ("电报"), Discord, Slack. Add new channels here later. */
 private const val CHANNEL_NAMES = "微信|wechat|telegram|电报|discord|slack"
 
 /** 한국어에서 부르는 채널 이름(영문 표기도 받는다). */
 private const val CHANNEL_NAMES_KO = "텔레그램|디스코드|슬랙|위챗|telegram|discord|slack|wechat"
 
-/** 各语言的显式意图模式表;以后加语言在这里添一行。 */
+/** Table of explicit-intent patterns per language; add one line here for a new language later. */
 private val GATE_PATTERNS = listOf(
     GatePattern(
         verb = Regex("发送|发到|发给|推送|推给|推到|转发|传给|发"),
@@ -81,9 +81,9 @@ private val GATE_PATTERNS = listOf(
 )
 
 /**
- * 用户开局这句话([goal])是不是明确说了「把结果发到我的微信 / Telegram / Discord / Slack」。
- * 动词与目标各自整句匹配,不设字数距离窗口(长句照常见于真实请求);否定词只看它是否出现在发送动词之前,
- * 拿不准时不放行——这道闸只决定工具进不进供给,宁缺毋滥。
+ * Whether the user's opening sentence ([goal]) explicitly said "send the result to my WeChat / Telegram / Discord / Slack".
+ * The verb and the target are each matched against the whole sentence, with no character-distance window (long sentences are common in real requests); a negation word only matters if it appears before the send verb;
+ * when unsure, do not let it through: this gate only decides whether the tool is offered, so better none than a wrong one.
  */
 fun explicitOwnerChannelRequest(goal: String): Boolean = GATE_PATTERNS.any { p ->
     val verb = p.verb.find(goal) ?: return@any false
@@ -92,8 +92,8 @@ fun explicitOwnerChannelRequest(goal: String): Boolean = GATE_PATTERNS.any { p -
 }
 
 /**
- * 机主渠道推送能力:用户在任务里明说「发我微信 / Telegram……」、app 一侧又有投递出口时,才给模型 channel_send_owner。
- * 端口为空时不出工具、不出段落(装配层据此决定装不装,见 TaskTools 里包它的匿名 Provider)。
+ * Owner-channel push capability: only when the user says outright in the task "send it to my WeChat / Telegram..." and the app side has a delivery outlet is the model given channel_send_owner.
+ * When the port is null, no tool and no section (the assembly layer decides from this whether to install it; see the anonymous Provider wrapping it in TaskTools).
  */
 internal class ChannelOwnerCapability(private val port: ChannelOwnerPort?) : Capability {
     override val id: String = CHANNEL_OWNER
@@ -118,11 +118,11 @@ internal class ChannelOwnerCapability(private val port: ChannelOwnerPort?) : Cap
     companion object {
         const val CHANNEL_OWNER = "channel_owner"
         const val SEND_OWNER = "channel_send_owner"
-        /** 一次推送正文的上限(字)。各渠道的单条长度由渠道自己切分。 */
+        /** Upper limit (characters) of one push's body text. Each channel splits it into its own per-message lengths. */
         const val TEXT_MAX = 4000
         val KEY = CapabilityKey<ChannelOwnerPort>(CHANNEL_OWNER)
 
-        /** 行为守则:工具被供给时随系统提示词给出。 */
+        /** Rules of conduct: given with the system prompt when the tool is offered. */
         private const val SECTION_HEAD = "Owner channel push: the user explicitly asked for this task's result to be sent to their bound messaging chat " +
             "(WeChat, Telegram, Discord or Slack). "
         private const val SECTION_TAIL =
@@ -134,7 +134,7 @@ internal class ChannelOwnerCapability(private val port: ChannelOwnerPort?) : Cap
     }
 }
 
-/** 这一能力的全部工具;无状态,端口在任务开局经 [ChannelOwnerCapability.KEY] 进工具上下文。 */
+/** All tools of this capability; stateless, the port enters the tool context through [ChannelOwnerCapability.KEY] at the start of the task. */
 internal val channelOwnerAgentTools: List<AgentTool> = listOf(ChannelSendOwner())
 
 private class ChannelSendOwner : AgentTool {
@@ -153,7 +153,7 @@ private class ChannelSendOwner : AgentTool {
         listOf("text"),
     )
 
-    /** 能力没进装配(没有出口)时工具不在,双重确认。 */
+    /** When the capability was not assembled (no outlet), the tool is absent; a double check. */
     override fun available(ctx: ToolContext) = ctx[ChannelOwnerCapability.KEY] != null
 
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution {

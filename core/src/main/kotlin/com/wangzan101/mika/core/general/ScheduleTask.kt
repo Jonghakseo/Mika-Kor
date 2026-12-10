@@ -134,10 +134,10 @@ internal object ScheduleTask : AgentTool {
                 }
                 else -> return ToolExecution(okObj { put("changed", false); put("reason", "invalid_op") })
             }
-            // 立即跑一次(run_now)只是让计划现在开跑,不是改了计划本身
+            // Running once now (run_now) only makes the plan start running now, it does not change the plan itself
             return ToolExecution(committed = changed && op != "run_now", content = okObj {
                 put("changed", changed)
-                // 计划在、却没改成:只有恢复认领过(跑过或正在跑)的一次性计划会这样
+                // The plan exists but was not changed: this only happens when resuming a one-time plan that has been claimed (has run or is running)
                 if (!changed) put("reason", if (op == "resume" && admin.list(thread).any { it.id == id }) "already_ran" else "plan_not_found")
             })
         }
@@ -167,8 +167,8 @@ internal object ScheduleTask : AgentTool {
                 nextCalendarAt(clocks, zone, days, maxOf(System.currentTimeMillis(), (firstMs ?: 0) - 1))
             }
         }.getOrElse { return ToolExecution(okObj { put("scheduled", false); put("reason", "invalid_time") }) }
-        // 一次性计划的时间已过就拒绝,和 reschedule、手动编辑、外部广播一致;否则存下后马上执行。
-        // 固定间隔的照收:模型常把 `at` 填成现在表示「从现在开始每 N 分钟」,马上跑第一次正是用户要的
+        // A one-time plan whose time has passed is refused, consistent with reschedule, manual editing and external broadcasts; otherwise it would run right after being saved.
+        // Fixed-interval plans are accepted as is: the model often sets `at` to now to mean "every N minutes from now", and running the first time right away is exactly what the user wants
         if (clocks == null && interval == null && at <= System.currentTimeMillis()) return ToolExecution(okObj {
             put("scheduled", false); put("reason", "time_not_future")
         })
@@ -223,7 +223,7 @@ internal object ScheduleTask : AgentTool {
 
     private fun invalidWindow(): Nothing = throw PlanValidationException(PlanValidation.InvalidExecutionWindow)
 
-    /** 省略时编辑保留原窗口；自定义时间、时区与手动编辑器共用解析规则。 */
+    /** When omitted, an edit keeps the original window; custom times and time zones share parsing rules with the manual editor. */
     private fun executionSpec(a: Args, original: TriggerDefinition? = null): ExecutionSpec {
         val previous = original?.toPlanDraft()
         val raw = a.str("executionWindow")
@@ -258,7 +258,7 @@ internal object ScheduleTask : AgentTool {
         PlanExecutionWindow.Custom -> "custom"
     }
 
-    /** 缺省字段保留；清空钟点/间隔、条件、提醒和冷却有显式的空值语义。验证与页面共用。 */
+    /** Omitted fields are kept; clearing clock times/interval, condition, reminder and cooldown has explicit empty-value semantics. Validation is shared with the screen. */
     private fun editedPlan(a: Args, original: TriggerDefinition): TriggerDefinition {
         val goal = a.str("goal", max = 4000) ?: original.goal
         val reminder = a.str("reminder", min = 0, max = 2000)?.trim()?.ifEmpty { null }
@@ -304,7 +304,7 @@ internal object ScheduleTask : AgentTool {
             val first = runCatching { Instant.parse(at).toEpochMilli() }.getOrElse { throw ArgError("at", "must be ISO 8601 with timezone") }
             maxOf(now, first - 1)
         } else now
-        // 预授权的号码是用户为这件事、这个时机同意的:模型改了目标或条件就作废,要用户回编辑界面重新开
+        // The pre-authorized number is what the user agreed to for this matter and this timing: if the model changes the goal or condition it is void, and the user must reopen it in the editor
         val keepsCallAuthorization = goal == original.goal && reminder == null && draft.condition.trim().ifEmpty { null } == original.conditionGoal
         val updated = editedTrigger(draft, original, original.id, original.threadId, floor).copy(goal = goal, reminderText = reminder,
             preauthorizedCallNumber = original.preauthorizedCallNumber.takeIf { keepsCallAuthorization })

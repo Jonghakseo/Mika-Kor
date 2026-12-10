@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.uistate
 
 import com.wangzan101.mika.core.screen.visual.FrameGrid
@@ -13,27 +14,27 @@ const val DOUBLE_TAP_UNSUPPORTED = "double_tap_unsupported"
 
 const val LONG_PRESS_UNSUPPORTED = "long_press_unsupported"
 
-/** 两次点击之间的间隔:够短才会被认成双击(安卓的双击时限是 300 毫秒)。 */
+/** The gap between the two taps: short enough to be recognized as a double tap (Android's double-tap timeout is 300 milliseconds). */
 const val DOUBLE_TAP_GAP_MS = 120L
 
-/** 滑动手势的默认时长。 */
+/** Default duration of a swipe gesture. */
 const val DEFAULT_SWIPE_MS = 400L
 
-/** 与 tap 的换算互逆:n = round(p*999/(size-1)),夹在 0–999。 */
+/** The inverse of the tap conversion: n = round(p*999/(size-1)), clamped to 0–999. */
 fun normalize(p: Int, size: Int): Int {
     if (size <= 1) return 0
     return min(999, max(0, (p * 999.0 / (size - 1)).roundToInt()))
 }
 
 /**
- * 屏幕上的一个元素。ref 形如 "@e3";center 为像素(端口内部用,交给模型前换成 0–999);bounds 为 [l,t,r,b],已归一到 0–999。
- * [hint]:输入框里显示的是提示语/预置词(name 就是它),不是已经输入的内容。
- * [focused]:有输入焦点(回车、空格作用在它上面)。
- * [secret]:密码框。
- * [placeholder]:输入框自己的提示语(打了字之后也还在,和此刻显示的 [name] 无关);没有为 null。
- * [searchField]:控件按自己的语义就是搜索框(网页的 type=search、role=searchbox、回车键标成搜索;安卓的搜索框控件)。
- * [states]:控件此刻为真的状态([UiStates] 里的名字:选中、勾上、展开、按下、不可用);判动作效果时开关一拨就看得出。
- * [href]:网页链接的目标(和当前页同一来源的只有路径,以 / 开头);手机和不是链接的为 null。
+ * One element on the screen. ref looks like "@e3"; center is in pixels (used inside the port, converted to 0–999 before going to the model); bounds is [l,t,r,b], already normalized to 0–999.
+ * [hint]: the input field shows a hint/preset word (name is that text), not content already entered.
+ * [focused]: has input focus (Enter and Space act on it).
+ * [secret]: a password field.
+ * [placeholder]: the input field's own hint text (still there after typing, unrelated to the [name] shown right now); null if none.
+ * [searchField]: the control is a search box by its own semantics (on the web type=search, role=searchbox, or an Enter key labeled as search; on Android a search box widget).
+ * [states]: states currently true for the control (names from [UiStates]: selected, checked, expanded, pressed, disabled); when judging action effects, flipping a switch is visible from these.
+ * [href]: the target of a web link (only the path, starting with /, when it has the same origin as the current page); null on the phone and for non-links.
  */
 data class UiElement(
     val ref: String,
@@ -48,21 +49,21 @@ data class UiElement(
     val scrollable: Boolean,
     val hint: Boolean = false,
     val focused: Boolean = false,
-    /** 网页上页面声明给这个控件的快捷键(aria-keyshortcuts、accesskey 换成 Alt+键),写法同 web_interact 的 key。 */
+    /** Shortcut keys the web page declares for this control (aria-keyshortcuts, accesskey turned into Alt+key), written the same way as web_interact's key. */
     val keyShortcuts: List<String> = emptyList(),
     val secret: Boolean = false,
     val placeholder: String? = null,
     val searchField: Boolean = false,
     val states: Set<String> = emptySet(),
     val href: String? = null,
-    /** 只能长按(按住才出菜单的列表行):能当长按的目标,点了常常没反应,所以不算 [clickable]。 */
+    /** Long-press only (list rows whose menu only appears when held): can be a long-press target, and tapping it often does nothing, so it does not count as [clickable]. */
     val longClickable: Boolean = false,
 ) {
-    /** 无名字且不可交互的节点对模型没有信息量。 */
+    /** A node with no name that cannot be interacted with carries no information for the model. */
     val meaningful: Boolean get() = name.isNotBlank() || clickable || editable || scrollable
 }
 
-/** 控件状态的名字,手机与网页共用。 */
+/** Names of control states, shared by phone and web. */
 object UiStates {
     const val CHECKED = "checked"
     const val SELECTED = "selected"
@@ -73,14 +74,14 @@ object UiStates {
 }
 
 /**
- * [changedDuringRead]:读这份列表的前后界面不一致(页面自己在动),列表可能和屏幕对不上。
- * [protected]:有明确依据认定当前页面受系统防截屏保护,画面看不到。
- * [captureError]:画面不能作为当前内容使用,但没有依据断言是防截屏;值是通用错误码。
- * 此时仍可使用读到的无障碍元素,不能把黑帧或旧帧交给视觉模型。
- * [hasWindow]:屏上有 App 窗口(根节点读不读得到都算);为 false 且没有元素时才是真正的空屏。
- * [web]:网页读屏时的页面信息;手机读屏时为空。
- * [unreadableApp]:读不到窗口内容(安全窗口、启动画面、显示在别处),但端口按焦点窗口或最上面的任务知道前台是哪个 App 时,
- * 它的包名;读得到或不知道时为 null。有它时「没有元素」不等于「没打开 App」。
+ * [changedDuringRead]: the UI differed before and after reading this list (the page is moving by itself), so the list may not match the screen.
+ * [protected]: there is clear evidence that the current page is protected by the system's screenshot protection and the frame cannot be seen.
+ * [captureError]: the frame cannot be used as the current content, but there is no evidence to assert screenshot protection; the value is a generic error code.
+ * The accessibility elements that were read can still be used; black or stale frames must not be given to the vision model.
+ * [hasWindow]: there is an app window on the screen (whether or not its root node can be read); only when it is false and there are no elements is the screen truly empty.
+ * [web]: page info when reading a web page; empty when reading the phone screen.
+ * [unreadableApp]: when the window content cannot be read (secure window, splash screen, shown elsewhere) but the port knows the foreground app from the focused window or the top task,
+ * its package name; null when readable or unknown. When it is set, "no elements" does not mean "no app opened".
  */
 data class ScreenSnapshot(
     val snapshotId: String,
@@ -93,29 +94,29 @@ data class ScreenSnapshot(
     val hasWindow: Boolean = true,
     val web: WebInfo? = null,
     val unreadableApp: String? = null,
-    /** 手机无障碍窗口的完整可见层级;网页和测试端口可不提供。 */
+    /** The full visible hierarchy of the phone's accessibility windows; web and test ports may leave it out. */
     val windows: List<UiWindowTree> = emptyList(),
-    /** 上一个动作过后才开到用户主屏上、读这一屏前刚挪回来的 App(见 [OpenedElsewhere]);没有为 null。 */
+    /** The app that opened on the user's main screen only after the previous action and was just moved back before this screen was read (see [OpenedElsewhere]); null if none. */
     val opened: OpenedElsewhere? = null,
-    /** 画面不可用但不是已证实的防截屏;见上方 [captureError] 说明。 */
+    /** The frame is unusable but this is not confirmed screenshot protection; see the [captureError] description above. */
     val captureError: String? = null,
 )
 
 /**
- * 动作让一个 App 开到了 Mika 的屏以外、用户的主屏上(App 不是从自己在 Mika 屏上的页面里打开它,系统就放到了主屏)。
- * [packageName] 那个 App(系统问打开哪一个时是问的那个窗口所在的包),[app] 它的显示名。
- * [pulledBack]:已挪到 Mika 的屏、在最上面;为 false 时它留在用户的主屏上没动(用户正用着的那个 App,或系统在问用户)。
- * [inProfile]:这个 App 装了两份(分身、工作资料)时开的是哪一份,[MAIN_PROFILE] 本来那份、[OTHER_PROFILE] 另一份;只装了一份或看不出为 null。
- * [picker]:开出来的是系统问「用哪一个打开」的窗口(同一 App 装了两份、几个 App 都能打开等)。它从不挪:留给用户在自己屏上选,
- * 选之前任务停着等;[app] 是问的那个 App 的名字(认得出时)。
- * [closed]:用户把那个问题关了,什么也没打开。[byUser]:选出来的 App 要用户亲手处理,用户在自己屏上处理完、点了继续。
- * [needsUser]:冒到主屏上的是要用户亲手处理的弹窗(登录验证、账号确认、付款确认一类),留在主屏给他们点。
+ * An action made an app open outside Mika's screen, on the user's main screen (the app was not opened from its own page on Mika's screen, so the system put it on the main screen).
+ * [packageName] is that app (when the system asks which one to open, the package of the window asking), [app] is its display name.
+ * [pulledBack]: already moved to Mika's screen and on top; when false it stayed untouched on the user's main screen (the app the user is using, or the system is asking the user).
+ * [inProfile]: when this app is installed twice (app clone, work profile), which copy opened: [MAIN_PROFILE] the original one, [OTHER_PROFILE] the other one; null if only installed once or it cannot be told.
+ * [picker]: what opened is the system window asking "Open with" (the same app installed twice, several apps can open it, and so on). It is never moved: it is left for the user to choose on their own screen,
+ * and the task waits until they choose; [app] is the name of the app being asked about (when recognizable).
+ * [closed]: the user dismissed that question and nothing was opened. [byUser]: the chosen app needs the user to handle it themselves; the user handled it on their own screen and tapped continue.
+ * [needsUser]: what popped up on the main screen is a dialog the user must handle themselves (sign-in verification, account confirmation, payment confirmation and the like), left on the main screen for them to tap.
  */
 data class OpenedElsewhere(
     val packageName: String, val app: String?, val pulledBack: Boolean, val inProfile: String? = null, val picker: Boolean = false,
     val closed: Boolean = false, val byUser: Boolean = false, val needsUser: Boolean = false,
 ) {
-    /** 此刻还在用户的主屏上(用户正用着,或系统正在问用户)。 */
+    /** Still on the user's main screen at this moment (the user is using it, or the system is asking the user). */
     val onUserScreen: Boolean get() = !pulledBack && !closed && !byUser
 
     fun toJson(): JsonObject = buildJsonObject {
@@ -136,18 +137,18 @@ data class OpenedElsewhere(
     }
 }
 
-/** 从当前任务的虚拟屏收到的界面事件；通知事件可以来自整台设备。 */
+/** A UI event received from the current task's virtual display; notification events may come from the whole device. */
 data class ScreenEvent(val type: String, val packageName: String?, val text: String?)
 
-/** 开屏「跳过」的定向查找结果(见 [ScreenPort.skipScan]):最上面 App 窗口的包、按文字 / 控件 id 命中的少数控件;[width]/[height] 是屏幕像素。 */
+/** Result of the targeted search for a splash "Skip" (see [ScreenPort.skipScan]): the package of the top app window and the few controls matched by text / control id; [width]/[height] are screen pixels. */
 data class SkipScan(val packageName: String?, val nodes: List<SkipNode>, val width: Int, val height: Int)
 
-/** 一个命中的控件:[bounds] 0–999,[centerX]/[centerY] 像素;[key] 交回 [ScreenPort.clickSkip]。 */
+/** One matched control: [bounds] in 0–999, [centerX]/[centerY] in pixels; [key] is passed back to [ScreenPort.clickSkip]. */
 data class SkipNode(val key: Int, val text: String, val id: String?, val bounds: List<Int>, val centerX: Int, val centerY: Int)
 
 /**
- * 记住每个 App 点掉过的开屏「跳过」按钮的控件 id(完整的 `包名:id/名字`),下次打开先按它查,一次就命中。
- * 只是程序用的小表,不进 App 知识和提示词;最近点中的排前面。
+ * Remembers, per app, the control id of the splash "Skip" button that was tapped (the full `package:id/name`), so the next launch looks it up first and hits it at once.
+ * Just a small table for the program; it does not go into app knowledge or prompts. The most recently hit ones come first.
  */
 interface SplashMemory {
     fun ids(pkg: String): List<String>
@@ -159,30 +160,30 @@ interface SplashMemory {
     }
 }
 
-/** 本机 OCR 从当前屏幕图像读出的文字行，边界采用与无障碍元素相同的 0–999 坐标；[confidence] 是识别给的 0–1 置信度，没有为 null。 */
+/** Text lines read by on-device OCR from the current screen image, with bounds in the same 0–999 coordinates as accessibility elements; [confidence] is the 0–1 confidence from recognition, null if none. */
 data class VisibleTextLine(val text: String, val bounds: List<Int>, val confidence: Float? = null)
 
-/** 内置助手以 Android shell 身份执行命令的结果。 */
+/** Result of a command run by the built-in helper as the Android shell user. */
 data class SystemCommandResult(val exitCode: Int, val output: String)
 
-/** 输入后读回输入框的核对结果;读不回来(密码框、读不到节点)为 UNKNOWN。 */
+/** Result of reading back the input field after typing; UNKNOWN when it cannot be read back (password field, node not readable). */
 enum class Verification(val wire: String) { MATCH("match"), MISMATCH("mismatch"), UNKNOWN("unknown") }
 
 sealed interface ActionResult {
     /**
-     * 动作已发出。其余字段是端口事后核实到的事实,null/false 表示没有核实或不适用:
-     * [changed] 动作前后界面是否变化;[appSwitched] 前台已不是目标 App 时的当前包名;
-     * [relocated] 编号已过期、按原元素特征在新界面里找回后执行,[relocatedTo] 是找回的元素现在的名字;
-     * [switchedByTarget] 新前台是目标 App 在自己的任务里打开的(如分享到另一个 App),不是外来打断;[verification] 输入回读结果;
-     * [hint] 端口对这次结果的补充说明(例如为什么核实不了),原样转给模型;
-     * [secret] 输入的目标是密码框(运行记录据此不记原文);
-     * [settled] 网页有 DevTools 时动作后等到了网络空闲且页面安静为 true,到上限还没静下来为 false,其余为 null;
-     * [coveredBy] 打开的 App 已在最上面,但另一个包的窗口盖在它上面(权限弹窗、账号选择器)时那个包;
-     * [chooser] 打开 App 后系统先问「打开哪一个」(同一 App 装了两份等),选好之前 App 还没到前台;
-     * [opened] 这个动作让一个 App 开到了用户的主屏上(见 [OpenedElsewhere]);
-     * [inProfile] 刚到前台的 App 装了两份时开的是哪一份(见 [OpenedElsewhere.inProfile]):系统问过打开哪一个之后,
-     * 以及目标 App 列出过另一份、或要的就是另一份时每次都报;[profileUser] 是此刻屏上那一份所属的用户编号,
-     * [requestedUser] 是打开时要的那份用户(要的是本来那份为 null)。
+     * The action was sent. The other fields are facts the port verified afterwards; null/false means not verified or not applicable:
+     * [changed] whether the UI changed between before and after the action; [appSwitched] the current package when the foreground is no longer the target app;
+     * [relocated] the ref had expired and the action ran after the original element was found again in the new UI by its features; [relocatedTo] is the current name of the element found;
+     * [switchedByTarget] the new foreground was opened by the target app in its own task (such as sharing to another app), not an outside interruption; [verification] the input read-back result;
+     * [hint] the port's additional note on this result (for example why it could not be verified), passed to the model as is;
+     * [secret] the input target is a password field (the run record does not log the original text because of this);
+     * [settled] on the web with DevTools, true when the network went idle and the page was quiet after the action, false when it had not settled by the limit, null otherwise;
+     * [coveredBy] when the opened app is already on top but a window from another package covers it (permission dialog, account picker), that package;
+     * [chooser] after opening the app, the system first asks "Open with" (the same app installed twice and so on); the app is not in the foreground until a choice is made;
+     * [opened] this action made an app open on the user's main screen (see [OpenedElsewhere]);
+     * [inProfile] when the app that just came to the foreground is installed twice, which copy opened (see [OpenedElsewhere.inProfile]): reported every time after the system has asked which one to open,
+     * and whenever the target app has listed another copy or the other copy is the one wanted; [profileUser] is the user number that the copy on screen right now belongs to,
+     * [requestedUser] is the user of the copy requested when opening (null when the original copy was requested).
      */
     data class Ok(
         val changed: Boolean? = null,
@@ -202,47 +203,47 @@ sealed interface ActionResult {
         val requestedUser: Int? = null,
     ) : ActionResult
 
-    /** 引用已过期时 reason 为 "ref_expired"。[hint] 是端口的补充说明(例如盖住目标的是什么),原样附在错误说明后。 */
+    /** reason is "ref_expired" when the ref has expired. [hint] is the port's additional note (for example what is covering the target), appended as is after the error explanation. */
     data class Failed(val reason: String, val hint: String? = null) : ActionResult
 }
 
-/** 打开 App 时这个 App 正被另一个任务用着(同一个 App 同时只能在一块屏上)。 */
+/** When opening an app, the app is in use by another task (the same app can only be on one screen at a time). */
 const val APP_IN_USE_BY_OTHER_TASK = "app_in_use_by_other_task"
 
-/** [ScreenPort.awaitAppFree] 的结果。 */
+/** Result of [ScreenPort.awaitAppFree]. */
 enum class AppWait {
-    /** 放开了,可以打开了。 */
+    /** Released; it can be opened now. */
     Free,
-    /** 等到时限仍被占着。 */
+    /** Still held when the time limit ran out. */
     TimedOut,
-    /** 占着它的任务正在等这个任务手里的 App:等下去谁也等不到,没有等。 */
+    /** The task holding it is waiting for an app this task holds: waiting would get nobody anywhere, so no wait happened. */
     WouldDeadlock,
-    /** 这个端口不和别的任务争 App,没什么可等。 */
+    /** This port does not compete with other tasks for apps; there is nothing to wait for. */
     Unsupported,
 }
 
-/** Agent 观察和操作手机屏幕的唯一入口,由 Android 模块实现。 */
+/** The only entry point for the agent to observe and operate the phone screen; implemented by the Android module. */
 interface ScreenPort {
     val appAccess: com.wangzan101.mika.core.device.access.AppAccessPolicy get() = com.wangzan101.mika.core.device.access.AppAccessPolicy.ALLOW
 
-    /** 仅核对窗口归属,不读取屏幕内容。空屏可用;有窗口但归属未知时拒绝。 */
+    /** Only checks window ownership, without reading screen content. An empty screen is fine; a window with unknown ownership is refused. */
     suspend fun checkAppAccess() {}
 
     suspend fun snapshot(): ScreenSnapshot
 
-    /** 读一屏但不登记编号(模型手里的 ref 不受影响);不可逆判定用。 */
+    /** Reads a screen without registering refs (refs the model holds are not affected); used for the irreversibility judgment. */
     suspend fun peek(): ScreenSnapshot = snapshot()
     suspend fun screenshotPng(): ByteArray?
-    /** 可选的本机文字识别；null 表示当前画面不可读或端口没有 OCR。 */
+    /** Optional on-device text recognition; null means the current frame is not readable or the port has no OCR. */
     suspend fun readVisibleText(): List<VisibleTextLine>? = null
     suspend fun tapRef(ref: String, snapshotId: String): ActionResult
     suspend fun tapXY(x: Int, y: Int): ActionResult
-    /** 双击(两次点击间隔在系统认双击的时限内);不支持的端口报 double_tap_unsupported。 */
+    /** Double tap (the gap between the two taps is within the system's double-tap timeout); ports that do not support it report double_tap_unsupported. */
     suspend fun doubleTapRef(ref: String, snapshotId: String): ActionResult = ActionResult.Failed(DOUBLE_TAP_UNSUPPORTED)
     suspend fun doubleTapXY(x: Int, y: Int): ActionResult = ActionResult.Failed(DOUBLE_TAP_UNSUPPORTED)
     /**
-     * 长按:在目标上按住 [holdMs] 毫秒再抬手,用于只在长按时才打开菜单的控件。
-     * 有控件自己的长按动作就发它,没有就在控件中心原地按住;不支持的端口报 long_press_unsupported。
+     * Long press: hold on the target for [holdMs] milliseconds before lifting, for controls that only open a menu on long press.
+     * Sends the control's own long-click action if it has one, otherwise holds in place at the control's center; ports that do not support it report long_press_unsupported.
      */
     suspend fun longPressRef(ref: String, snapshotId: String, holdMs: Long): ActionResult = ActionResult.Failed(LONG_PRESS_UNSUPPORTED)
     suspend fun longPressXY(x: Int, y: Int, holdMs: Long): ActionResult = ActionResult.Failed(LONG_PRESS_UNSUPPORTED)
@@ -250,163 +251,163 @@ interface ScreenPort {
     suspend fun clearText(ref: String?, snapshotId: String?): ActionResult
 
     /**
-     * 往这一点([x],[y] 为像素)上的输入框里打字:先点它,点出了拿着焦点的输入框就照常打,树里看不到输入框时经剪贴板粘贴、
-     * 比打字前后屏上的字核对;粘贴后前后一点没变为 point_not_typed(那一点多半不是输入框,或没拿到焦点)。
-     * 默认先点再按焦点打字,不另核对那一点。
+     * Types into the input field at this point ([x], [y] in pixels): taps it first; if that brings up an input field holding focus, types as usual; when no input field is visible in the tree, pastes via the clipboard,
+     * checking the on-screen text before and after typing; if nothing changed at all after pasting, point_not_typed (that point is most likely not an input field, or did not get focus).
+     * By default it taps first, then types into the focused field, without checking that point separately.
      */
     suspend fun typeAt(x: Int, y: Int, text: String): ActionResult =
         tapXY(x, y).let { if (it is ActionResult.Ok) typeText(null, null, text) else it }
 
-    /** 清空这一点上的输入框,做法同 [typeAt]。 */
+    /** Clears the input field at this point, the same way as [typeAt]. */
     suspend fun clearAt(x: Int, y: Int): ActionResult =
         tapXY(x, y).let { if (it is ActionResult.Ok) clearText(null, null) else it }
     suspend fun scroll(ref: String?, snapshotId: String?, down: Boolean): ActionResult
     suspend fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long = DEFAULT_SWIPE_MS): ActionResult
 
     /**
-     * 停留时顺手轻轻滚一下([fraction] 个屏幕或视口高度,正为往下),不点任何东西。网页走和往下滚一样的原生输入、不移动指针;
-     * 手机在占了大半屏的那块可滚动内容上慢慢划一小段。这会儿不便滚(有弹框、输入法开着、输入框拿着焦点、看不到可滚的内容)时不滚,
-     * 返回 false;滚了为 true。默认不滚。
+     * Scrolls gently while dwelling ([fraction] of the screen or viewport height, positive is down) without tapping anything. On the web it uses the same native input as scrolling down, without moving the pointer;
+     * on the phone it slowly swipes a short distance on the scrollable content that takes up most of the screen. When scrolling is inconvenient right now (a dialog is open, the input method is showing, an input field holds focus, no scrollable content is visible) it does not scroll,
+     * and returns false; true if it scrolled. Does not scroll by default.
      */
     suspend fun idleScroll(fraction: Double): Boolean = false
-    /** 多点手势；每条路径是按时间先后排列的像素点，所有手指同时移动。 */
+    /** Multi-touch gesture; each path is a list of pixel points in time order, and all fingers move at the same time. */
     suspend fun gesture(paths: List<List<Pair<Int, Int>>>, durationMs: Long): ActionResult = ActionResult.Failed("unsupported")
     suspend fun back(): ActionResult
     suspend fun pressKey(keyCode: Int): ActionResult
     suspend fun openApp(packageName: String, cold: Boolean = false): ActionResult
 
     /**
-     * 打开装在另一份用户 [userId] 里的那份 [packageName](分身、工作资料,见 [appCopies]);其余同 [openApp]。
-     * 那份用户不能用、或那里没装这个 App 时失败 copy_not_found。不支持的端口返回 unsupported。
+     * Opens the copy of [packageName] installed under another user [userId] (app clone, work profile, see [appCopies]); otherwise the same as [openApp].
+     * Fails with copy_not_found when that user is unavailable or the app is not installed there. Ports that do not support it return unsupported.
      */
     suspend fun openAppCopy(packageName: String, userId: Int, cold: Boolean = false): ActionResult = ActionResult.Failed("unsupported")
 
     /**
-     * [packageName](另一份用户 [userId] 里的那份;null 是本来那份)正被另一个任务用着时([APP_IN_USE_BY_OTHER_TASK]),
-     * 最多等 [timeoutMs] 到它放开。只是等,不打开:等到了调用方再打开一次。占着它的任务自己正在等这个任务手里的
-     * App(互相等,谁也等不到)时不等,当场返回 [AppWait.WouldDeadlock]。不和别的任务争 App 的端口返回 [AppWait.Unsupported]。
+     * When [packageName] (the copy under another user [userId]; null is the original copy) is in use by another task ([APP_IN_USE_BY_OTHER_TASK]),
+     * waits at most [timeoutMs] for it to be released. It only waits and does not open: once released, the caller opens it again. When the task holding it is itself waiting for an
+     * app this task holds (waiting on each other, neither would ever get it), it does not wait and returns [AppWait.WouldDeadlock] right away. Ports that do not compete with other tasks for apps return [AppWait.Unsupported].
      */
     suspend fun awaitAppFree(packageName: String, userId: Int?, timeoutMs: Long): AppWait = AppWait.Unsupported
 
     /**
-     * 在 Agent 的屏上打开一个链接或安卓设置页([action] 为 null 时按 VIEW 打开 [uri]);[packageName] 限定由哪个 App 打开。
-     * 失败原因:link_unresolved(没有 App 能打开)、invalid_link、app_in_use_by_user。不支持的端口返回 unsupported。
+     * Opens a link or an Android settings page on the agent's screen (when [action] is null, opens [uri] with VIEW); [packageName] restricts which app opens it.
+     * Failure reasons: link_unresolved (no app can open it), invalid_link, app_in_use_by_user. Ports that do not support it return unsupported.
      */
     suspend fun openLink(action: String?, uri: String?, packageName: String?): ActionResult = ActionResult.Failed("unsupported")
 
     /**
-     * 把一段文字分享给 [packageName](ACTION_SEND text/plain),在 Agent 的屏上打开它的分享页;只打开,不发出。
-     * 这个 App 没有收文字分享的页面时失败 cannot_share;其余和 [openApp] 一样(建屏、用户正在用、系统问打开哪一个)。不支持的端口返回 unsupported。
+     * Shares a piece of text to [packageName] (ACTION_SEND text/plain), opening its share page on the agent's screen; it only opens it and does not send.
+     * Fails with cannot_share when the app has no page that receives text shares; otherwise the same as [openApp] (creating the display, the user is using it, the system asks which one to open). Ports that do not support it return unsupported.
      */
     suspend fun shareText(packageName: String, text: String): ActionResult = ActionResult.Failed("unsupported")
 
-    /** 这个端口能不能分享音频;不能时手机工具不提供 phone_share_audio。 */
+    /** Whether this port can share audio; if not, the phone tools do not offer phone_share_audio. */
     val canShareAudio: Boolean get() = false
 
     /**
-     * 把工作区里的一段音频分享给 [packageName](ACTION_SEND + EXTRA_STREAM,content URI 允许对方读取),在 Agent 的屏上打开它的分享页;
-     * 只打开,不发出。这个 App 没有收音频分享的页面时失败 cannot_share;不支持的端口返回 unsupported。
+     * Shares a piece of audio from the workspace to [packageName] (ACTION_SEND + EXTRA_STREAM, the content URI lets the receiver read it), opening its share page on the agent's screen;
+     * it only opens it and does not send. Fails with cannot_share when the app has no page that receives audio shares; ports that do not support it return unsupported.
      */
     suspend fun shareAudio(packageName: String, path: String, text: String?): ActionResult = ActionResult.Failed("unsupported")
-    /** 这个端口能不能分享图片(ACTION_SEND + EXTRA_STREAM);不能时手机工具不提供 phone_share_image。 */
+    /** Whether this port can share images (ACTION_SEND + EXTRA_STREAM); if not, the phone tools do not offer phone_share_image. */
     val canShareImage: Boolean get() = false
 
     /**
-     * 把工作区里的一张图片分享给 [packageName](ACTION_SEND + EXTRA_STREAM,content URI 允许对方读取),在 Agent 的屏上打开它的分享页;
-     * 只打开,不发出。这个 App 没有收图片分享的页面时失败 cannot_share;不支持的端口返回 unsupported。
+     * Shares an image from the workspace to [packageName] (ACTION_SEND + EXTRA_STREAM, the content URI lets the receiver read it), opening its share page on the agent's screen;
+     * it only opens it and does not send. Fails with cannot_share when the app has no page that receives image shares; ports that do not support it return unsupported.
      */
     suspend fun shareImage(packageName: String, path: String, text: String?): ActionResult = ActionResult.Failed("unsupported")
 
-    /** 这个端口能不能分享视频;不能时手机工具不提供 phone_share_video。 */
+    /** Whether this port can share video; if not, the phone tools do not offer phone_share_video. */
     val canShareVideo: Boolean get() = false
 
     /**
-     * 把工作区里的一段视频分享给 [packageName](ACTION_SEND + EXTRA_STREAM,content URI 允许对方读取),在 Agent 的屏上打开分享页;
-     * 只打开,不发出。这个 App 没有收视频分享的页面时失败 cannot_share;不支持的端口返回 unsupported。
+     * Shares a video from the workspace to [packageName] (ACTION_SEND + EXTRA_STREAM, the content URI lets the receiver read it), opening the share page on the agent's screen;
+     * it only opens it and does not send. Fails with cannot_share when the app has no page that receives video shares; ports that do not support it return unsupported.
      */
     suspend fun shareVideo(packageName: String, path: String, text: String?): ActionResult = ActionResult.Failed("unsupported")
 
     /**
-     * 经安卓标准接口做一个系统动作(见 [SystemAction]):先查有没有 App 接,没有报 not_supported;有就在 Agent 的屏上交给它
-     * (第一次用时建屏,用户正在主屏用那个 App 时不打开)。不支持的端口返回 unsupported。
+     * Performs a system action through standard Android interfaces (see [SystemAction]): first checks whether any app handles it, reporting not_supported if none; if one does, hands it over on the agent's screen
+     * (the display is created on first use; it does not open when the user is using that app on the main screen). Ports that do not support it return unsupported.
      */
     suspend fun systemAction(action: SystemAction): SystemActionResult = SystemActionResult(ActionResult.Failed("unsupported"))
 
     /**
-     * 经安卓日历提供方一次写入一批日程，不打开日历界面。调用方已完整校验全部事件；
-     * 权限不足、没有可写日历或写入结果不确定时返回对应失败原因，不自动换路径重写。
+     * Writes a batch of events at once through the Android calendar provider, without opening the calendar UI. The caller has already fully validated all events;
+     * when permission is missing, there is no writable calendar, or the write result is uncertain, it returns the matching failure reason and does not switch paths to write again.
      */
     suspend fun bulkCalendarInsert(events: List<SystemAction.AddCalendarEvent>): SystemActionResult =
         SystemActionResult(ActionResult.Failed(SystemActionResult.NOT_SUPPORTED))
 
     /**
-     * 把编号 [ref] 那个滚轮(或滚轮里的一项)转到显示 [value]:在端口里一次做完(能输入就输入,能无障碍滚就一格格滚,
-     * 都不行就按一格多高拖),每做几下读回一次。不支持的端口报 unsupported。
+     * Turns the wheel with ref [ref] (or an item in the wheel) until it shows [value]: done in one go inside the port (types if typing works, scrolls step by step if accessibility scrolling works,
+     * otherwise drags by the height of one step), reading back every few moves. Ports that do not support it report unsupported.
      */
     suspend fun setWheel(ref: String, snapshotId: String, value: String): WheelOutcome =
         WheelOutcome(false, null, null, 0, "none", error = "unsupported")
     suspend fun waitStable(timeoutMs: Long): Boolean
     /**
-     * 等这块屏的下一次界面变化,最多 [timeoutMs];等到返回 true。事件驱动的端口在有界面事件(无障碍事件、页面变动)时醒来,
-     * 不支持的端口等满时限返回 false,由调用方按间隔重读。
+     * Waits for the next UI change on this screen, at most [timeoutMs]; returns true if one came. Event-driven ports wake on UI events (accessibility events, page mutations);
+     * ports that do not support it wait out the full timeout and return false, and the caller re-reads at intervals.
      */
     suspend fun awaitChange(timeoutMs: Long): Boolean { delay(timeoutMs.coerceAtLeast(0)); return false }
-    /** 等待事件驱动的界面条件；condition: appear/disappear/activity/stable。 */
+    /** Waits for an event-driven UI condition; condition: appear/disappear/activity/stable. */
     suspend fun waitFor(condition: String, value: String?, timeoutMs: Long): Boolean = false
-    /** 监听虚拟屏的界面事件，或全局通知；仅在调用期间订阅。 */
+    /** Listens for UI events from the virtual display, or global notifications; subscribes only for the duration of the call. */
     suspend fun nextEvent(kind: String, packageName: String?, timeoutMs: Long): ScreenEvent? = null
-    /** 在一段时间内持续收集事件；单次订阅不会漏掉两次事件间的变化。 */
+    /** Keeps collecting events over a period of time; a single subscription does not miss changes between two events. */
     suspend fun watchEvents(kind: String, packageName: String?, durationMs: Long, maxEvents: Int): List<ScreenEvent> =
         listOfNotNull(nextEvent(kind, packageName, durationMs))
-    /** 直接经任务持有的 shell 助手执行命令。 */
+    /** Runs a command directly through the shell helper held by the task. */
     suspend fun systemCommand(command: String): SystemCommandResult? = null
-    suspend fun listApps(): List<Pair<String, String>> // 包名, 显示名
+    suspend fun listApps(): List<Pair<String, String>> // package name, display name
 
-    /** 也装在这台手机另一份用户里(分身、工作资料等)的 App:包名 → 那几份用户的名字。查不到或不支持时为空。 */
+    /** Apps also installed under another user on this phone (app clone, work profile and so on): package name -> the names of those users. Empty when it cannot be queried or is not supported. */
     suspend fun otherProfiles(): Map<String, List<String>> = emptyMap()
 
-    /** 能打开的另一份 App(装在分身、工作资料一类的另一份用户里,规则见 [AppCopies]);查不到或不支持时为空。 */
+    /** Other copies of apps that can be opened (installed under another user such as an app clone or work profile, rules in [AppCopies]); empty when it cannot be queried or is not supported. */
     suspend fun appCopies(): List<AppCopy> = emptyList()
 
     /**
-     * 任务结束时这份 App 怎么办(见 [AfterTaskMarks]):只记下,此刻什么也不动。不支持的端口(没有任务结束时的去留)为 null。
+     * What to do with this app when the task ends (see [AfterTaskMarks]): only recorded, nothing is touched right now. null for ports that do not support it (no keep-or-close at task end).
      */
     val afterTask: AfterTaskMarks? get() = null
 
-    /** 把用户主屏上正开着的 App 接到 Agent 的屏上接着做;不支持的端口报 unsupported。 */
+    /** Picks up the app currently open on the user's main screen onto the agent's screen to continue there; ports that do not support it report unsupported. */
     suspend fun takeUserApp(): ActionResult = ActionResult.Failed("unsupported")
 
-    /** 把 Agent 屏上正在用的 App 挪到用户主屏的最上面(交还给用户)。 */
+    /** Moves the app in use on the agent's screen to the top of the user's main screen (handing it back to the user). */
     suspend fun presentToUser(): ActionResult = ActionResult.Failed("unsupported")
 
-    /** 屏幕诊断;端口不支持时为 null,由调用方按元素列表粗判。 */
+    /** Screen diagnosis; null when the port does not support it, and the caller makes a rough judgment from the element list. */
     suspend fun checkScreen(): ScreenCheck? = null
 
-    /** 当前页面是否受系统防截屏保护。 */
+    /** Whether the current page is protected by the system's screenshot protection. */
     suspend fun isProtected(): Boolean = false
 
     /**
-     * 开屏广告的定向查找:让系统在 App 进程里按「跳过 / skip」等字和常见广告控件 id 找,只传回命中的几个,不读整棵树(大页面也快)。
-     * [thorough] 为 false 时只查最常见的字(每查一样都要 App 答一次,刚启动时它正忙)。
-     * [ids] 是记住的按钮 id(见 [SplashMemory]),每轮最先查,命中了这轮就不再查字。不支持的端口为 null。
+     * Targeted search for splash ads: has the system search inside the app process for words such as "跳过" / "skip" and common ad control ids, passing back only the few matches without reading the whole tree (fast even on large pages).
+     * When [thorough] is false, only the most common words are searched (each lookup needs an answer from the app, which is busy right after launch).
+     * [ids] are remembered button ids (see [SplashMemory]), searched first in every round; if one matches, the words are not searched in that round. null for ports that do not support it.
      */
     suspend fun skipScan(thorough: Boolean = true, ids: List<String> = emptyList()): SkipScan? = null
 
-    /** 这台手机上记住的各 App 跳过按钮;不支持的端口什么都不记。 */
+    /** Skip buttons remembered for each app on this phone; ports that do not support it remember nothing. */
     val splashMemory: SplashMemory get() = SplashMemory.None
 
-    /** 最上面 App 窗口里有字或可点的控件数,数到 [cap] 就停:分「开屏页 / 正常页」用。大页面要逐个取节点,慢(秒级),别放在要快的路径上。 */
+    /** Number of controls with text or that are clickable in the top app window, stopping once it reaches [cap]: used to tell a "splash page" from a "normal page". Large pages need nodes fetched one by one, which is slow (seconds); keep it off paths that need to be fast. */
     suspend fun pageContent(cap: Int): Int? = null
 
-    /** 点 [skipScan] 最近一次给出的 [key]:对控件(或可点的上层)发无障碍点击,不行再在中心做手势。 */
+    /** Taps the [key] last given by [skipScan]: sends an accessibility click to the control (or a clickable ancestor), and if that fails, a gesture at its center. */
     suspend fun clickSkip(key: Int): Boolean = false
 
-    /** 在 ([x],[y]) 快点一下,不等效果核对(跳过按钮第二次点用,要快);默认走 [tapXY]。 */
+    /** A quick tap at ([x],[y]) without waiting for the effect check (used for the second tap on a skip button, which must be fast); defaults to [tapXY]. */
     suspend fun tapSkip(x: Int, y: Int): Boolean = tapXY(x, y) is ActionResult.Ok
 
-    /** 这块屏上界面变了(内容、页面、窗口)的信号,只是个提醒,不带内容;不支持的端口没有信号。 */
+    /** A signal that the UI changed on this screen (content, page, window); only a reminder, carrying no content. Ports that do not support it have no signal. */
     fun uiChanges(): kotlinx.coroutines.flow.Flow<Unit> = kotlinx.coroutines.flow.emptyFlow()
 
-    /** 此刻画面缩成的亮度格子(判动作效果用,见 [FrameGrid.sample]);没有画面、端口不支持时为 null。要便宜:不编码图片。 */
+    /** The current frame shrunk into a brightness grid (used to judge action effects, see [FrameGrid.sample]); null when there is no frame or the port does not support it. Must be cheap: no image encoding. */
     suspend fun frameGrid(): FrameGrid? = null
 }

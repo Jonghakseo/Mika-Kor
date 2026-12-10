@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.personal
 
 import com.wangzan101.mika.core.model.TokenEstimate
@@ -29,7 +30,7 @@ data class PersonalMessage(
     /** Stable runtime-owned display key; null (including legacy records) preserves text verbatim. */
     val systemType: String? = null,
 ) {
-    /** 旧版的模型可能把历史前缀照抄进回复，只清理这类机器格式。 */
+    /** Models in older versions may copy the history prefix into the reply verbatim; only this kind of machine format is cleaned up. */
     fun conversationText(): String = if (role == "assistant") stripReplyMetadata(text) else text
 }
 @Serializable
@@ -38,7 +39,7 @@ data class PersonalTask(
     val sourceId: String, val at: Long, val status: String = "queued", val detail: String = "",
     val result: String? = null, val delivered: Boolean = false,
     val detailSystemType: String? = null, val resultSystemType: String? = null,
-    /** [detailSystemType] 那句话的参数(如补充的原话);界面按类型取文案、填进去,不从 [detail] 里拆中文。 */
+    /** The argument of the [detailSystemType] sentence (such as the user's own words that were added); the UI picks the text by type and fills it in, instead of pulling Chinese apart from [detail]. */
     val detailArg: String? = null,
 ) {
     val terminal: Boolean get() = status in setOf("completed", "failed", "cancelled", "partial")

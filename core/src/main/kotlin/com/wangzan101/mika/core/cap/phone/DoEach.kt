@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.phone
 
 import com.wangzan101.mika.core.agent.EachCursor
@@ -21,10 +22,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * `do_each`:对列表里的每个条目跑同一段步骤(打开→操作→返回),一轮一条,不让模型逐条过脑子。
- * 循环引擎(找下一个→跳过已做→滚动找更多→到底即停)是 [EachRunner]/ScrollCursor,本工具只负责三件事:
- * 按 item 匹配当前屏的条目、把 body 整段交给 phone_run(复用它的逐步重找与条件等待)、滚动找更多。
- * 每条结束给一份紧凑摘要,N 轮压成 1 轮,而不是逐条截图。
+ * `do_each`: runs the same steps (open -> act -> go back) on each item in a list, one item per round, without the model thinking through each item.
+ * The loop engine (find the next -> skip done ones -> scroll for more -> stop at the bottom) is [EachRunner]/ScrollCursor; this tool only does three things:
+ * match items on the current screen by item, hand the whole body to phone_run (reusing its per-step re-finding and conditional waits), and scroll for more.
+ * Each item ends with a compact summary, so N turns are compressed into 1, instead of a screenshot per item.
  */
 internal object DoEach : PhoneTool {
     override val verb = Verb.DoEach
@@ -92,7 +93,7 @@ internal object DoEach : PhoneTool {
 
         val runner = EachRunner(role, text, onError)
         var subIndex = 0
-        // @item 按 ref 直点:read 用登记式的读屏(ref 才能被 tap 解析),并把这一屏的 snapshotId 交给这轮动作。
+        // @item taps directly by ref: read uses registered screen reading (so refs can be resolved by tap), and this screen's snapshotId is passed to this round's actions.
         var currentSnapshotId: String? = null
         val summary = runner.run(
             read = {
@@ -131,7 +132,7 @@ internal object DoEach : PhoneTool {
         })
     }
 
-    /** 把 body 里指代本轮条目的 @item 换成这条的 ref + snapshotId(直接点,不靠名字回找);其余原样,整段交给 phone_run。 */
+    /** Replace @item in body, which refers to this round's item, with that item's ref + snapshotId (tap directly, no looking it up again by name); leave the rest as is and hand the whole thing to phone_run. */
     private fun resolveItem(step: JsonElement, item: EachCursor.Item, snapshotId: String?): JsonElement {
         val o = step as? JsonObject ?: return step
         val tt = (o["targetText"] as? JsonPrimitive)?.takeIf { it.isString }?.content

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.vision
 
 import com.wangzan101.mika.core.model.Author
@@ -8,11 +9,11 @@ import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.Role
 
 /**
- * 让视觉模型看图回答一个问题。只在设置里有能看图的模型时才建;
- * 调用方负责不把受保护页面、付款页的画面传进来。
+ * Have the vision model look at images and answer a question. Only built when settings have a model that can see images;
+ * the caller is responsible for not passing in frames of protected pages or payment pages.
  *
- * 现已支持通用多级瀑布流备援 (Waterfall Chain):
- * 主视觉模型遇 429、503、超时或配额耗尽时，自动平滑切换到备援视觉模型，保障任务不中断、不致盲。
+ * Now supports a general multi-level waterfall fallback (Waterfall Chain):
+ * when the main vision model hits 429, 503, a timeout or an exhausted quota, it switches smoothly to a fallback vision model, so the task is not interrupted and does not go blind.
  */
 class VisionService(
     private val model: ChatModel,
@@ -20,29 +21,29 @@ class VisionService(
     private val fallbacks: List<ChatModel> = emptyList(),
     private val onModelSwitch: ((from: ChatModel, to: ChatModel, error: ModelError) -> Unit)? = null,
 ) {
-    /** 构造完整视觉瀑布流链表 */
+    /** Build the complete vision waterfall chain */
     constructor(
         models: List<ChatModel>,
         ops: ImageOps,
         onModelSwitch: ((from: ChatModel, to: ChatModel, error: ModelError) -> Unit)? = null,
     ) : this(models.first(), ops, models.drop(1), onModelSwitch)
 
-    /** 视觉模型链：主模型 + 所有备援模型 */
+    /** Vision model chain: main model + all fallback models */
     val chain: List<ChatModel> = listOf(model) + fallbacks
 
-    /** 不区分实际应答模型时,只有整条链均已验证才可承诺定位可信。 */
+    /** Without distinguishing which model actually answered, locating can only be promised as trustworthy when the whole chain is verified. */
     val groundingVerified: Boolean get() = chain.all { it.capabilities.groundingVerified }
 
     data class Answer(val text: String, val groundingVerified: Boolean)
 
     /**
-     * 不带工具的一次调用。
-     * 当主视觉模型抛出 [ModelError] 时，若链路上有备援模型，自动切换并继续执行。
+     * One call without tools.
+     * When the main vision model throws [ModelError] and the chain has fallback models, it switches automatically and carries on.
      */
     suspend fun ask(system: String, text: String, images: List<ByteArray>): String =
         askWithGrounding(system, text, images).text
 
-    /** 可信度随本次回答返回,并发或后续复看不能改变坐标所属模型的属性。 */
+    /** Trustworthiness is returned with this answer, so concurrent calls or later second looks can't change the property of the model the coordinates belong to. */
     suspend fun askWithGrounding(system: String, text: String, images: List<ByteArray>): Answer {
         val parts = listOf(Part.Text(text)) + images.map { ModelImage.part(it, ops) }
         val messages = listOf(Message(Role.User, parts, Author.Mika))

@@ -1,8 +1,9 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.audio
 
 import com.wangzan101.mika.core.tool.AgentTool
 
-/** 音频一组:合成一段话成文件、把工作区音频存进音乐库、让 Mika 主动说一句。保存/说话只在用户允许时提供。 */
+/** The audio group: synthesize a passage into a file, save workspace audio into the music library, let Mika speak up on its own. Save/speak are only offered when the user allows them. */
 internal object AudioGroup {
     val tools: List<AgentTool> = listOf(AudioGenerate, AudioSave(ask = true), Speak)
 

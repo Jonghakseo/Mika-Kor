@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.assembly
 
 import com.wangzan101.mika.core.capability.Capability
@@ -14,7 +15,7 @@ import com.wangzan101.mika.core.tool.ToolDispatcher
 import com.wangzan101.mika.core.tool.NoSurfaces
 import com.wangzan101.mika.core.screen.uistate.Interfaces
 
-/** 每个 Run 在开局由 Provider 打开能力；Provider 捕获自己的端口与资源，不进入核心循环。 */
+/** For each Run, providers open capabilities at the start; a provider captures its own ports and resources, which do not enter the core loop. */
 internal interface CapabilityProvider {
     val id: String
     fun open(spec: RunSpec): Capability?
@@ -28,7 +29,7 @@ internal class RunAssembler(private val providers: List<CapabilityProvider>) {
         val child = spec.provenance.origin == RunOrigin.Child
         val readOnly = spec.readOnly || child
         val capabilities = providers.filter { !spec.guest && (spec.capabilities == null || it.id in spec.capabilities) &&
-            // 子任务只读:小应用也只剩 miniapp_open、miniapp_query(设计稿 §10.1);要 SpawnAgent 把它放进 capabilities 才有
+            // Subtasks are read-only: mini apps are also reduced to miniapp_open and miniapp_query (design doc §10.1); available only when SpawnAgent puts it into capabilities
             (!child || it.id in setOf("web", "sandbox", com.wangzan101.mika.core.miniapp.MINIAPP)) }
             .mapNotNull { it.open(spec) }
         val general = GeneralGroup.tools.filterNot { (spec.readOnly || child) && it.verb == Verb.MemoryEdit }
@@ -37,7 +38,7 @@ internal class RunAssembler(private val providers: List<CapabilityProvider>) {
             .filterNot { spec.provenance.origin == RunOrigin.Child && it.verb in setOf(Verb.SpawnAgent, Verb.MemorySave, Verb.MemoryEdit, Verb.ProfileEdit, Verb.ScheduleTask, Verb.SkillSave, Verb.SkillImport,
                 Verb.AskUser, Verb.RequestConfirmation, Verb.HandToUser) }
             .filter { !readOnly || it.risk == Risk.Read }
-            // 不是主人在说话:只留不碰主人数据的那几样(白名单,新加的通用工具默认不给)
+            // Not the owner speaking: keep only the few that don't touch the owner's data (an allowlist; newly added general tools are not given by default)
             .filter { !spec.guest || it.verb in GUEST_VERBS }
         val capabilityTools = capabilities.flatMap { it.tools() }.filter { !readOnly || it.risk == Risk.Read ||
             it.capability == "web" && it.verb == Verb.Navigate }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.knowledge
 
 import com.wangzan101.mika.core.agent.FailKind
@@ -25,43 +26,43 @@ import kotlinx.serialization.Serializable
 enum class AppKnowledgeStage { Draft, Trial, Verified, Archived }
 
 /**
- * 一个 App 的自学知识补充(只写事实的短清单,附在这个 App 的说明后面)的一个版本。
- * [lesson]:从没办成或磕磕绊绊的运行里学的;[revises]:起草时这个 App 在用的那份补充,这份是它的修订(第一次补充为 null)。
+ * One version of the self-learned knowledge supplement for an app (a short list of facts only, appended after this app's description).
+ * [lesson]: learned from a run that didn't get done or was bumpy; [revises]: the supplement in use for this app when drafting, which this one revises (null for the first supplement).
  */
 @Serializable
 data class AppKnowledgeDraft(val id: String, val appName: String, val packageName: String,
     val markdown: String, val sourceRun: String, val stage: AppKnowledgeStage, val createdAt: Long,
     val trialOutcomes: List<Boolean> = emptyList(), val lesson: Boolean = false, val revises: String? = null,
-    /** 给用户看的 App 名字(如「设置」);旧记录没有,界面退回 [appName]。 */
+    /** App name shown to the user (such as "Settings"); old records don't have it, and the UI falls back to [appName]. */
     val display: String = "")
 
-/** 注入时附在 App 说明后面的自学补充;[trial] 为 true 时还在试用,没被办成的任务用过。 */
+/** Self-learned supplement appended after the app description when injected; when [trial] is true it is still on trial and has not been used by a task that got done. */
 data class LearnedNote(val text: String, val trial: Boolean)
 
 
 /**
- * 自学的 App 知识。每个 App 至多一份待确认的([AppKnowledgeStage.Draft])、只注入一份([inUse])。
- * 收下的修订试用期间暂时顶替它修订的那份(那份不注入、也不删);修订转正式才把旧的归档,修订被归档就换回旧的。
+ * Self-learned app knowledge. Each app has at most one to review ([AppKnowledgeStage.Draft]) and only one is injected ([inUse]).
+ * While an accepted revision is on trial it temporarily replaces the one it revises (that one is neither injected nor deleted); only when the revision moves to regular use is the old one archived, and if the revision is archived the old one comes back.
  */
 interface AppKnowledgeDraftStore {
     fun all(): List<AppKnowledgeDraft>
-    /** 同一个 App 已有待确认的,或 [AppKnowledgeDraft.revises] 不是现在注入的那份(过时的修订),就不收,返回 false。 */
+    /** If the same app already has one to review, or [AppKnowledgeDraft.revises] is not the one injected now (an outdated revision), it is not accepted and false is returned. */
     fun putPending(draft: AppKnowledgeDraft): Boolean
     /**
-     * 修订的不是现在注入的那份(过时了)就不收,当场归档,返回 false。收下、归档和试用改了在用的那份之后,
-     * 同一个 App 过时的待确认修订一并归档,不让它挡住往后的草稿。
+     * A revision of something other than the one injected now (outdated) is not accepted, is archived right away, and false is returned. After accepting, archiving or a trial changes the one in use,
+     * outdated revisions to review for the same app are archived too, so they don't block later drafts.
      */
     fun approve(id: String): Boolean
     fun reject(id: String): Boolean
-    /** 用过试用中那份的运行结束了:[good] 是这次算办成([LearnGate]);按 [AppKnowledgeTrial.next] 转正式、留着或归档。 */
+    /** A run that used the one on trial has ended: [good] means this run counts as done ([LearnGate]); per [AppKnowledgeTrial.next] it moves to regular use, stays, or is archived. */
     fun recordTrial(appName: String, good: Boolean): AppKnowledgeDraft?
     fun notes(): Map<String, LearnedNote>
 
-    /** 这个 App 现在注入的那份补充。 */
+    /** The supplement currently injected for this app. */
     fun inUse(appName: String): AppKnowledgeDraft? = AppKnowledgeTrial.inUse(all(), appName)
 }
 
-/** 试用结果怎么改阶段;和个人技能一样:顺利办成的转正式,从教训学来的要连着两次不好才归档,别的一次不好就归档。 */
+/** How trial results change the stage; same as personal skills: one that got done smoothly moves to regular use, one learned from a lesson is archived only after two bad runs in a row, others are archived after one bad run. */
 object AppKnowledgeTrial {
     const val LESSON_BAD_STREAK = 2
 
@@ -76,7 +77,7 @@ object AppKnowledgeTrial {
         return d.copy(stage = stage, trialOutcomes = outcomes)
     }
 
-    /** [rows] 里 [appName] 注入的那份:试用或已核实,且没被一份试用中的修订暂时顶替。 */
+    /** The one injected for [appName] in [rows]: on trial or verified, and not temporarily replaced by a revision on trial. */
     fun inUse(rows: List<AppKnowledgeDraft>, appName: String): AppKnowledgeDraft? {
         val app = rows.filter { it.appName == appName }
         val shadowed = app.filter { it.stage == AppKnowledgeStage.Trial }.mapNotNull { it.revises }.toSet()
@@ -84,22 +85,22 @@ object AppKnowledgeTrial {
     }
 }
 
-/** 起草要看的一次运行:[end] 和 [outcome] 是它的结局与交出回答后判的结局。 */
+/** A run to look at when drafting: [end] and [outcome] are its end state and the outcome judged after the answer was handed in. */
 data class AppRunInput(
     val runId: String, val goal: String, val end: TaskState, val outcome: RunOutcome, val events: List<RunEvent>, val tools: ToolIndex,
 )
 
 /**
- * 一次运行在某个 App 里的经过属于哪种:[Done] 顺利办成;[Bumpy] 办成了但途中出错、界面没变或来回返回;
- * [NotDone] 没办成或只办成一部分。后两种是「下次能少走弯路」的教训。[wire] 是请求里写给模型的结局。
+ * Which kind a run's course in a given app is: [Done] got done smoothly; [Bumpy] got done but had errors, unchanged screens or going back and forth on the way;
+ * [NotDone] didn't get done or got done only in part. The last two are lessons for "taking fewer detours next time". [wire] is the outcome written to the model in the request.
  */
 enum class AppRunKind(val wire: String) { Done("done"), Bumpy("bumpy"), NotDone("not_done") }
 
 /**
- * 把一次运行在某个 App 里的经过,写成对这个 App 知识补充的修订:请一次模型(不带工具),交给它这个 App 的内置说明、
- * 在用的补充、结局和精简的动作清单(带出错码、界面变没变),要回补充改完以后的全文;没有值得补的(最常见)什么也不产出。
+ * Turn a run's course in a given app into a revision of this app's knowledge supplement: one model request (no tools), given this app's built-in description,
+ * the supplement in use, the outcome and a condensed action list (with error codes and whether the screen changed), asking back for the full text of the supplement after the change; when nothing is worth adding (the most common case) nothing is produced.
  *
- * 交回的补充照原样收;写了密码、验证码这类东西的整份不收。
+ * The supplement handed back is accepted as is; one that contains things like passwords or verification codes is rejected as a whole.
  */
 class AppKnowledgeDrafter(private val model: ChatModel) {
     suspend fun draft(run: AppRunInput, app: KnowledgeEntry, builtIn: String?, current: AppKnowledgeDraft?, id: String, atMs: Long): AppKnowledgeDraft? {
@@ -107,7 +108,7 @@ class AppKnowledgeDrafter(private val model: ChatModel) {
         if (Eligibility.interrupted(run.events) != null || run.events.any { it is RunEvent.Replay && it.matched }) return null
         val lines = ActionDigest.of(run.events, run.tools).filter { it.where in app.packages }
         val kind = kind(run.end, run.outcome, lines, run.tools) ?: return null
-        // 已经核实过的补充,一次顺利办成多半说明不了新东西(模型也只会回 NONE):不请
+        // For a supplement already verified, one smooth success mostly says nothing new (the model would just reply NONE): don't send the request
         if (kind == AppRunKind.Done && current?.stage == AppKnowledgeStage.Verified) return null
         val said = when (val end = run.end) {
             is TaskState.Succeeded -> end.answer
@@ -138,18 +139,18 @@ class AppKnowledgeDrafter(private val model: ChatModel) {
     }
 
     companion object {
-        /** 顺利办成时,这个 App 里至少这么多步生效的动作才值得写(和个人技能起草同一个门槛)。 */
+        /** When it got done smoothly, at least this many effective actions in this app are needed for it to be worth writing (the same threshold as drafting personal skills). */
         const val MIN_DONE_ACTIONS = Eligibility.MIN_ACTIONS
-        /** 教训至少要在这个 App 里动过这么多步:一两步就停下的多半卡在开头(没登录、打不开),说明不了界面。 */
+        /** A lesson needs at least this many steps acted in this app: one that stops after a step or two was most likely stuck at the start (not signed in, won't open) and says nothing about the UI. */
         const val MIN_LESSON_ACTIONS = 3
-        /** 出错或界面没变的动作到这么多就算磕绊:一次没点中常有,两次说明入口或界面和预想的不一样。 */
+        /** This many actions that errored or left the screen unchanged count as bumpy: missing a tap once is common, twice means the entry point or UI differs from what was expected. */
         const val BUMPY_MISSES = 2
-        /** 返回到这么多次就算绕了路:看完详情退回一次是常事,两次多半是走错了入口又退回来。 */
+        /** This many going-backs count as a detour: going back once after viewing details is normal, twice is most likely taking a wrong entry point and backing out. */
         const val BUMPY_BACKS = 2
-        /** 补充至多这么多条、这么多字:注入时附在说明后面,不该比说明本身还长。 */
+        /** The supplement has at most this many items and characters: it is appended after the description when injected and should not be longer than the description itself. */
         const val MAX_FACTS = 12
         const val MAX_CHARS = 1500
-        /** 模型说「没有值得补的」时只回这个词。 */
+        /** When the model means "nothing worth adding", it replies with only this word. */
         const val NOTHING = "NONE"
 
         val PROMPT: String by lazy { Prompts.role("app_knowledge") }
@@ -157,14 +158,14 @@ class AppKnowledgeDrafter(private val model: ChatModel) {
 
         private val TOOL_MENTION = Regex("`([a-z][a-z0-9_]*)`")
         /**
-         * 一份补充的事实行:去掉头部、标题和空行,不是「- 」开头的补上。旧版本起草的是整份 APP.md,
-         * 这样也能接着修订、比较改了哪些行。
+         * The fact lines of a supplement: remove the header, headings and blank lines, and prefix "- " to lines that don't start with it. Older versions drafted the whole APP.md;
+         * this way those can still be revised and compared for which lines changed.
          */
         fun facts(markdown: String): String = FrontMatter.parse(markdown).second.lines().map { it.trim() }
             .filter { it.isNotEmpty() && !it.startsWith("#") }
             .joinToString("\n") { if (it.startsWith("- ")) it else "- " + it.removePrefix("-").removePrefix("*").trim() }
 
-        /** 这次运行在 [app] 里的经过算哪种;不值得学的为 null(取消的、判不成的、核查没过的、动作太少的)。 */
+        /** Which kind this run's course in [app] is; null when not worth learning (cancelled, couldn't be judged, failed the check, too few actions). */
         fun kind(end: TaskState, outcome: RunOutcome, lines: List<ActionLine>, tools: ToolIndex): AppRunKind? {
             val misses = lines.count { it.error != null || it.changed == false }
             val backs = lines.count { tools.verb(it.tool) == Verb.Back }
@@ -182,12 +183,12 @@ class AppKnowledgeDrafter(private val model: ChatModel) {
             }
         }
 
-        /** 这次在手机上动过手的 App 里,有知识条目的那几个(按先后,每个一次)。没有条目的 App 没处附补充,不学。 */
+        /** Among the apps acted in on the phone this time, the ones that have a knowledge entry (in order, each once). Apps without an entry have nowhere to attach a supplement, so nothing is learned. */
         fun touched(events: List<RunEvent>, tools: ToolIndex, knowledge: KnowledgeStore): List<KnowledgeEntry> =
             ActionDigest.of(events, tools).mapNotNull { it.where }.distinct()
                 .mapNotNull { knowledge.byPackage(it)?.takeIf { e -> e.surface == Surface.Android } }.distinctBy { it.name }
 
-        /** 只有以「- 」开头的事实行,条数、字数在上限内,不提没登记的工具名,敏感过滤不命中。 */
+        /** Only fact lines starting with "- ", count and characters within the limits, no unregistered tool names mentioned, and no hit from the sensitive filter. */
         private fun valid(facts: String, tools: ToolIndex): Boolean {
             val lines = facts.lines().filter { it.isNotBlank() }
             return lines.isNotEmpty() && lines.size <= MAX_FACTS && facts.length <= MAX_CHARS &&

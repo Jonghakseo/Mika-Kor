@@ -1,52 +1,53 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.proactive
 
 import java.time.ZoneId
 
 /**
- * 任务读通知用的来源(只读):这两天的通知原文和分段归纳,以及存着的各天、各周、各月的归纳(留得比原文久,月归纳留两年)。由 App 给(见 ProactiveRuntime):只在主动能力、「当日消息归纳」都开着,
- * 激进程度允许把东西带进任务时才有;没给时读通知的工具不出现。给出来的只有来源档位够格的 App 的。
+ * The source tasks use to read notifications (read-only): the notification text and segment digests of these two days, plus the stored daily, weekly and monthly digests (kept longer than the text; monthly digests are kept for two years). Given by the app (see ProactiveRuntime): only present when Proactive and "Daily digest" are both on
+ * and How far Mika goes allows bringing things into tasks; when it is not given, the notification-reading tools do not appear. Only apps whose source level qualifies are included.
  */
 interface NoticeSource {
     val zone: ZoneId
 
-    /** 现在几点(「今天」「昨天」按它和 [zone] 算)。 */
+    /** The current time ("today" and "yesterday" are computed from it and [zone]). */
     fun now(): Long = System.currentTimeMillis()
 
-    /** App 的名字(按包名从系统读,不来自通知)。 */
+    /** The app's name (read from the system by package name, not taken from the notification). */
     fun appLabel(packageName: String): String
 
     /**
-     * [fromMs](含)到 [toMs](不含)之间的通知原文和分段归纳。
-     * 读不出来(任务跑着的时候被关掉了、存着的那份一时读不出、等太久)为 null:不能当成「这段时间什么都没收到」。
+     * Notification text and segment digests from [fromMs] (inclusive) to [toMs] (exclusive).
+     * null when it can't be read (turned off while the task was running, the stored copy can't be read for the moment, waited too long): it must not be taken as "nothing was received in this period".
      */
     suspend fun read(fromMs: Long, toMs: Long): NoticeView?
 
     /**
-     * 存着的各天(各周、各月)的归纳,新的在前;只有来源档位够格的 App 的句子。读不出来为 null(同 [read])。
+     * Stored daily (weekly, monthly) digests, newest first; only lines from apps whose source level qualifies. null when it can't be read (as with [read]).
      */
     suspend fun digests(level: DigestLevel): DigestsView?
 }
 
-/** 归纳的哪一级:当日、周、月。 */
+/** Which level of digest: daily, weekly, monthly. */
 enum class DigestLevel { Day, Week, Month }
 
 /**
- * 给任务读的一份归纳:[start] 到 [end] 是它管的日子(纪元日,两头都算);[partial] 为 true 是那段时间还没过完时做的
- * 「到现在为止」([madeAtMs] 是做到什么时候);[lines] 是够格给出来的句子,连同每句来自哪些 App(包名)。
- * [leftOut]:做这一份时放不下、没看到的下一级句子有几句(大于 0 就是说这一份没有照着全部写)。
+ * One digest for a task to read: [start] to [end] are the days it covers (epoch days, both inclusive); [partial] true means it was made before that period was over,
+ * "up to now" ([madeAtMs] is up to when); [lines] are the lines that qualify to be given, each with the apps (package names) it came from.
+ * [leftOut]: how many lower-level lines did not fit and were not seen when this one was made (above 0 means this one was not written from all of them).
  */
 class DigestView(val start: Long, val end: Long, val madeAtMs: Long, val partial: Boolean, val lines: List<DigestViewLine>, val leftOut: Int = 0)
 
 class DigestViewLine(val text: String, val apps: List<String>)
 
-/** [withheldLines]:因为来源档位不够格没给出来的句子有几句(只给个数)。 */
+/** [withheldLines]: how many lines were withheld because their source level did not qualify (only the count). */
 class DigestsView(val digests: List<DigestView>, val withheldLines: Int = 0)
 
 /**
- * [sinceMs] 是通知记录从什么时候开始是全的(更早的没有,或因为太多被挤掉了一部分);[entries] 是通知原文(由旧到新),
- * [notes] 是这段时间的分段归纳(由旧到新)。文字都是别的 App、别人写的(分段归纳是模型照着写的)。
- * [withheldApps]:这段时间有通知、但来源档位不够格所以没给出来的 App 有几个(只给个数)。
- * [notesUnavailable]:分段归纳那份这会儿读不出来——[notes] 是空的,但那是「不知道」,不是「没有」。
+ * [sinceMs] is from when the notification record is complete (nothing earlier, or part of it was pushed out because there were too many); [entries] is the notification text (oldest first),
+ * [notes] are the segment digests for this period (oldest first). All text was written by other apps and other people (segment digests were written by the model from it).
+ * [withheldApps]: how many apps had notifications in this period but were withheld because their source level did not qualify (only the count).
+ * [notesUnavailable]: the segment digests can't be read right now; [notes] is empty, but that means "unknown", not "none".
  */
 class NoticeView(
     val sinceMs: Long, val entries: List<NoticeEntry>, val notes: List<DigestNote>, val withheldApps: Int = 0,

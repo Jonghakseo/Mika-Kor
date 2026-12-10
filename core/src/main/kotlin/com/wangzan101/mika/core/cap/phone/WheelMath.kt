@@ -1,22 +1,23 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.phone
 
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * 滚轮选择器(时间、日期、地区这类一格一格转的)的算法,和怎么转无关:认值、算方向和格数、估一格多高。
- * 端口照它在一次工具调用里转到位,不需要模型一格一格看。
+ * Algorithms for wheel pickers (time, date, region and the like that turn one slot at a time), independent of how they are turned: recognizing values, computing direction and slot count, estimating slot height.
+ * The port uses them to turn to the target within a single tool call, without the model watching slot by slot.
  *
- * 「前进」指滚轮上的值往后走(下面那一项转到中间,数字通常变大);是不是变大由读回来的值校正。
+ * "Forward" means the value on the wheel moves on (the item below turns to the center; numbers usually grow); whether they grow is corrected by the values read back.
  */
 object WheelMath {
     private val ONLY_NUMBER = Regex("""^-?\d{1,6}$""")
     private val LEADING_NUMBER = Regex("""^\D{0,3}?(\d{1,6})(?!\d)""")
     private val DIGITS = Regex("""(?<!\d)\d{1,6}(?!\d)""")
-    /** 一项的文字里把值和状态词(「已选中」「selected」……)、单位隔开的标点。 */
+    /** Punctuation in an item's text that separates the value from status words ("已选中" (selected), "selected" ...) and units. */
     private val SEPARATORS = Regex("""[,，、:：;；|/()（）\[\]【】<>《》·•]+""")
 
-    /** 比较文字用:去空白、全角数字换半角、忽略大小写。 */
+    /** For comparing text: strip whitespace, convert full-width digits to half-width, ignore case. */
     fun normalize(s: String): String = buildString {
         for (c in s.trim()) when {
             c.isWhitespace() -> Unit
@@ -26,9 +27,9 @@ object WheelMath {
     }
 
     /**
-     * 显示的文字里的整数:"09" → 9,"9时"/"9 点" → 9,"2026年" → 2026,"第3周" → 3;
-     * 无障碍名字常在值前后带状态词("已选中，21"、"Selected, 21"、"21 (selected)"),整段只有一个数时就是它。
-     * 有几个数时取开头附近的第一个(前面的字超过三个为 null);没有数字为 null。
+     * The integer in the shown text: "09" → 9, "9时"/"9 点" → 9, "2026年" → 2026, "第3周" → 3;
+     * accessibility names often carry status words before or after the value ("已选中，21", "Selected, 21", "21 (selected)"); when the whole text has only one number, that is it.
+     * With several numbers, take the first one near the start (null if more than three characters precede it); null without digits.
      */
     fun number(s: String?): Int? {
         val t = s?.let(::normalize)?.ifEmpty { null } ?: return null
@@ -37,12 +38,12 @@ object WheelMath {
         return LEADING_NUMBER.find(t)?.groupValues?.get(1)?.toIntOrNull()
     }
 
-    /** 按标点切开的几段(已按 [normalize] 处理):"已选中，21" → [已选中, 21]。 */
+    /** The segments split by punctuation (already processed by [normalize]): "已选中，21" → `[已选中, 21]`. */
     fun segments(s: String): List<String> = normalize(s).split(SEPARATORS).filter { it.isNotEmpty() }
 
     /**
-     * 报给模型的值:名字里带着状态词时只留值那一段("已选中，21" → "21"、"Selected, 21" → "21");
-     * 切不出唯一一段带数字的就原样(文字值不猜哪段是状态词)。
+     * The value reported to the model: when the name carries a status word, keep only the value segment ("已选中，21" → "21", "Selected, 21" → "21");
+     * when no single segment with a digit can be split out, keep it as is (for text values, don't guess which segment is the status word).
      */
     fun clean(label: String?): String? {
         val t = label?.trim()?.ifEmpty { null } ?: return null
@@ -51,12 +52,12 @@ object WheelMath {
         return parts.filter { p -> p.any { it.isDigit() || it in '０'..'９' } }.singleOrNull() ?: t
     }
 
-    /** 目标本身就是一个数(「9」「09」「２０２６」),不是带数字的文字。 */
+    /** The target itself is a number ("9", "09", "２０２６"), not text containing digits. */
     fun numericTarget(target: String): Int? = normalize(target).takeIf(ONLY_NUMBER::matches)?.toIntOrNull()
 
     /**
-     * 滚轮此刻显示的 [shown] 是不是要的 [target]:目标是纯数字时按数比("09" 就是 "9","40分" 就是 "40",
-     * "已选中，21" 就是 "21");否则文字相同,或显示的(或按标点切开的某一段)以目标开头/结尾(「北京市」对「北京」)。
+     * Whether [shown], currently displayed on the wheel, is the wanted [target]: when the target is purely numeric, compare as numbers ("09" is "9", "40分" is "40",
+     * "已选中，21" is "21"); otherwise the text is equal, or the shown text (or one of its punctuation-split segments) starts/ends with the target ("北京市" matches "北京").
      */
     fun matches(shown: String?, target: String): Boolean {
         val s = shown?.let(::normalize)?.ifEmpty { null } ?: return false
@@ -67,8 +68,8 @@ object WheelMath {
     }
 
     /**
-     * 从上到下看得到的几项估出循环的长度:数字里出现一次「往下变小」(…58 59 00 01…),循环长度 = 断点前的最大值 − 断点后的最小值 + 1;
-     * 看不出循环(全是递增、不是数字、太少)为 null。
+     * Estimates the cycle length from the items visible top to bottom: when the numbers "drop going down" once (…58 59 00 01…), cycle length = max before the break − min after the break + 1;
+     * null when no cycle can be seen (all increasing, not numbers, too few).
      */
     fun modulus(visible: List<String>): Int? {
         val n = visible.map { number(it) ?: return null }
@@ -79,7 +80,7 @@ object WheelMath {
         return (n.subList(0, i).max() - n.subList(i, n.size).min() + 1).takeIf { it >= 2 }
     }
 
-    /** 从 [current] 到 [target] 要往数大的那边走几格(负数往小的那边):循环长度 [modulus] 已知时取近的那一边。 */
+    /** How many slots to move from [current] to [target] towards larger numbers (negative towards smaller): when the cycle length [modulus] is known, take the nearer side. */
     fun distance(current: Int, target: Int, modulus: Int?): Int {
         val d = target - current
         if (modulus == null || modulus < 2) return d
@@ -87,14 +88,14 @@ object WheelMath {
         return if (m <= modulus / 2) m else m - modulus
     }
 
-    /** 数从 [before] 变成 [after] 走了几格(循环长度已知时 59→0 是 +1 不是 −59);不是数字为 null。 */
+    /** How many slots the number moved going from [before] to [after] (with a known cycle length, 59→0 is +1, not −59); null if not numbers. */
     fun moved(before: String?, after: String?, modulus: Int?): Int? {
         val b = number(before) ?: return null
         val a = number(after) ?: return null
         return distance(b, a, modulus)
     }
 
-    /** 一格多高:相邻几项中心的间距取中位数;不到两项、间距太小为 null。 */
+    /** Slot height: the median of the spacing between centers of adjacent items; null with fewer than two items or when the spacing is too small. */
     fun itemHeight(centers: List<Int>): Int? {
         val sorted = centers.sorted()
         val gaps = (1 until sorted.size).map { sorted[it] - sorted[it - 1] }.filter { it > 2 }
@@ -103,9 +104,9 @@ object WheelMath {
     }
 
     /**
-     * 选中的那一项:只有一项标着选中([Item.selected],无障碍的 isSelected)就是它;各项都带着自己的高度时,
-     * 是自己的上下范围盖住中线 [centerY] 的那一项(都没盖住为 -1:中间那一格没报出来,不拿上下的邻居充数);
-     * 否则按 [selected] 找中线上的。
+     * The selected item: if exactly one item is marked selected ([Item.selected], accessibility isSelected), it is that one; when every item carries its own height,
+     * it is the item whose own top-bottom range covers the center line [centerY] (-1 if none covers it: the middle slot wasn't reported, and a neighbor above or below doesn't stand in for it);
+     * otherwise find the one on the center line per [selected].
      */
     fun selectedIndex(items: List<Item>, centerY: Int, itemHeight: Int?): Int {
         items.indices.filter { items[it].selected }.singleOrNull()?.let { return it }
@@ -117,17 +118,17 @@ object WheelMath {
     }
 
     /**
-     * 中线上那一格没报出来(有的滚轮只报上下两格)、上下紧挨着的两项都是数时,中间那一格的文字:
-     * 上下差 2 就是夹在中间的数;差得多时只认转过一圈的接口(59 和 1 中间是 0,22 和 0 中间是 23,12 和 2 中间是 1,
-     * 11 和 1 中间是 12,1 和 59 中间是 0)。1–12 的时针在 12 那一格没报出来时上下是 11 和 1,不能按「小的那边减一」推成 0
-     * (0 不在这只滚轮上);倒着排(1 在上、11 在下)也是 12。写法照上面那一项(单位;上下有补零的就补零);推不出为 null。
+     * When the slot on the center line wasn't reported (some wheels only report the two slots above and below) and the two adjacent items above and below are both numbers, the text of the middle slot:
+     * if they differ by 2, it is the number between them; when they differ by more, only a wrap-around seam is accepted (between 59 and 1 is 0, between 22 and 0 is 23, between 12 and 2 is 1,
+     * between 11 and 1 is 12, between 1 and 59 is 0). On a 1–12 hour wheel, when the 12 slot isn't reported the neighbors are 11 and 1, and "smaller side minus one" must not infer 0
+     * (0 is not on this wheel); in reverse order (1 above, 11 below) it is also 12. Formatted like the item above (unit; zero-padded if the neighbors are padded); null if it can't be inferred.
      */
     fun between(above: String, below: String): String? {
         val a = number(above) ?: return null
         val b = number(below) ?: return null
         val mid = when {
             abs(b - a) == 2 -> (a + b) / 2
-            // 1–12:11 和 1 中间是 12。要排在「小的那边减一」之前,否则会推成 0
+            // 1–12: between 11 and 1 is 12. Must come before "smaller side minus one", otherwise it would infer 0
             (a == 11 && b == 1) || (a == 1 && b == 11) -> 12
             b < a && b <= 2 -> if (b >= 1) b - 1 else a + 1
             a < b && a <= 2 -> if (a >= 1) a - 1 else b + 1
@@ -136,14 +137,14 @@ object WheelMath {
         if (mid < 0) return null
         val token = DIGITS.find(above.trim())?.value ?: return null
         val other = DIGITS.find(below.trim())?.value.orEmpty()
-        // 补零的滚轮(上下有一项以 0 开头,如 09、01)照样补零到同样宽
+        // Zero-padded wheel (an item above or below starts with 0, e.g. 09, 01): pad to the same width just the same
         val padded = listOf(token, other).any { it.length > 1 && it.startsWith('0') }
         return above.trim().replaceFirst(token, if (padded) mid.toString().padStart(token.length, '0') else mid.toString())
     }
 
     /**
-     * 从上到下的几项里,和第 [anchor] 项连成一列、间距差不多的那一段:同一块里滚轮上下的标题、按钮不算进来。
-     * 一格多高按它和上下相邻项的间距(取小的)算。不到三项、估不出一格多高时原样返回。
+     * Of the items top to bottom, the run that forms a column with item [anchor] at about the same spacing: titles and buttons above and below the wheel in the same block are not counted.
+     * Slot height is computed from its spacing to the adjacent items above and below (the smaller). With fewer than three items or when the slot height can't be estimated, returns the items unchanged.
      */
     fun column(items: List<Item>, anchor: Int): List<Item> {
         if (items.size < 3 || anchor !in items.indices) return items
@@ -160,7 +161,7 @@ object WheelMath {
         return items.subList(lo, hi + 1)
     }
 
-    /** 中线 [centerY] 上的那一项的下标:中心离中线最近的;离得超过大半格(没有正对中线的)为 -1。 */
+    /** Index of the item on the center line [centerY]: the one whose center is closest to it; -1 if it is off by more than most of a slot (none faces the center line). */
     fun selected(centers: List<Int>, centerY: Int, itemHeight: Int?): Int {
         val best = centers.indices.minByOrNull { abs(centers[it] - centerY) } ?: return -1
         if (itemHeight != null && abs(centers[best] - centerY) > itemHeight * 0.75) return -1
@@ -168,9 +169,9 @@ object WheelMath {
     }
 
     /**
-     * 要往前转几格才到(负数往后):目标就在看得到的几项里时按位置差算(下面的是前进);目标和选中的都是数字时按数差算
-     * (看得出循环就走近的一边,眼前看不出时用之前看出的 [knownModulus];[increasingForward] 为 false 时前进是变小);
-     * 都不行(文字列表、目标不在眼前)为 null。
+     * How many slots to turn forward to reach the target (negative = backward): when the target is among the visible items, use the position difference (lower is forward); when the target and the selected item are both numbers, use the numeric difference
+     * (take the nearer side if a cycle is seen; if none is seen right now, use the [knownModulus] seen earlier; when [increasingForward] is false, forward means smaller);
+     * null if neither works (text list, target not in view).
      */
     fun stepsTo(visible: List<String>, selectedIndex: Int, target: String, increasingForward: Boolean = true, knownModulus: Int? = null): Int? {
         if (selectedIndex !in visible.indices) return null
@@ -182,8 +183,8 @@ object WheelMath {
     }
 
     /**
-     * 转过 [steps] 格要拖的距离(像素,正数手指往上拖 = 前进),一格 [itemHeight];一次拖不超过 [maxDrag],超过的分几次。
-     * 返回每一次拖的距离。
+     * Drag distances to turn [steps] slots (pixels; positive = finger drags up = forward), one slot being [itemHeight]; a single drag is at most [maxDrag], beyond that it is split into several.
+     * Returns the distance of each drag.
      */
     fun drags(steps: Int, itemHeight: Int, maxDrag: Int): List<Int> {
         if (steps == 0 || itemHeight <= 0) return emptyList()
@@ -199,13 +200,13 @@ object WheelMath {
         return out
     }
 
-    /** 滚轮里看得到的一项:文字和中心(像素);[selected] 无障碍标着选中;[height] 它自己有多高(不知道为 0)。 */
+    /** One visible item in a wheel: text and center (pixels); [selected] marked selected by accessibility; [height] its own height (0 if unknown). */
     data class Item(val text: String, val centerX: Int, val centerY: Int, val selected: Boolean = false, val height: Int = 0)
 
     /**
-     * 一个能竖着滚的容器看上去是不是滚轮,宁可漏认不错认:三到九项、每项都是短的值(不超过 [MAX_ITEM_CHARS] 个字)、互不相同,
-     * 都在容器横向的正中(偏离不到宽度的 15%),从上到下等距排着(最大间距不到最小的 1.5 倍)。
-     * 设置页那种靠左排的短标签、聊天列表都不像。
+     * Whether a vertically scrollable container looks like a wheel, preferring a miss over a false match: three to nine items, each a short value (at most [MAX_ITEM_CHARS] characters), all distinct,
+     * all horizontally centered in the container (off by less than 15% of the width), evenly spaced top to bottom (largest spacing under 1.5 times the smallest).
+     * Left-aligned short labels on a settings page and chat lists don't look like one.
      */
     fun looksLikeWheel(items: List<Item>, left: Int, right: Int): Boolean {
         if (items.size !in 3..9 || right <= left) return false
@@ -221,31 +222,31 @@ object WheelMath {
 
     private const val MAX_ITEM_CHARS = 8
 
-    /** 拖了 [dragged] 像素实际转过 [moved] 格:一格实际多高;没转为 null。 */
+    /** Dragged [dragged] pixels and actually turned [moved] slots: the real slot height; null if it didn't turn. */
     fun calibrated(dragged: Int, moved: Int): Int? =
         if (moved == 0) null else abs((dragged.toDouble() / moved).roundToInt()).takeIf { it > 2 }
 }
 
 /**
- * 按无障碍「往前/往后滚」转滚轮时的下一步:每批之后把读回的值交进来,它说再往哪边滚几下,或停。
- * 一下转过的不一定是一格(列表一下滚一页),所以每批之后按读回的值重算:
- * - 目标是数:按数差定方向和下数;第一次读回时看「往前」是变大还是变小;值不动了说明这一边到头、目标不在范围里,停;
- *   来回越过目标好几次(一下不止一格,停不准)也停,交给拖动去校准。
- * - 目标是文字:在眼前就按位置差;不在就一下一下往前扫,到头了反过来扫,两头都到了停。
+ * Next step when turning a wheel with the accessibility "scroll forward/backward": after each batch, pass in the value read back; it says which way to scroll how many more times, or to stop.
+ * One scroll doesn't necessarily move one slot (a list scrolls a page at a time), so it recomputes from the read-back value after each batch:
+ * - Target is a number: direction and count from the numeric difference; on the first read-back, see whether "forward" grows or shrinks; if the value stops moving, this side has hit its end and the target is out of range, stop;
+ *   overshooting the target back and forth several times (more than one slot per scroll, can't stop precisely) also stops, leaving calibration to dragging.
+ * - Target is text: if in view, use the position difference; if not, scan forward one scroll at a time, reverse at the end, and stop when both ends are reached.
  */
 class WheelSteps(private val target: String, private val cap: Int = 80, private val burst: Int = 5) {
     sealed interface Step {
         data object Done : Step
-        /** 往 [forward] 那边滚 [count] 下。 */
+        /** Scroll [count] times in the [forward] direction. */
         data class Act(val forward: Boolean, val count: Int) : Step
         /**
-         * 停下:[reason] 为 at_end(到头了,目标不在这一边)、not_moving(循环的滚轮滚了不动)、cap(滚了太多下)、
-         * overshoot(停不准)、unknown_value(读不出值)。
+         * Stop: [reason] is at_end (hit the end, the target isn't on this side), not_moving (a cyclic wheel doesn't move when scrolled), cap (scrolled too many times),
+         * overshoot (can't stop precisely), unknown_value (can't read the value).
          */
         data class Stop(val reason: String) : Step
     }
 
-    /** 到目前为止滚了几下。 */
+    /** How many scrolls so far. */
     var actions: Int = 0
         private set
     private val numeric = WheelMath.numericTarget(target)
@@ -258,7 +259,7 @@ class WheelSteps(private val target: String, private val cap: Int = 80, private 
     private var scanForward = true
     private var scanReversed = false
 
-    /** 刚才那批之后:此刻选中的值 [current] 和看得到的几项 [visible](从上到下)。第一次调时还没滚过。 */
+    /** After the last batch: the currently selected value [current] and the visible items [visible] (top to bottom). On the first call nothing has been scrolled yet. */
     fun next(current: String?, visible: List<String> = emptyList()): Step {
         if (WheelMath.matches(current, target)) return Step.Done
         if (current == null) return Step.Stop("unknown_value")
@@ -268,7 +269,7 @@ class WheelSteps(private val target: String, private val cap: Int = 80, private 
         if (actions >= cap) return Step.Stop("cap")
         if (numeric != null && WheelMath.number(current) != null) {
             if (prev != null) {
-                // 值不动:看得出循环的滚轮没有头,是这一下没起作用,不是到头了
+                // Value doesn't move: a wheel with a visible cycle has no end, so this scroll had no effect; it's not the end
                 if (unchanged) return Step.Stop(if (modulus != null) "not_moving" else "at_end")
                 val moved = WheelMath.moved(last, current, modulus)
                 if (!calibrated && moved != null && moved != 0) {
@@ -280,7 +281,7 @@ class WheelSteps(private val target: String, private val cap: Int = 80, private 
             val forward = d > 0
             val turned = prev != null && forward != prev.forward
             if (turned && ++reversals > 3) return Step.Stop("overshoot")
-            // 刚越过目标往回走:一下一下来
+            // Just overshot the target and going back: one at a time
             val n = if (turned) 1 else minOf(abs(d), burst)
             return act(forward, n.coerceAtMost(cap - actions), current)
         }
@@ -305,23 +306,23 @@ class WheelSteps(private val target: String, private val cap: Int = 80, private 
 }
 
 /**
- * 拖动转滚轮(App 自己画的、不能无障碍滚的)时的下一步:每次拖完把读回的这一列交进来,它说再拖几格、怎么拖,或停。
- * - 按 [WheelMath.stepsTo] 定格数(数字按数差,看得出循环走近的一边,之前看出过的循环长度记着);第一次转动时看「往上拖」
- *   是变大还是变小,按实际转过的格数校准一格多高。
- * - 拖了值不动不等于到头:只有看不出循环、往要去的那边已经没有项时才算到头(at_end);否则是这一下没起作用,
- *   下次换个快慢(只差一格的还拖远一点),连着 [maxStill] 次不动报 not_moving。
- * - 文字列表、目标不在眼前:一次翻过看得到的几项往一边扫,到头了反过来,两头都到了停。
+ * Next step when turning a wheel by dragging (App-drawn, not scrollable via accessibility): after each drag, pass in the column read back; it says how many more slots to drag and how, or to stop.
+ * - Slot count from [WheelMath.stepsTo] (numbers by numeric difference, the nearer side if a cycle is seen; a cycle length seen earlier is remembered); on the first turn, see whether "drag up"
+ *   grows or shrinks, and calibrate slot height from the slots actually turned.
+ * - A drag with no value change doesn't mean the end: only when no cycle is seen and there are no items left in the wanted direction is it the end (at_end); otherwise this drag had no effect,
+ *   so next time change speed (for one slot away, drag a bit farther too), and after [maxStill] still drags in a row report not_moving.
+ * - Text list with the target not in view: page past the visible items in one direction at a time, reverse at the end, and stop when both ends are reached.
  */
 class WheelDrags(private val target: String, rowHeight: Int, private val maxMoves: Int = 5, private val maxStill: Int = 3) {
     sealed interface Step {
         data object Done : Step
-        /** 拖过 [steps] 格(正数手指往上 = 前进),距离再乘 [boost];[slow] 慢拖不甩,否则快划一下。 */
+        /** Drag past [steps] slots (positive = finger up = forward), distance further multiplied by [boost]; [slow] drags slowly without a fling, otherwise a quick swipe. */
         data class Drag(val steps: Int, val boost: Double, val slow: Boolean) : Step
-        /** 停下:[reason] 为 at_end、not_moving、not_reached(转了几轮没到,或按数算到了却没有这个值)、unknown_value。 */
+        /** Stop: [reason] is at_end, not_moving, not_reached (several rounds without reaching it, or numerically reached but the value isn't there), unknown_value. */
         data class Stop(val reason: String) : Step
     }
 
-    /** 一格多高(像素):先按看得到的几项估,转动后按实际转过的格数校准。 */
+    /** Slot height (pixels): first estimated from the visible items, then calibrated from the slots actually turned. */
     var itemHeight: Int = rowHeight.coerceAtLeast(1)
         private set
     private val numeric = WheelMath.numericTarget(target)
@@ -338,8 +339,8 @@ class WheelDrags(private val target: String, rowHeight: Int, private val maxMove
     private var still = 0
 
     /**
-     * 刚才那次拖动之后:这一列从上到下的几项 [items]、各自中心的纵坐标 [centers]、选中项下标 [selected](找不到为 -1),
-     * 和手指实际走过的像素 [dragged](往上为正;第一次调时还没拖过,给 0)。
+     * After the last drag: the items [items] of this column top to bottom, the vertical coordinate of each center [centers], the selected index [selected] (-1 if not found),
+     * and the pixels the finger actually travelled [dragged] (positive upward; on the first call nothing has been dragged yet, pass 0).
      */
     fun next(items: List<String>, selected: Int, centers: List<Int> = emptyList(), dragged: Int = 0): Step {
         val current = items.getOrNull(selected)
@@ -374,17 +375,17 @@ class WheelDrags(private val target: String, rowHeight: Int, private val maxMove
         if (still >= maxStill) return Step.Stop("not_moving")
         if (moves >= maxMoves) return Step.Stop("not_reached")
         val planned = WheelMath.stepsTo(items, selected, target, increasingForward, modulus)
-        // 按数算已经到了却没对上:这个值不在滚轮上(比如 0–59 里找 75)
+        // Numerically reached but no match: this value isn't on the wheel (e.g. looking for 75 in 0–59)
         if (planned == 0) return Step.Stop("not_reached")
         lastScanning = planned == null
         val steps = planned ?: ((items.size - 1).coerceAtLeast(1) * if (scanForward) 1 else -1)
         last = current
-        // 上一下没起作用:换个快慢再来;只差一格的拖得短,再拖远一点(拖得多的不加,免得一起作用就转过头、把校准带偏)
+        // The last drag had no effect: try again at another speed; a one-slot drag is short, so drag a bit farther (no boost for longer drags, so that once one takes effect it doesn't overshoot and skew the calibration)
         val boost = if (abs(steps) <= 1) 1.0 + BOOST * still else 1.0
         return Step.Drag(steps, boost, slow = still % 2 == 0).also { lastDrag = it }
     }
 
-    /** 看不出循环,往要去的那边(前进是下面)已经没有项了。 */
+    /** No cycle is seen and there are no items left in the wanted direction (forward is downward). */
     private fun atEnd(items: List<String>, selected: Int, forward: Boolean): Boolean {
         if (modulus != null || items.size < 2 || selected !in items.indices) return false
         return if (forward) selected == items.lastIndex else selected == 0

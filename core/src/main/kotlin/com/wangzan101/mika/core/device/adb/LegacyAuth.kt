@@ -1,11 +1,12 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.device.adb
 
 import javax.crypto.Cipher
 
 /**
- * adb 老式认证的签名:设备用 `RSA_verify(NID_sha1, token, …)` 核对,也就是把 token 当成 SHA-1 摘要,
- * 按 PKCS#1 v1.5 签名格式(00 01 FF… 00 + SHA-1 的 DigestInfo 前缀 + token)补齐后用私钥做一次 RSA。
- * 手工补齐再用 NoPadding,JVM 和安卓上结果一致。
+ * Signature for adb's legacy authentication: the device checks it with `RSA_verify(NID_sha1, token, …)`, i.e. it treats the token as a SHA-1 digest,
+ * pads it in the PKCS#1 v1.5 signature format (00 01 FF… 00 + the SHA-1 DigestInfo prefix + token) and does one RSA operation with the private key.
+ * Padding by hand and then using NoPadding gives the same result on the JVM and on Android.
  */
 object LegacyAuth {
     private val SHA1_PREFIX = byteArrayOf(

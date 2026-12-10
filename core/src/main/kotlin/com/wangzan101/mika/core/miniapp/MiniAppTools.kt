@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import com.wangzan101.mika.core.model.TokenEstimate
@@ -31,14 +32,14 @@ internal object MiniAppGroup {
     val tools: List<AgentTool> = listOf(MiniAppOpen, MiniAppQuery, MiniAppRun, MiniAppUndo, MiniAppSave)
 }
 
-/** 读一个包内文件时最多给这么多 token，超出截断并说明。 */
+/** At most this many tokens when reading one file in a package; beyond that it is truncated with a note. */
 private const val FILE_MAX_TOKENS = 8_000
-/** 开局索引、列表里 forMika 截到这么多字（设计稿 §10.2）。 */
+/** forMika is cut to this many characters in the opening index and in lists (design doc §10.2). */
 private const val FOR_MIKA_CHARS = 60
 
 private const val ID_DESC = "Mini app id, e.g. ledger-3f9a (from miniapp_open without id)."
 
-/** 列出全部、读名片、读一个文件；入口，调用后展开这一组。 */
+/** Lists all, reads a card, reads one file; the entry tool, which opens this group when called. */
 internal object MiniAppOpen : AgentTool {
     override val capability: String get() = MINIAPP
     override val verb = Verb.MiniAppOpen
@@ -89,8 +90,8 @@ internal object MiniAppOpen : AgentTool {
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext): String? = (o["id"] as? JsonPrimitive)?.content
 
     /**
-     * 一个小应用一行：id · 名字 · forMika（截短）· 各表行数。
-     * 别人写的标 imported，名字和 forMika 挪到下面套上不可信标记（设计稿 §4）。
+     * One line per mini app: id · name · forMika (shortened) · row count of each table.
+     * Ones written by someone else are marked imported, with the name and forMika moved below and wrapped in the untrusted marker (design doc §4).
      */
     private fun line(app: IndexApp): String {
         val forMika = app.forMika.takeIf { it.isNotBlank() }?.let { if (it.length > FOR_MIKA_CHARS) it.takeWhole(FOR_MIKA_CHARS) + "…" else it }
@@ -100,11 +101,11 @@ internal object MiniAppOpen : AgentTool {
             Untrusted.wrap(listOfNotNull(app.name, forMika).joinToString(" · "), "miniapp:${app.id}")
     }
 
-    /** 别人写的小应用，它的名片、文件原文套上不可信标记；自己的原样给。 */
+    /** For a mini app written by someone else, its card and raw file text are wrapped in the untrusted marker; the user's own are given as is. */
     private fun foreign(cap: MiniAppCapability, id: String, text: String): String =
         if (cap.foreign(id)) Untrusted.wrap(text, "miniapp:$id") else text
 
-    /** 超过 [FILE_MAX_TOKENS] 时截到放得下的前一段（不劈开代理对）。 */
+    /** Beyond [FILE_MAX_TOKENS], cuts to the leading part that fits (without splitting a surrogate pair). */
     private fun clip(text: String): String {
         val tokens = TokenEstimate.of(text)
         if (tokens <= FILE_MAX_TOKENS) return text
@@ -115,7 +116,7 @@ internal object MiniAppOpen : AgentTool {
     }
 }
 
-/** 跑声明的 query/aggregate 动作，或一条只读 SQL；结果是不可信的紧凑表格。 */
+/** Runs a declared query/aggregate action or one read-only SQL statement; the result is an untrusted compact table. */
 internal object MiniAppQuery : AgentTool {
     override val capability: String get() = MINIAPP
     override val verb = Verb.MiniAppQuery
@@ -153,7 +154,7 @@ internal object MiniAppQuery : AgentTool {
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext): String? = (o["id"] as? JsonPrimitive)?.content
 }
 
-/** 跑一个声明的动作；写了的返回撤销编号。 */
+/** Runs one declared action; returns an undo ID if it wrote. */
 internal object MiniAppRun : AgentTool {
     override val capability: String get() = MINIAPP
     override val verb = Verb.MiniAppRun
@@ -185,7 +186,7 @@ internal object MiniAppRun : AgentTool {
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext): String? = target(o)
 }
 
-/** 按撤销编号撤销一批；撤销本身也是一批。 */
+/** Undoes a batch by undo ID; the undo itself is a batch too. */
 internal object MiniAppUndo : AgentTool {
     override val capability: String get() = MINIAPP
     override val verb = Verb.MiniAppUndo
@@ -213,7 +214,7 @@ internal object MiniAppUndo : AgentTool {
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext): String? = target(o)
 }
 
-/** 新建小应用，或给已有的存一个新版本（设计稿 §11）；数据来源的 Run 里不提供。 */
+/** Creates a mini app, or saves a new version of an existing one (design doc §11); not offered in a data source's Run. */
 internal object MiniAppSave : AgentTool {
     override val capability: String get() = MINIAPP
     override val verb = Verb.MiniAppSave
@@ -240,7 +241,7 @@ internal object MiniAppSave : AgentTool {
 
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution {
         val cap = ctx[MiniAppCapability.KEY]!!
-        // 设计稿 §11.3：confirmDestructive 只在要删数据的保存被拒、之后用户答过话时算数；没问就带上的不算，照样拒
+        // Design doc §11.3: confirmDestructive only counts after a save that would delete data was rejected and the user has since answered; sending it without having asked doesn't count and is rejected just the same
         val claimed = a.bool("confirmDestructive", false)
         val agreed = claimed && cap.lossAgreed()
         val req = SaveRequest(
@@ -254,7 +255,7 @@ internal object MiniAppSave : AgentTool {
             conversationId = cap.spec.threadId,
         )
         val r = cap.port.save(req)
-        // 结果的样子和 MCP 的 mika_miniapp_save 共用（[MiniAppResults.save]）；这里只多记本次任务里的事
+        // The result has the same shape as MCP's mika_miniapp_save ([MiniAppResults.save]); this only additionally records things within this task
         val result = ToolExecution(MiniAppResults.save(r, cap.port, claimed))
         return when (r) {
             is SaveOutcome.Saved -> result.committing().also {
@@ -269,31 +270,31 @@ internal object MiniAppSave : AgentTool {
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext): String? =
         target(o) ?: (r.content["id"] as? JsonPrimitive)?.content
 
-    /** files 的每一项按 [FileChange] 读；写错了字段名、类型时点名是第几项。 */
+    /** Reads each item of files as a [FileChange]; a wrong field name or type names which item it is. */
     private fun fileChanges(arr: JsonArray): List<FileChange> = arr.mapIndexed { i, e ->
         try {
             MiniAppJson.decodeFromJsonElement(FileChange.serializer(), e)
         } catch (x: IllegalArgumentException) {
-            // SerializationException 也是 IllegalArgumentException
+            // SerializationException is also an IllegalArgumentException
             throw ArgError("files", "item $i: " + (x.message?.lineSequence()?.first() ?: "cannot be read"))
         }
     }
 }
 
-// ---- 几个工具共用 ----
+// ---- Shared by several tools ----
 
-/** 数据来源的 Run 只认它自己那个小应用。 */
+/** A data source's Run only accepts its own mini app. */
 private fun outOfScope(cap: MiniAppCapability, id: String): ToolExecution? =
     cap.spec.miniappScope?.takeIf { it != id }?.let { scope ->
         fail("miniapp_out_of_scope", Feedback.format("miniapp.out_of_scope", "scope" to scope, "id" to id))
     }
 
-/** 写入、查询的结果给模型的样子（和 MCP 同一个样子，见 [MiniAppResults]）。 */
-/** 记进或撤销成了一批([ActionResult.Wrote])才算把改动落定;读、被拒、暂缓都不算。 */
+/** How write and query results look to the model (the same as for MCP, see [MiniAppResults]). */
+/** Only recording or undoing a batch ([ActionResult.Wrote]) counts as committing changes; reads, rejections and deferrals don't count. */
 private fun outcome(cap: MiniAppCapability, id: String, r: ActionResult): ToolExecution =
     ToolExecution(MiniAppResults.outcome(id, r, { cap.nameOf(id) }, untrusted(id)), committed = r is ActionResult.Wrote)
 
-/** 紧凑表格，包进带出处的不可信标记。 */
+/** Compact table, wrapped in the untrusted marker with its source. */
 private fun rows(id: String, r: ActionResult.Rows): ToolExecution = ToolExecution(MiniAppResults.rows(r, null, untrusted(id)))
 
 private fun untrusted(id: String): (String) -> String = { Untrusted.wrap(it, "miniapp:$id") }

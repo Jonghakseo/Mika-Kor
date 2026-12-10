@@ -1,13 +1,14 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.skills
 
-/** pending 草稿;trial 已收下、还没用它办成过事;active 用它办成过(见 LearnGate);suspended 最近不灵。 */
+/** pending: a draft; trial: accepted, no task done with it yet; active: a task got done with it (see LearnGate); suspended: not working lately. */
 @Suppress("EnumEntryName")
 enum class SkillStatus { active, pending, suspended, trial }
 
 /**
- * 用户自己的技能:从办成的任务里沉淀、用户收下的(或待收下的草稿)。
- * [markdown] 是整份 SKILL.md(含头部);[replacesDraftOf] 是「更新」草稿指向的已有技能名;
- * [outcomes] 是最近几次使用结果(停用规则用)。
+ * The user's own skills: distilled from tasks that got done and accepted by the user (or drafts waiting to be accepted).
+ * [markdown] is the whole SKILL.md (including the header); [replacesDraftOf] is the name of the existing skill an "update" draft points to;
+ * [outcomes] are the results of the last few uses (for the suspension rules).
  */
 data class PersonalSkill(
     val name: String,
@@ -17,23 +18,23 @@ data class PersonalSkill(
     val replacesDraftOf: String?,
     val createdAt: Long,
     val outcomes: List<String>,
-    /** 更新草稿起草时读到的原文指纹；收下前必须重新读原文核对。 */
+    /** Fingerprint of the original text read when the update draft was drafted; the original must be read again and checked before accepting. */
     val baseHash: String? = null,
     /**
-     * 从哪儿来的:[SOURCE_USER] 是用户在任务里要求写下的(`skill_save`);[SOURCE_IMPORTED] 是从别人分享的 SKILL.md 导入的
-     * (见 [SkillImport]);为 null 是从办成的任务里沉淀的。
+     * Where it came from: [SOURCE_USER] means the user asked for it to be written down in a task (`skill_save`); [SOURCE_IMPORTED] means it is an import of a SKILL.md shared by someone else
+     * (see [SkillImport]); null means it was distilled from a task that got done.
      */
     val source: String? = null,
-    /** 导入的技能从哪儿来(见 [SkillOrigin]);别家标准格式的([SkillOrigin.standard])原样保存整个目录,读取时加附注。 */
+    /** Where an imported skill came from (see [SkillOrigin]); one in another vendor's standard format ([SkillOrigin.standard]) keeps the whole directory as is, with a note added on read. */
     val origin: SkillOrigin? = null,
 ) {
-    /** 别家标准格式、原样保存的导入技能:不按 Mika 的五小节校验,自学不起它的更新草稿。 */
+    /** An imported skill in another vendor's standard format, saved as is: not checked against Mika's five sections, and self-learning does not draft updates to it. */
     val standardImport: Boolean get() = origin?.standard == true
 
     val createdByUser: Boolean get() = source == SOURCE_USER
     val imported: Boolean get() = source == SOURCE_IMPORTED
 
-    /** 停用后恢复时回到哪一档:还没办成过的(沉淀的、用户要求写下的)回到试用,办成过的回到正式。 */
+    /** Which level to go back to when restored after suspension: those that never got a task done (distilled, or written down at the user's request) go back to trial, those that did go back to regular use. */
     fun restoredStatus(): SkillStatus =
         if ((learnedFrom != null || createdByUser || imported) && SkillResult.verified.name !in outcomes) SkillStatus.trial else SkillStatus.active
 
@@ -45,52 +46,52 @@ data class PersonalSkill(
 
 data class SkillRevision(val id: String, val operation: String, val atMs: Long)
 
-/** 个人技能与待收下草稿的存取;落盘由 app 层实现。 */
+/** Storage of personal skills and drafts waiting to be accepted; persisting to disk is implemented in the app layer. */
 interface PersonalSkills {
-    /** 已收下的(在用与停用的),不含草稿。 */
+    /** Accepted ones (in use and suspended), excluding drafts. */
     fun list(): List<PersonalSkill>
     fun get(name: String): PersonalSkill?
     fun put(s: PersonalSkill)
     fun remove(name: String)
-    /** 读改写一份技能,和别的写入互斥(并行任务同时记结果时不丢);[transform] 返回 null 表示不改。返回改后的。 */
+    /** Read-modify-write of one skill, mutually exclusive with other writes (nothing is lost when parallel tasks record results at the same time); [transform] returning null means no change. Returns the changed skill. */
     fun update(name: String, transform: (PersonalSkill) -> PersonalSkill?): PersonalSkill?
 
     fun pending(): List<PersonalSkill>
-    /** 待收下的草稿,按草稿编号(界面收下、不要时用)。 */
+    /** Drafts waiting to be accepted, by draft ID (used when the UI accepts or declines them). */
     fun drafts(): Map<String, PersonalSkill>
     fun putPending(id: String, s: PersonalSkill)
-    /** 收下草稿:成为在用的个人技能(更新草稿覆盖 [PersonalSkill.replacesDraftOf]);[editedMarkdown] 是用户改过的全文。草稿不存在 → null。 */
+    /** Accepts a draft: it becomes a personal skill in use (an update draft overwrites [PersonalSkill.replacesDraftOf]); [editedMarkdown] is the full text as edited by the user. Draft does not exist -> null. */
     fun approve(id: String, editedMarkdown: String? = null): PersonalSkill?
     fun reject(id: String)
     fun revisions(name: String): List<SkillRevision> = emptyList()
     fun restore(revision: String): Boolean = false
 
-    /** 技能目录里除 SKILL.md、meta.json 之外的文件(相对路径,排好序);只有导入的标准技能有。 */
+    /** Files in the skill directory other than SKILL.md and meta.json (relative paths, sorted); only imported standard skills have them. */
     fun files(name: String): List<String> = emptyList()
     fun readFile(name: String, rel: String): ByteArray? = null
-    /** 待确认草稿 [id] 带的附件(预览、收下用)。 */
+    /** Attachments carried by the pending draft [id] (for preview and accepting). */
     fun draftFiles(id: String): Map<String, ByteArray> = emptyMap()
 
     /**
-     * 导入:整份技能(SKILL.md 原样 + [files])存下。[pendingId] 为 null 时直接成为在用的技能(同名的先归档、整份换掉),
-     * 否则放进待确认。
+     * Import: saves the whole skill (SKILL.md as is + [files]). When [pendingId] is null it directly becomes a skill in use (one with the same name is archived first and replaced as a whole),
+     * otherwise it goes to the to-review list.
      */
     fun putImported(s: PersonalSkill, files: Map<String, ByteArray>, pendingId: String? = null) {
         if (pendingId == null) put(s) else putPending(pendingId, s)
     }
 
     companion object {
-        /** 给模型看的版本号:原文指纹的前 12 位(读了再改,改的时候带上它,对不上说明中途被改过)。 */
+        /** Version shown to the model: the first 12 characters of the original's fingerprint (read, then edit, passing it along when editing; a mismatch means it was changed in the meantime). */
         fun version(markdown: String): String = fingerprint(markdown).take(12)
         fun fingerprint(markdown: String): String = java.security.MessageDigest.getInstance("SHA-256")
             .digest(markdown.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
-        /** 技能名:小写字母、数字、连字符,同时也是目录名。 */
+        /** Skill name: lowercase letters, digits and hyphens; it is also the directory name. */
         val NAME = Regex("[a-z0-9]+(?:-[a-z0-9]+)*")
 
-        /** 把头部的 `name:` 行改成 [name](收下更新草稿、改过全文时,头部名字要和存放的名字一致);没有头部原样返回。 */
+        /** Changes the header's `name:` line to [name] (when accepting an update draft or after the full text was edited, the header name must match the stored name); returns the text unchanged if there is no header. */
         fun withName(markdown: String, name: String): String = withField(markdown, "name", name)
 
-        /** 头部的 [key] 行换成 [value](没有就加上);重复字段只留一个,没有头部的原样返回。 */
+        /** Replaces the header's [key] line with [value] (adds it if absent); duplicate fields are reduced to one; returns the text unchanged if there is no header. */
         fun withField(markdown: String, key: String, value: String): String {
             val lines = markdown.replace("\r\n", "\n").split("\n").toMutableList()
             if (lines.firstOrNull()?.trimEnd() != "---") return markdown
@@ -103,7 +104,7 @@ interface PersonalSkills {
             return lines.joinToString("\n")
         }
 
-        /** 去掉头部的全部 [key] 行;没有头部或没有这一行的原样返回。 */
+        /** Removes all [key] lines from the header; returns the text unchanged if there is no header or no such line. */
         fun withoutField(markdown: String, key: String): String {
             val lines = markdown.replace("\r\n", "\n").split("\n").toMutableList()
             if (lines.firstOrNull()?.trimEnd() != "---") return markdown
@@ -114,7 +115,7 @@ interface PersonalSkills {
             return lines.joinToString("\n")
         }
 
-        /** 和 FrontMatter 一样接受键名两边的空白。 */
+        /** Like FrontMatter, accepts whitespace on both sides of the key name. */
         private fun isField(line: String, key: String): Boolean {
             val colon = line.indexOf(':')
             return colon > 0 && line.substring(0, colon).trim() == key

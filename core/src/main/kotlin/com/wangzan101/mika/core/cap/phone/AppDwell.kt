@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.phone
 
 import com.wangzan101.mika.core.screen.uistate.DwellInterrupted
@@ -9,11 +10,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 /**
- * 一个任务里在 App 里按 [AppPacing] 停留:每个改动屏幕的动作做完记下([after]),下一个之前补足没停够的时间([before])。
- * [tempo] 按包名给出这个 App 的实际节奏([AppTempo];「快」的 App 不记也不等),[capped] 说哪些 App 限制浏览快慢(计屏数、受上限)。
- * 给了 [idle]、这次的范围允许、且调用方交了屏幕端口(接下来的动作不按屏上的位置做)时,停留里按它的安排轻轻滚几下([ScreenPort.idleScroll])。
- * 限制浏览快慢的 App 本任务里换屏到了上限,[before] 不再等,抛 [PageLimitReached](和网页同一个结果 page_limit);
- * 停留中用户插了话([waitOrSteer]),抛 [DwellInterrupted]:调用方不做这个动作,没停够的部分下次照样补足。
+ * Dwell in apps during a task according to [AppPacing]: record each screen-changing action when done ([after]), and before the next one make up the time not yet dwelt ([before]).
+ * [tempo] gives the actual pace of this App by package name ([AppTempo]; "fast" Apps are neither recorded nor waited on), [capped] says which Apps limit browsing speed (screens counted, subject to the cap).
+ * When [idle] is given, this time's ranges allow it, and the caller passed a screen port (the next action does not act on a position on the screen), scroll gently a few times during the dwell per its plan ([ScreenPort.idleScroll]).
+ * When an App that limits browsing speed has reached its screen-change cap in this task, [before] no longer waits and throws [PageLimitReached] (the same result page_limit as for web pages);
+ * when the user steers during the dwell ([waitOrSteer]), it throws [DwellInterrupted]: the caller does not do this action, and the part not yet dwelt is still made up next time.
  */
 internal class AppDwell(
     private val pacing: AppPacing,
@@ -23,10 +24,10 @@ internal class AppDwell(
     private val clock: () -> Long = System::currentTimeMillis,
     private val sleep: suspend (Long) -> Unit = { delay(it) },
 ) {
-    /** 停了多久、停留里轻轻滚了几下。 */
+    /** How long it dwelt, and how many times it scrolled gently during the dwell. */
     class Dwelt(val waitMs: Long, val idleScrolls: Int)
 
-    /** 停留里轻轻滚了一下之后调用(模型手里那一屏的位置已不准)。 */
+    /** Called after a gentle scroll during the dwell (the positions on the screen the model holds are no longer accurate). */
     var onIdleScroll: () -> Unit = {}
 
     private val tempos = HashMap<String?, AppTempo>()
@@ -34,7 +35,7 @@ internal class AppDwell(
 
     val paced: Boolean get() = pacing.paced
 
-    /** 在 [app] 里做完了一个改动屏幕的动作:[newScreen] 换到了新的一屏,[counts] 时算进屏数(见 [AppPacing.noteAction])。 */
+    /** A screen-changing action in [app] is done: [newScreen] it moved to a new screen, [counts] it counts toward the screen count (see [AppPacing.noteAction]). */
     fun after(app: String?, newScreen: Boolean, counts: Boolean = newScreen) {
         if (!paced) return
         val t = tempoOf(app)
@@ -43,8 +44,8 @@ internal class AppDwell(
     }
 
     /**
-     * 在 [app] 里要做下一个改动屏幕的动作之前:没停够就补足。[textChars] 是此刻这一屏上的字数(新的一屏按它加读的时间)。
-     * 「快」的 App 不等也不看上限。[gate] 时先看屏数上限,到了抛 [PageLimitReached]。[port] 给了时停留里可以轻轻滚几下。
+     * Before the next screen-changing action in [app]: if not dwelt long enough, make up the rest. [textChars] is the number of characters on the screen right now (a new screen adds reading time by it).
+     * "Fast" Apps neither wait nor check the cap. With [gate], check the screen cap first and throw [PageLimitReached] when it is reached. When [port] is given, it may scroll gently a few times during the dwell.
      */
     suspend fun before(app: String?, textChars: Int, gate: Boolean, port: ScreenPort? = null): Dwelt {
         if (!paced) return Dwelt(0, 0)
@@ -60,20 +61,20 @@ internal class AppDwell(
         return Dwelt(wait, scrolls)
     }
 
-    /** 用户答过话:各 App 的屏数重新算。 */
+    /** The user answered: the screen counts of all Apps start over. */
     fun userAnswered() = pacing.userAnswered()
 
-    /** 在 [app] 里的对外动作做完;[done](做成了)时这个 App 不再设屏数上限。 */
+    /** An outward action in [app] is done; with [done] (it succeeded), this App no longer has a screen cap. */
     fun outwardEnd(app: String, done: Boolean) {
         if (done) pacing.outwardDone(app)
     }
 
-    /** 停 [ms] 毫秒;用户插了话就不再停,抛 [DwellInterrupted]。 */
+    /** Dwell [ms] milliseconds; if the user steers, stop dwelling and throw [DwellInterrupted]. */
     private suspend fun pause(ms: Long) {
         waitOrSteer { sleep(ms) } ?: throw DwellInterrupted()
     }
 
-    /** 停 [wait] 毫秒,其间按 [plan] 轻轻滚几下;端口说这会儿不便滚(弹框、输入法、焦点)就不再滚,照样停够。返回滚了几下。 */
+    /** Dwell [wait] milliseconds, scrolling gently a few times per [plan] meanwhile; when the port says scrolling is inconvenient right now (dialog, keyboard, focus), stop scrolling but still dwell the full time. Returns how many times it scrolled. */
     private suspend fun idleWait(port: ScreenPort, plan: IdleScroll, wait: Long): Int {
         val start = clock()
         var done = 0

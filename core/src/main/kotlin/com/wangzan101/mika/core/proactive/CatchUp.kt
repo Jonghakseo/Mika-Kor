@@ -1,8 +1,9 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.proactive
 
 /**
- * 解锁后补收:通知栏里还在的通知,只取锁屏之后(且在打开功能之后)发出的。
- * 锁屏前发出的在解锁状态下已经实时收过;打开功能之前就在的积压一条都不收。
+ * Catch up after unlock: of the notifications still in the notification shade, take only those posted after the screen was locked (and after the feature was turned on).
+ * Those posted before locking were already received in real time while unlocked; any backlog from before the feature was turned on is not taken at all.
  */
 object CatchUp {
     fun select(active: List<NoticeRecord>, enabledAtMs: Long, lastLockedAtMs: Long): List<NoticeRecord> {

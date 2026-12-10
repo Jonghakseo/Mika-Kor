@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.audio
 
 import com.wangzan101.mika.core.capability.Capability
@@ -8,7 +9,7 @@ import com.wangzan101.mika.core.prompt.Prompts
 import com.wangzan101.mika.core.tool.AgentTool
 import com.wangzan101.mika.core.tool.ToolContext
 
-/** 音频能力:把文字合成成音频文件、把音频存进音乐库。没有配置声音模型时整个能力不装。 */
+/** Audio capability: synthesize text into an audio file, save audio into the music library. When no voice model is configured, the whole capability is not installed. */
 const val AUDIO = "audio"
 
 internal class AudioCapability(

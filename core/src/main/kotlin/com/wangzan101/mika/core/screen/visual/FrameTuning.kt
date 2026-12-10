@@ -1,16 +1,17 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.visual
 
-/** 动作前后两帧画面的粗比较用的格子与阈值(判动作效果的旁证)。 */
+/** Grid and thresholds for the rough comparison of the two frames before and after an action (side evidence for judging the effect of an action). */
 object FrameTuning {
-    /** 画面格子的列数、行数。 */
+    /** Number of columns and rows in the frame grid. */
     const val GRID_COLS = 24
     const val GRID_ROWS = 48
-    /** 一格亮度差超过这么多算这格变了。 */
+    /** A cell whose brightness difference exceeds this counts as changed. */
     const val CELL_DELTA = 16
-    /** 整屏至少这么多格(约 1%)变了才算看得出的变化。 */
+    /** At least this share of cells over the whole screen (about 1%) must change to count as a visible change. */
     const val FRAME_VISIBLE = 0.01
-    /** 目标区域里至少这么多格变了才算区域里看得出的变化。 */
+    /** At least this share of cells in the target region must change to count as a visible change in the region. */
     const val REGION_VISIBLE = 0.15
-    /** 整屏这么多格变了算大面积变化。 */
+    /** This share of cells changing over the whole screen counts as a large-area change. */
     const val FRAME_LARGE = 0.25
 }

@@ -1,6 +1,7 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.uistate
 
-/** 一块屏上一个无障碍窗口。根节点读不到时仍保留窗口,让模型知道有遮挡或加载中的界面。 */
+/** One accessibility window on a screen. The window is kept even when its root node cannot be read, so the model knows there is a covering or loading UI. */
 data class UiWindowTree(
     val id: Int,
     val type: String,
@@ -12,7 +13,7 @@ data class UiWindowTree(
     val nodes: List<UiTreeNode>,
 )
 
-/** 可见无障碍节点;只有能从这一屏的元素表解析的节点才带 [ref]。 */
+/** A visible accessibility node; only nodes that can be resolved from this screen's element table carry a [ref]. */
 data class UiTreeNode(
     val role: String,
     val bounds: List<Int>,
@@ -30,13 +31,13 @@ data class UiTreeNode(
     val enabled: Boolean = true,
     val focused: Boolean = false,
     val secret: Boolean = false,
-    /** 看上去是滚轮选择器(一格一格转的时间、日期、地区……):用转滚轮的工具一次转到值。 */
+    /** Looks like a wheel picker (time, date, region... turned one step at a time): use the wheel-turning tool to turn it to the value in one go. */
     val wheel: Boolean = false,
-    /** 只能长按的节点(按住才出菜单的列表行)。 */
+    /** A node that can only be long-pressed (a list row whose menu only appears when held). */
     val longClickable: Boolean = false,
     val children: List<UiTreeNode> = emptyList(),
 ) {
-    /** 稳定编号只替换模型地址;节点本身与 Android 端的引用表不动。 */
+    /** Stable refs only replace the model-facing address; the node itself and the reference table on the Android side stay unchanged. */
     fun withRefs(refs: Map<String, String>): UiTreeNode = copy(
         ref = ref?.let { refs[it] ?: it },
         children = children.map { it.withRefs(refs) },
