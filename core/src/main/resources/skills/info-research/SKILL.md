@@ -3,8 +3,8 @@ name: info-research
 display: 查清一件事
 description: 在网上把一件事查清楚:找方向、读原始出处、多方核对,写明出处和时间
 aliases: ["调研", "查一下", "帮我了解", "조사하기", "알아보기", "찾아보기"]
-apps: ["xiaohongshu", "zhihu", "bilibili", "weibo"]
-sites: ["zhihu.com", "tieba.baidu.com", "weibo.com", "douban.com"]
+apps: ["xiaohongshu", "zhihu", "bilibili", "weibo", "naver"]
+sites: ["zhihu.com", "tieba.baidu.com", "weibo.com", "douban.com", "naver.com", "namu.wiki"]
 terms: ["调研", "查一下", "了解", "背景", "对比", "靠不靠谱", "出处", "最新", "조사", "검색", "알아봐", "비교", "후기", "리뷰", "출처", "최신", "믿을 만한지"]
 ---
 ## 入口

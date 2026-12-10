@@ -48,7 +48,7 @@
 | F2 | GitHub 다운로드 미러 기본값 | 완료 |
 | F3 | 샌드박스 패키지 저장소 | 완료(기기 확인 필요) |
 | A2 | 프로바이더 목록 순서 | 완료 |
-| A3 | 한국 앱·사이트 지식 | 대기 |
+| A3 | 한국 앱·사이트 지식 | 완료(기기 확인 필요) |
 | E1 | 한국 앱 평가 과제 | 대기 |
 
 ## 항목별 기록
@@ -359,3 +359,12 @@
 - 하지 않은 것: 한국 서비스(업스테이지, 네이버 클로바 스튜디오) 프리셋 추가. 주소와 도구 호출 지원을 확인하지 못했고, 원본의 규칙은 새 서비스를 넣기 전에 검토를 거치게 한다. 지금도 "사용자 지정"으로 OpenAI 호환 주소를 넣어 쓸 수 있다.
 - 바뀐 파일: `app/.../settings/ProviderPresets.kt`, `ModelSetupViewModelTest.kt`, 그리고 생성 구간이 다시 만들어진 `README.md`와 `docs/readme/README.zh-CN.md`(이 두 파일에는 수정 표시를 넣지 않았다. 넣으면 README 번역본 검사의 지문이 바뀐다).
 - 확인: settings 패키지 테스트 658개 통과. 처음 뜨는 폼이 DeepSeek이라고 보고 쓰인 테스트들은 폼을 DeepSeek으로 맞춰 놓고 시작하게 했고, 처음 뜨는 폼이 목록의 첫 서비스인지 보는 테스트를 따로 넣었다. README 생성 구간 검사 통과.
+
+### A3. 한국 앱·사이트 최소 지식
+
+- 달라진 점: 한국 앱 14개(카카오톡, 네이버, 네이버 지도, 카카오맵, TMAP, 카카오 T, 쿠팡, 쿠팡이츠, 배달의민족, 요기요, 토스, 카카오뱅크, 당근, 코레일톡)와 사이트 6개(naver.com, map.naver.com, map.kakao.com, coupang.com, daum.net, namu.wiki)의 지식 파일을 새로 만들었다. "카톡", "배민", "당근마켓"처럼 한국어로 불러도 앱의 패키지를 찾고, 그 앱이나 사이트에 들어가면 무엇인지, 어떤 기능이 있는지, 검색 주소 같은 기본 사실이 모델에 주어진다. 내장 스킬 messaging의 대상 앱에 kakaotalk을, info-research의 대상에 naver 앱과 naver.com, namu.wiki 사이트를 더했다.
+- 일부러 넣지 않은 것: 화면 구성(하단 탭 이름, 버튼 위치), 메뉴 경로, 자주 쓰는 흐름, 가격, 정책. 실기기에서 확인하지 않은 사실은 쓰지 않았다. 앱의 바로가기 링크(links)와 이용 속도 제한(pace) 표시도 넣지 않았다.
+- 알려진 한계: 본문이 짧아서 화면을 다루는 데는 도움이 적다. 패키지 이름은 실기기에서 대조하지 않았다.
+- 바뀐 파일: `core/src/main/resources/knowledge/apps/`와 `core/src/main/resources/knowledge/sites/` 아래 새 폴더 20개, `core/src/main/resources/skills/messaging/SKILL.md`, `core/src/main/resources/skills/info-research/SKILL.md`(이 두 파일은 머리말이 있어 수정 표시를 넣지 않았다), `BundledKnowledgeTest.kt`(내장 지식 개수를 앱 63, 사이트 35, 합계 98로 맞췄다), `KnowledgeStoreTest.kt`, 그리고 생성 구간이 다시 만들어진 `README.md`와 `docs/readme/README.zh-CN.md`(수정 표시 없음).
+- 확인: 지식 검사 테스트(KnowledgeIndexTest 6개, BundledKnowledgeTest 15개, KnowledgeStoreTest 22개) 통과. 한국어 테스트로 "카톡", "배민", "당근마켓", "쿠팡", "쿠팡이츠"의 패키지 찾기, search.naver.com과 blog.naver.com이 naver.com 지식으로, map.naver.com이 네이버 지도 지식으로 가는 것, "카톡으로 엄마한테 메시지 보내 줘"의 첫 결과가 kakaotalk인 것을 본다. repoTest 통과, core 전체 테스트 5368개 통과.
+- 기기 확인: 화면 구성은 일부러 쓰지 않았다. 실기기에서 각 앱의 화면 구성과 자주 쓰는 흐름을 확인해 채워야 한다. 패키지 이름은 기기에서 pm list packages로 대조해야 한다(특히 배달의민족의 com.sampleapp, TMAP의 com.skt.tmap.ku, 카카오 T의 com.kakao.taxi).

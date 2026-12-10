@@ -177,4 +177,26 @@ class KnowledgeStoreTest {
         // 「설정」만으로는 설정 앱 지식을 붙이지 않는다:「알람 설정해 줘」는 설정 앱 얘기가 아니다
         assertTrue(store.matchTask("내일 7시 알람 설정해 줘").none { it.name == "android-settings" })
     }
+
+    @Test fun koreanNamesFindKoreanApps() {
+        val store = KnowledgeStore(bundled)
+        assertEquals("com.kakao.talk", store.packageFor("카톡"))
+        assertEquals("com.sampleapp", store.packageFor("배민"))
+        assertEquals("com.towneers.www", store.packageFor("당근마켓"))
+        assertEquals("kakaotalk", store.matchTask("카톡으로 엄마한테 메시지 보내 줘").first().name)
+        // 쿠팡이츠는 쿠팡과 다른 앱이다
+        assertEquals("com.coupang.mobile.eats", store.packageFor("쿠팡이츠"))
+        assertEquals("com.coupang.mobile", store.packageFor("쿠팡"))
+        // 없는 앱 이름은 찾지 않는다
+        assertNull(store.packageFor("없는앱이름"))
+    }
+
+    @Test fun naverSubdomainsFindTheRightSite() {
+        val store = KnowledgeStore(bundled)
+        assertEquals("naver.com", store.byDomain("search.naver.com")!!.name)
+        assertEquals("naver.com", store.byDomain("blog.naver.com")!!.name)
+        // 지도는 하위 도메인이지만 따로 있는 네이버 지도 지식이 걸린다
+        assertEquals("map.naver.com", store.byDomain("map.naver.com")!!.name)
+        assertNull(store.byDomain("notnaver.com"))
+    }
 }
