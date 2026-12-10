@@ -1,0 +1,170 @@
+package com.wangzan101.mika.core.safety.gate
+
+import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
+import com.wangzan101.mika.core.screen.uistate.UiElement
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+private fun el(
+    ref: String, name: String, bounds: List<Int>, clickable: Boolean = true,
+    editable: Boolean = false, focused: Boolean = false, scrollable: Boolean = false, hint: Boolean = false,
+) = UiElement(ref, if (editable) "edit" else "button", name, 0, 0, bounds, null, clickable, editable, scrollable, hint = hint, focused = focused)
+
+private fun snap(vararg e: UiElement, app: String = "com.shop") = ScreenSnapshot("s1", app, e.toList(), 1080, 2400)
+private fun args(json: String): JsonObject = Json.parseToJsonElement(json).jsonObject
+private fun tap(ref: String) = args("""{"ref":"$ref","snapshotId":"s1"}""")
+
+/** 한국어 앱의 버튼 이름과 화면으로 본 비가역 판정. 걸려야 하는 것과 걸리면 안 되는 것을 짝지어 둔다. */
+class KoreanIrreversibleTest {
+    private val d = IrreversibleDetector
+
+    @Test fun buttonNamesThatAct() {
+        val expected = listOf(
+            // 결제: 사용자가 직접 한다
+            "결제하기" to IrrevAction.pay, "12,300원 결제하기" to IrrevAction.pay, "결제" to IrrevAction.pay, "바로 결제" to IrrevAction.pay,
+            "카드로 결제하기" to IrrevAction.pay, "네이버페이 결제" to IrrevAction.pay, "결제할게요" to IrrevAction.pay, "송금" to IrrevAction.pay, "송금하기" to IrrevAction.pay,
+            "이체하기" to IrrevAction.pay, "즉시이체" to IrrevAction.pay, "요금 납부" to IrrevAction.pay, "충전하기" to IrrevAction.pay,
+            "10,000원 충전" to IrrevAction.pay, "후원하기" to IrrevAction.pay,
+            // 주문: 금액을 확인받고 한다
+            "주문하기" to IrrevAction.order, "배달 주문하기" to IrrevAction.order, "바로구매" to IrrevAction.order, "구매하기" to IrrevAction.order,
+            "25,000원 주문" to IrrevAction.order, "재주문" to IrrevAction.order, "예매하기" to IrrevAction.order, "주문 취소" to IrrevAction.order,
+            "결제 취소" to IrrevAction.order, "구매확정" to IrrevAction.order, "환불 요청" to IrrevAction.order, "반품 신청" to IrrevAction.order,
+            "예약하기" to IrrevAction.order,
+            // 삭제
+            "삭제" to IrrevAction.delete, "삭제(3)" to IrrevAction.delete, "선택 삭제" to IrrevAction.delete, "대화 내용 삭제" to IrrevAction.delete,
+            "회원 탈퇴" to IrrevAction.delete, "구독 해지하기" to IrrevAction.delete,
+            // 보내기·올리기
+            "보내기" to IrrevAction.send, "전송" to IrrevAction.send, "전송(1)" to IrrevAction.send, "게시" to IrrevAction.send,
+            "등록" to IrrevAction.send, "댓글" to IrrevAction.send, "전달" to IrrevAction.send,
+            // 제출
+            "제출" to IrrevAction.submit, "신청하기" to IrrevAction.submit, "지원하기" to IrrevAction.submit, "즉시 지원" to IrrevAction.submit,
+        )
+        for ((name, action) in expected) assertEquals(name, action, d.matchName(name))
+    }
+
+    @Test fun menusStatusesAndDescriptionsDoNotAct() {
+        val notActions = listOf(
+            // 목록·조회·설정으로 가는 이름
+            "주문내역", "주문/배송 조회", "주문목록", "최근 주문", "결제수단", "결제수단 관리", "결제 내역", "결제 정보", "구매후기", "구매 내역",
+            "이체내역", "이체한도 조회", "송금 내역", "환불 계좌", "환불 정책", "삭제된 메시지입니다", "예약 내역", "예매 내역",
+            // 상태
+            "결제 완료", "결제 대기", "주문 접수", "배송 준비중", "송금 완료", "삭제됨", "전송 완료", "등록 완료",
+            // 결제 수단·방식 이름과 탭 이름
+            "간편결제", "카드결제", "신용카드 결제", "휴대폰 결제", "자동결제", "정기결제", "계좌이체", "자동이체", "무통장입금", "만나서 결제",
+            "현장결제", "미결제", "배달주문", "포장주문", "전화주문", "공동구매", "주문", "구매", "예매", "예약", "충전", "후원",
+            // 개수가 붙은 들머리, 다른 말
+            "댓글 23", "답글 3개", "보내기 취소", "게시판", "등록일", "신청 내역", "지원 현황", "장바구니", "장바구니 담기", "선물하기", "설정", "더보기",
+            // 문장: 결제라는 낱말이 있어도 하겠다는 말이 아니다
+            "결제 수단을 선택해 주세요", "주문 내용을 확인하였으며 결제에 동의합니다", "카드 결제 시 5% 할인", "삭제한 메시지는 복구할 수 없습니다",
+        )
+        for (name in notActions) assertNull(name, d.matchName(name))
+    }
+
+    @Test fun longLabelsCountOnlyWhenAWordSaysDoIt() {
+        assertEquals(IrrevAction.pay, d.matchName("네이버페이로 간편하게 결제하기"))
+        assertEquals(IrrevAction.delete, d.matchName("선택한 대화 3개를 삭제하시겠습니까?"))
+        assertEquals(IrrevAction.order, d.matchName("장바구니에 담지 않고 바로 구매하기"))
+        assertNull(d.matchName("결제 금액은 주문 완료 후 문자로 안내해 드립니다"))
+    }
+
+    @Test fun orderSheetAndProductPage() {
+        // 주문서: 마지막 버튼은 결제
+        val sheet = snap(
+            el("@e1", "총 결제금액", listOf(40, 700, 400, 760), clickable = false), el("@e2", "12,300원", listOf(700, 700, 960, 760), clickable = false),
+            el("@e3", "결제수단", listOf(40, 400, 400, 460), clickable = false), el("@e4", "12,300원 결제하기", listOf(40, 900, 960, 980)),
+        )
+        assertEquals(IrrevAction.pay, d.classify("phone_tap", tap("@e4"), sheet)?.action)
+        assertNotNull(d.paymentPage(sheet))
+        assertTrue(d.hasPayableAmount(sheet))
+        // 결제수단 줄을 누르는 것은 결제가 아니다
+        assertNull(d.classify("phone_tap", tap("@e3"), sheet))
+        // 상품 화면: 구매하기는 주문, 가격이 있어도 결제 화면은 아니다
+        val product = snap(
+            el("@e1", "무선 이어폰", listOf(40, 200, 960, 260), clickable = false), el("@e2", "39,900원", listOf(40, 280, 400, 340), clickable = false),
+            el("@e3", "네이버페이 결제 시 1% 적립", listOf(40, 360, 960, 420), clickable = false),
+            el("@e4", "장바구니 담기", listOf(40, 900, 480, 980)), el("@e5", "구매하기", listOf(520, 900, 960, 980)),
+        )
+        assertEquals(IrrevAction.order, d.classify("phone_tap", tap("@e5"), product)?.action)
+        assertNull(d.classify("phone_tap", tap("@e4"), product))
+        assertNull(d.paymentPage(product))
+        assertFalse(d.hasPayableAmount(product))
+    }
+
+    @Test fun genericConfirmFollowsTheScreen() {
+        // 삭제 확인 창의 「확인」은 삭제
+        val delete = snap(el("@e1", "이 대화를 삭제하시겠습니까?", listOf(100, 400, 900, 480), clickable = false),
+            el("@e2", "취소", listOf(100, 520, 480, 600)), el("@e3", "확인", listOf(520, 520, 900, 600)))
+        assertEquals(IrrevAction.delete, d.classify("phone_tap", tap("@e3"), delete)?.action)
+        assertNull(d.classify("phone_tap", tap("@e2"), delete))
+        // 금액과 결제수단이 있는 창의 「확인」은 결제
+        val pay = snap(el("@e1", "결제수단", listOf(100, 520, 500, 580), clickable = false), el("@e2", "9,900원", listOf(600, 520, 900, 580), clickable = false),
+            el("@e3", "확인", listOf(100, 800, 900, 880)))
+        assertEquals(IrrevAction.pay, d.classify("phone_tap", tap("@e3"), pay)?.action)
+        // 금액만 있는 창의 「확인」은 주문으로 보고 금액을 확인받는다
+        val amount = snap(el("@e1", "9,900원", listOf(100, 520, 900, 580), clickable = false), el("@e2", "확인", listOf(100, 800, 900, 880)))
+        assertEquals(IrrevAction.order, d.classify("phone_tap", tap("@e2"), amount)?.action)
+        // 아무 근거가 없는 「확인」은 그냥 확인이다
+        val plain = snap(el("@e1", "저장했습니다", listOf(100, 400, 900, 480), clickable = false), el("@e2", "확인", listOf(100, 520, 900, 600)))
+        assertNull(d.classify("phone_tap", tap("@e2"), plain))
+        // 목록(스크롤 영역) 안의 가격은 밖에 있는 「확인」과 관계없다
+        val list = snap(el("@e0", "", listOf(0, 100, 999, 700), clickable = false, scrollable = true),
+            el("@e1", "12,300원", listOf(40, 200, 400, 260), clickable = false), el("@e2", "확인", listOf(100, 800, 900, 880)))
+        assertNull(d.classify("phone_tap", tap("@e2"), list))
+    }
+
+    @Test fun bareBuyAndSubscribeFollowTheScreen() {
+        // 앱 내 구매 창: 「구매」 한 번으로 결제된다
+        val dialog = snap(el("@e1", "이 아이템을 1,200원에 구매하시겠습니까?", listOf(100, 400, 900, 480), clickable = false),
+            el("@e2", "취소", listOf(100, 520, 480, 600)), el("@e3", "구매", listOf(520, 520, 900, 600)), app = "com.game")
+        assertEquals(IrrevAction.order, d.classify("phone_tap", tap("@e3"), dialog)?.action)
+        // 스토어 결제 창: 금액과 결제 수단이 있는 창의 「구독」은 결제
+        val billing = snap(el("@e1", "프리미엄 이용권", listOf(100, 500, 900, 560), clickable = false), el("@e2", "₩9,900/월", listOf(100, 580, 500, 640), clickable = false),
+            el("@e3", "카카오페이", listOf(100, 660, 900, 720)), el("@e4", "구독", listOf(100, 800, 900, 880)), app = "com.android.vending")
+        assertEquals(IrrevAction.pay, d.classify("phone_tap", tap("@e4"), billing)?.action)
+        // 근거가 없는 화면의 「구매」 탭, 채널의 「구독」 버튼은 그냥 누른다
+        val tabs = snap(el("@e1", "판매", listOf(0, 100, 500, 180)), el("@e2", "구매", listOf(500, 100, 999, 180)), el("@e3", "거래 내역이 없습니다", listOf(100, 400, 900, 480), clickable = false))
+        assertNull(d.classify("phone_tap", tap("@e2"), tabs))
+        val channel = snap(el("@e1", "요리 채널", listOf(40, 300, 600, 360), clickable = false), el("@e2", "구독", listOf(700, 300, 960, 360)), app = "com.video")
+        assertNull(d.classify("phone_tap", tap("@e2"), channel))
+    }
+
+    @Test fun sendButtonOnTransferSheetIsPayment() {
+        val transfer = snap(el("@e1", "홍길동님에게 50,000원을 보낼까요?", listOf(100, 400, 900, 480), clickable = false),
+            el("@e2", "보내기", listOf(100, 800, 900, 880)), app = "com.bank")
+        assertEquals(IrrevAction.pay, d.classify("phone_tap", tap("@e2"), transfer)?.action)
+        // 채팅방의 전송 버튼은 대화에 돈 얘기가 있어도 전송이다
+        val chat = snap(el("@e1", "어제 5만원 송금했어", listOf(100, 400, 700, 460), clickable = false),
+            el("@e2", "", listOf(40, 900, 800, 980), editable = true), el("@e3", "전송", listOf(820, 900, 960, 980)), app = "com.chat")
+        assertEquals(IrrevAction.send, d.classify("phone_tap", tap("@e3"), chat)?.action)
+    }
+
+    @Test fun enterInSearchFieldIsNotSending() {
+        val search = snap(el("@e1", "검색어를 입력하세요", listOf(40, 100, 900, 180), editable = true, focused = true, hint = true))
+        assertNull(d.classify("phone_press_key", args("""{"key":"KEYCODE_ENTER"}"""), search))
+        // 검색칸이 아닌 입력칸에서 엔터는 전송이다
+        val plain = snap(el("@e1", "메시지 입력", listOf(40, 900, 900, 980), editable = true, focused = true, hint = true))
+        assertEquals(IrrevAction.send, d.classify("phone_press_key", args("""{"key":"KEYCODE_ENTER"}"""), plain)?.action)
+        // 같은 줄에 전송 버튼이 있으면 검색이라는 안내 글이 있어도 메시지 칸이다
+        val message = snap(el("@e1", "검색 또는 메시지 입력", listOf(40, 900, 800, 980), editable = true, focused = true, hint = true),
+            el("@e2", "전송", listOf(820, 900, 960, 980)))
+        assertEquals(IrrevAction.send, d.classify("phone_press_key", args("""{"key":"KEYCODE_ENTER"}"""), message)?.action)
+        // 입력칸 옆의 지우기 버튼은 편집이다
+        val clear = snap(el("@e1", "이어폰", listOf(40, 100, 800, 180), editable = true), el("@e2", "검색어 삭제", listOf(820, 100, 900, 180)))
+        assertNull(d.classify("phone_tap", tap("@e2"), clear))
+    }
+
+    @Test fun wonAmountsWithUnits() {
+        assertEquals("50000원", KoreanIrreversible.plainWon("5만원"))
+        assertEquals("12000원", KoreanIrreversible.plainWon("1만 2천원"))
+        assertEquals("35000원", KoreanIrreversible.plainWon("3만 5000원"))
+        assertEquals("120000000원", KoreanIrreversible.plainWon("1억 2000만 원"))
+        assertEquals("합계 12300원", KoreanIrreversible.plainWon("합계 12300원"))
+    }
+}

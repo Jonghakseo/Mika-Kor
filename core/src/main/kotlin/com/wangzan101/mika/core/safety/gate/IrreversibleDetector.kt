@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.safety.gate
 
 import com.wangzan101.mika.core.net.str
@@ -105,18 +106,23 @@ object IrreversibleDetector {
     )
 
     /** 弹窗、底部面板上的通用确认:同一屏上有强词或金额时才算。 */
-    val GENERIC = listOf("确认", "确定", "ok", "完成", "confirm")
-    private val AMOUNT = Regex("[¥￥$＄]\\s*\\d|\\d+(\\.\\d+)?\\s*元")
+    val GENERIC = listOf("确认", "确定", "ok", "完成", "confirm", "확인", "완료", "네", "예")
+    // 원화: 「₩12,300」「12,300원」「5만원」. 「3원칙」의 원은 돈이 아니다
+    private val AMOUNT = Regex("[¥￥$＄₩￦]\\s*\\d|\\d+(\\.\\d+)?\\s*元|\\d[\\d,]*\\s?(?:만|천|억)?\\s?원(?!칙)")
     /** 带这些字的金额是合计,不论在不在可滚动区里都算上下文。 */
-    val TOTAL_LABELS = listOf("合计", "实付", "应付", "总计")
+    val TOTAL_LABELS = listOf("合计", "实付", "应付", "总计",
+        // 한국어: 마지막에 낼 돈을 가리키는 이름만. 「주문금액」「상품금액」은 할인 전 금액이라 넣지 않는다
+        "결제금액", "결제 금액", "결제예정금액", "결제 예정 금액", "결제할 금액")
     /** 同屏有金额时,这些字说明是付款面板(付款方式、收银台、验密)。 */
-    val PAY_SHEET_WORDS = listOf("支付方式", "付款方式", "支付宝", "银行卡", "收银台", "免密")
+    val PAY_SHEET_WORDS = listOf("支付方式", "付款方式", "支付宝", "银行卡", "收银台", "免密",
+        "결제수단", "결제방법", "결제방식", "간편결제", "신용카드", "체크카드", "계좌이체", "무통장입금", "휴대폰결제", "일시불",
+        "네이버페이", "카카오페이", "토스페이", "삼성페이", "페이코", "쿠페이")
     /** 这几个字在普通页面上也常见(账户余额、登录密码):只在下半屏、同一区域有确认/支付一类按钮时才算付款面板。 */
-    val WEAK_PAY_SHEET_WORDS = listOf("余额", "密码", "指纹", "零钱")
+    val WEAK_PAY_SHEET_WORDS = listOf("余额", "密码", "指纹", "零钱", "잔액", "비밀번호", "지문", "생체", "머니")
     /** 介绍付款方式的字样(商品页、规格面板上常见),不是付款动作,先去掉再判。 */
-    private val PAYMENT_ADS = Regex("支持[^\\s，,。]{0,8}?(?:付款|支付)|货到付款|先用后付|花呗|分期|付款方式说明")
+    private val PAYMENT_ADS = Regex("支持[^\\s，,。]{0,8}?(?:付款|支付)|货到付款|先用后付|花呗|分期|付款方式说明|무이자할부|후불결제|나중에결제|결제혜택|결제시")
     /** 页面上有这些下单按钮时,是商品页或规格面板:不按付款面板字样判。 */
-    private val ORDER_CONTEXT = listOf("立即购买", "加入购物车", "立即下单")
+    private val ORDER_CONTEXT = listOf("立即购买", "加入购物车", "立即下单", "구매하기", "바로구매", "장바구니담기", "장바구니에담기", "주문하기")
     /** 0–999 里这条线以下算屏幕底部区域(付款面板、底部弹层)。 */
     private const val BOTTOM_REGION = 500
     private val PAY_SHEET_ENGLISH = Regex("(?<![A-Za-z0-9_])(pay|payment|checkout total)(?![A-Za-z0-9_])", RegexOption.IGNORE_CASE)
@@ -140,8 +146,8 @@ object IrreversibleDetector {
     )
 
     /** 输入框明确是搜索框才不算发送:其余输入框里回车一律按发送拦。提示语里找这些字,资源 ID 里按单词找 search。 */
-    private val SEARCH_FIELD = listOf("search", "搜索", "搜寻")
-    private val SEARCH_BUTTONS = setOf("搜索", "搜寻", "search")
+    private val SEARCH_FIELD = listOf("search", "搜索", "搜寻", "검색")
+    private val SEARCH_BUTTONS = setOf("搜索", "搜寻", "search", "검색")
 
     private const val KEY_ENTER = 66
     private const val KEY_NUMPAD_ENTER = 160
@@ -162,7 +168,8 @@ object IrreversibleDetector {
 
     /** 输入框旁「清空」一类按钮的名字(去空白、小写)。 */
     private val FIELD_CLEAR_WORDS = setOf("清空", "清除", "清空输入", "清除输入", "清空搜索", "清除搜索", "清空内容", "清除内容",
-        "clear", "cleartext", "clearsearch", "clearquery", "×", "✕", "x")
+        "clear", "cleartext", "clearsearch", "clearquery", "×", "✕", "x",
+        "지우기", "모두지우기", "전체지우기", "입력지우기", "입력내용지우기", "내용지우기", "텍스트지우기", "검색어지우기", "검색어삭제", "입력삭제")
     /** 清空键离输入框左右边至多这么远(0–999)。 */
     private const val FIELD_NEAR = 80
 
@@ -266,7 +273,8 @@ object IrreversibleDetector {
     /** 确定页面弹框:弹框的字按按钮名判(通用的「确定」看同屏上下文),再按整句里的强词判。 */
     private fun dialogHit(s: ScreenSnapshot?): Irreversible? {
         val message = s?.web?.dialog?.message?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        val action = matchName(message, s) ?: message.split(Regex("[\\s，,。.！!？?：:；;]+")).firstNotNullOfOrNull { strong(it) } ?: return null
+        // 한국어 문장은 위 matchName에서 이미 판정했다(문장 속의 「결제」 한 낱말은 동작이 아니다). 낱말별로는 중국어 단어표만 본다
+        val action = matchName(message, s) ?: message.split(Regex("[\\s，,。.！!？?：:；;]+")).firstNotNullOfOrNull { strongHan(it) } ?: return null
         return Irreversible(action, "dialog:${message.take(40)}")
     }
 
@@ -333,6 +341,7 @@ object IrreversibleDetector {
         if (n in RED_PACKET) return IrrevAction.pay
         if (EXACT_PAY.any { w -> EXACT_PAY_PREFIXES.any { n == it + w } }) return IrrevAction.pay
         strong(raw)?.let { return it }
+        KoreanIrreversible.named(raw, n) { screen?.elements?.any { KoreanIrreversible.transferContext(it.name) } == true }?.let { return it }
         for ((action, words) in PREFIX_WORDS) for (w in words) {
             if (n.startsWith(w) && n.length <= w.length + PREFIX_SLACK) return action
         }
@@ -344,7 +353,7 @@ object IrreversibleDetector {
         for ((w, action) in ENGLISH) {
             if (lower.startsWith(w) && lower.getOrNull(w.length)?.isLetter() != true) return action
         }
-        if (screen != null && n.trimEnd { !it.isLetterOrDigit() } in GENERIC) return contextAction(screen, hit)
+        if (screen != null && (n.trimEnd { !it.isLetterOrDigit() } in GENERIC || KoreanIrreversible.contextual(raw))) return contextAction(screen, hit)
         return null
     }
 
@@ -371,8 +380,11 @@ object IrreversibleDetector {
         }
     }
 
+    /** 강한 말: 중국어 단어표([strongHan])를 먼저 보고, 없으면 한국어 판정([KoreanIrreversible.strong])을 본다. */
+    private fun strong(label: String): IrrevAction? = strongHan(label) ?: KoreanIrreversible.strong(label)
+
     /** 短名字整体、或拼起来的名字的每一段里出现强词;先去掉职业里的业务词、付款方式一类的词。 */
-    private fun strong(label: String): IrrevAction? {
+    private fun strongHan(label: String): IrrevAction? {
         val folded = withoutFinancialJobTerms(Hant.fold(label))
         for (p in listOf(folded) + folded.split(Regex("\\s+"))) {
             var t = p.filterNot(Char::isWhitespace).replace(PAYMENT_ADS, "")
@@ -423,12 +435,13 @@ object IrreversibleDetector {
         val bottomButton = shown.any { b ->
             b.clickable && top(b) >= BOTTOM_REGION && withoutFinancialJobTerms(Hant.fold(b.name)).filterNot(Char::isWhitespace).lowercase().let { n ->
                 n.trimEnd { !it.isLetterOrDigit() } in GENERIC || "支付" in n || "付款" in n
-            }
+            } || KoreanIrreversible.strong(b.name) == IrrevAction.pay
         }
         return shown.any { e ->
             val t = withoutFinancialJobTerms(Hant.fold(e.name)).filterNot(Char::isWhitespace).replace(PAYMENT_ADS, "")
             PAY_SHEET_WORDS.any { it in t } || PAY_SHEET_ENGLISH.containsMatchIn(e.name) ||
                 listOf("支付", "付款").any { w -> occurrences(t, w).any { actionAt(t, w, it) } } ||
+                KoreanIrreversible.strong(e.name) == IrrevAction.pay ||
                 (bottomButton && top(e) >= BOTTOM_REGION && WEAK_PAY_SHEET_WORDS.any { it in t })
         }
     }
@@ -583,7 +596,8 @@ object IrreversibleDetector {
     private fun sendLike(name: String): Boolean {
         val n = Hant.fold(name).filterNot(Char::isWhitespace).lowercase()
         if (n.isEmpty()) return false
-        return PREFIX_WORDS.getValue(IrrevAction.send).any { n.startsWith(it) && n.length <= it.length + PREFIX_SLACK } || n == "send" || n == "post"
+        return PREFIX_WORDS.getValue(IrrevAction.send).any { n.startsWith(it) && n.length <= it.length + PREFIX_SLACK } || n == "send" || n == "post" ||
+            KoreanIrreversible.sendWord(n)
     }
 
     /**

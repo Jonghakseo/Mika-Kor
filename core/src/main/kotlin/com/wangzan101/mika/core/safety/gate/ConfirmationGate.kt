@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.safety.gate
 
 import com.wangzan101.mika.core.action.ConfirmChoice
@@ -213,7 +214,8 @@ class ConfirmationGate {
         return after(Hant.fold(label.name)) ?: after(Hant.fold(IrreversibleDetector.rowText(label, shown)))
     }
 
-    private fun currencyFree(t: String) = t.replace(THOUSANDS, "")
+    /** 천 단위 쉼표를 뺀다. 「5만원」「1만 2천원」은 숫자만으로 바꾼다. 신청한 금액과 화면의 금액에 똑같이 쓴다. */
+    private fun currencyFree(t: String) = KoreanIrreversible.plainWon(t.replace(THOUSANDS, ""))
 
     /** 带币种的金额,去掉紧挨着优惠一类字样或带负号的。 */
     private fun amounts(name: String): List<BigDecimal> {
@@ -247,10 +249,11 @@ class ConfirmationGate {
         /** 发送对象要在这条线(0–999)以上:屏幕顶部约 15% 的标题栏。 */
         const val TITLE_BAND = 150
         private val NUMBER = Regex("\\d+(\\.\\d+)?")
-        private val CURRENCY = Regex("[¥￥$＄]\\s*(\\d+(?:\\.\\d+)?)|(\\d+(?:\\.\\d+)?)\\s*元")
+        private val CURRENCY = Regex("[¥￥$＄₩￦]\\s*(\\d+(?:\\.\\d+)?)|(\\d+(?:\\.\\d+)?)\\s*(?:元|원)")
         private val THOUSANDS = Regex("(?<=\\d),(?=\\d{3}(?!\\d))")
         private val TOTAL_LABELS = IrreversibleDetector.TOTAL_LABELS
-        private val DISCOUNTS = listOf("优惠", "减", "抵扣", "运费", "券", "红包", "已省")
+        private val DISCOUNTS = listOf("优惠", "减", "抵扣", "运费", "券", "红包", "已省",
+            "할인", "쿠폰", "적립", "포인트", "배송비", "배달팁", "배달비", "캐시백", "절약", "혜택")
         private const val DISCOUNT_WINDOW = 4
         private val KEEPS_GRANT = setOf(Verb.TypeText, Verb.ClearText)
     }

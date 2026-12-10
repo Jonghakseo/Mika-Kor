@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.safety.gate
 
 import com.wangzan101.mika.core.safety.gate.IrrevAction
@@ -234,5 +235,27 @@ class ConfirmationGateTest {
         assertEquals(Permit.Allowed, approved(order("88")).permits(Irreversible(IrrevAction.order, "提交订单"), p, 2))
         assertTrue(approved(order("10")).permits(Irreversible(IrrevAction.order, "提交订单"), p, 2) is Permit.Mismatch)
     }
-}
 
+    // 원화: 신청한 금액이 화면의 결제금액과 같아야 한다. 「5만원」과 「50,000원」은 같은 금액이고, 할인·배송비 옆의 금액은 세지 않는다
+    @Test fun koreanWonAmountsBindTheApproval() {
+        fun order(amount: String?) = ConfirmationRequest(IrrevAction.order, "무선 이어폰", "주문", amount, "com.shop")
+        val hit = Irreversible(IrrevAction.order, "주문하기")
+        val sheet = ScreenSnapshot("s", "com.shop", listOf(
+            el("무선 이어폰", top = 200), el("상품금액 55,000원", top = 300), el("쿠폰 할인 -5,000원", top = 360),
+            el("총 결제금액 50,000원", top = 420), el("주문하기", top = 900),
+        ), 1080, 2400)
+        for (amount in listOf("50,000원", "50000원", "5만원", "5만 원", "₩50,000")) {
+            assertEquals(amount, Permit.Allowed, approved(order(amount)).permits(hit, sheet, 2))
+        }
+        // 할인 전 금액, 할인액, 금액 없음은 화면의 결제금액과 맞지 않는다
+        for (amount in listOf("55,000원", "5,000원", "5만 5천원", null)) {
+            assertTrue(amount ?: "none", approved(order(amount)).permits(hit, sheet, 2) is Permit.Mismatch)
+        }
+        // 결제금액 표시가 없는 화면: 할인·배송비가 아닌 가장 큰 금액과 같아야 한다
+        val product = ScreenSnapshot("s", "com.shop", listOf(
+            el("무선 이어폰", top = 200), el("₩39,900", top = 300), el("배송비 3,000원", top = 360), el("구매하기", top = 900),
+        ), 1080, 2400)
+        assertEquals(Permit.Allowed, approved(order("39,900원")).permits(Irreversible(IrrevAction.order, "구매하기"), product, 2))
+        assertTrue(approved(order("3,000원")).permits(Irreversible(IrrevAction.order, "구매하기"), product, 2) is Permit.Mismatch)
+    }
+}
