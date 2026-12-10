@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui.models
 
 import com.wangzan101.mika.core.model.ApiKeyText
@@ -106,8 +107,16 @@ class ModelSetupViewModelTest {
         }
     }
 
+    // 한국향 포크에서는 목록의 첫 서비스가 OpenAI다. 아래 테스트들은 처음 뜨는 폼이 DeepSeek(OpenAI 호환)이라고 보고 쓰였으므로,
+    // 폼을 DeepSeek으로 맞춰 놓고 시작한다. 처음 뜨는 폼이 무엇인지는 [firstFormIsTheFirstPreset]이 따로 본다
     private fun TestScope.vm(s: ProviderStore = store()) =
-        ModelSetupViewModel(s, backgroundScope, io = StandardTestDispatcher(testScheduler))
+        ModelSetupViewModel(s, backgroundScope, io = StandardTestDispatcher(testScheduler)).also { it.selectPreset("DeepSeek") }
+
+    @Test fun firstFormIsTheFirstPreset() = runTest {
+        val fresh = ModelSetupViewModel(store(), backgroundScope, io = StandardTestDispatcher(testScheduler))
+        assertEquals(ProviderPresets.all.first().label, fresh.state.value.form.preset)
+        assertEquals("OpenAI", fresh.state.value.form.preset)
+    }
 
     private val deepseekUrl = "https://api.deepseek.com"
     private val qwenUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1"
@@ -1155,7 +1164,8 @@ class ModelSetupViewModelTest {
         val p = store.providers.value.single()
         store.markVerified(p.id, "deepseek-chat")
         assertFalse(p.savedUntested)
-        vm.openForm(); vm.setApiKey("sk-2"); vm.saveWithoutTest(); runCurrent()
+        // 저장하고 나면 폼이 목록의 첫 서비스로 돌아간다. 같은 서비스(DeepSeek)를 다시 넣는 경우를 보려면 다시 고른다
+        vm.openForm(); vm.selectPreset("DeepSeek"); vm.setApiKey("sk-2"); vm.saveWithoutTest(); runCurrent()
         assertEquals("不重复添加", 1, store.providers.value.size)
         val after = store.provider(p.id)!!
         assertEquals("sk-2", store.providerKey(p.id))

@@ -47,7 +47,7 @@
 | F1 | 업데이트 확인 주소 | 완료 |
 | F2 | GitHub 다운로드 미러 기본값 | 완료 |
 | F3 | 샌드박스 패키지 저장소 | 완료(기기 확인 필요) |
-| A2 | 프로바이더 목록 순서 | 대기 |
+| A2 | 프로바이더 목록 순서 | 완료 |
 | A3 | 한국 앱·사이트 지식 | 대기 |
 | E1 | 한국 앱 평가 과제 | 대기 |
 
@@ -351,3 +351,11 @@
 - 바뀐 파일: `app/.../cap/sandbox/ProcRunner.kt`, `ProcRunnerArgsTest.kt`
 - 확인: sandbox 패키지 테스트 100개 통과. 환경변수 목록을 정확히 단언하던 기존 테스트에 두 이름을 더했다.
 - 기기 확인: 샌드박스(arm64 기기)에서 `pip download`나 `npm view`가 실제로 공식 저장소로 가는지.
+
+### A2. 프로바이더 목록 순서
+
+- 달라진 점: 모델 서비스 프리셋의 순서를 바꿨다. OpenAI, Anthropic, Gemini, OpenRouter, xAI, Mistral, Groq, Cloudflare Workers AI가 앞에 오고, 이어서 DeepSeek을 비롯한 원본의 나머지 서비스가 원래 순서대로 온다. Ollama, LM Studio, 사용자 지정은 그대로 끝이다. "서비스 추가"를 열면 처음 뜨는 폼도 목록의 첫 서비스라서 DeepSeek에서 OpenAI로 바뀐다.
+- 그대로인 것: 프리셋의 내용(주소, 능력 초기값)과 서비스 종류. 빼거나 더한 서비스는 없다. 이미 추가해 둔 서비스에는 영향이 없다.
+- 하지 않은 것: 한국 서비스(업스테이지, 네이버 클로바 스튜디오) 프리셋 추가. 주소와 도구 호출 지원을 확인하지 못했고, 원본의 규칙은 새 서비스를 넣기 전에 검토를 거치게 한다. 지금도 "사용자 지정"으로 OpenAI 호환 주소를 넣어 쓸 수 있다.
+- 바뀐 파일: `app/.../settings/ProviderPresets.kt`, `ModelSetupViewModelTest.kt`, 그리고 생성 구간이 다시 만들어진 `README.md`와 `docs/readme/README.zh-CN.md`(이 두 파일에는 수정 표시를 넣지 않았다. 넣으면 README 번역본 검사의 지문이 바뀐다).
+- 확인: settings 패키지 테스트 658개 통과. 처음 뜨는 폼이 DeepSeek이라고 보고 쓰인 테스트들은 폼을 DeepSeek으로 맞춰 놓고 시작하게 했고, 처음 뜨는 폼이 목록의 첫 서비스인지 보는 테스트를 따로 넣었다. README 생성 구간 검사 통과.
