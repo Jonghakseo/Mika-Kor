@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.personal
 
 import android.content.Context
@@ -40,7 +41,7 @@ fun personalStopErrorText(context: Context, error: Throwable): String =
 fun PersonalMessage.displayText(context: Context): String = personalSystemText(context, systemType, text)
 fun PersonalTask.displayDetail(context: Context): String = when {
     detailSystemType == "task_amendment" && detailArg != null -> context.getString(R.string.personal_system_task_amendment, detailArg)
-    // 旧记录没有 detailArg,只能从存下的中文里取出补充的原话
+    // Old records have no detailArg, so the added words can only be taken out of the stored Chinese text
     detailSystemType == "task_amendment" && detail.startsWith("补充：") ->
         context.getString(R.string.personal_system_task_amendment, detail.removePrefix("补充："))
     else -> personalSystemText(context, detailSystemType, detail)

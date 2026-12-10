@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.backup.ui
 
 import androidx.compose.material3.Text
@@ -35,8 +36,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 存储占用:按目录求和,进页面时在 IO 线程量一遍。已有清理动作的项(对话工作区、运行截图、网页数据)
- * 可以直接清,清完重新量;其余只显示大小。
+ * Storage usage: summed by directory, measured once on an IO thread when entering the page. Items that already have a clear action (conversation workspaces, run screenshots, web data)
+ * can be cleared directly and are measured again afterwards; the rest only show their size.
  */
 @Composable
 fun StorageSection() {
@@ -125,7 +126,7 @@ private fun titleOf(item: StorageItem): Int = when (item) {
     StorageItem.OTHER -> R.string.storage_other
 }
 
-/** 有现成清理动作的项给按钮文字;没有的返回 null,只显示大小。 */
+/** Button text for items with an existing clear action; null for the rest, which only show their size. */
 private fun clearAction(item: StorageItem): Int? = when (item) {
     StorageItem.WORKSPACES, StorageItem.WEBVIEW -> R.string.sandbox_usage_clear
     StorageItem.RUNS -> R.string.storage_clear_screens

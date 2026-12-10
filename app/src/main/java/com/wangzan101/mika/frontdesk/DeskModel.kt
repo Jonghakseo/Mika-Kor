@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.frontdesk
 
 import android.content.Context
@@ -16,16 +17,16 @@ import com.wangzan101.mika.voice.model.VoiceModelEnvironment
 import com.wangzan101.mika.voice.model.VoiceSelections
 
 /**
- * 前台(聊天和通话)用的思考模型:按「通话方式」里选的自定/轻/主模型及其备援链构建。
- * 选了轻模型但没配时退回主模型(并按开关带上主模型备援链)。主模型都没配或自定模型未配时返回 null。
- * 一律包一层 [RetryingChatModel]:一时的故障先在同一个模型上重试,再换备援,和任务主循环同一套规则;只有一个模型也重试。
+ * The thinking model used by the front desk (chat and calls): built from the own/light/main model chosen in "Call mode" and its fallback chain.
+ * When the light model is chosen but not configured, fall back to the main model (adding the main model's fallback chain per the toggle). Returns null when no main model is configured, or the own model is not configured.
+ * Always wrapped in [RetryingChatModel]: transient failures are first retried on the same model, then the fallback is used, the same rules as the task main loop; it retries even with only one model.
  */
 fun deskModel(
     context: Context,
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
-    /** 把每个用途最后的思考档位过一遍(AI 电话用 [phoneEffortCap]);自定模型、主模型、轻模型都生效。 */
+    /** Pass each role's final thinking level through this (AI calls use [phoneEffortCap]); applies to the own model, main model and light model. */
     effortCap: ((String?) -> String?)? = null,
 ): ChatModel? {
     val selections = VoiceModelEnvironment.get(context).catalog.state.value.selections
@@ -34,8 +35,8 @@ fun deskModel(
 }
 
 /**
- * AI 电话的思考档位:对方在线上等着,一句回复想好几秒就冷场了。比 low 慢的档位(含没设档位、走服务商默认的)
- * 都按 low 请求,已经是 none / minimal / low 的不动;模型不认 low 时照旧不带档位。
+ * Thinking level for AI calls: the other party is waiting on the line, and a reply that takes several seconds to think through leaves dead air. Levels slower than low (including no level set, which uses the provider default)
+ * are all requested as low; none / minimal / low are left alone. When the model does not accept low, no level is sent, as before.
  */
 val phoneEffortCap: (String?) -> String? = { effort -> if (effort in FAST_EFFORTS) effort else "low" }
 
@@ -62,7 +63,7 @@ internal fun resolveDeskModelList(
     effortCap: ((String?) -> String?)? = null,
 ): List<ChatModel> {
     val useChain = selections.thinkUseFallbackChain
-    // 自定模型照旧按全局主模型的档位建(不跟对话自己选的档位);有档位上限时按上限压
+    // An own model is still built with the global main model's level (not the level the conversation picked itself); when there is a level cap, it is pressed down to the cap
     val ownEffort = store.effectiveRoles(effortCap = effortCap).reasoningEffort(ModelRole.Main)
     return when (selections.think) {
         ThinkModel.Own -> {

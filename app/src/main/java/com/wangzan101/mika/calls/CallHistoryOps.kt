@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.R
@@ -5,7 +6,7 @@ import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.settings.modelFor
 import kotlinx.coroutines.CancellationException
 
-// 电话运行时:通话记录与通话摘要
+// Call runtime: call history and call summaries
 suspend fun CallRuntime.setHistoryHandled(id: String, handled: Boolean): CallActionResult = onMain {
     historyResult(records.setHandled(id, handled), if (handled) CallMsg.HISTORY_MARKED_HANDLED() else CallMsg.HISTORY_MARKED_PENDING())
 }
@@ -65,7 +66,7 @@ internal suspend fun CallRuntime.summarizeCall(id: String, transcript: List<Call
         val saved = records.setSummary(id, summary, SummaryStatus.READY) == CallHistory.Result.SAVED
         if (saved) records.state.value.firstOrNull { it.id == id }?.let {
             notifications.updateCompletedSummary(id, it.number, it.direction, summary, failed = false)
-            // 机主绑定了消息渠道时,总结也推一份过去(没绑定什么也不做)
+            // When the owner has bound a messaging channel, push the summary there too (does nothing when nothing is bound)
             callSummaryText(app, summary)?.let { text ->
                 com.wangzan101.mika.channel.pushToOwnerChannel(app, "call-summary:$id",
                     "${callCompletedTitle(app, it.number, it.direction)}\n$text")

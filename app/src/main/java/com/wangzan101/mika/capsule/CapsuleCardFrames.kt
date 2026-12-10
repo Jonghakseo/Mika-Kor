@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import kotlinx.coroutines.delay
@@ -74,7 +75,7 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaShapes
 import com.wangzan101.mika.ui.theme.MikaTheme
 
-/** 卡片的底:[fixed] 时就是 [height] 高(对话卡片),否则按内容高、最多 [height](任务卡片)。 */
+/** The card's base: with [fixed] it is exactly [height] tall (conversation card), otherwise as tall as its content, at most [height] (task card). */
 @Composable
 internal fun CardFrame(height: Dp, fixed: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val c = MikaTheme.colors
@@ -85,7 +86,7 @@ internal fun CardFrame(height: Dp, fixed: Boolean = true, content: @Composable C
     )
 }
 
-/** 标题栏(按着它能拖卡片,见 [CapsuleCard] 的 onHandle):左边 Mika 图标,中间标题和状态,右边收起。 */
+/** Title bar (dragging it moves the card, see onHandle of [CapsuleCard]): Mika icon on the left, title and status in the middle, collapse on the right. */
 @Composable
 internal fun Header(title: String, sub: String, actions: CardActions, handle: Modifier) {
     val c = MikaTheme.colors
@@ -100,10 +101,10 @@ internal fun Header(title: String, sub: String, actions: CardActions, handle: Mo
     }
 }
 
-/** 标题栏里当标题用的那几个字:去掉引用、网页说明这些,超长时截到 [TITLE_MAX] 个单元,不把一个字符切成两半。 */
+/** The few characters used as the title in the title bar: quotes, web page notes and the like are removed; if too long it is cut to [TITLE_MAX] units without splitting a character in two. */
 internal fun cardTitle(raw: String?): String = ScreenCopy.plain(raw.orEmpty()).let { if (it.length > TITLE_MAX) it.takeWhole(TITLE_MAX) + "…" else it }
 
-/** 空闲卡片的标题栏:「接着「…」聊 · 新对话」或「新对话 · 接着上次聊」;没有任何对话时只有「新对话」。 */
+/** Title bar of the idle card: "Continue "..." · New chat" or "New chat · Continue last chat"; with no conversation at all only "New chat". */
 @Composable
 internal fun IdleHeader(card: CardView.Chat, actions: CardActions, handle: Modifier) {
     val c = MikaTheme.colors
@@ -137,9 +138,9 @@ private fun IconButton(icon: ImageVector, label: String, onClick: () -> Unit) {
 }
 
 /**
- * 「完全退出」的确认:标题栏的电源按钮点过后替掉卡片内容。说清楚会发生什么:后台任务停下、胶囊和通知收起,
- * 下次打开 Mika 就回来。「取消」回到刚才那张卡片,「退出」交给 [CardActions.quit]。
- * 卡片按内容高,最矮和任务卡片一样,最高不超过 [height]。
+ * The "Quit Mika completely" confirmation: replaces the card content after the title bar's power button is tapped. Says clearly what happens: background tasks stop, the capsule and notifications go away,
+ * and they come back the next time Mika is opened. "Cancel" goes back to the card shown before, "Quit" goes to [CardActions.quit].
+ * The card is as tall as its content, at least as tall as a task card, at most [height].
  */
 @Composable
 internal fun QuitCard(actions: CardActions, height: Dp = Dp.Unspecified) {
@@ -158,7 +159,7 @@ internal fun QuitCard(actions: CardActions, height: Dp = Dp.Unspecified) {
                     .clickable(role = Role.Button, onClickLabel = tr(R.string.cancel)) { actions.cancelQuit() },
                 contentAlignment = Alignment.Center,
             ) { Text(tr(R.string.cancel), style = Strong, color = c.ink) }
-            // 和「关闭网页」一样:淡红底、红字,和别的操作分开
+            // Same as "Close page": light red background, red text, kept apart from the other actions
             Box(
                 Modifier.weight(1f).height(40.dp).testTag("capsule-quit").clip(MikaShapes.Pill).background(c.badSoft)
                     .clickable(role = Role.Button, onClickLabel = quitLabel) { actions.quit() },
@@ -169,9 +170,9 @@ internal fun QuitCard(actions: CardActions, height: Dp = Dp.Unspecified) {
 }
 
 /**
- * 常用任务的小列表(扇形里点了「常用任务」):和 [QuitCard] 一样替掉卡片内容,按内容高、最高 [height],放不下时列表自己滚。
- * 每行是任务标题,右边写点了会怎样(「直接发」或「先填再发」,见 [CapsuleLauncher.savedAction]),点一行交给 [onPick];
- * 一条都没有时说一句,给一个去 Mika 里添加的入口([onManage])。读屏下每行是一个按钮,读标题和右边那句。
+ * Small list of saved tasks ("Saved tasks" tapped in the arc): replaces the card content like [QuitCard], as tall as its content, at most [height], and the list scrolls when it does not fit.
+ * Each row is a task title, with what a tap does on the right ("Send now" or "Fill in first", see [CapsuleLauncher.savedAction]); tapping a row goes to [onPick];
+ * when there are none it says so and offers an entry point to add some in Mika ([onManage]). With a screen reader each row is one button that reads the title and the text on the right.
  */
 @Composable
 internal fun SavedCard(
@@ -192,7 +193,7 @@ internal fun SavedCard(
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.hair))
                 val fill = CapsuleLauncher.savedAction(task) == SavedAction.Fill
                 Row(
-                    // clickable 把一行的字合成一个按钮
+                    // clickable merges the row's text into one button
                     Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(MikaShapes.Chip).clickable(role = Role.Button) { onPick(task) }
                         .padding(horizontal = 4.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -209,10 +210,10 @@ internal fun SavedCard(
 }
 
 /**
- * 填一条常用任务的空(列表里点了「先填再发」那行,或换进固定四格的那条):和 [SavedCard] 一样替掉卡片内容。
- * 每个待填项一个带名字的输入框,规则和对话页的填写框一样([SavedFill]):每项都填了发送键才能点,发出的是填好的提示词。
- * [focusable] 是卡片窗口此刻能拿焦点(见 [CapsuleController.openInput]):能拿时第一个框拿到焦点、键盘弹出;
- * 某个框拿到焦点时 [onFocus] 让窗口能拿焦点。
+ * Fill in the blanks of a saved task (the "Fill in first" row tapped in the list, or the one swapped into the four fixed slots): replaces the card content like [SavedCard].
+ * One named input field per blank, with the same rules as the fill-in form in the chat screen ([SavedFill]): send can be tapped only when every blank is filled, and what is sent is the filled-in prompt.
+ * [focusable] says whether the card window can take focus right now (see [CapsuleController.openInput]): if it can, the first field gets focus and the keyboard comes up;
+ * when a field gets focus, [onFocus] lets the window take focus.
  */
 @Composable
 internal fun FillCard(
@@ -258,7 +259,7 @@ internal fun FillCard(
     }
 }
 
-/** 任务卡片:此刻在操作 App 或网页的那件事;按内容高,中间那段取左边小画面和右边文字里高的那个(步骤最多和小画面一样高)。 */
+/** Task card: the item currently operating an app or web page; as tall as its content, the middle part takes the taller of the small view on the left and the text on the right (steps at most as tall as the small view). */
 @Composable
 internal fun Detail(
     card: CardView.Detail, preview: Bitmap?, actions: CardActions, elapsed: @Composable (Long?) -> String?,
@@ -270,22 +271,22 @@ internal fun Detail(
     CardFrame(height, fixed = false) {
         Header(ScreenCopy.plain(r.run.goal).ifBlank { "Mika" }, sub, actions, handle)
         val screen = preview?.takeIf { CapsuleCards.showsScreen(card.content) }
-        // 步骤那段的高度上限 = 小画面的高;还没有画面时按主屏的宽高比算同样的高,画面来了不跳
+        // Height limit of the steps part = height of the small view; before a frame exists the same height is computed from the main screen's aspect ratio, so nothing jumps when the frame arrives
         val config = LocalConfiguration.current
         val stepsMax = ScreenWidth / (screen?.let(::ratio) ?: ratio(config.screenWidthDp, config.screenHeightDp))
         Row(Modifier.padding(top = 10.dp).weight(1f, fill = false).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (screen != null) MiniScreen(screen) { actions.zoom(true) }
             Column(Modifier.weight(1f)) {
                 val content = card.content
-                // 干活中的步骤单独排(自己滚、最多和小画面一样高),没有要你点的按钮
+                // Steps while working are laid out separately (they scroll on their own, at most as tall as the small view), with no buttons for you to tap
                 if (content is CardContent.Working) Steps(content.steps, stepsMax) else {
-                    // 文字放不下就在这一段里滚;要你点的按钮放在下面,不跟着滚走
+                    // Text that does not fit scrolls within this part; the buttons you need to tap stay below and do not scroll away
                     Column(
                         Modifier.testTag("capsule-scroll").weight(1f, fill = false).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         when (content) {
-                            // 干活中在上面单独排
+                            // Working is laid out separately above
                             is CardContent.Working -> Unit
                             is CardContent.Takeover -> {
                                 Text(content.need, style = Strong, color = c.warn)
@@ -299,7 +300,7 @@ internal fun Detail(
                             }
                             is CardContent.Question -> Text(content.prompt, style = Body, color = c.ink)
                             is CardContent.Held -> Text(content.why, style = Body, color = c.ink2)
-                            // 结束了的是对话卡片,不在这里
+                            // Finished items use the conversation card, not this
                             is CardContent.Result -> Unit
                         }
                     }
@@ -314,8 +315,8 @@ internal fun Detail(
 }
 
 /**
- * 留在后台运行的那一页的卡片:标题「后台网页 · 还剩 1 小时 52 分」,实时画面(它那块显示的最新一帧,点一下放大),
- * 站点和来自哪个对话,下面「打开对话」「关闭网页」。按内容高。剩下的时间每分钟走一次。
+ * Card of the page kept running in the background: title "Background page · 1 h 52 min left", live view (the latest frame of its display, tap to enlarge),
+ * the site and which conversation it came from, then "Open chat" and "Close page" below. As tall as its content. The time left updates every minute.
  */
 @Composable
 internal fun KeptCard(card: CardView.Kept, preview: Bitmap?, actions: CardActions, height: Dp, handle: Modifier) {
@@ -350,7 +351,7 @@ internal fun KeptCard(card: CardView.Kept, preview: Bitmap?, actions: CardAction
         }
         Row(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.weight(1f).testTag("kept-open")) { Action(tr(R.string.kept_open_chat), ButtonKind.Tonal) { actions.openMika(p.conversationId) } }
-            // 关闭是红字的淡红按钮,和别的按钮分开
+            // Close is a light red button with red text, kept apart from the other buttons
             Box(
                 Modifier.weight(1f).height(40.dp).testTag("kept-close").clip(MikaShapes.Pill).background(c.badSoft)
                     .clickable(role = Role.Button, onClick = actions::closeKeptPage),
@@ -362,7 +363,7 @@ internal fun KeptCard(card: CardView.Kept, preview: Bitmap?, actions: CardAction
 
 private const val KEPT_TICK_MS = 30_000L
 
-/** 要你点的按钮(接管、同意、选项、继续),固定在卡片中间那段的下面,不跟着滚。 */
+/** Buttons you need to tap (take over, approve, options, continue), fixed below the middle part of the card and not scrolling with it. */
 @Composable
 internal fun Pinned(content: CardContent?, key: String, actions: CardActions) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

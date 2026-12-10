@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat
 
 import android.content.Context
@@ -44,7 +45,7 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.util.UUID
 
-/** 每个对话一个小 JSON 文件,放在 App 私有目录;重启后仍在。 */
+/** One small JSON file per conversation, in the app's private directory; survives restarts. */
 class ConversationStore(
     private val dir: File,
     private val clock: () -> Long = System::currentTimeMillis,
@@ -83,7 +84,7 @@ class ConversationStore(
     @Synchronized
     private fun updateUsage(id: String, change: (ConversationUsage) -> ConversationUsage) {
         var changed = applyUsageUpdate(id, change)
-        // 前台派出的子任务运行在隐藏子会话里,同步把用量和最近一次主模型请求记回所属前台对话。
+        // Subtasks dispatched by the front desk run in hidden child conversations; usage and the latest main model request are also recorded back to the front desk conversation they belong to.
         if (hiddenDeskChild(id)) {
             deskParent(id)?.takeIf { it != safe(id) }?.let { parent ->
                 if (applyUsageUpdate(parent, change)) changed = true
@@ -105,19 +106,19 @@ class ConversationStore(
     private val _changes = MutableSharedFlow<String>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /**
-     * 写过的对话编号:存进一轮、改了某一轮、去掉记忆提示时各发一次,不管是谁写的(对话页、悬浮胶囊、定时任务)。
-     * 对话页和侧栏据此重读,屏上的就是存下的那份。
+     * IDs of written conversations: emitted once when a turn is stored, a turn is changed or memory hints are removed, no matter who wrote it (chat screen, floating capsule, scheduled task).
+     * The chat screen and the sidebar re-read based on this, so what is on screen is what was stored.
      */
     val changes: SharedFlow<String> = _changes.asSharedFlow()
 
     private val _deletions = MutableSharedFlow<String>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
-    /** 删掉的对话编号:[delete] 时发一次([changes] 也照发)。悬浮胶囊据此拿掉这个对话刚结束的任务、卡片不再接着它。 */
+    /** IDs of deleted conversations: emitted once on [delete] ([changes] is emitted too). The floating capsule uses this to drop the just-finished task of this conversation, and the card no longer continues it. */
     val deletions: SharedFlow<String> = _deletions.asSharedFlow()
 
     /**
-     * 用户此刻在哪个对话,见 [CurrentChat]。存在对话目录里的 `current` 文件(不是 `.json`,不进 [list]);
-     * 进程重启后照样读得回来,胶囊不必等对话文件写下来才知道新开的是哪个。
+     * Which conversation the user is in at this moment, see [CurrentChat]. Stored in the `current` file in the conversation directory (not `.json`, so it is not in [list]);
+     * it can still be read back after a process restart, so the capsule does not have to wait for the conversation file to be written to know which one was just opened.
      */
     private val _current = MutableStateFlow(readCurrent())
 
@@ -125,7 +126,7 @@ class ConversationStore(
 
     fun currentChat(): CurrentChat? = _current.value
 
-    /** 记下用户此刻在哪个对话;删掉的对话记不住。写进去了发一次 [current]。 */
+    /** Record which conversation the user is in at this moment; deleted conversations are not recorded. Emits [current] once when written. */
     @Synchronized
     fun setCurrent(chat: CurrentChat?) {
         val target = when (chat) {
@@ -155,22 +156,22 @@ class ConversationStore(
     }
 
     /**
-     * 对话列表,最近改过的在前;[ConversationSummary.title] 是标题(用户改的或起好的),没有时是第一句话;
-     * [ConversationSummary.pinnedAt] 是置顶的时间;[ConversationSummary.page] 是从哪一页开始的;
-     * [ConversationSummary.branchOf] 是从哪个对话的第几轮分出来的;[ConversationSummary.archivedAt] 是归档的时间;
-     * [ConversationSummary.restoredAt] 是最近一次手动取消归档的时间(自动归档据此给一段宽限)。
-     * 没有内容的对话不列;归档的对话默认不列,见 [includeArchived]。
+     * Conversation list, most recently changed first; [ConversationSummary.title] is the title (renamed by the user or generated), or the first sentence when there is none;
+     * [ConversationSummary.pinnedAt] is when it was pinned; [ConversationSummary.page] is the page it started from;
+     * [ConversationSummary.branchOf] is which conversation and turn it was branched from; [ConversationSummary.archivedAt] is when it was archived;
+     * [ConversationSummary.restoredAt] is when it was last manually unarchived (auto-archive grants a grace period based on it).
+     * Conversations without content are not listed; archived conversations are not listed by default, see [includeArchived].
      */
     fun list(includeArchived: Boolean = false): List<ConversationSummary> =
         listPage(0, Int.MAX_VALUE, includeArchived = includeArchived)
 
     /**
-     * 侧栏搜索用的正文索引:标题由调用方连同 [ConversationSummary] 一起传进来,正文按对话文件的修改时间缓存。
-     * 读文件不占本类的锁,不挡正在收尾的任务补写。
+     * Body index for sidebar search: titles are passed in by the caller together with [ConversationSummary], and bodies are cached by the conversation file's modification time.
+     * Reading files does not hold this class's lock, so it does not block a task that is wrapping up and writing.
      */
     val search: ConversationSearch = ConversationSearch(::file) { read(it)?.map { record -> record.first } }
 
-    /** 尚未保存首轮的活动对话排在前面，与磁盘上的对话共用一套分页。归档的对话默认不列。 */
+    /** Active conversations whose first turn is not saved yet come first, sharing one pagination with the conversations on disk. Archived conversations are not listed by default. */
     fun listPage(
         offset: Int,
         limit: Int,
@@ -187,10 +188,10 @@ class ConversationStore(
             val saved = idx.entries.filter { it.value.saved }.map { it.key to it.value }
                 .sortedWith(compareByDescending<Pair<String, Meta>> { it.second.updatedAt }.thenBy { "${it.first}.json" })
                 .asSequence().mapNotNull { (id, stat) ->
-                    // 正文摘要(首句)只在走到这一项时才读,读过记在表里;冷启动翻第一页只读这一页
+                    // The body summary (first sentence) is read only when this item is reached, then kept in the table; on a cold start, paging to the first page reads only that page
                     val m = withBody(id, stat)
                     if (m.first == null) return@mapNotNull null
-                    // 前台派活开的子对话在前台对话里看,不单独列(前台对话没了就单独列,见 hiddenDeskChild)
+                    // Child conversations opened by front desk dispatches are seen inside the front desk conversation and not listed separately (they are listed separately once the front desk conversation is gone, see hiddenDeskChild)
                     if (hiddenIn(idx, id)) return@mapNotNull null
                     if (!includeArchived && m.archivedAt != null) return@mapNotNull null
                     ConversationSummary(id, m.title ?: m.first!!, m.updatedAt, m.pinnedAt, m.page, m.branch, m.archivedAt, m.restoredAt, m.projectId)
@@ -199,19 +200,19 @@ class ConversationStore(
         }
     }
 
-    /** 只读控制台用:最近的对话(不含归档),连同轮数一起返回。 */
+    /** For the read-only console only: recent conversations (archived excluded), returned along with their turn counts. */
     fun listForConsole(limit: Int): List<ConversationSummary> {
         val page = listPage(0, limit)
         return synchronized(this) { page.map { s -> s.copy(turnCount = metas?.get(s.id)?.let { withBody(s.id, it) }?.turnCount ?: 0) } }
     }
 
     /**
-     * 一个对话在列表、项目、子对话、模型引用、记忆清理里要用到的一切(进程内摘要表的一项)。
-     * 首次用到时全量扫一遍目录([ensureIndex]),之后每次写入就地更新([touch]),列表只读这张表,不再每次列目录、读旁挂文件。
+     * Everything a conversation needs for the list, projects, child conversations, model references and memory cleanup (one entry in the in-process summary table).
+     * On first use the whole directory is scanned ([ensureIndex]); after that each write updates it in place ([touch]), and the list reads only this table instead of listing the directory and reading sidecar files every time.
      */
     private data class Meta(
         val saved: Boolean = false,
-        /** 下面三项(首句、轮数、引用的记忆)读过正文才有;表加载时只看文件时间,不读正文。 */
+        /** The three fields below (first sentence, turn count, referenced memories) exist only after the body is read; loading the table only looks at file times, without reading bodies. */
         val bodyKnown: Boolean = false,
         val first: String? = null,
         val turnCount: Int = 0,
@@ -228,9 +229,9 @@ class ConversationStore(
         val mainConfigId: String? = null,
     )
 
-    /** 摘要表;null 表示还没加载。只在本类的锁内读写。 */
+    /** Summary table; null means not loaded yet. Read and written only inside this class's lock. */
     private var metas: MutableMap<String, Meta>? = null
-    /** 摘要表加载期间(锁外扫描)写过的对话;扫完在锁内重读这几个,扫描期间的写入不丢。 */
+    /** Conversations written while the summary table was loading (scan outside the lock); after the scan these are re-read inside the lock, so writes during the scan are not lost. */
     private var touchedWhileLoading: MutableSet<String>? = null
 
     private fun Meta.withRecords(records: List<Pair<Turn, List<SharedFile>>>?, modified: Long) = copy(
@@ -241,8 +242,8 @@ class ConversationStore(
     private fun mainConfigId(id: String) = (settings(id).main as? ModelChoice.Model)?.configId
 
     /**
-     * 补上正文摘要(须在锁内调用):没读过就读一次记进表,顺带记下最后消息时间,自动归档不必再读一遍。
-     * 读文件出错照原样抛出、不记进表,下次再读。
+     * Fill in the body summary (must be called inside the lock): if not read yet, read it once and record it in the table, along with the last message time, so auto-archive does not need to read it again.
+     * A file read error is rethrown as is and not recorded in the table; it is read again next time.
      */
     private fun withBody(id: String, m: Meta): Meta {
         if (m.bodyKnown || !m.saved) return m
@@ -256,7 +257,7 @@ class ConversationStore(
         return m.withRecords(records, modified).also { next -> metas?.let { if (it.containsKey(id)) it[id] = next } }
     }
 
-    /** 从盘上读一个对话的旁挂文件和文件时间;不读正文(见 [withBody])。 */
+    /** Read one conversation's sidecar files and file time from disk; does not read the body (see [withBody]). */
     private fun readMeta(id: String): Meta {
         val f = file(id)
         val base = if (f.isFile) Meta(saved = true, updatedAt = f.lastModified()) else Meta()
@@ -267,7 +268,7 @@ class ConversationStore(
         )
     }
 
-    /** 首次用到时在锁外全量扫一遍目录;不能在持锁时调用(否则扫描挡住写入)。 */
+    /** On first use, scan the whole directory outside the lock; must not be called while holding the lock (otherwise the scan blocks writes). */
     private fun ensureIndex() {
         synchronized(this) {
             if (metas != null) return
@@ -287,7 +288,7 @@ class ConversationStore(
         }
     }
 
-    /** 写入后就地更新摘要表里这一项(须在锁内调用);表还没加载就记下,加载完再重读。 */
+    /** After a write, update this entry in the summary table in place (must be called inside the lock); if the table is not loaded yet, note it and re-read after loading. */
     private fun touch(id: String, change: (Meta) -> Meta) {
         val key = safe(id)
         touchedWhileLoading?.add(key)
@@ -296,25 +297,25 @@ class ConversationStore(
         if (next == Meta()) map.remove(key) else map[key] = next
     }
 
-    /** [hiddenDeskChild] 的摘要表版本,列表用。 */
+    /** Summary-table version of [hiddenDeskChild], used by the list. */
     private fun hiddenIn(idx: Map<String, Meta>, id: String): Boolean {
         val parent = idx[safe(id)]?.deskParent ?: return false
         if (parent in deleted) return false
         return idx[parent]?.saved == true || parent in liveDeskParents
     }
 
-    /** 对话起好的标题(见 [ConversationTitler]);没有、读不到为 null。标题放在对话文件旁边的 `.title` 文件里,不动对话文件的格式。 */
+    /** The conversation's generated title (see [ConversationTitler]); null if none or unreadable. The title is kept in a `.title` file next to the conversation file, leaving the conversation file's format untouched. */
     @Synchronized
     fun title(conversationId: String): String? =
         runCatching { titleFile(conversationId).takeIf { it.isFile }?.readText()?.trim() }.getOrNull()?.takeIf(String::isNotEmpty)
 
     /**
-     * 删掉过的对话。删之后才到的「补写」(后台起好的标题、任务收尾后补的结局和交代)不再把它写回来;
-     * 再往里存进一轮([append])就是重新开始用这个编号,从这里拿掉。只记在进程里;
-     * 任务运行带代次的写回还要过 [append] 的 runEpoch 一关,过期的不算重新开始。
+     * Conversations that were deleted. "Late writes" arriving after the delete (a title generated in the background, the outcome and wrap-up note filled in after a task wraps up) no longer write it back;
+     * storing another turn into it ([append]) means this ID is being used afresh, and it is removed from here. Kept only in the process;
+     * epoch-tagged write-backs from task runs also have to pass the runEpoch check in [append], and stale ones do not count as a fresh start.
      */
     private val deleted = mutableSetOf<String>()
-    // 只在本进程、这把锁内使用，防止筛选后发生写入的对话被旧快照归档。
+    // Used only in this process and inside this lock, so a conversation written to after the filtering is not archived based on an old snapshot.
     private val archiveVersions = mutableMapOf<String, Long>()
     private data class MessageTime(val modified: Long, val size: Long, val time: Long?)
     private val messageTimes = mutableMapOf<String, MessageTime>()
@@ -324,9 +325,9 @@ class ConversationStore(
     }
 
     /**
-     * 这个对话的持久代次:每删一次加一,进程重启后照样读得到。
-     * 任务创建/入队时记下当时的代次并随运行账本存下,收尾和恢复写回时带上(见 [append] 的 runEpoch);
-     * 对不上就是那之后对话被删过,这次写回作废。从没删过(没有代次文件)为 0。
+     * This conversation's persistent epoch: incremented by one on each delete, and still readable after a process restart.
+     * When a task is created/queued, the current epoch is recorded and stored with the run ledger, and carried along on wrap-up and recovery write-backs (see runEpoch in [append]);
+     * a mismatch means the conversation was deleted since then, and the write-back is void. 0 if it was never deleted (no epoch file).
      */
     @Synchronized
     fun epoch(conversationId: String): Long = readEpoch(conversationId)
@@ -336,7 +337,7 @@ class ConversationStore(
     private fun readEpoch(conversationId: String): Long =
         runCatching { epochFile(conversationId).takeIf { it.isFile }?.readText()?.trim()?.toLongOrNull() }.getOrNull() ?: 0L
 
-    /** 把代次落盘(改名前落盘,断电也不会留下半个);落不了盘返回 false,调用方就不能接着删历史。 */
+    /** Persist the epoch to disk (synced before the rename, so a power loss does not leave half a file); returns false if it can't be persisted, and the caller must then not go on to delete the history. */
     private fun writeEpoch(conversationId: String, value: Long): Boolean {
         dir.mkdirs()
         return runCatching {
@@ -345,16 +346,16 @@ class ConversationStore(
     }
 
     /**
-     * 删掉一个对话存下的一切:对话文件、标题、置顶、网页来源、分支来源,以及写到一半的临时文件和挪到一边的损坏文件。
-     * 删之前先把代次持久加一(和写入同一把锁):旧任务随后收尾或恢复补写的那一轮,因代次过期被丢弃,不会把对话写回来。
-     * 代次写不进去就不删,不会出现「历史删了、代次还是旧的」;代次文件本身不在删除范围里,删完仍然留着。
-     * 删了什么都发一次 [changes] 和 [deletions]。
-     * 对话的工作区、定时任务、在跑的任务不归这里管,见 [ConversationDeleter]。
+     * Delete everything stored for a conversation: conversation file, title, pin, web page source, branch source, plus half-written temporary files and corrupted files moved aside.
+     * Before deleting, the epoch is persistently incremented by one (under the same lock as writes): a turn written later by an old task wrapping up or recovering is discarded as stale and does not write the conversation back.
+     * If the epoch can't be written, nothing is deleted, so "history deleted but epoch still old" never happens; the epoch file itself is not deleted and remains afterwards.
+     * Whatever was deleted, [changes] and [deletions] are emitted once.
+     * The conversation's workspace, scheduled tasks and running tasks are not handled here, see [ConversationDeleter].
      */
     @Synchronized
     fun delete(conversationId: String) {
-        // 先推进代次再删文件(同一把锁内):文件删到一半失败时主文件还在(它最后删);
-        // 反过来的顺序则可能出现历史已经没了、代次还是旧的,旧任务的补写就能把对话写回来
+        // Advance the epoch before deleting files (inside the same lock): if deleting the files fails halfway, the main file is still there (it is deleted last);
+        // the reverse order could leave the history gone with the epoch still old, and an old task's late write could then write the conversation back
         if (!writeEpoch(conversationId, readEpoch(conversationId) + 1)) {
             throw IOException("Cannot persist conversation epoch")
         }
@@ -380,15 +381,15 @@ class ConversationStore(
         messageTimes.remove(main)
         touchedWhileLoading?.add(safe(conversationId))
         metas?.remove(safe(conversationId))
-        // 删掉的正是用户此刻在的那个:不再指着它,胶囊回落到最近那个
+        // The deleted one is the one the user is in right now: stop pointing at it, so the capsule falls back to the most recent one
         if (_current.value == CurrentChat.Open(safe(conversationId))) setCurrent(null)
         _changes.tryEmit(conversationId)
         _deletions.tryEmit(conversationId)
     }
 
     /**
-     * 给对话记下起好的标题;已经有标题(起好的或用户改的)就不动(标题只起一次)。写进去了返回 true。
-     * 所以后台起标题晚到时,用户先改的名字不会被盖掉。
+     * Record a generated title for the conversation; leave it alone if it already has a title (generated or renamed by the user), since the title is generated only once. Returns true if written.
+     * So when a background-generated title arrives late, a name the user set earlier is not overwritten.
      */
     @Synchronized
     fun setTitle(conversationId: String, title: String): Boolean {
@@ -396,7 +397,7 @@ class ConversationStore(
         return writeTitle(conversationId, title)
     }
 
-    /** 用户给对话改名:不管有没有标题都换成 [title];空的不改。写进去了返回 true。 */
+    /** The user renames the conversation: replace with [title] whether or not there is a title; empty ones change nothing. Returns true if written. */
     @Synchronized
     fun rename(conversationId: String, title: String): Boolean = writeTitle(conversationId, title)
 
@@ -410,12 +411,12 @@ class ConversationStore(
         return ok
     }
 
-    /** 对话置顶的时间;没置顶、读不到为 null。放在对话文件旁边的 `.pin` 文件里。 */
+    /** When the conversation was pinned; null if not pinned or unreadable. Kept in a `.pin` file next to the conversation file. */
     @Synchronized
     fun pinnedAt(conversationId: String): Long? =
         runCatching { pinFile(conversationId).takeIf { it.isFile }?.readText()?.trim()?.toLongOrNull() }.getOrNull()
 
-    /** 置顶([pinned] 为真,记下时间 [at])或取消置顶。删掉的对话不动。改了返回 true。 */
+    /** Pin ([pinned] true, recording time [at]) or unpin. Deleted conversations are left alone. Returns true if changed. */
     @Synchronized
     fun setPinned(conversationId: String, pinned: Boolean, at: Long = System.currentTimeMillis()): Boolean {
         if (safe(conversationId) in deleted) return false
@@ -430,20 +431,20 @@ class ConversationStore(
         return ok
     }
 
-    /** 对话归档的时间;没归档、读不到为 null。放在对话文件旁边的 `.archive` 文件里。 */
+    /** When the conversation was archived; null if not archived or unreadable. Kept in an `.archive` file next to the conversation file. */
     @Synchronized
     fun archivedAt(conversationId: String): Long? =
         runCatching { archiveFile(conversationId).takeIf { it.isFile }?.readText()?.trim()?.toLongOrNull() }.getOrNull()
 
     /**
-     * 最近一次手动取消归档的时间;没取消过、读不到为 null。放在 `.restored` 文件里。
-     * 自动归档据此给手动恢复的对话一段宽限,不会刚恢复就又被收走。
+     * When it was last manually unarchived; null if never unarchived or unreadable. Kept in a `.restored` file.
+     * Auto-archive uses it to give a manually restored conversation a grace period, so it is not taken away again right after being restored.
      */
     @Synchronized
     fun restoredAt(conversationId: String): Long? =
         runCatching { restoreFile(conversationId).takeIf { it.isFile }?.readText()?.trim()?.toLongOrNull() }.getOrNull()
 
-    /** 归档([archived] 为真,记下时间 [at])或取消归档。取消归档时另记下恢复时间,见 [restoredAt]。删掉的对话不动。改了返回 true。 */
+    /** Archive ([archived] true, recording time [at]) or unarchive. Unarchiving also records the restore time, see [restoredAt]. Deleted conversations are left alone. Returns true if changed. */
     @Synchronized
     fun setArchived(conversationId: String, archived: Boolean, at: Long = System.currentTimeMillis()): Boolean {
         if (safe(conversationId) in deleted) return false
@@ -454,7 +455,7 @@ class ConversationStore(
             runCatching { f.writeText(at.toString()) }.isSuccess
         } else {
             val removed = !f.exists() || f.delete()
-            // 手动恢复的时间单独记着:自动归档看到它,会给这个对话一段宽限
+            // The manual restore time is recorded separately: when auto-archive sees it, it gives this conversation a grace period
             if (removed && dir.isDirectory) runCatching { restoreFile(conversationId).writeText(at.toString()) }
             removed
         }
@@ -463,7 +464,7 @@ class ConversationStore(
         return ok
     }
 
-    /** 消息时间缺失的旧记录使用文件时间；后台补写不应改变有时间记录的最后消息时间。 */
+    /** Old records without message times use the file time; background late writes should not change the last message time of records that have times. */
     private fun lastMessageAt(f: File): Long? {
         val records = read(f)?.takeIf { it.isNotEmpty() } ?: return null
         return records.maxOf { it.first.atMs ?: f.lastModified() }
@@ -471,7 +472,7 @@ class ConversationStore(
 
     internal data class ArchiveCandidate(val id: String, val version: Long)
 
-    /** 仅快照文件名和版本，不持锁读取所有对话正文。 */
+    /** Only snapshots file names and versions; reads all conversation bodies without holding the lock. */
     internal fun autoArchiveCandidates(): List<ArchiveCandidate> {
         ensureIndex()
         return synchronized(this) {
@@ -479,7 +480,7 @@ class ConversationStore(
         }
     }
 
-    /** 正文在锁外读取，写入前再次检查状态和文件是否变化。 */
+    /** The body is read outside the lock; before writing, check again whether the state or the file has changed. */
     internal fun archiveIfStillEligible(
         candidate: ArchiveCandidate,
         cutoff: Long,
@@ -513,8 +514,8 @@ class ConversationStore(
     }
 
     /**
-     * 对话是从哪一页开始的(用户在浏览器页上对着一页问 Mika);不是、读不到为 null。
-     * 放在对话文件旁边的 `.page` 文件里(JSON:url、host、title),不动对话文件的格式;旧对话没有这个文件。
+     * Which page the conversation started from (the user asked Mika about a page in the browser); null if not or unreadable.
+     * Kept in a `.page` file next to the conversation file (JSON: url, host, title), leaving the conversation file's format untouched; old conversations have no such file.
      */
     @Synchronized
     fun pageOrigin(conversationId: String): PageOrigin? = runCatching {
@@ -523,7 +524,7 @@ class ConversationStore(
         PageOrigin(str(o, "url") ?: return@runCatching null, str(o, "host") ?: return@runCatching null, str(o, "title").orEmpty())
     }.getOrNull()
 
-    /** 记下对话从哪一页开始(之后在同一页上接着问时换成最新的那一页)。删掉的对话不动。写进去了返回 true。 */
+    /** Record which page the conversation started from (replaced by the latest page when asking again on the same page later). Deleted conversations are left alone. Returns true if written. */
     @Synchronized
     fun setPageOrigin(conversationId: String, origin: PageOrigin): Boolean {
         if (safe(conversationId) in deleted) return false
@@ -536,8 +537,8 @@ class ConversationStore(
     }
 
     /**
-     * 这个对话用的人格;没有、读不到、id 不合法为 null。放在 `<id>.persona` 里(JSON:version、current、history)。
-     * 人格被删除后旁文件仍在:调用方拿 [PersonaBinding.personaId] 去 PersonaStore 找不到,就当缺失处理。
+     * The persona this conversation uses; null if none, unreadable, or the id is invalid. Kept in `<id>.persona` (JSON: version, current, history).
+     * The sidecar file remains after the persona is deleted: when the caller can't find [PersonaBinding.personaId] in PersonaStore, it treats it as missing.
      */
     @Synchronized
     fun persona(conversationId: String): PersonaBinding? = runCatching {
@@ -553,8 +554,8 @@ class ConversationStore(
     }.getOrNull()
 
     /**
-     * 换掉这个对话用的人格;null 表示回到默认(删掉旁文件)。写进去了返回 true。
-     * 切换追加一条 history(最多 [MAX_PERSONA_HISTORY] 条),同一个人格重复写不追加;先写临时文件再改名。
+     * Change the persona this conversation uses; null means back to the default (delete the sidecar file). Returns true if written.
+     * A switch appends one history entry (at most [MAX_PERSONA_HISTORY]); writing the same persona again appends nothing; writes a temporary file first, then renames.
      */
     @Synchronized
     fun setPersona(conversationId: String, personaId: String?, at: Long = System.currentTimeMillis()): Boolean {
@@ -592,14 +593,14 @@ class ConversationStore(
         return ok
     }
 
-    /** 前台派活开的子对话 [id] 属于哪个前台对话;不是子对话、读不到为 null。放在 `<id>.desk_parent` 里。 */
+    /** Which front desk conversation the child conversation [id] opened by a dispatch belongs to; null if it is not a child conversation or unreadable. Kept in `<id>.desk_parent`. */
     @Synchronized
     fun deskParent(id: String): String? =
         runCatching { deskParentFile(id).takeIf { it.isFile }?.readText()?.trim() }.getOrNull()?.let(::safe)?.takeIf(String::isNotEmpty)
 
     /**
-     * 前台对话 [parent] 派活开的子对话(存下来了、没删掉的)。删前台对话不连带删它们,它们回到对话列表里(见 [hiddenDeskChild]);
-     * 删除确认要照实写明会留下几个。
+     * Child conversations opened by dispatches from front desk conversation [parent] (stored and not deleted). Deleting the front desk conversation does not delete them; they return to the conversation list (see [hiddenDeskChild]);
+     * the delete confirmation must state truthfully how many will remain.
      */
     fun deskChildren(parent: String): List<String> {
         val p = safe(parent).ifEmpty { return emptyList() }
@@ -609,10 +610,10 @@ class ConversationStore(
         }
     }
 
-    /** 这个进程里派过活的前台对话:它的第一轮可能还没存下来,子对话照样藏在它下面。 */
+    /** Front desk conversations that dispatched work in this process: their first turn may not be stored yet, and the child conversations are still hidden under them. */
     private val liveDeskParents = mutableSetOf<String>()
 
-    /** 记下子对话 [child] 是前台对话 [parent] 派出去的;此后前台对话还在时 [child] 不进对话列表。删掉的对话不动。 */
+    /** Record that child conversation [child] was dispatched by front desk conversation [parent]; from then on, while the front desk conversation exists, [child] is not in the conversation list. Deleted conversations are left alone. */
     @Synchronized
     fun setDeskParent(child: String, parent: String) {
         if (safe(child) in deleted || safe(parent).isEmpty()) return
@@ -624,8 +625,8 @@ class ConversationStore(
     }
 
     /**
-     * 子对话只在它的前台对话还在时藏起来(在前台对话里看):前台对话删掉了、或重启后从没存下来过,
-     * 子对话就回到列表里,不会再也找不到。
+     * A child conversation is hidden (and seen inside its front desk conversation) only while that front desk conversation exists: once it is deleted, or was never stored before a restart,
+     * the child conversation returns to the list, so it never becomes impossible to find.
      */
     private fun hiddenDeskChild(id: String): Boolean {
         val parent = deskParent(id) ?: return false
@@ -634,15 +635,15 @@ class ConversationStore(
     }
 
     /**
-     * 这个对话所属的项目;没有、读不到、id 不合法为 null。放在 `<id>.project` 里。
-     * 项目被删后如果旁文件意外还在,调用方经 [WorkspaceResolver] 核对后再用。
+     * The project this conversation belongs to; null if none, unreadable, or the id is invalid. Kept in `<id>.project`.
+     * If the sidecar file unexpectedly remains after the project is deleted, the caller checks it through [WorkspaceResolver] before using it.
      */
     @Synchronized
     fun projectId(conversationId: String): String? =
         runCatching { projectFile(conversationId).takeIf { it.isFile }?.readText()?.trim() }
             .getOrNull()?.takeIf(ProjectStore::isValidId)
 
-    /** 绑定对话所属的项目;null 表示解除绑定(删掉旁文件)。删掉的对话或非法项目编号不动。写进去了返回 true。 */
+    /** Bind the conversation to a project; null means unbind (delete the sidecar file). Deleted conversations and invalid project IDs are left alone. Returns true if written. */
     @Synchronized
     fun setProject(conversationId: String, projectId: String?): Boolean {
         if (safe(conversationId) in deleted) return false
@@ -665,8 +666,8 @@ class ConversationStore(
     }
 
     /**
-     * 未物化对话的主模型选择；进程内保存，null 键表示尚未编号的新对话。
-     * 与旁文件同属这个进程级存储，界面重建不会丢掉，也不会把 ViewModel 生命周期带进模型设置。
+     * Main model choice of conversations not yet materialized; kept in the process, and the null key stands for a new conversation that has no ID yet.
+     * It belongs to the same process-level store as the sidecar files, so it survives UI recreation and does not bring the ViewModel lifecycle into the model settings.
      */
     private val pendingSettings = mutableMapOf<String?, ConversationSettings>()
 
@@ -674,7 +675,7 @@ class ConversationStore(
 
     @Synchronized internal fun pendingMainChoice(id: String?): ModelChoice? = pendingSettings[id]?.main
 
-    /** 未物化对话暂存的整份设置（主模型、思考档位）；没有为 null。 */
+    /** The whole settings (main model, thinking effort level) staged for a conversation not yet materialized; null if none. */
     @Synchronized internal fun pendingSettings(id: String?): ConversationSettings? = pendingSettings[id]
 
     @Synchronized internal fun setPendingSettings(id: String?, settings: ConversationSettings) {
@@ -694,7 +695,7 @@ class ConversationStore(
         pendingSettings[to] = settings
     }
 
-    /** 全局角色、备援或组成员变动时，对话直接引用的模型配置仍属于有效所有权。 */
+    /** When global roles, fallbacks or group members change, model configs referenced directly by conversations still count as valid ownership. */
     internal fun referencedModelConfigIds(): Set<String> {
         ensureIndex()
         return synchronized(this) {
@@ -705,9 +706,9 @@ class ConversationStore(
     }
 
     /**
-     * 这个对话下一次任务开局用的主模型。自己单独选过就用自己的;前台派出的子对话没选过时跟着所属前台对话,
-     * 选择还没写进旁文件时先认那一份(和前台取模型时一样)。都没有时为 null,跟随全局。
-     * 不往子对话写旁文件:子对话藏在前台对话下,写了的话这些配置会被 [referencedModelConfigIds] 一直算作在用。
+     * The main model this conversation's next task starts with. If it chose its own, use that; a child conversation dispatched by the front desk that chose none follows its front desk conversation,
+     * honoring a choice not yet written to the sidecar file first (same as when the front desk picks its model). null when there is none, following the global setting.
+     * No sidecar file is written for the child conversation: it is hidden under the front desk conversation, and if written, [referencedModelConfigIds] would keep counting those configs as in use.
      */
     fun runMainChoice(conversationId: String): ModelChoice? {
         settings(conversationId).main?.let { return it }
@@ -715,14 +716,14 @@ class ConversationStore(
         return if (hasPendingMainChoice(parent)) pendingMainChoice(parent) else settings(parent).main
     }
 
-    /** 这个对话下一次任务主模型的思考档位，规则同 [runMainChoice]；还没写进旁文件的选择也算。null 跟随全局。 */
+    /** The thinking effort level of the main model for this conversation's next task, same rules as [runMainChoice]; a choice not yet written to the sidecar file counts too. null follows the global setting. */
     fun runReasoningEffort(conversationId: String): String? {
         (pendingSettings(conversationId) ?: settings(conversationId)).effort?.let { return it }
         val parent = deskParent(conversationId)?.takeIf { it != safe(conversationId) } ?: return null
         return (pendingSettings(parent) ?: settings(parent)).effort
     }
 
-    /** 这个对话自己的运行设置；没有旁文件或读不懂时全部跟随全局。 */
+    /** This conversation's own run settings; with no sidecar file, or one that can't be understood, everything follows the global settings. */
     @Synchronized
     fun settings(conversationId: String): ConversationSettings = runCatching {
         val f = settingsFile(conversationId).takeIf { it.isFile } ?: return@runCatching ConversationSettings()
@@ -739,8 +740,8 @@ class ConversationStore(
     }.getOrDefault(ConversationSettings())
 
     /**
-     * 改这个对话下一次任务的运行设置；默认设置删掉旁文件，不留下空文件。
-     * 非默认设置先写临时文件再原子替换，失败时保留此前完整的选择。
+     * Change the run settings for this conversation's next task; default settings delete the sidecar file instead of leaving an empty one.
+     * Non-default settings are written to a temporary file first and then replaced atomically; on failure the previous complete choice is kept.
      */
     @Synchronized
     fun setSettings(conversationId: String, settings: ConversationSettings): Boolean {
@@ -773,10 +774,10 @@ class ConversationStore(
     }
 
     /**
-     * 把 [sourceId] 的轮次复制成新对话 [targetId],复制到 [throughTurn](0 起,含在内)为止。
-     * 源不存在、源文件损坏、[throughTurn] 越界、目标已有对话文件时返回 false,什么都不写。
-     * [title] 非空白时写成新对话标题;[origin] 非空时写 `<targetId>.branch`。
-     * 标题、网页来源、分支来源都是旁文件,写不进去不影响对话本身已复制好。
+     * Copy the turns of [sourceId] into a new conversation [targetId], up to and including [throughTurn] (0-based).
+     * Returns false and writes nothing when the source does not exist, the source file is corrupted, [throughTurn] is out of range, or the target already has a conversation file.
+     * When [title] is not blank it becomes the new conversation's title; when [origin] is non-null, `<targetId>.branch` is written.
+     * Title, web page source and branch source are all sidecar files; failing to write them does not affect the conversation itself, which is already copied.
      */
     @Synchronized
     fun branch(
@@ -788,9 +789,9 @@ class ConversationStore(
     ): Boolean = copyBranch(sourceId, targetId, throughTurn, includeTurn = true, title, origin)
 
     /**
-     * 把 [sourceId] 在 [beforeTurn] 之前的轮次(不含这一轮)复制成新对话 [targetId],给「从用户消息重新问」用。
-     * [beforeTurn] 为 0 时新对话还没有轮次(和刚新开的对话一样,不进侧栏列表),第一句话存进来后才算这个对话的第一轮。
-     * 其余条件同 [branch]。
+     * Copy the turns of [sourceId] before [beforeTurn] (excluding that turn) into a new conversation [targetId], for "ask again from a user message".
+     * When [beforeTurn] is 0 the new conversation has no turns yet (like a freshly opened one, not in the sidebar list), and the first message stored into it becomes its first turn.
+     * Other conditions are the same as [branch].
      */
     @Synchronized
     fun branchBefore(
@@ -801,7 +802,7 @@ class ConversationStore(
         origin: BranchOrigin? = null,
     ): Boolean = copyBranch(sourceId, targetId, beforeTurn, includeTurn = false, title, origin)
 
-    /** [branch] 和 [branchBefore] 共用:复制 [sourceId] 的前 [turn] 轮([includeTurn] 时连这一轮),再写标题、网页来源、分支来源。 */
+    /** Shared by [branch] and [branchBefore]: copy the first [turn] turns of [sourceId] (including that turn when [includeTurn]), then write the title, web page source and branch source. */
     private fun copyBranch(sourceId: String, targetId: String, turn: Int, includeTurn: Boolean, title: String?, origin: BranchOrigin?): Boolean {
         val source = file(sourceId)
         if (!source.isFile) return false
@@ -812,16 +813,16 @@ class ConversationStore(
         write(targetId, records.take(if (includeTurn) turn + 1 else turn))
         title?.let { writeTitle(targetId, it) }
         pageOrigin(sourceId)?.let { setPageOrigin(targetId, it) }
-        // 人格与项目归属跟着对话走;切换记录不复制,新对话从当前这一份开始
+        // Persona and project membership go with the conversation; the switch history is not copied, and the new conversation starts from the current one
         persona(sourceId)?.let { setPersona(targetId, it.personaId) }
         projectId(sourceId)?.let { setProject(targetId, it) }
-        // 分支只复制创建时的选择；之后源对话和分支各自独立修改。
+        // A branch only copies the choice at creation; afterwards the source conversation and the branch are changed independently.
         settings(sourceId).takeIf { it != ConversationSettings() }?.let { setSettings(targetId, it) }
         origin?.let { writeBranchOrigin(targetId, it) }
         return true
     }
 
-    /** 分支来源:从哪个对话的第几轮分出来的;没有、读不到为 null。放在 `<id>.branch` 里。 */
+    /** Branch source: which conversation and which turn it was branched from; null if none or unreadable. Kept in `<id>.branch`. */
     @Synchronized
     fun branchOrigin(conversationId: String): BranchOrigin? = runCatching {
         val f = branchFile(conversationId).takeIf { it.isFile } ?: return@runCatching null
@@ -833,7 +834,7 @@ class ConversationStore(
         BranchOrigin(parentId, parentTurn, afterTurn, at)
     }.getOrNull()
 
-    /** 写分支来源;先写临时文件再改名,写到一半被杀不会留下半个文件。 */
+    /** Write the branch source; write a temporary file first, then rename, so being killed halfway does not leave half a file. */
     private fun writeBranchOrigin(conversationId: String, origin: BranchOrigin) {
         dir.mkdirs()
         val json = buildJsonObject {
@@ -846,20 +847,20 @@ class ConversationStore(
         touch(conversationId) { it.copy(branch = branchOrigin(conversationId)) }
     }
 
-    /** 文件损坏时当作空对话,不让它挡住新任务。 */
+    /** A corrupted file is treated as an empty conversation, so it does not block new tasks. */
     @Synchronized
     fun turns(conversationId: String): List<Turn> = records(conversationId).map { it.first }
 
     private fun callsFile(id: String) = File(dir, "${file(id).name}.calls")
     private val callsJson = Json { ignoreUnknownKeys = true }
 
-    /** 这个对话里的语音通话([ConversationCall]),按接通先后;没打过或读不懂时为空。 */
+    /** The voice calls in this conversation ([ConversationCall]), in order of connection; empty if there were none or they can't be understood. */
     fun calls(conversationId: String): List<ConversationCall> = runCatching {
         val f = callsFile(conversationId).takeIf { it.isFile } ?: return@runCatching emptyList()
         callsJson.decodeFromString(ListSerializer(ConversationCall.serializer()), f.readText())
     }.getOrDefault(emptyList())
 
-    /** 记下(或更新同一编号的)一通通话;和对话文件一起删。写完发一次 [changes]。 */
+    /** Record a call (or update the one with the same ID); deleted together with the conversation file. Emits [changes] once when written. */
     @Synchronized
     fun recordCall(conversationId: String, call: ConversationCall) {
         if (safe(conversationId) in deleted) return
@@ -871,16 +872,16 @@ class ConversationStore(
         if (ok) _changes.tryEmit(conversationId)
     }
 
-    /** 这个对话的通话记录,写过就重读一次。 */
+    /** This conversation's call records, re-read after each write. */
     fun observeCalls(conversationId: String): Flow<List<ConversationCall>> =
         changes.filter { it == conversationId }.map { calls(conversationId) }
             .onStart { emit(calls(conversationId)) }.distinctUntilChanged().flowOn(Dispatchers.IO)
 
-    /** 这个对话存过内容(有对话文件);空编号、读不到为 false。 */
+    /** This conversation has stored content (it has a conversation file); false for an empty ID or when unreadable. */
     @Synchronized
     fun exists(conversationId: String): Boolean = file(conversationId).isFile
 
-    /** 每一轮连同这一轮导出的文件(文件卡片)。 */
+    /** Each turn together with the files exported in that turn (file cards). */
     @Synchronized
     fun records(conversationId: String): List<Pair<Turn, List<SharedFile>>> {
         val f = file(conversationId)
@@ -893,7 +894,7 @@ class ConversationStore(
         val hasReadFailures: Boolean,
     )
 
-    /** 读取所有已保存的对话；单个文件读不到时保留其余结果并标记失败。 */
+    /** Read all saved conversations; when a single file can't be read, keep the other results and mark it as failed. */
     @Synchronized
     internal fun allRecords(): RecordsSnapshot {
         val exists = runCatching { dir.exists() }.getOrElse { return RecordsSnapshot(emptyList(), true) }
@@ -911,7 +912,7 @@ class ConversationStore(
         return RecordsSnapshot(conversations, failed)
     }
 
-    /** 读不懂(不是 JSON 数组)时返回 null。 */
+    /** Returns null when it can't be understood (not a JSON array). */
     private fun read(f: File): List<Pair<Turn, List<SharedFile>>>? = try {
         ConversationCodec.decode(readConversation(f))
     } catch (e: SerializationException) {
@@ -919,28 +920,28 @@ class ConversationStore(
     }
 
     /**
-     * 往对话里存进一轮。有新的一轮就是又有动静了,归档的对话自动取消归档(和主流聊天软件一致);
-     * 只改已有那一轮的 [updateTurn] 不算。
+     * Store a turn into the conversation. A new turn means there is activity again, so an archived conversation is unarchived automatically (consistent with mainstream chat apps);
+     * [updateTurn], which only changes an existing turn, does not count.
      *
-     * [runEpoch] 非空时是任务运行的写回:带着运行创建/入队时记下的对话代次,在这里(同一把锁内)和当前代次核对。
-     * 对不上说明对话在运行中途被删过,静默丢弃这一轮,不解除墓碑,也不把对话文件重新写出来。
-     * 删掉之后新触发的计划取到的是新代次,照旧写入;[runEpoch] 为空的是对话页、提醒等写入,不受影响。
+     * A non-null [runEpoch] marks a write-back from a task run: it carries the conversation epoch recorded when the run was created/queued, checked here (inside the same lock) against the current epoch.
+     * A mismatch means the conversation was deleted mid-run: this turn is silently discarded, the tombstone is not lifted, and the conversation file is not written out again.
+     * Plans triggered after the delete get the new epoch and write as usual; writes with a null [runEpoch] come from the chat screen, reminders and the like, and are unaffected.
      */
     @Synchronized
     fun append(conversationId: String, turn: Turn, files: List<SharedFile> = emptyList(), runEpoch: Long? = null) {
         if (runEpoch != null && runEpoch != readEpoch(conversationId)) return
         bumpArchiveVersion(conversationId)
         deleted -= safe(conversationId)
-        // 先解除归档再写:write 发出的 changes 里读到的就是取消归档后的状态
+        // Unarchive first, then write: the changes emitted by write then see the unarchived state
         archiveFile(conversationId).delete()
         touch(conversationId) { it.copy(archivedAt = null) }
         val f = file(conversationId)
         val prior = if (f.isFile) read(f) else emptyList()
         if (prior == null) {
-            // 损坏的文件挪到一边留着,不拿新内容覆盖掉
+            // Move the corrupt file aside and keep it, rather than overwriting it with new content
             AtomicFiles.quarantine(f, AtomicFiles.Quarantine.RenameCorrupt, dedupe = false)
         }
-        // 新的一轮记下存进来的时刻;自带时间戳的照原样保留
+        // A new turn records the moment it was stored; one that carries its own timestamp keeps it as is
         val pendingEdit = pendingEditMetadata.remove(conversationId)
         val withEdit = if (pendingEdit != null && pendingEdit.first == turn.userText && pendingEdit.second.isNotEmpty()) {
             turn.copy(editHistory = pendingEdit.second.takeLast(MAX_EDIT_HISTORY))
@@ -952,8 +953,8 @@ class ConversationStore(
     private val pendingEditMetadata = java.util.concurrent.ConcurrentHashMap<String, Pair<String, List<String>>>()
 
     /**
-     * 编辑后重发:这条会话接下来存进来的那一轮(用户的话是 [expectedUserText])带上改前的版本 [history]。
-     * 重发了就不再是「编辑过还没重发」,所以只留历史,不标 [Turn.edited]。
+     * Resend after editing: the next turn stored into this conversation (whose user words are [expectedUserText]) carries the pre-edit versions [history].
+     * Once resent it is no longer "edited but not resent", so only the history is kept and [Turn.edited] is not set.
      */
     fun carryEditHistory(conversationId: String, expectedUserText: String, history: List<String>) {
         if (history.isEmpty()) pendingEditMetadata.remove(conversationId)
@@ -961,9 +962,9 @@ class ConversationStore(
     }
 
     /**
-     * 按说话的时刻插进会话:放在最后一条不晚于它的那一轮后面,同一时刻的按存进来的先后。
-     * 寻常一轮(时刻就是现在)仍然接在最后;晚到的一轮(通话里那一轮挂断时才写、聊天回话说完才写)
-     * 排回它被说出的位置,不跑到期间先写进来的任务汇报后面。没有时刻的老记录不挡位置。
+     * Insert into the conversation by the moment it was said: after the last turn that is not later than it, with turns at the same moment in the order they were stored.
+     * An ordinary turn (its moment is now) still goes at the end; a late turn (a call turn written only on hang-up, a chat reply written only after it was spoken)
+     * goes back to where it was said, instead of after task reports written in the meantime. Old records without a moment do not hold a position.
      */
     private fun insertByTime(records: List<Pair<Turn, List<SharedFile>>>, record: Pair<Turn, List<SharedFile>>): List<Pair<Turn, List<SharedFile>>> {
         val at = record.first.atMs ?: return records + record
@@ -972,7 +973,7 @@ class ConversationStore(
         return records.take(after + 1) + record + records.drop(after + 1)
     }
 
-    /** 改运行编号为 [runId] 的那一轮(任务结束后补上判的结局、记忆与技能提示);找不到就不动。 */
+    /** Change the turn whose run ID is [runId] (filling in the judged outcome and memory and skill hints after the task ends); does nothing if not found. */
     @Synchronized
     fun updateTurn(conversationId: String, runId: String, transform: (Turn) -> Turn) {
         val f = file(conversationId)
@@ -1013,11 +1014,11 @@ class ConversationStore(
         return true
     }
 
-    /** 记忆删了或全部清除时:去掉指向这些条目的提示和「用到」记录;[ids] 为 null 时去掉全部。 */
+    /** When memories are deleted or all cleared: remove the hints and "used" records pointing at those entries; when [ids] is null, remove them all. */
     fun stripMemory(ids: Set<String>?) {
         ensureIndex()
         synchronized(this) {
-            // 摘要表记着每个对话指向哪些记忆:只读写真正引用了它们的对话(没读过正文的先读一次)
+            // The summary table records which memories each conversation points to: only conversations that really reference them are read and written (those whose body was not read yet are read once first)
             val targets = metas!!.entries.map { it.key to it.value }.filter { (id, stat) ->
                 val m = runCatching { withBody(id, stat) }.getOrDefault(stat)
                 m.saved && (!m.bodyKnown || m.memoryIds.isNotEmpty()) && (ids == null || !m.bodyKnown || m.memoryIds.any { it in ids })
@@ -1035,7 +1036,7 @@ class ConversationStore(
         bumpArchiveVersion(conversationId)
         messageTimes.remove(file(conversationId).name)
         dir.mkdirs()
-        // 先写临时文件再改名,写到一半被杀不会留下半个文件
+        // Write a temp file first, then rename, so being killed halfway leaves no half-written file
         AtomicFiles.write(file(conversationId), ConversationCodec.encode(all), durable = false,
             move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
         touch(conversationId) { it.withRecords(all, file(conversationId).lastModified()) }
@@ -1046,22 +1047,22 @@ class ConversationStore(
     private fun str(o: JsonObject, k: String) = (o[k] as? JsonPrimitive)?.contentOrNull
 
     companion object {
-        /** 每条消息最多留下的改前版本数。 */
+        /** The most pre-edit versions kept per message. */
         const val MAX_EDIT_HISTORY = 10
-        /** App 进程里共用的那一份(读写都在它的锁里串行)。 */
+        /** The single instance shared within the app process (reads and writes are serialized under its lock). */
         fun shared(context: Context): ConversationStore = (context.applicationContext as com.wangzan101.mika.MikaApp).conversations
 
-        /** `current` 文件里表示「新开还没说话的对话」的那个值(对话编号只会是字母数字、`-`、`_`,不会撞上)。 */
+        /** The value in the `current` file that stands for "a newly opened conversation with nothing said yet" (conversation IDs only contain letters, digits, `-` and `_`, so it can't collide). */
         private const val CURRENT_FRESH = "fresh"
 
-        /** 人格切换记录最多留这么多条。 */
+        /** The most persona switch records kept. */
         private const val MAX_PERSONA_HISTORY = 50
-        /** 对话自己的运行设置；不是一轮对话，不进入列表、归档或导出。 */
+        /** A conversation's own run settings; not a conversation turn, and not included in the list, archive or export. */
         private const val SETTINGS_SUFFIX = ".settings.json"
         private const val DESK_PARENT_SUFFIX = ".desk_parent"
     }
 
-    // id 来自 newConversation 或外部传入,只留安全字符,免得拼出目录外的路径
+    // The id comes from newConversation or from outside; only safe characters are kept, so it can't build a path outside the directory
     private fun file(id: String) = File(dir, "${safe(id)}.json")
     private fun titleFile(id: String) = File(dir, "${safe(id)}.title")
     private fun pinFile(id: String) = File(dir, "${safe(id)}.pin")
@@ -1074,7 +1075,7 @@ class ConversationStore(
     private fun deskParentFile(id: String) = File(dir, "${safe(id)}$DESK_PARENT_SUFFIX")
     private fun settingsFile(id: String) = File(dir, "${safe(id)}$SETTINGS_SUFFIX")
 
-    /** 用户此刻在哪个对话,见 [CurrentChat];不是 `.json`,不进 [list]。 */
+    /** Which conversation the user is in at this moment, see [CurrentChat]; not `.json`, so not in [list]. */
     private fun currentFile() = File(dir, "current")
     private fun safe(id: String) = id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
 }
@@ -1087,26 +1088,26 @@ data class ConversationSummary(
     val page: PageOrigin? = null,
     val branchOf: BranchOrigin? = null,
     val archivedAt: Long? = null,
-    /** 最近一次手动取消归档的时间;自动归档给它一段宽限。 */
+    /** When it was last manually unarchived; auto-archive gives it a grace period. */
     val restoredAt: Long? = null,
-    /** 所属项目编号;独立对话为 null。 */
+    /** The ID of the project it belongs to; null for a standalone conversation. */
     val projectId: String? = null,
-    /** 这个对话已有的轮数;只读控制台查询时填,普通列表为 0。 */
+    /** The number of turns this conversation already has; filled in only for read-only console queries, 0 in the normal list. */
     val turnCount: Int = 0,
 )
 
-/** 对话用的人格和切换记录;人格本身在 PersonaStore 里,这里只存 id。 */
+/** The persona the conversation uses and its switch history; the persona itself lives in PersonaStore, only its id is stored here. */
 data class PersonaBinding(val personaId: String, val history: List<PersonaSwitch> = emptyList())
 
-/** 一次人格切换:[from] 为 null 表示从默认换过来。 */
+/** One persona switch: [from] is null when switching away from the default. */
 data class PersonaSwitch(val at: Long, val from: String?, val to: String)
 
-/** 分支来源:从 [parentId] 的第 [parentTurn] 轮(0 起)分出来的;[afterTurn] 为 false 时是复制到这一轮之前(第 2 阶段从用户消息重新问)。 */
+/** Branch origin: branched off turn [parentTurn] (from 0) of [parentId]; when [afterTurn] is false, the copy stops before that turn (stage 2 asks again from the user message). */
 data class BranchOrigin(val parentId: String, val parentTurn: Int, val afterTurn: Boolean, val at: Long)
 
 /**
- * 用户此刻在哪个对话:App 里新开、还没说过话的是 [Fresh],正在看的(或在悬浮胶囊里刚开始、接着说的)是 [Open];没有记录(没进过 Mika、旧版本)为 null。
- * 悬浮胶囊据此接着该接的那个,而不是按「哪个对话文件最后被写过」去猜——新开的对话还没有文件,猜出来的会是上一个。
+ * Which conversation the user is in at this moment: one newly opened in the app with nothing said yet is [Fresh]; the one being viewed (or just started and continued in the floating capsule) is [Open]; null when there is no record (never entered Mika, old version).
+ * The floating capsule uses this to continue the right one, instead of guessing by "which conversation file was written last": a new conversation has no file yet, so the guess would be the previous one.
  */
 sealed interface CurrentChat {
     data object Fresh : CurrentChat
@@ -1114,5 +1115,5 @@ sealed interface CurrentChat {
     data class Open(val id: String) : CurrentChat
 }
 
-/** 对话从哪一页开始:网址、主机名、页面标题(没有为空串)。 */
+/** The page the conversation started from: URL, host name, page title (empty string when there is none). */
 data class PageOrigin(val url: String, val host: String, val title: String = "")

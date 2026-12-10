@@ -12,19 +12,19 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 开屏广告的定向查找(见 [com.wangzan101.mika.core.screen.uistate.ScreenPort.skipScan])。
- * 用 findAccessibilityNodeInfosByText / ByViewId 让系统在 App 进程里搜,只传回命中的控件,不把整棵树拉过来;
- * 开屏页一次几毫秒,大页面也就一两百毫秒。思路参考 GKD 的 fastQuery 和 Android-Touch-Helper,代码是自己写的。
+ * Targeted search for splash ads (see [com.wangzan101.mika.core.screen.uistate.ScreenPort.skipScan]).
+ * Uses findAccessibilityNodeInfosByText / ByViewId to have the system search inside the app process and return only the matched controls, instead of pulling over the whole tree;
+ * a splash page takes a few milliseconds per scan, and even a large page only a hundred or two milliseconds. The idea draws on GKD's fastQuery and Android-Touch-Helper; the code is our own.
  */
 internal class SplashScan(
-    /** 这块屏上的窗口;屏还没有时为 null。 */
+    /** Windows on this display; null when the display doesn't exist yet. */
     private val windows: () -> List<AccessibilityWindowInfo>?,
-    /** 屏的宽和高(像素)。 */
+    /** Width and height of the display (pixels). */
     private val size: () -> Pair<Int, Int>,
-    /** 点这个控件(或它可点的祖先),不行再手势点它中心。 */
+    /** Clicks this control (or its clickable ancestor); failing that, taps its center with a gesture. */
     private val clickNode: suspend (AccessibilityNodeInfo) -> Boolean,
 ) {
-    /** Mika 自己的屏(任务里打开 App 的那块)。 */
+    /** Mika's own screen (the one where the task opens apps). */
     constructor(screen: AndroidScreen) : this(
         { if (screen.hasDisplay) screen.windows() else null },
         { screen.screenWidth to screen.screenHeight },
@@ -33,14 +33,14 @@ internal class SplashScan(
 
     private val found = ConcurrentHashMap<Int, AccessibilityNodeInfo>()
 
-    /** 最上面 App 的那些窗口根节点和包名;读不到时包名为 null。 */
+    /** The window root nodes and package name of the top app; the package name is null when it can't be read. */
     private fun roots(all: List<AccessibilityWindowInfo>): Pair<String?, List<AccessibilityNodeInfo>> {
         val roots = ScreenReader.contentWindows(all).filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { it.root }
         val pkg = roots.firstOrNull()?.packageName?.toString() ?: return null to emptyList()
         return pkg to roots.filter { it.packageName?.toString() == pkg }
     }
 
-    /** [ids]:记住的这个 App 的按钮 id(完整名),最先查;看得见的命中了,这轮就不再查字和通用 id。 */
+    /** [ids]: remembered button ids of this app (full names), checked first; when a visible one matches, this round no longer checks words and generic ids. */
     suspend fun scan(thorough: Boolean, ids: List<String> = emptyList()): SkipScan? = withContext(Dispatchers.IO) {
         val all = windows() ?: return@withContext null
         val (w, h) = size()
@@ -83,7 +83,7 @@ internal class SplashScan(
         return withContext(Dispatchers.IO) { n.refresh() && clickNode(n) }
     }
 
-    /** 有字或可点、看得见的控件数,数到 [cap] 就停。 */
+    /** Number of visible controls that have text or are clickable; stops counting at [cap]. */
     suspend fun content(cap: Int): Int? = withContext(Dispatchers.IO) {
         val (pkg, mine) = roots(windows() ?: return@withContext null)
         if (pkg == null) return@withContext 0
@@ -99,16 +99,16 @@ internal class SplashScan(
 
     companion object {
         /**
-         * 系统按「包含、不分大小写」匹配文字和描述。每查一个词都要 App 主线程答一次(刚启动时它正忙,一次几十毫秒),
-         * 所以每轮只查最常见的两个,其余的隔几轮查一次。
+         * The system matches text and descriptions by "contains, case-insensitive". Each word checked needs one answer from the app's main thread (busy right after launch, tens of milliseconds each),
+         * so each round checks only the two most common ones, and the rest every few rounds.
          */
         // 한국향 포크: 매 차례 보는 두 낱말을 한국 앱에서 가장 흔한 것으로 바꿨다(원본은 「跳过」「skip」).
         // 위에 적힌 대로 낱말 하나마다 앱의 메인 스레드가 한 번씩 답해야 해서, 셋으로 늘리지 않고 중국어는 몇 차례에 한 번 보는 쪽으로 옮겼다
         val TEXTS = listOf("건너뛰기", "skip")
         val MORE_TEXTS = listOf("跳过", "跳過", "关闭广告", "광고 닫기", "스킵")
-        /** 常见广告 SDK 和 App 自己的跳过按钮 id(跳过按钮常常没字,只有 id)。 */
+        /** Skip button ids of common ad SDKs and of apps themselves (skip buttons often have no text, only an id). */
         val IDS = listOf("tt_splash_skip_btn", "skip", "skip_view", "skip_btn", "btn_skip", "tv_skip", "splash_skip", "ksad_splash_skip_view")
-        /** 开屏页的树小,几十个节点就走完;大页面数满上限或走到这么多就停。 */
+        /** Splash page trees are small and done within a few dozen nodes; on large pages, stop when the count reaches the cap or this many nodes have been visited. */
         const val MAX_VISIT = 300
     }
 }

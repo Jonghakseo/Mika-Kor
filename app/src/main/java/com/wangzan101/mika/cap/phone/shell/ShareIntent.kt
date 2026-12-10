@@ -1,17 +1,18 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 
-/** 文字分享:安卓的 ACTION_SEND,类型 text/plain,文字放在 EXTRA_TEXT,只交给一个包。 */
+/** Text sharing: Android's ACTION_SEND, type text/plain, text in EXTRA_TEXT, handed to one package only. */
 object ShareIntent {
     const val TYPE = "text/plain"
 
     fun of(packageName: String, text: String): Intent = Intent(Intent.ACTION_SEND).setType(TYPE).putExtra(Intent.EXTRA_TEXT, text)
         .setPackage(packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    /** 文件分享:ACTION_SEND + EXTRA_STREAM,只交给一个包;content URI 允许对方读取。 */
+    /** File sharing: ACTION_SEND + EXTRA_STREAM, handed to one package only; the other side is allowed to read the content URI. */
     fun ofFile(packageName: String, uri: Uri, mime: String, text: String?): Intent = Intent(Intent.ACTION_SEND)
         .setType(mime)
         .putExtra(Intent.EXTRA_STREAM, uri)
@@ -23,14 +24,14 @@ object ShareIntent {
         }
 
     /**
-     * 系统接口用不了时 `am start` 的参数(不经 shell 解释,文字原样作一个参数)。[component] 是这个包只有一个收分享的页面时
-     * 它的短名,直接指定;有几个时只限定包,由系统问用哪一个。
+     * Arguments for `am start` when the system API can't be used (not interpreted by a shell; the text goes as is as one argument). [component] is the short name of the package's page that receives shares,
+     * specified directly when the package has only one such page; when it has several, only the package is set and the system asks which one to use.
      */
     fun amArgs(displayId: Int, packageName: String, text: String, component: String?): List<String> =
         listOf("am", "start", "--display", "$displayId", "-a", Intent.ACTION_SEND, "-t", TYPE, "--es", Intent.EXTRA_TEXT, text) +
             (component?.let { listOf("-n", it) } ?: listOf("-p", packageName))
 
-    /** 文件分享的 `am start` 参数:EXTRA_STREAM 用 `--eu` 传,并允许对方读这个 content URI。 */
+    /** `am start` arguments for file sharing: EXTRA_STREAM is passed with `--eu`, and the other side is allowed to read this content URI. */
     fun amArgsFile(displayId: Int, packageName: String, uri: Uri, mime: String, text: String?, component: String?): List<String> =
         listOf("am", "start", "--display", "$displayId", "-a", Intent.ACTION_SEND, "-t", mime,
             "--eu", Intent.EXTRA_STREAM, uri.toString(), "--grant-read-uri-permission") +

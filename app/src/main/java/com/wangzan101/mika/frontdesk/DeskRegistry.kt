@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.frontdesk
 
 import com.wangzan101.mika.MikaApp
@@ -36,23 +37,23 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 import kotlin.coroutines.CoroutineContext
 
-/** 把前台会话 [parent] 工作区 inbox/ 里的文件复制进子会话 [child],返回复制成的 (沙箱路径, 字节数)。 */
+/** Copies the files in inbox/ of the workspace of front desk conversation [parent] into child conversation [child], and returns what was copied as (sandbox path, byte count). */
 internal suspend fun carryInboxFiles(workspace: AndroidBranchWorkspace, parent: String, child: String): List<Pair<String, Long>> =
     workspace.copyWholeInbox(parent, child)
         .filter { it.status == RetryAttachmentStatus.COPIED && it.sizeBytes != null }
         .map { it.path to it.sizeBytes!! }
 
 /**
- * 每条会话一个常驻前台,按会话编号懒建:建的时候从会话里记下的 `deskTasks` 接回之前派过的任务。
- * 各入口(聊天页、语音通话……)从这里拿同一个前台、它的工具执行器和每次调模型前的背景;会话删掉后它的前台一并收掉。
- * 每个前台在自己的 [SupervisorJob] 作用域里跑,一个前台的协程出错不影响别的。
+ * One resident front desk per conversation, built lazily by conversation ID: when it is built, it picks up the tasks dispatched earlier from the `deskTasks` recorded in the conversation.
+ * Each entry point (chat screen, voice call...) gets the same front desk from here, plus its tool executor and the background before each model call; when the conversation is deleted, its front desk is shut down with it.
+ * Each front desk runs in its own [SupervisorJob] scope, so an error in one front desk's coroutine does not affect the others.
  */
 class DeskRegistry(
     private val conversations: ConversationStore,
     private val tasks: DeskTaskPort,
     private val sink: DeskSink,
     private val memory: suspend (String) -> String?,
-    /** 用户的小应用，每个一行名字和用处（按用户这句话排）；没有、总开关关着时为 null。 */
+    /** The user's mini apps, one line each with name and use (ordered by the user's message); null when there are none or the master switch is off. */
     private val miniApps: suspend (String) -> String? = { null },
     private val clock: () -> Long = System::currentTimeMillis,
     context: CoroutineContext = Dispatchers.Default,
@@ -66,7 +67,7 @@ class DeskRegistry(
             app.taskState.runs.map { list -> list.map { TaskRunDesk(app, it) } },
             { app.taskState.runs.value.map { TaskRunDesk(app, it) } },
             { words, child, brief -> TaskService.start(app, words, child, brief = brief) },
-            // 任务总数上限:开进程时按设备定好,任务服务每次决定开始还是排队时照样发布,两边看的是同一个数(手机座位另算)。
+            // Cap on total tasks: set by device when the process starts, and the task service publishes it again each time it decides to start or queue, so both sides look at the same number (phone seats count separately).
             { app.taskState.parallelLimit.value.max },
             scope,
             { tr(R.string.desk_task_not_started) },
@@ -93,27 +94,27 @@ class DeskRegistry(
         scope.launch { conversations.deletions.collect(::forget) }
     }
 
-    /** 这条会话的前台;第一次要时建,并接回会话里记着的任务。 */
+    /** This conversation's front desk; built the first time it is asked for, picking up the tasks recorded in the conversation. */
     fun desk(conversationId: String): FrontDesk = entry(conversationId).desk
 
     /**
-     * 给一个入口用的前台工具执行器:和前台共用账本,派出的任务交给前台跟进。
-     * [words] 由入口给(核对这段确实是用户在这个入口说过的,交出所在的整句)。
+     * Front desk tool executor for one entry point: it shares the ledger with the front desk, and tasks it dispatches are handed to the front desk to follow.
+     * [words] is given by the entry point (it checks that a passage really is something the user said in this entry point and returns the whole sentence it is in).
      */
     fun executor(conversationId: String, words: DeskWords): DeskToolExecutor {
         val entry = entry(conversationId)
         return DeskToolExecutor(tasks, entry.ledger, words, clock, conversationId) { entry.desk.track(it.taskId, it.title) }
     }
 
-    /** 每次调模型前给前台备的背景:这条会话的任务板、这句话的相关记忆和用户的小应用。 */
+    /** The background prepared for the front desk before each model call: this conversation's task board, memories relevant to this message, and the user's mini apps. */
     fun background(conversationId: String): DeskBackground =
         deskBackground({ desk(conversationId).active.value }, memory, miniApps)
 
     /**
-     * 运行 [runKey] 以 [end] 收尾时,是不是有一个前台此刻正跟着这次运行、会把这个结局说出来(页面开着在聊天里说,
-     * 不在时兜底发一条通知)。是的话前台就是唯一的声音,任务不再自己发「任务完成」。
-     * 不算的:子会话里直接开的另一次运行(端口跟的不是它)、前台会话已删(前台收掉了)、进程重启后没接回、
-     * 用户自己取消的(前台不说)、还没收尾的。
+     * When run [runKey] finishes with [end], whether some front desk is following this run right now and will tell this outcome (in the chat when the page is open,
+     * through a catch-all notification when it isn't). If so, the front desk is the only voice and the task no longer posts its own "Task done".
+     * Does not count: another run started directly in the child conversation (the port isn't following it), the front desk conversation deleted (front desk shut down), not picked up again after a process restart,
+     * cancelled by the user (the front desk says nothing), not finished yet.
      */
     fun reportsEnding(runKey: String, end: TaskState): Boolean {
         if (end !is TaskState.Terminal || !ReportPolicy.saysEnding(end)) return false
@@ -121,7 +122,7 @@ class DeskRegistry(
         return synchronized(desks) { desks.values.any { it.desk.tracks(taskId) } }
     }
 
-    /** 会话删掉了:收掉它的前台(不碰后台任务)。 */
+    /** The conversation was deleted: shut down its front desk (background tasks are not touched). */
     fun forget(conversationId: String) {
         val removed = synchronized(desks) { desks.remove(conversationId) } ?: return
         removed.scope.cancel()
@@ -131,21 +132,21 @@ class DeskRegistry(
         synchronized(desks) { desks[conversationId]?.let { return it } }
         val restored = restoredEntries(conversationId)
         val entry = synchronized(desks) {
-            // 两个入口同时来要时只留先放进去的那个。
+            // When two entry points ask at the same time, only the one put in first is kept.
             desks[conversationId]?.let { return it }
             val deskScope = CoroutineScope(scope.coroutineContext + SupervisorJob(root))
             val ledger = DeskLedger()
             Desk(FrontDesk(conversationId, deskScope, tasks, ledger, ReportPolicy(clock), sink, clock), ledger, deskScope)
                 .also { desks[conversationId] = it }
         }
-        // 接回要读子会话,不占这把锁;接回本身可以重复做,先拿到前台的入口不受影响。
+        // Picking up reads child conversations, so it does not hold this lock; picking up can be repeated, and the entry point that got the front desk first is not affected.
         entry.desk.restore(restored)
         return entry
     }
 
     /**
-     * 会话里记着的、前台派过的任务(按第一次出现的先后)。标题取子会话的标题,没有就用子会话第一句话,
-     * 再没有用派单那一轮用户说的话;原话取子会话第一句话。
+     * Tasks dispatched by the front desk as recorded in the conversation (in order of first appearance). The title is the child conversation's title, or else its first message,
+     * or else what the user said in the turn that dispatched it; the user's own words are the child conversation's first message.
      */
     private fun restoredEntries(conversationId: String): List<DeskTaskEntry> {
         val firstSeen = LinkedHashMap<String, com.wangzan101.mika.core.agent.Turn>()
@@ -161,8 +162,8 @@ class DeskRegistry(
 }
 
 /**
- * 给在跑的任务补一句话,走本机插话:收件箱收下(下一步就带上)或转成任务收尾后的下一件事都算收下,
- * 任务已停、这句作废或根本没记下才算没收下。不走远程追加:那条要求任务带 MCP 外部编号,前台派出的子任务没有。
+ * Adds a message to a running task through local steering: it counts as accepted when the inbox takes it (brought along on the next step) or it is turned into the next thing after the task finishes;
+ * it counts as not accepted only when the task has stopped, the message was dropped, or it was never recorded. Remote append is not used: that path requires the task to carry an external MCP ID, which subtasks dispatched by the front desk do not have.
  */
 internal fun steerLocally(words: String, steer: (text: String, messageId: String) -> Unit, notes: () -> List<SteerNote>): Boolean {
     val id = UUID.randomUUID().toString()
@@ -173,7 +174,7 @@ internal fun steerLocally(words: String, steer: (text: String, messageId: String
     }
 }
 
-/** 任务服务里的一件任务,给前台端口用。 */
+/** A task in the task service, for the front desk port. */
 private class TaskRunDesk(private val app: MikaApp, private val run: TaskRun) : DeskRun {
     override val conversationId: String get() = run.conversationId
     override val key: String get() = run.key

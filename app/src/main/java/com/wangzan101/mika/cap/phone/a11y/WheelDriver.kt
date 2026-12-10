@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import android.graphics.Rect
@@ -14,40 +15,40 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * 把一个滚轮转到一个值,在一次调用里做完。按控件能做什么依次试(能做就做,做不到退到下一种):
- * 1. 滚轮里有输入框(原版的数字滚轮有):直接把值写进去,让它失去焦点确认,读回来;
- * 2. 滚轮能无障碍「往前/往后滚」(原版的数字滚轮一下一格):读出当前值,按 [WheelSteps] 定方向和下数,一批一批滚,每批读回;
- * 3. 都不行(App 自己画的滚轮):读这一列看得到的几项(无障碍读不到就认屏上的字)估一格多高和当前值,在这一列上慢慢拖
- *    (不甩,免得转过头),读回来再校正;拖了值不动就拖远一点、换快一点再试,还不动报 not_moving 交回模型。
+ * Turn a wheel to a value, done in a single call. Try in order by what the control supports (do it if possible, otherwise move to the next):
+ * 1. The wheel has an input field (the stock number wheel does): write the value into it directly, make it lose focus to confirm, read it back;
+ * 2. The wheel supports accessibility "scroll forward/backward" (one item per step on the stock number wheel): read the current value, use [WheelSteps] to pick direction and count, scroll batch by batch, reading back after each batch;
+ * 3. Neither works (a wheel the app draws itself): read the visible items of this column (recognize text on the screen when accessibility can't read them) to estimate the item height and current value, drag slowly on this column
+ *    (no fling, so it doesn't overshoot), read back and correct; if the value doesn't move after a drag, drag farther and a bit faster and try again; if it still doesn't move, report not_moving and hand back to the model.
  *
- * 给的编号可以是滚轮,也可以是它显示的某一项(常是选中的那一项):这时滚轮是和这一项横向对齐的那一列,
- * 同一块里并排的别的滚轮(时旁边的分)不读、不拖。
- * 读值、拖动、等界面安静都由 [AndroidScreen] 注入,这里只管步骤。
+ * The given ref can be the wheel or one of the items it shows (often the selected one): the wheel is then the column horizontally aligned with that item,
+ * and other wheels side by side in the same block (the minutes next to the hours) are not read or dragged.
+ * Reading values, dragging and waiting for the UI to go quiet are injected by [AndroidScreen]; this class only handles the steps.
  */
 internal class WheelDriver(
     private val width: Int,
     private val height: Int,
-    /** 等到界面连续安静 quietMs,最多等 capMs。 */
+    /** Wait until the UI has been quiet for quietMs in a row, at most capMs. */
     private val quiet: suspend (quietMs: Long, capMs: Long) -> Unit,
-    /** 一根手指沿这几点拖(像素):[slow] 为 true 时慢拖、松手前停住不甩;false 时像人快快划一下。 */
+    /** Drag one finger along these points (pixels): when [slow] is true, drag slowly and stop before lifting, without a fling; when false, a quick swipe like a person's. */
     private val drag: suspend (points: List<Pair<Int, Int>>, slow: Boolean) -> Boolean,
-    /** 认屏上的字(0–999 的坐标);没有为 null。 */
+    /** Recognize text on the screen (coordinates in 0–999); null when none. */
     private val ocr: suspend () -> List<VisibleTextLine>?,
-    /** 这块屏上弹着输入法。 */
+    /** An input method is showing on this screen. */
     private val imeShown: () -> Boolean,
-    /** 按一下返回(收起输入法)。 */
+    /** Press back once (hides the input method). */
     private val back: () -> Boolean,
 ) {
     private var attempts = 0
 
-    /** 一次读值:选中的那一项 [current](读不出为 null)和这一列看得到的几项(从上到下),[selected] 是选中项的下标。 */
+    /** One reading: the selected item [current] (null when it can't be read) and the visible items of this column (top to bottom); [selected] is the index of the selected item. */
     private class Reading(val current: String?, val items: List<WheelMath.Item>, val selected: Int) {
         val texts get() = items.map { it.text }
     }
 
     /**
-     * 要转的那一列:从 [root] 往下读,只认横向落在 [left]..[right] 里的项;[mid] 是选中那一格的中线;
-     * [rowHeight] 是一格多高估不出来时的退路(给的是一项时就是它自己的高度)。
+     * The column to turn: read down from [root], only accepting items that fall horizontally within [left]..[right]; [mid] is the center line of the selected slot;
+     * [rowHeight] is the fallback when the item height can't be estimated (when an item was given, it is that item's own height).
      */
     private class Column(val root: AccessibilityNodeInfo, val box: Rect, val left: Int, val right: Int, val mid: Int, val rowHeight: Int)
 
@@ -64,7 +65,7 @@ internal class WheelDriver(
         }
         if (WheelMath.matches(from, value)) return outcome(true, from, from, "none")
 
-        // 1. 直接输入
+        // 1. Type directly
         editableOf(wheel ?: start)?.let { field ->
             if (typeInto(field, value)) {
                 now = settled(col)
@@ -72,7 +73,7 @@ internal class WheelDriver(
             }
         }
 
-        // 2. 无障碍滚动
+        // 2. Accessibility scrolling
         if (wheel != null && canStep(wheel)) {
             val steps = WheelSteps(value, cap = MAX_STEPS)
             var stopped: String? = null
@@ -80,7 +81,7 @@ internal class WheelDriver(
             loop@ while (true) {
                 when (val s = steps.next(now.current, now.texts)) {
                     WheelSteps.Step.Done -> {
-                        // 读到目标时滚轮可能还在动:停稳了再核对一次,不对就接着滚
+                        // When the target is read, the wheel may still be moving: check again once it has settled, and keep scrolling if it is wrong
                         now = settled(col)
                         if (WheelMath.matches(now.current, value)) return outcome(true, now.current, from, "actions")
                         if (++rechecks > MAX_RECHECKS) { stopped = "not_reached"; break@loop }
@@ -94,7 +95,7 @@ internal class WheelDriver(
                         quiet(STEP_QUIET_MS, STEP_CAP_MS)
                         wheel.refresh()
                         now = settled(col)
-                        // 一下都没滚动:这一边到头了(或这一边不让滚)
+                        // Not a single step scrolled: this side has reached its end (or this side doesn't allow scrolling)
                         if (done == 0 && !WheelMath.matches(now.current, value)) { stopped = "at_end"; break@loop }
                     }
                 }
@@ -102,7 +103,7 @@ internal class WheelDriver(
             if (stopped == "at_end" || stopped == "unknown_value") return outcome(false, now.current, from, "actions", stopped)
         }
 
-        // 3. 拖动
+        // 3. Drag
         return dragTo(col, value, from, now)
     }
 
@@ -114,7 +115,7 @@ internal class WheelDriver(
         while (true) {
             when (val s = plan.next(now.texts, now.selected, now.items.map { it.centerY }, dragged)) {
                 WheelDrags.Step.Done -> {
-                    // 停稳了再核对一次(松手后滚轮还会吸附到最近的一格)
+                    // Check again once settled (after release the wheel still snaps to the nearest item)
                     now = settled(col)
                     if (WheelMath.matches(now.current, value)) return outcome(true, now.current, from, "drag")
                     if (++rechecks > MAX_RECHECKS) return outcome(false, now.current, from, "drag", "not_reached")
@@ -130,9 +131,9 @@ internal class WheelDriver(
     }
 
     /**
-     * 在这一列上拖过 [steps] 格(正数手指往上 = 前进),每格 [itemHeight]、再乘 [boost];返回手指实际走过的像素(往上为正),
-     * 拖不出去为 null。手指落在这一列的横向正中,往上拖从这一列靠下的地方起、往下拖从靠上的地方起,可以拖出这一列(手指没抬起,
-     * 滚轮照样跟着走),只夹在屏内。
+     * Drag across [steps] items on this column (positive means finger moves up = forward), each [itemHeight], multiplied by [boost]; returns the pixels the finger actually moved (up is positive),
+     * null when the drag can't be made. The finger lands at the horizontal center of this column; dragging up starts low in the column, dragging down starts high; it may go beyond the column (the finger is not lifted,
+     * so the wheel still follows), clamped only to the screen.
      */
     private suspend fun dragSteps(col: Column, r: Reading, steps: Int, itemHeight: Int, boost: Double, slow: Boolean): Int? {
         val h = itemHeight.coerceAtLeast(1)
@@ -154,7 +155,7 @@ internal class WheelDriver(
         return dragged
     }
 
-    /** 往滚轮里的输入框写值并确认(失去焦点时原版滚轮按写进去的值定下来);因此弹出的输入法收起来。 */
+    /** Write the value into the wheel's input field and confirm (the stock wheel settles on the written value when it loses focus); hide the input method that pops up as a result. */
     private suspend fun typeInto(field: AccessibilityNodeInfo, value: String): Boolean {
         val imeBefore = imeShown()
         field.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
@@ -170,11 +171,11 @@ internal class WheelDriver(
         return set
     }
 
-    // ---------- 读 ----------
+    // ---------- Reading ----------
 
     /**
-     * 停稳后的读数:滚动、拖动之后滚轮还会转一会儿、吸附到最近的一格(原版数字滚轮一格的动画约 0.3 秒),
-     * 也不一定发无障碍事件。隔 [SETTLE_MS] 连读两次值相同才算停稳,至多读 [MAX_SETTLE_READS] 次。
+     * Reading after settling: after scrolling or dragging, the wheel keeps turning a little and snaps to the nearest item (one item of animation on the stock number wheel takes about 0.3 s),
+     * and it does not necessarily send accessibility events. It counts as settled only when two reads [SETTLE_MS] apart give the same value, reading at most [MAX_SETTLE_READS] times.
      */
     private suspend fun settled(col: Column): Reading {
         var last = read(col)
@@ -197,8 +198,8 @@ internal class WheelDriver(
             val items = if (anchor >= 0) WheelMath.column(found, anchor) else found
             val i = WheelMath.selectedIndex(items, col.mid, WheelMath.itemHeight(items.map { it.centerY }) ?: h)
             if (i >= 0) return Reading(items[i].text, items, i)
-            // 没有哪一项盖住中线:可能是中间那一格没报出来(只报了上下两格),按上下紧挨着的两项推出中间那一格;
-            // 推不出时退回离中线最近的那一项
+            // No item covers the center line: the middle slot may not have been reported (only the ones above and below), so infer the middle slot from the two adjacent items above and below;
+            // when that can't be inferred, fall back to the item closest to the center line
             val below = items.indexOfFirst { it.centerY > col.mid }
             val mid = (if (below > 0) WheelMath.between(items[below - 1].text, items[below].text) else null) ?: run {
                 val j = WheelMath.selected(items.map { it.centerY }, col.mid, WheelMath.itemHeight(items.map { it.centerY }) ?: h)
@@ -209,7 +210,7 @@ internal class WheelDriver(
             }
             return Reading(mid, withMid, below)
         }
-        // 自己画的滚轮:认这一列里的字
+        // Self-drawn wheel: recognize the text in this column
         val lines = ocr().orEmpty().mapNotNull { l ->
             val cx = px((l.bounds[0] + l.bounds[2]) / 2, width)
             val cy = px((l.bounds[1] + l.bounds[3]) / 2, height)
@@ -220,7 +221,7 @@ internal class WheelDriver(
         return Reading(lines.getOrNull(i)?.text, lines, i)
     }
 
-    /** 这一列里看得到、带字的几项(往下找几层),从上到下;同一项不重复。 */
+    /** Visible items with text in this column (searching a few levels down), top to bottom; no item repeated. */
     private fun treeItems(col: Column): List<WheelMath.Item> {
         val out = mutableListOf<WheelMath.Item>()
         val r = Rect()
@@ -242,10 +243,10 @@ internal class WheelDriver(
         return out.sortedBy { it.centerY }
     }
 
-    /** 一项的名字;系统单独报的状态(stateDescription,如「已选中」)若被拼进了名字,先拿掉。太长的不算一项。 */
+    /** The name of an item; if the state the system reports separately (stateDescription, e.g. "已选中" (Selected)) was concatenated into the name, remove it first. Overly long ones don't count as an item. */
     private fun itemLabel(n: AccessibilityNodeInfo): String? {
         var label = ScreenReader.ownLabel(n) ?: return null
-        // stateDescription 是安卓 11 起才有的;更早的系统没有单独报的状态。
+        // stateDescription exists only from Android 11; older systems don't report the state separately.
         val state = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) n.stateDescription?.toString()?.trim() else null
         if (!state.isNullOrEmpty() && label != state && label.contains(state)) {
             label = label.replace(state, "").trim { it.isWhitespace() || !it.isLetterOrDigit() }.ifEmpty { label }
@@ -253,11 +254,11 @@ internal class WheelDriver(
         return label.takeIf { it.length <= MAX_ITEM_CHARS }
     }
 
-    // ---------- 认滚轮 ----------
+    // ---------- Finding the wheel ----------
 
     /**
-     * 能无障碍滚的滚轮:给的节点自己、往上几层里能滚的那个(给的是滚轮里的一项时),或往下找到的;
-     * 往上找到的要横向罩着给的那一项的正中(整页的滚动区罩着几个并排的滚轮,不能拿来滚)。没有为 null。
+     * A wheel that accessibility can scroll: the given node itself, a scrollable one a few levels up (when the given node is an item in the wheel), or one found further down;
+     * one found upward must horizontally cover the center of the given item (a page-wide scroll area covers several wheels side by side and can't be used to scroll). null when none.
      */
     private fun scrollableWheel(start: AccessibilityNodeInfo, startBox: Rect): AccessibilityNodeInfo? {
         if (scrollable(start)) return start
@@ -269,13 +270,13 @@ internal class WheelDriver(
     }
 
     /**
-     * 要读的那一列。给的是滚轮(能滚的)或里面装着几项:就是它。给的是一项(自己画的滚轮常这样):
-     * 往上找最近的、里面和它横向对齐的项不少于三项的那一层,只认横向和它对齐的项,所以旁边的滚轮不算进来。
+     * The column to read. When the given node is the wheel (scrollable) or contains items: it is the column. When it is an item (common with self-drawn wheels):
+     * search upward for the nearest level containing at least three items horizontally aligned with it, accepting only items aligned with it, so neighboring wheels are not included.
      */
     private fun columnOf(start: AccessibilityNodeInfo, startBox: Rect, wheel: AccessibilityNodeInfo?): Column {
         val ownHeight = startBox.height().coerceAtLeast(1)
         if (wheel != null && wheel != start && Rect().also(wheel::getBoundsInScreen).let { it.width() <= startBox.width() * 2 }) {
-            // 给的是滚轮里的一项、滚轮就这一列宽:读整个滚轮
+            // The given node is an item in a wheel and the wheel is just this column wide: read the whole wheel
             val box = Rect().also(wheel::getBoundsInScreen)
             return Column(wheel, box, box.left, box.right, startBox.centerY(), ownHeight)
         }
@@ -300,7 +301,7 @@ internal class WheelDriver(
         it.id == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD || it.id == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
     }
 
-    /** 滚轮自己或里面一层的输入框(原版数字滚轮中间那一格就是)。 */
+    /** The input field that is the wheel itself or one level inside it (the middle slot of the stock number wheel is one). */
     private fun editableOf(wheel: AccessibilityNodeInfo): AccessibilityNodeInfo? {
         if (wheel.isEditable) return wheel
         for (i in 0 until wheel.childCount) {
@@ -318,17 +319,17 @@ internal class WheelDriver(
     private companion object {
         const val MAX_STEPS = 80
         const val MAX_UP = 5
-        /** 往下找能滚的滚轮最多看这么多个节点。 */
+        /** Look at most at this many nodes when searching down for a scrollable wheel. */
         const val MAX_WHEEL_SEARCH = 60
         const val MAX_DOWN = 4
-        /** 一项的名字常带着状态词(「已选中，21」「Selected, 21」),放宽一些。 */
+        /** An item's name often includes a state word ("已选中，21", "Selected, 21"), so allow some extra length. */
         const val MAX_ITEM_CHARS = 24
-        /** 一格多高估不出来时按一屏五行算。 */
+        /** When the item height can't be estimated, assume five rows per screen. */
         const val ASSUMED_ROWS = 5
-        /** 一次拖至少能拖这么多格(列表只读到一两项时也拖得开)、至少这么多像素(拖得太短会被当成点按)。 */
+        /** One drag covers at least this many items (so it still moves when the list only shows one or two items) and at least this many pixels (a drag that is too short is taken as a tap). */
         const val MIN_DRAG_ROWS = 3
         const val MIN_DRAG_PX = 48
-        /** 判停稳:隔这么久连读两次值相同;至多读几次;读到目标后停稳了却不对,至多再接着转几次。 */
+        /** Settling: two reads this far apart give the same value; at most this many reads; when it settles after reaching the target but is wrong, keep turning at most this many more times. */
         const val SETTLE_MS = 350L
         const val MAX_SETTLE_READS = 5
         const val MAX_RECHECKS = 2

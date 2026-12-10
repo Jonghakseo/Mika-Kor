@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.about
 
 import com.wangzan101.mika.core.device.adb.ConnectCandidates
@@ -18,9 +19,9 @@ import com.wangzan101.mika.settings.ChatGptSignInFailureRecord
 import java.net.URI
 
 /**
- * 「复制诊断信息」那一刻读到的状态。只放排查要用的:版本、机型、手机操作每一步的状态、模型的接口类型和地址、
- * 最近几次运行的结局;不放 Key、登录、聊天内容、任务目标和屏幕内容,也不放 IP、端口和 Wi-Fi 名。
- * 引导页的几项直接是引导页自己的输入 [setup](同一份状态机算出步骤),不另算一遍。
+ * State read at the moment of "Copy diagnostics". Only what troubleshooting needs: version, device model, the state of each phone control step, the model API type and address,
+ * outcomes of the last few runs. No keys, sign-ins, chat content, task goals or screen content, and no IP, port or Wi-Fi name.
+ * The setup page items are taken directly from the setup page's own input [setup] (the same state machine computes the steps), not computed a second time.
  */
 data class DiagnosticsSnapshot(
     val generatedAtMs: Long,
@@ -32,18 +33,18 @@ data class DiagnosticsSnapshot(
     val models: Models,
     val runs: List<Run>,
     val update: Update,
-    /** 语音转文字:选了什么、手机自带识别的情况;旧的调用处不给就不写这一段。 */
+    /** Speech to text: what is chosen and the state of the phone's built-in recognition; this section is omitted when an older call site does not pass it. */
     val speech: Speech? = null,
-    /** 最近的崩溃记录(Mika 自己记的和系统记下的退出),新的在前。 */
+    /** Recent crash records (those Mika recorded itself and exits the system recorded), newest first. */
     val crashes: List<Crash> = emptyList(),
-    /** 这次进程起来时是不是因为连着崩跳过了自动拉起。 */
+    /** Whether automatic start-up was skipped when this process started because of repeated crashes. */
     val crashLoop: Boolean = false,
-    /** 环形日志里最近的警告和错误(旧的在前)。 */
+    /** Recent warnings and errors in the ring log (oldest first). */
     val recentLog: List<String> = emptyList(),
-    /** 这个进程的冷启动耗时(主线程上各步);旧的调用处不给就不写这一段。 */
+    /** Cold start time of this process (each step on the main thread); this section is omitted when an older call site does not pass it. */
     val startup: com.wangzan101.mika.diag.StartupReport? = null,
 ) {
-    /** 一次崩溃:时间、类别(crash、anr、native、lowmemory)、哪个进程、一行标题(异常类名和消息)。 */
+    /** One crash: time, kind (crash, anr, native, lowmemory), which process, a one-line headline (exception class name and message). */
     data class Crash(val atMs: Long, val kind: String, val process: String, val headline: String)
 
     data class App(val versionName: String, val build: String, val installer: String?, val language: String)
@@ -54,55 +55,55 @@ data class DiagnosticsSnapshot(
         val androidRelease: String,
         val sdk: Int,
         val abis: List<String>,
-        /** 沙箱(运行环境)的状态:不支持时写原因。 */
+        /** Sandbox (runtime environment) state: the reason when it is not supported. */
         val sandbox: String,
-        /** 系统皮肤与版本,见 [com.wangzan101.mika.core.device.DeviceProfile.rom]。 */
+        /** System skin and version, see [com.wangzan101.mika.core.device.DeviceProfile.rom]. */
         val rom: String? = null,
     )
 
     data class Phone(
         val accessibility: AccessibilityState,
-        /** 系统设置里「无线调试」那一项;这一项读不到为 null。 */
+        /** The "Wireless debugging" item in system settings; null when this item can't be read. */
         val wirelessDebuggingSetting: Boolean?,
         val connect: ConnectCandidates?,
-        /** 系统里已有的配对码通知频道(id 到重要程度);一个都没建为空。是否可用以 [SetupInputs.pairingChannel] 为准。 */
+        /** Pairing code notification channels that already exist in the system (id to importance); empty when none was created. Whether one is usable is decided by [SetupInputs.pairingChannel]. */
         val pairingChannels: Map<String, Int>,
         val attentionChannelImportance: Int?,
         val wifiConnected: Boolean?,
-        /** 最近一次配对或连接失败的原文(渲染时脱敏)。 */
+        /** Raw text of the last pairing or connection failure (redacted when rendered). */
         val lastError: String?,
         /**
-         * 另一份用户里的 App(分身、工作资料):内置助手对每份别的用户的判定(编号、标记、类型、资料组,不含名字)和能打开的另一份有几个;
-         * 助手没连着或问不到为 null。
+         * Apps in another user (app clones, work profile): the built-in helper's judgment for each other user (ID, flags, type, profile group, no names) and how many other copies can be opened;
+         * null when the helper is not connected or can't be asked.
          */
         val appCopies: String? = null,
-        /** 配对钥匙在这个进程里的状况(没用过、读回、新建、读不出及原因);读不到为 null。 */
+        /** State of the pairing key in this process (not used, read back, newly created, unreadable and why); null when it can't be read. */
         val adbKey: String? = null,
-        /** 这个进程里最近一次任务结束时 Mika 屏上的 App 留下、关掉了几个(只有个数,不列包名);还没有过为 null。 */
+        /** How many apps on Mika's screen were kept or closed when the last task in this process ended (counts only, no package names); null when there was none yet. */
         val appsAfterTask: String? = null,
-        /** 最近启动助手到达的固定阶段;这次进程还没启动过为 null。 */
+        /** The fixed stage the last helper launch reached; null when the helper has not been launched in this process yet. */
         val helperLaunchStage: String? = null,
-        /** 本次启动尝试的 Binder 交接拒绝;NotShell 只带固定调用方类别,没有具体 UID。 */
+        /** Binder handoff rejections of this launch attempt; NotShell only carries a fixed caller category, no concrete UID. */
         val helperHandoffRejection: String? = null,
-        /** 内置助手注入按键的状况([com.wangzan101.mika.core.device.shell.KeyInjection.diagnostics]);旧的调用处不给就不写。 */
+        /** State of key injection by the built-in helper ([com.wangzan101.mika.core.device.shell.KeyInjection.diagnostics]); omitted when an older call site does not pass it. */
         val keyInjection: String? = null,
     )
 
     data class Recovery(
         val consent: RecoveryConsent,
         val writeSecureSettings: Boolean,
-        /** 系统电池优化里 Mika 是不是不受限制;读不到为 null。 */
+        /** Whether Mika is unrestricted in the system battery optimization; null when it can't be read. */
         val ignoringBatteryOptimizations: Boolean?,
         val lastRestore: String?,
-        /** 内置助手在 Mika 被杀后把它拉起来的记录(助手交接时报来);没有为 null。 */
+        /** Records of the built-in helper starting Mika again after Mika was killed (reported by the helper at handoff); null when there are none. */
         val helperRestores: HelperRestoreReport? = null,
-        /** 上一次 Mika 启动时发现无障碍服务被拿掉或没绑定;没有为 null。 */
+        /** At the last Mika start the accessibility service was found removed or not bound; null when not. */
         val lastA11yLoss: A11yLossRecord? = null,
-        /** 自动打开没成功的几项和系统给的原因。 */
+        /** Items that failed to turn on automatically and the reasons the system gave. */
         val autoFailures: Map<RecoveryCapability, String> = emptyMap(),
-        /** 上一次自动重启无障碍服务的结果;没试过为 null。 */
+        /** Result of the last automatic restart of the accessibility service; null when never tried. */
         val lastRepair: RepairOutcome? = null,
-        /** 替用户打开无线调试停下的原因和系统给的说明;没停下为 null。 */
+        /** Why turning on Wireless debugging for the user stopped, and the explanation the system gave; null when it did not stop. */
         val autoOnBlocked: String? = null,
     )
 
@@ -112,26 +113,26 @@ data class DiagnosticsSnapshot(
         val vision: RoleModel?,
         val light: RoleModel?,
         val chatGptSignedIn: Boolean,
-        /** 这次运行以来最近一次用 ChatGPT 登录失败(说明已脱敏);没有为 null。 */
+        /** The last failed ChatGPT sign-in since this run started (explanation redacted); null when none. */
         val chatGptLastFailure: ChatGptSignInFailureRecord? = null,
-        /** 账号登录(xAI)最近一次登录失败;没有为 null。 */
+        /** The last failed account sign-in (xAI); null when none. */
         val accountLastFailure: ChatGptSignInFailureRecord? = null,
     )
 
-    /** 一个服务商:接口类型、地址(只取主机名)、列过几个模型(没列过为 null)。 */
+    /** One provider: API type, address (host name only), how many models were listed (null when never listed). */
     data class Provider(val kind: String, val baseUrl: String, val listedModels: Int?)
 
     data class RoleModel(val model: String, val baseUrl: String)
 
-    /** 一次运行:开始时间、结局、失败的类别(不是原话)、走了几步、用的模型。 */
+    /** One run: start time, outcome, failure kind (not the raw text), number of steps, model used. */
     data class Run(val startedAtMs: Long, val outcome: String, val failKind: String?, val judged: String?, val steps: Int, val model: String?)
 
     data class Update(val status: String, val latest: String?, val available: String?)
 
     /**
-     * [choice] 是用户的选择(auto、system、off,或服务商模型「模型 @ 地址」);[systemAvailable]、[onDevice] 是系统说的能力,
-     * [silent] 是记成了不响应;[remembered] 是点名试通过的识别服务;[services] 是手机上登记的识别服务,每个一行
-     * (带着它所在的应用有没有录音权限);[defaultService] 是系统设的默认识别服务(没设、读不出来为 null)。
+     * [choice] is the user's choice (auto, system, off, or a provider model "model @ address"); [systemAvailable] and [onDevice] are capabilities the system reports,
+     * [silent] means it was recorded as not responding; [remembered] is the recognition service that passed an explicit test; [services] are the recognition services registered on the phone, one per line
+     * (with whether the app it belongs to has the record audio permission); [defaultService] is the default recognition service set by the system (null when not set or unreadable).
      */
     data class Speech(
         val choice: String,
@@ -144,7 +145,7 @@ data class DiagnosticsSnapshot(
     )
 }
 
-/** 把 [DiagnosticsSnapshot] 写成一段纯文本:分段顺序固定,英文键,发到微信或 GitHub 都好读。最后整段再过一遍脱敏。 */
+/** Writes [DiagnosticsSnapshot] as plain text: fixed section order, English keys, easy to read whether sent to WeChat or GitHub. Finally the whole text goes through redaction once more. */
 object Diagnostics {
     const val HEADER = "Mika 诊断信息 / Mika diagnostics"
 
@@ -332,14 +333,14 @@ object Diagnostics {
 
     private fun role(r: DiagnosticsSnapshot.RoleModel) = "${r.model} @ ${host(r.baseUrl)}"
 
-    /** 地址只留主机名(路径、查询里可能有别的东西);解析不了就不写。 */
+    /** Keep only the host name of an address (the path and query may hold other things); not written when it can't be parsed. */
     fun host(url: String): String = runCatching { URI(url.trim()).host }.getOrNull()?.takeIf { it.isNotBlank() } ?: "(unparsed host)"
 
     private fun onOff(b: Boolean) = if (b) "on" else "off"
 
     private fun yes(b: Boolean) = if (b) "yes" else "no"
 
-    /** 通知频道的重要程度,按系统的取值:0 关、1 最低、2 低、3 默认、4 高。 */
+    /** Importance of a notification channel, using the system values: 0 off, 1 min, 2 low, 3 default, 4 high. */
     private fun importance(i: Int?) = when (i) {
         null -> "not created"
         0 -> "off"
@@ -364,13 +365,13 @@ object Diagnostics {
     private const val MAX_LOG_LINE = 600
 
     private val IP = Regex("""\b\d{1,3}(\.\d{1,3}){3}\b(:\d{1,5})?""")
-    /** 完整写法(至少五段)或带「::」的缩写;时间里的 12:30:05 不算。 */
+    /** Full form (at least five groups) or the short form with "::"; 12:30:05 in a time does not count. */
     private val IPV6 = Regex("""\[?(?:\b(?:[0-9A-Fa-f]{1,4}:){4,7}[0-9A-Fa-f]{1,4}\b|[0-9A-Fa-f]{0,4}::[0-9A-Fa-f:]*[0-9A-Fa-f])(?:%\w+)?\]?(:\d{1,5})?""")
     private val PORT = Regex("""(?i)\bport\s*[=:]?\s*\d{2,5}\b""")
     private val EMAIL = Regex("""[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}""")
     private val SECRET_PAIR = Regex("""(?i)\b(api[_-]?key|key|token|secret|password|passwd|authorization|cookie)\b(\s*[=:]\s*)\S+""")
 
-    /** 最后一遍:IP(带端口)、IPv6、端口号、邮箱、像凭据的「名=值」,再交给 [Redactor](Key、JWT、又长又杂的串)。 */
+    /** Last pass: IP (with port), IPv6, port numbers, emails, credential-like "name=value", then hand over to [Redactor] (keys, JWTs, long random strings). */
     fun sanitize(text: String): String {
         var out = IP.replace(text, "<ip>")
         out = IPV6.replace(out, "<ip>")

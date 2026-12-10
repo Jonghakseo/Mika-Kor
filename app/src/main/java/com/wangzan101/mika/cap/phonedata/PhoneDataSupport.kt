@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phonedata
 
 import android.Manifest
@@ -25,7 +26,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-/** 一组数据要的运行时权限和权限操作(appops);内置助手(shell)替 Mika 授。 */
+/** Runtime permissions and app ops (appops) a group of data needs; the built-in helper (shell) grants them for Mika. */
 internal enum class Access(val permissions: List<String>, val appOps: List<String> = emptyList()) {
     Sms(listOf(Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS), listOf("WRITE_SMS")),
     CallLog(listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.WRITE_CALL_LOG)),
@@ -45,20 +46,20 @@ internal enum class Access(val permissions: List<String>, val appOps: List<Strin
 }
 
 /**
- * 经内置助手(shell)跑命令、替 Mika 授权限。助手不在、命令失败时什么也不改,调用方照常往下走:
- * 拿不到权限的读写会抛 SecurityException,工具如实报 permission_missing,原来经界面的路照样能用。
+ * Runs commands and grants permissions for Mika through the built-in helper (shell). When the helper is absent or a command fails, nothing is changed and the caller carries on as usual:
+ * reads and writes without the permission throw SecurityException, the tool truthfully reports permission_missing, and the existing path through the UI still works.
  */
 internal class ShellBroker(
     private val context: Context,
     private val runnerOf: () -> ShellCommandRunner?,
-    /** 内置助手的 Binder(连着时);录系统声音、读剪贴板用。 */
+    /** Binder of the built-in helper (when connected); used to record system audio and read the clipboard. */
     val helper: () -> IMikaShell?,
 ) {
     private val pkg = context.packageName
     val user = Process.myUid() / 100_000
     private val runner get() = runCatching { runnerOf() }.getOrNull()
 
-    /** 跑一条 shell 命令;返回 (退出码, 输出)。没有能用的助手为 null。 */
+    /** Runs one shell command; returns (exit code, output). null when no helper is available. */
     suspend fun run(command: String): Pair<Int?, String>? {
         currentCoroutineContext().ensureActive()
         val r = runner ?: return null
@@ -76,7 +77,7 @@ internal class ShellBroker(
 
     fun has(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
-    /** 缺哪项补哪项;都有了就不碰助手。返回此刻是否都有了(权限操作不核对,只尽力设一次)。 */
+    /** Fills in whichever are missing; if all are there it doesn't touch the helper. Returns whether all are present at this moment (app ops are not checked, only set once on a best-effort basis). */
     suspend fun ensure(access: Access): Boolean {
         val missing = access.permissions.filterNot(::has)
         val opsDone = access.appOps.isEmpty() || access in opsApplied
@@ -89,7 +90,7 @@ internal class ShellBroker(
         return access.permissions.all(::has)
     }
 
-    /** 设置页「一键全部授权」:每一组都试一次,返回没授上的权限。 */
+    /** Settings page "Grant all at once": tries every group once and returns the permissions that were not granted. */
     suspend fun ensureAll(): List<String> {
         opsApplied.clear()
         Access.entries.forEach { ensure(it) }
@@ -106,7 +107,7 @@ internal fun JsonObject.i(key: String): Int? = (this[key] as? JsonPrimitive)?.in
 internal fun JsonObject.obj(key: String): JsonObject = this[key] as? JsonObject ?: JsonObject(emptyMap())
 internal fun JsonObject.limit(default: Int = 50) = (i("limit") ?: default).coerceIn(1, 500)
 
-/** ISO 日期、日期时间(本地时区)或毫秒时间戳;认不出为 null。 */
+/** ISO date, date-time (local time zone) or millisecond timestamp; null when not recognized. */
 internal fun parseTime(raw: String?): Long? {
     val v = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
     v.toLongOrNull()?.let { return if (it < 100_000_000_000L) it * 1000 else it }
@@ -117,7 +118,7 @@ internal fun parseTime(raw: String?): Long? {
         ?: runCatching { LocalDate.parse(v).atStartOfDay(zone).toInstant().toEpochMilli() }.getOrNull()
 }
 
-/** 时间范围的终点:只给日期时取当天最后一毫秒(调用处按「不晚于」比较),其余同 [parseTime]。 */
+/** End of a time range: when only a date is given, takes the last millisecond of that day (callers compare with "not later than"); otherwise the same as [parseTime]. */
 internal fun parseTimeEnd(raw: String?): Long? {
     val day = raw?.trim()?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return parseTime(raw)
     return day.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() - 1
@@ -126,7 +127,7 @@ internal fun parseTimeEnd(raw: String?): Long? {
 private val LOCAL = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 internal fun iso(ms: Long): String = java.time.Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(LOCAL)
 
-/** 日历时间:全天事件按 UTC 的日期给(存储约定就是 UTC 零点),其余按本地时间。 */
+/** Calendar time: all-day events are given as the UTC date (the storage convention is UTC midnight), others in local time. */
 internal fun calendarTime(ms: Long, allDay: Boolean): String =
     if (allDay) java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
     else iso(ms)
@@ -135,8 +136,8 @@ internal fun okResult(b: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit
 internal fun failResult(code: String, message: String) = buildJsonObject { put("ok", false); put("error", code); put("message", message) }
 
 /**
- * 写完读回:before、after 照实给;changed 看前后是否不同;verified 看读回是否等于 [expected](没给时同 changed)。
- * 核对不上时另标 state_change_unconfirmed,模型要先读一次再下结论。
+ * Read back after writing: before and after are given as they are; changed tells whether they differ; verified tells whether the read-back equals [expected] (same as changed when not given).
+ * When it doesn't check out, state_change_unconfirmed is also set, and the model must read once before concluding.
  */
 internal fun readback(before: JsonElement?, after: JsonElement?, expected: JsonElement? = null, extra: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit = {}) = buildJsonObject {
     put("ok", true)

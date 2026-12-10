@@ -205,9 +205,9 @@ class PersonalRuntime(private val app: MikaApp) {
 }
 
 /**
- * 给个人助理看的长期记忆:置顶在前、新的在前,最多 [PERSONAL_MEMORY_ITEMS] 条、[max] 个字。
- * 按整条装:下一条装不下就到此为止,不从中间截断。Mika 自己归纳出来的那几条不是用户说的,标记放在这一条的最前面——
- * 放在后面的话,正好被截到的那一条会只剩内容、丢了这唯一的来源说明。
+ * Long-term memory shown to the Personal Assistant: pinned first, newest first, at most [PERSONAL_MEMORY_ITEMS] items and [max] characters.
+ * Whole items are fitted: stop when the next one doesn't fit, never cut in the middle. The items Mika concluded on its own are not the user's words, and their marker goes at the very start of the item:
+ * if it were at the end, an item that happens to be cut would keep only its content and lose this only statement of its source.
  */
 internal fun personalMemoryText(items: List<MemoryItem>, max: Int = PERSONAL_MEMORY_CHARS): String {
     val out = StringBuilder()

@@ -1,12 +1,13 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
-/** 页内查找一次最多数这么多处,显示时也只标这么多处:再多也没法一个个看。 */
+/** Find in page counts at most this many matches at a time and highlights only this many: beyond that nobody can look through them one by one anyway. */
 internal const val FIND_LIMIT = 1000
 
 /**
- * 页内查找:在 [text] 里不区分大小写地找 [query] 的每一处,最多 [limit] 处。
- * 返回的位置按出现先后排列,紧挨着的两处不合并(例如在 "aaaa" 里找 "aa" 得到两处)。
- * 空词不找 —— 否则每个字前面都算一处,没有意义。
+ * Find in page: find every occurrence of [query] in [text], case-insensitively, up to [limit] occurrences.
+ * The returned positions are in order of occurrence, and adjacent occurrences are not merged (for example, finding "aa" in "aaaa" gives two).
+ * An empty query finds nothing - otherwise there would be a match before every character, which is meaningless.
  */
 internal fun findRanges(text: CharSequence, query: String, limit: Int = Int.MAX_VALUE): List<IntRange> {
     if (query.isEmpty() || limit <= 0) return emptyList()

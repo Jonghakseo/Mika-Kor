@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.mcp.ui
 
 import androidx.compose.foundation.background
@@ -54,8 +55,8 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
 /**
- * 目录的粗分类:25 个细分 key 归并成约 10 个粗类,stdio(在本机运行)单独一类。
- * 粗类只决定「服务放哪个分类页」;细分 key 仍留在目录数据里,不影响连接。
+ * Coarse catalog categories: 25 fine keys merged into about 10 coarse categories, with stdio (runs on this phone) as its own category.
+ * The coarse category only decides "which category page the service goes on"; the fine keys stay in the catalog data and do not affect connecting.
  */
 internal object McpCategory {
     const val ALL = "all"
@@ -70,7 +71,7 @@ internal object McpCategory {
     const val MAPS = "maps"
     const val LOCAL = "local"
 
-    /** 分类胶囊顺序(不含「全部」,它固定在最前)。 */
+    /** Order of the category chips (not including "All", which is fixed at the front). */
     val order = listOf(AI, DATA, DEV, COMM, PROD, DESIGN, CLOUD, WEB, MAPS, LOCAL)
 
     private val fineToCoarse = mapOf(
@@ -117,7 +118,7 @@ internal object McpCategory {
     }
 }
 
-/** 设置 › MCP 服务器 › 服务目录:搜索、按粗分类筛选、点开一条进引导式连接;自定义入口始终可见。 */
+/** Settings > MCP servers > service catalog: search, filter by coarse category, tap an entry to open guided connection; the custom entry is always visible. */
 @Composable
 fun McpCatalogScreen(
     catalog: McpCatalog,
@@ -255,7 +256,7 @@ private fun CategoryChips(categories: List<String>, selected: String, onSelect: 
     }
 }
 
-/** 一张卡拆成懒加载的行时,每行的圆角:首行上圆、末行下圆。 */
+/** Corner shape of each row when one card is split into lazily loaded rows: the first row rounded on top, the last row rounded at the bottom. */
 @Composable
 private fun rowShape(i: Int, n: Int): RoundedCornerShape {
     val r = if (LocalPlainList.current) 22.dp else MikaRadius.Card

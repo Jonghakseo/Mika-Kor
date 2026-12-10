@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule.region
 
 import android.graphics.Bitmap
@@ -110,8 +111,8 @@ internal object RegionCopy {
 }
 
 /**
- * 1:1 铺满屏幕的冻结帧。先播一遍框选示例,手指按下就停。
- * 松手以后才出现重画、编辑、完成。编辑里再换马赛克、标记、文字。
+ * A 1:1 full-screen frozen frame. First play the selection demo once; it stops as soon as a finger goes down.
+ * Redraw, Edit and Done only appear after release. Inside Edit there are Mosaic, Mark and Text.
  */
 @Composable
 internal fun RegionCaptureOverlay(
@@ -167,7 +168,7 @@ internal fun RegionCaptureOverlay(
             if (next.stage != RegionStage.Hint) publish(next)
         }
     }
-    // 窗口被系统拆掉时也要结束这次框选,否则 capturing 会一直为真,胶囊再点不开。
+    // This selection must also end when the system tears the window down, otherwise capturing stays true forever and the capsule can no longer be opened.
     DisposableEffect(Unit) {
         onDispose {
             finish(onCancel)
@@ -243,19 +244,19 @@ internal fun RegionCaptureOverlay(
     }
 }
 
-/** 绘制阶段直接读这份状态，手指移动就会重画，不用等下一次手势。 */
+/** The drawing phase reads this state directly, so moving the finger redraws without waiting for the next gesture. */
 private class DrawnFlow(initial: RegionFlow) {
     var flow by mutableStateOf(initial)
 }
 
 private class SizeHolder(var width: Int = 0, var height: Int = 0)
 
-/** 示例时钟。只有读到 [elapsed] 的蒙层会跟着刷新，冻结帧不订阅它。 */
+/** Demo clock. Only the scrim that reads [elapsed] refreshes with it; the frozen frame does not subscribe to it. */
 private class HintClock {
     var elapsed by mutableLongStateOf(0L)
 }
 
-/** 稳定引用：拖动时父组合会重组，但这张图的参数没变，绘制会被跳过。 */
+/** Stable reference: the parent recomposes while dragging, but this image's parameter has not changed, so drawing is skipped. */
 @Stable
 private class FrozenPhoto(val bitmap: Bitmap)
 
@@ -887,7 +888,7 @@ private fun InPlaceLabel(
     }
 }
 
-/** 马赛克按块平均画在原图上。已完成的笔只在落笔时重算，拖动中只更新新的一块。 */
+/** Mosaic is drawn on the original image as block averages. Finished strokes are recomputed only when drawn; while dragging only the new block is updated. */
 private class MosaicPlate {
     private var base: IntArray? = null
     private var baked: IntArray? = null

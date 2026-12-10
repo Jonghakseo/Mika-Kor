@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui.components
 
 import androidx.compose.foundation.background
@@ -30,8 +31,8 @@ import com.wangzan101.mika.ui.theme.MikaRadius
 import com.wangzan101.mika.ui.theme.MikaShapes
 
 /**
- * App 内统一弹窗：保留调用方的内容、动作和测试标识，只统一容器、正文层级与操作区。
- * 操作仍由调用方提供；这里只给它们一致的浅色底、圆角和排布，不把确认逻辑收进组件。
+ * Unified in-app dialog: keeps the caller's content, actions and test tags, and only unifies the container, the body text hierarchy and the action area.
+ * Actions still come from the caller; this only gives them a consistent light background, rounded corners and layout, and does not pull confirmation logic into the component.
  */
 @Composable
 fun MikaDialog(
@@ -68,7 +69,7 @@ fun MikaDialog(
             if (actions != null) {
                 actions()
             } else {
-                // 操作区不用强调色:两个按钮同一浅灰底,确认用正文色加粗,取消用次要色;调用方自己给的颜色(如删除的红)照旧
+                // The action area uses no accent color: both buttons share the same light grey background, confirm is bold in body text color, cancel uses the secondary color; colors the caller supplies (such as the red for delete) stay as before
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (dismissButton != null) {
                         DialogAction(Modifier.weight(1f), c.fill, c.ink2, androidx.compose.ui.text.font.FontWeight.Normal) { dismissButton() }
@@ -93,20 +94,20 @@ private fun DialogAction(
 ) {
     val shape = MikaShapes.Button
     val scheme = androidx.compose.material3.MaterialTheme.colorScheme
-    // 整块都是按钮:把块的大小当最小尺寸交给里面的按钮,让它撑满,点块上任何地方都算
+    // The whole block is the button: pass the block's size to the button inside as its minimum size so it fills the block, and a tap anywhere on the block counts
     Box(
         modifier.heightIn(min = 44.dp).background(background, shape).clip(shape),
         contentAlignment = Alignment.Center,
         propagateMinConstraints = true,
     ) {
-        // TextButton 取 primary 做文字色;这里换成中性色
+        // TextButton takes primary as its text color; replace it with a neutral color here
         androidx.compose.material3.MaterialTheme(colorScheme = scheme.copy(primary = ink)) {
             CompositionLocalProvider(LocalTextStyle provides MikaType.Body.copy(fontWeight = weight)) { content() }
         }
     }
 }
 
-/** 通知型弹窗的正文和回答使用同一套 Markdown 排版，不把原始标记直接交给用户。 */
+/** The body and answer of a notice dialog use the same Markdown layout, so raw markup is never handed to the user. */
 @Composable
 fun MikaNoticeDialog(
     message: String,

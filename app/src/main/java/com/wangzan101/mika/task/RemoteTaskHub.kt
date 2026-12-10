@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.miniapp.PageValues
@@ -31,19 +32,19 @@ import org.json.JSONArray
 import java.io.IOException
 import java.util.UUID
 
-/** 电脑任务的唯一索引。内部视图可维护全部收件;每个外部请求必须使用 [scope] 后的令牌归属视图。 */
+/** The single index of computer tasks. The internal view may maintain the whole inbox; every external request must use the token-owned view returned by [scope]. */
 class RemoteTaskHub(
     private val context: Context,
     private val runs: () -> List<TaskRun> = { (context.applicationContext as com.wangzan101.mika.MikaApp).taskState.runs.value },
     private val clock: () -> Long = System::currentTimeMillis,
-    /** 用户暂停了 Mika:查过重发之后、记回执之前拒([refuseRemote])。 */
+    /** The user paused Mika: refuse after the resend check and before recording the receipt ([refuseRemote]). */
     private val pause: PauseFlag = MikaPause.get(context),
 ) : McpTaskHost, RemoteTasks, RemoteRunIndex {
     private val receipts by lazy { RemoteTaskReceipts(context) }
-    /** 旧版按令牌摘要记的任务交给令牌位;USB 和网络令牌各在自己的设置启动时调一次。 */
+    /** Tasks that old versions recorded by token digest are handed to the token slot; the USB and network tokens each call this once when their settings start. */
     internal fun migrateOwner(previousOwner: String, slot: String) = receipts.migrateOwner(previousOwner, slot)
     private val buses = HashMap<RunId, RunEventBus>()
-    /** 同一 request_id 的附件任务必须把查重和单次消费放在同一把稳定锁里;scope() 每次返回新包装,不能拿它当锁。 */
+    /** Attachment tasks with the same request_id must keep the duplicate check and the single consumption under one stable lock; scope() returns a new wrapper every time and cannot be used as the lock. */
     private val fileStartLock = Any()
     private data class PendingEnd(val state: TaskState.Terminal, val steers: List<RemoteSteer>, val runId: String?, val files: List<SharedFile>)
     private val unsaved = mutableMapOf<String, PendingEnd>()
@@ -80,10 +81,10 @@ class RemoteTaskHub(
         startOwned(null, goal, conversation, requestId, attachments)
 
     private fun startOwned(owner: String?, said: String, conversation: String?, requestId: String?, attachments: List<String>): StartOutcome = try {
-        // 电脑交来的字:去掉小应用页面值的标记(从 Mika 拷出去的字可能带着,见 PageValues),不能被当成页面填进来的值
+        // Text handed over by the computer: strip the mini app page value markers (text copied out of Mika may carry them, see PageValues), so it can't be taken as a value filled in by a page
         val goal = PageValues.plain(said)
         val id = requestId ?: UUID.randomUUID().toString()
-        // 带附件的要先用掉上传的文件:暂停时在这之前就拒,文件留着,恢复后同一请求还能再发
+        // A task with attachments consumes the uploaded files first: while paused, refuse before that, so the files stay and the same request can be sent again after resuming
         if (attachments.isNotEmpty()) refuseWhilePaused()
         val task = if (attachments.isEmpty()) launch(owner, id, goal, conversation, Attendance.Reachable)
             else startWithFiles(owner, id, goal, conversation, attachments)
@@ -127,7 +128,7 @@ class RemoteTaskHub(
         return task
     }
 
-    /** 用户在手机上暂停了 Mika:不记回执、不排队,明确拒绝;恢复后要电脑重新发。 */
+    /** The user paused Mika on the phone: do not record a receipt, do not queue, refuse explicitly; after resuming, the computer has to send it again. */
     private fun refuseWhilePaused() = pause.refuseRemote()
 
     fun claimStart(id: String): Boolean = try {

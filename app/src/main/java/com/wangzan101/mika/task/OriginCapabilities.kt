@@ -1,12 +1,13 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.run.RunOrigin
 
 /**
- * 任务来源 → 能拿到哪些能力,只在这一处定义。[RunToolStage] 装工具时查这张表,
- * 再叠加和来源无关的本次条件(条件检查、只读、有没有人在、功能开关、用户原话)。
+ * Task origin -> which capabilities it gets, defined only here. [RunToolStage] consults this table when installing tools,
+ * then adds this run's conditions that don't depend on origin (condition check, read-only, whether someone is present, feature switches, the user's own words).
  *
- * | 来源    | 付款必问 | 子代理 | 自身端口 | 设备导入 | 短信登录 | 建定时 | 管定时 | 通知原文 | 推机主渠道 |
+ * | Origin  | Always ask payments | Subagent | Self port | Device import | SMS login | Create schedule | Manage schedule | Notification text | Push to owner channel |
  * |---------|---------|-------|---------|---------|---------|-------|-------|---------|-----------|
  * | Ui      |         | ✓     | ✓       | ✓       | ✓       | ✓     | ✓     | ✓       | ✓         |
  * | Channel |         |       |         |         |         | ✓     | ✓     |         |           |
@@ -15,23 +16,23 @@ import com.wangzan101.mika.core.run.RunOrigin
  * | Child   |         |       |         |         |         |       |       |         |           |
  */
 data class OriginCapabilities(
-    /** 不管「自主模式」开没开,付款照样先问。 */
+    /** Payments are always asked first, whether or not "Autonomous mode" is on. */
     val alwaysAskPayments: Boolean = false,
-    /** spawn_agent 子代理。 */
+    /** spawn_agent subagents. */
     val childAgents: Boolean = false,
-    /** 看/操作 Mika 自己的界面。 */
+    /** View/operate Mika's own UI. */
     val selfPort: Boolean = false,
-    /** 从设备文件、授权文件夹导入工作区(相册导入不看来源)。 */
+    /** Import device files and files in authorized folders into the workspace (gallery imports don't depend on origin). */
     val deviceImports: Boolean = false,
-    /** 读验证码短信完成登录。 */
+    /** Read verification code SMS to complete sign-in. */
     val smsLogin: Boolean = false,
-    /** 建定时计划;渠道来源记下渠道,到点结果发回。 */
+    /** Create scheduled plans; for a channel origin the channel is recorded and the result is sent back when due. */
     val schedule: Boolean = false,
-    /** 列出、暂停、删除定时计划。 */
+    /** List, pause and delete scheduled plans. */
     val scheduleAdmin: Boolean = false,
-    /** 主动能力攒下的通知原文与归纳。 */
+    /** Notification text and digests collected by Proactive. */
     val notices: Boolean = false,
-    /** channel_send_owner:把结果推到机主的消息渠道。 */
+    /** channel_send_owner: push results to the owner's messaging channel. */
     val channelOwner: Boolean = false,
 ) {
     companion object {

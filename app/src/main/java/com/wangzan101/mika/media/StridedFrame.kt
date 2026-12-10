@@ -1,12 +1,13 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.media
 
 import android.graphics.Bitmap
 import java.nio.ByteBuffer
 
 /**
- * 把 ImageReader 的一帧(RGBA_8888)拷进按行跨度(rowStride / pixelStride)分配的位图 [target]。
- * 最后一行可能不带对齐填充,缓冲比整块位图短:这时先垫进一块等长的缓冲再拷,不让 copyPixelsFromBuffer 抛异常。
- * [scratch] 是上次垫用的缓冲;返回这次用的(可能是新的),调用方存下来下一帧传回。
+ * Copies one ImageReader frame (RGBA_8888) into the bitmap [target], allocated by row stride (rowStride / pixelStride).
+ * The last row may lack alignment padding, making the buffer shorter than the whole bitmap: then it is first padded into a buffer of equal length before copying, so copyPixelsFromBuffer doesn't throw.
+ * [scratch] is the buffer used for padding last time; returns the one used this time (possibly new), which the caller stores and passes back for the next frame.
  */
 fun copyStridedFrame(target: Bitmap, src: ByteBuffer, scratch: ByteBuffer?): ByteBuffer? {
     src.rewind()

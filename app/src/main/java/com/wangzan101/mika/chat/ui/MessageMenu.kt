@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import android.content.ClipData
@@ -62,8 +63,8 @@ import com.wangzan101.mika.settings.ui.models.edit
 import com.wangzan101.mika.ui.Route
 
 /**
- * 对话页里长按的一条消息:[key] 认是哪一条(「选择文字」记的就是它),[from] 是谁说的,[text] 是复制、引用用的纯文字
- * (回答去掉了 Markdown 符号,用户的话去掉了附件、屏幕、引用那几行),[bounds] 是它在窗口里的位置和大小,[lifted] 画抬起的那一张。
+ * A long-pressed message on the chat screen: [key] identifies which one (it is what "Select text" records), [from] is who said it, [text] is the plain text used for copying and quoting
+ * (answers without Markdown symbols, the user's words without the attachment, screen and quote lines), [bounds] is its position and size in the window, [lifted] draws the lifted copy.
  */
 internal class MessageTarget(
     val key: String,
@@ -73,19 +74,19 @@ internal class MessageTarget(
     val lifted: @Composable () -> Unit,
 )
 
-/** 对话页给消息的长按菜单:[selecting] 是此刻处在「选择文字」里的那一条,[open] 弹出菜单。 */
+/** Long-press menu for messages on the chat screen: [selecting] is the message currently in "Select text", [open] opens the menu. */
 internal class MessageMenuHost(val selecting: String?, val open: (MessageTarget) -> Unit)
 
-/** 没有时(单独测某个部件)消息照旧长按就选中文字。 */
+/** When absent (testing a component on its own), a long press on a message selects text as before. */
 internal val LocalMessageMenu = compositionLocalOf<MessageMenuHost?> { null }
 
 /** Callback when the user taps the Resend action under an edited user message bubble. */
 internal val LocalResendEditedTurn = compositionLocalOf<((Int) -> Unit)?> { null }
 
 /**
- * 一条消息的文字部分:长按(振一下)弹出复制 / 引用 / 选择文字的菜单;选了「选择文字」的那条换回系统的长按选中([selectTag] 标在选区上)。
- * 文字里的链接照旧点开(点击由里面的文字先处理)。文件卡片、「查看过程」不包在里面。[text] 为空时不弹菜单。
- * [modifier] 是这条消息自己的底(背景、宽度、内边距),抬起的那张按它的位置和大小摆;外边距放在外面。
+ * The text part of a message: a long press (with a vibration) opens the Copy / Quote / Select text menu; the message picked for "Select text" switches back to the system long-press selection ([selectTag] is set on the selection).
+ * Links in the text open as before (the inner text handles taps first). File cards and "See how it went" are not wrapped inside. No menu when [text] is empty.
+ * [modifier] is this message's own base (background, width, padding); the lifted copy is placed by its position and size; outer margins go outside.
  */
 @Composable
 internal fun MessageArea(
@@ -104,9 +105,9 @@ internal fun MessageArea(
     }
     val haptic = LocalHapticFeedback.current
     val label = stringResource(R.string.chat_message_actions)
-    // 在窗口里的位置和大小(不裁掉滚出列表的部分);只在回调里读,不引起重组
+    // Position and size in the window (not clipped where it scrolled out of the list); only read in callbacks, does not cause recomposition
     val bounds = remember { mutableStateOf(Rect.Zero) }
-    // 手势一直用最新的这一份(流式回答时会不停重组),不因重组重启、丢掉按到一半的长按
+    // The gesture always uses the latest copy (a streaming answer recomposes constantly), so it does not restart on recomposition and lose a half-done long press
     val open by rememberUpdatedState({ host.open(MessageTarget(key, from, text, bounds.value, lifted)) })
     Box(
         Modifier
@@ -114,7 +115,7 @@ internal fun MessageArea(
             .then(modifier)
             .pointerInput(Unit) {
                 detectTapGestures(onLongPress = {
-                    // 和系统里长按一样振一下
+                    // Vibrate once, like a long-press in the system
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     open()
                 })
@@ -125,8 +126,8 @@ internal fun MessageArea(
 }
 
 /**
- * 长按一条消息后的菜单(和侧栏里长按对话同一个样子,见 [LongPressMenu]):那条消息抬起,下面是复制、引用、选择文字;
- * 一条已答完的回答还能「从这里分支」,用户自己的话能「从这里重新问」(见 [onBranch]、[onBranchRetry])。用户自己的话靠右,菜单也靠右。
+ * Menu after long-pressing a message (same look as long-pressing a conversation in the sidebar, see [LongPressMenu]): the message lifts, below it Copy, Quote, Select text;
+ * a finished answer can also "Branch from here", and the user's own message can "Ask again from here" (see [onBranch], [onBranchRetry]). The user's own messages are right-aligned, and so is the menu.
  */
 @Composable
 internal fun MessageMenu(
@@ -162,7 +163,7 @@ internal fun MessageMenu(
     )
 }
 
-/** 菜单开着时后面那层:安卓 12 起按出现的进度模糊([MenuBlur]),无障碍也只读菜单。菜单没开时什么也不加。 */
+/** The layer behind the open menu: from Android 12 on it blurs with the appearance progress ([MenuBlur]), and accessibility services read only the menu. Adds nothing when the menu is closed. */
 internal fun Modifier.behindMenu(open: Boolean, progress: () -> Float): Modifier =
     if (!open) this else this
         .then(
@@ -173,18 +174,18 @@ internal fun Modifier.behindMenu(open: Boolean, progress: () -> Float): Modifier
         )
         .clearAndSetSemantics {}
 
-/** 把消息的纯文字放进剪贴板,提示一句「已复制」。 */
+/** Put the message's plain text on the clipboard and show "Copied". */
 internal fun copyMessage(context: Context, text: String) {
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Mika", text))
     Toast.makeText(context, context.getString(R.string.chat_copied), Toast.LENGTH_SHORT).show()
 }
 
-/** 引用怎么念给读屏:「引用 Mika:……」「引用你的话:……」。 */
+/** How a quote is read out to screen readers: "Quoting Mika: ...", "Quoting you: ...". */
 @Composable
 private fun quoteDescription(q: QuoteMessage.Quote): String =
     stringResource(if (q.from == QuoteMessage.From.Mika) R.string.chat_quoting_mika else R.string.chat_quoting_you, q.text)
 
-/** 输入框上方待发的引用:左边一道竖线,引的内容最多两行,右边 × 去掉。 */
+/** Pending quote above the composer: a vertical bar on the left, the quoted content in at most two lines, × on the right removes it. */
 @Composable
 internal fun QuoteChip(quote: QuoteMessage.Quote, onRemove: () -> Unit, modifier: Modifier = Modifier) {
     val c = MikaTheme.colors
@@ -211,7 +212,7 @@ internal fun QuoteChip(quote: QuoteMessage.Quote, onRemove: () -> Unit, modifier
     }
 }
 
-/** 用户的话里引的那条:气泡上方一小块淡色,最多两行。 */
+/** The message quoted in the user's message: a small pale block above the bubble, at most two lines. */
 @Composable
 internal fun SentQuote(quote: QuoteMessage.Quote, maxWidth: Dp) {
     val c = MikaTheme.colors

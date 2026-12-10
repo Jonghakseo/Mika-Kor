@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.memory.ui
 
 import com.wangzan101.mika.R
@@ -43,16 +44,16 @@ import com.wangzan101.mika.core.tool.Verb
 import com.wangzan101.mika.settings.ui.models.edit
 import com.wangzan101.mika.voice.ui.nameOf
 
-/** 页面三段:已记下的、个人技能、等你确认的(待批准的做法 + 技能与 App 知识草稿)。 */
+/** Three segments of the page: saved, personal skills, waiting for your review (how-tos pending approval + skill and app knowledge drafts). */
 enum class Segment { Memories, Skills, Pending }
 
-/** 列表里的一条记忆;[source] 是「你在 10 月 23 日说:『…』」或「你手写的」。 */
+/** One memory in the list; [source] is "You said on Oct 23: "..."" or "Written by you". */
 data class Row(
     val id: String, val kind: MemoryKind, val content: String, val keywords: List<String>, val source: String,
     val pinned: Boolean, val pending: Boolean, val replaces: String?,
 )
 
-/** [clearStage]:0 没在清除,1 第一次确认,2 第二次确认。[message] 是一次性的提示(比如「这类信息我不会记」)。 */
+/** [clearStage]: 0 not clearing, 1 first confirmation, 2 second confirmation. [message] is a one-off notice (such as "I don't remember this kind of information"). */
 data class MemoryUi(
     val segment: Segment = Segment.Memories,
     val query: String = "",
@@ -64,13 +65,13 @@ data class MemoryUi(
     val clearStage: Int = 0,
     val skills: SkillsUi = SkillsUi(),
 ) {
-    /** 「待确认」段的条数:待批准的记忆 + 技能草稿 + 还没收下的 App 知识草稿。 */
+    /** Count for the "To review" segment: memories pending approval + skill drafts + app knowledge drafts not yet accepted. */
     val pendingCount: Int get() = pending.size + skills.drafts.size + skills.appKnowledge.count { it.stage == AppKnowledgeStage.Draft }
 }
 
 /**
- * 「记忆与技能」页的状态:分段、搜索(空查询按更新时间倒序)、待批准的做法置顶、编辑、置顶、删除、手写新增、
- * 全部清除(两次确认)和三个开关。技能分段见 [SkillsUi]。
+ * State of the "Memory & skills" page: segments, search (an empty query sorts by update time, newest first), how-tos pending approval pinned at the top, edit, pin, delete, add by hand,
+ * clear all (two confirmations) and three switches. For the skills segment see [SkillsUi].
  */
 class MemoryViewModel(
     private val store: MemoryStore,
@@ -78,29 +79,29 @@ class MemoryViewModel(
     private val skills: PersonalSkills?,
     scope: CoroutineScope,
     brokenNotice: StateFlow<String?> = MutableStateFlow(null),
-    /** 全部清除:记忆文件、坏文件另存、个人技能都删掉并重建密钥。 */
+    /** Clear all: deletes the memory file, corrupt files set aside and personal skills, and rebuilds the key. */
     private val wipe: () -> Unit = { store.clearAll() },
     private val clock: () -> Long = System::currentTimeMillis,
-    /** 删掉了一条记忆:对话里指向它的提示也去掉。 */
+    /** A memory was deleted: notes in conversations that point to it are removed too. */
     private val onForgotten: (String) -> Unit = {},
-    /** 收下改过的技能时校验提到的工具名。 */
+    /** Checks the tool names mentioned when an edited skill is accepted. */
     private val toolNames: Set<String> = knownToolNames(),
-    /** 跑技能脚本的工具名。 */
+    /** Name of the tool that runs skill scripts. */
     private val scriptTool: String? = knownTools().nameOf(Verb.RunBundledScript),
-    /** 收下改过的技能时:提到跑脚本的工具的,脚本得是清单里标为可运行的。 */
+    /** When an edited skill is accepted: if it mentions the script-running tool, the script must be one marked as runnable in the manifest. */
     private val runnableScripts: Set<String> = emptySet(),
     private val appDrafts: AppKnowledgeDraftStore? = null,
-    /** 内置技能的名字:导入的技能不能用。 */
+    /** Names of built-in skills: imported skills can't use them. */
     private val builtinSkillNames: Set<String> = emptySet(),
-    /** 示范草稿收下、拒绝或删除后清掉本机轨迹。 */
+    /** Clears the local trace after a demonstration draft is accepted, rejected or deleted. */
     private val onSkillRetired: (PersonalSkill) -> Unit = {},
-    /** 跨会话任务摘要;开关关着或没给时为 null。 */
+    /** Cross-conversation task summaries; null when the switch is off or none is given. */
     private val taskMemory: TaskMemoryStore? = null,
 ) {
     private val local = MutableStateFlow(MemoryUi())
     private val skillsVersion = MutableStateFlow(0)
 
-    /** 跨会话任务摘要(新的在前);开关关着时恒为空。 */
+    /** Cross-conversation task summaries (newest first); always empty when the switch is off. */
     val tasks: StateFlow<List<TaskMemory>> = taskMemory?.items ?: MutableStateFlow(emptyList())
 
     val ui: StateFlow<MemoryUi> = combine(local, store.items, settings.switches, brokenNotice, skillsVersion) { l, items, sw, broken, _ ->
@@ -117,7 +118,7 @@ class MemoryViewModel(
     fun search(q: String) = local.update { it.copy(query = q) }
     fun dismissMessage() = local.update { it.copy(message = null) }
 
-    /** 手写新增([id] 为 null)或改一条([id] 给出):过了返回 null,没过返回原因给输入框自己显示(框还开着,打的字不丢)。 */
+    /** Adds one by hand ([id] null) or edits one ([id] given): returns null when it passes, or the reason when it doesn't, for the input dialog to show itself (the dialog stays open and the typed text isn't lost). */
     fun save(id: String?, kind: MemoryKind, content: String, keywords: List<String>): String? {
         val source = MemorySource("manual", atMs = clock())
         val result = if (id == null) store.add(kind, content, keywords, source) else store.update(id, content, keywords, source)
@@ -137,7 +138,7 @@ class MemoryViewModel(
     }
     fun approve(id: String) { store.approve(id) }
     /**
-     * 待批准的做法点「不要」:改已有条目的,恢复原来那份并保持生效;新条目没有旧内容,才删除。
+     * "No thanks" on a how-to pending approval: if it edits an existing item, the original is restored and stays in effect; only a new item, which has no old content, is deleted.
      */
     fun reject(id: String) {
         val item = store.items.value.firstOrNull { it.id == id } ?: return
@@ -156,7 +157,7 @@ class MemoryViewModel(
 
     fun setSwitches(transform: (MemorySwitches) -> MemorySwitches) = settings.update(transform)
 
-    /** 删掉一条任务摘要(跨会话检索用的经验缓存)。 */
+    /** Deletes one task summary (the experience cache used for cross-conversation lookup). */
     fun deleteTask(id: String) { taskMemory?.forget(id) }
 
     private fun filtered(items: List<MemoryItem>, query: String): List<MemoryItem> =
@@ -165,17 +166,17 @@ class MemoryViewModel(
 
     private fun row(m: MemoryItem) = Row(m.id, m.kind, m.content, m.keywords, sourceLine(m.source), m.pinned, m.status == MemoryStatus.pending, m.replaces)
 
-    // ---- 技能分段 ----
+    // ---- Skills segment ----
     private fun skillsUi(): SkillsUi = skills?.let { SkillsUi.of(it, appDrafts) } ?: SkillsUi()
     private fun skillsChanged() = skillsVersion.update { it + 1 }
 
     /**
-     * 收下草稿;[edited] 是用户改过的全文,和起草出来的一样要过格式与安全校验,不过就不收并说明。
-     * 导入的草稿是别人写的,没改过也照样再校验一遍;自学的草稿起草时已按那次运行的工具校验过,没改过就不再查。
+     * Accepts a draft; [edited] is the full text the user changed, which has to pass the same format and safety checks as a drafted one; if it doesn't, it is not accepted and the reason is given.
+     * Imported drafts were written by someone else, so they are checked again even when unchanged; self-learning drafts were checked against that run's tools when drafted, so unchanged ones are not checked again.
      */
     fun approveSkill(draftId: String, edited: String? = null) {
         val p = skills ?: return
-        // 别家标准格式的导入技能原样保存,不按 Mika 的五小节校验(敏感内容导入时只提示)
+        // Imported skills in another vendor's standard format are saved as is, not checked against Mika's five subsections (sensitive content only gets a notice at import)
         val checked = if (p.drafts()[draftId]?.standardImport == true) null
             else edited ?: p.drafts()[draftId]?.takeIf { it.imported }?.markdown
         val problem = checked?.let { SkillDrafter.validate(it, toolNames, scriptTool, runnableScripts) }
@@ -198,7 +199,7 @@ class MemoryViewModel(
     }
 
     /**
-     * 导入别人分享的技能全文:过了校验放进「待确认」并切过去,返回 null;不过就返回原因,由导入框自己显示(框还开着,粘的字不丢)。
+     * Imports the full text of a skill someone shared: if it passes the checks, it goes into "To review" and the page switches there, returning null; if not, returns the reason for the import dialog to show itself (the dialog stays open and the pasted text isn't lost).
      */
     fun importSkill(text: String): String? {
         val p = skills ?: return tr(R.string.skill_bad_format)
@@ -213,12 +214,12 @@ class MemoryViewModel(
         }
     }
 
-    /** 「导入技能」页、技能市场用的流程(找技能、加入试用、查更新、导出 zip)。 */
+    /** Flow used by the "Import a skill" page and the skill market (find skills, add to trial, check for updates, export zip). */
     val importFlow: SkillImportFlow? by lazy {
         skills?.let { SkillImportFlow(it, builtinSkillNames, toolNames, scriptTool, runnableScripts, clock = clock) }
     }
 
-    /** 导入页加入了 [count] 份:刷新列表、切到「技能」段并说一声。 */
+    /** The import page added [count] of them: refresh the list, switch to the "Skills" segment and say so. */
     fun importedSkills(count: Int) {
         skillsChanged()
         if (count > 0) local.update { it.copy(segment = Segment.Skills, message = tr(R.string.skill_import_added, count)) }
@@ -233,7 +234,7 @@ class MemoryViewModel(
 
     fun suspendSkill(name: String) = changeSkill(name) { it.copy(status = SkillStatus.suspended) }
 
-    /** 恢复时清掉旧结果,免得下一次一不顺又马上被停用。 */
+    /** Clear old outcomes on restore, so that one hitch next time doesn't disable it again right away. */
     fun restoreSkill(name: String) = changeSkill(name) {
         it.copy(status = it.restoredStatus(), outcomes = emptyList())
     }
@@ -246,12 +247,12 @@ class MemoryViewModel(
     }
 
     /**
-     * 直接改一份已收下技能的全文(#956):过和收下、导入同一道校验,不过返回原因(编辑框里显示,字不丢);
-     * 头部名字对齐目录名,来源、结果、状态都不动;旧版由 update 先归档,「恢复上一版」照常可用。
+     * Edits the full text of an accepted skill directly (#956): passes the same checks as accepting and importing, and returns the reason if it fails (shown in the edit dialog, text not lost);
+     * the name in the header is aligned with the directory name, and source, outcomes and status are untouched; update archives the old version first, so "Restore previous version" still works.
      */
     fun editSkill(name: String, text: String): String? {
         val p = skills ?: return tr(R.string.skill_bad_format)
-        // 导入的标准技能:原文怎么改都照存,标「本机改过」(查上游更新时提醒会被换掉)
+        // Imported standard skill: however the text is edited, it is saved as is and marked "Edited on this phone" (a check for upstream updates warns it would be replaced)
         if (p.get(name)?.standardImport == true) {
             p.update(name) { it.copy(markdown = text, origin = it.origin?.copy(edited = true)) } ?: return tr(R.string.skill_changed)
             skillsChanged()
@@ -291,7 +292,7 @@ class MemoryViewModel(
         fun sourceLine(s: MemorySource): String =
             if (s.type == "manual") tr(R.string.memory_manual)
             else SimpleDateFormat(tr(R.string.date_pattern_md), uiLocale()).format(Date(s.atMs)).let { day ->
-                // Mika 自己归纳出来的:引的是用户提出要求的那句话,不能说成「你说的」
+                // Learned by Mika itself: the quote is the sentence in which the user made the request, so it must not be presented as "you said"
                 if (s.type == com.wangzan101.mika.core.learn.memory.MemoryContext.INFERRED) tr(R.string.memory_inferred, day, s.quote.orEmpty())
                 else if (s.channel != null && s.channel != "Ui") tr(R.string.memory_said_via, day, s.channel, s.quote.orEmpty())
                 else tr(R.string.memory_said, day, s.quote.orEmpty())
@@ -300,14 +301,14 @@ class MemoryViewModel(
 }
 
 /**
- * 一份 App 知识补充。待确认的:[revision] 为 true 是对在用那份的修订,否则是第一次补充;
- * [changedLines] 是相对在用那份(第一次补充时相对空白)加了、去掉的行。
- * [replaced]:收下的修订正在试用,暂时顶替了这一份(不注入;修订被归档就换回来)。
+ * One app knowledge addition. For a pending one: [revision] true is a revision of the one in use, otherwise it is a first addition;
+ * [changedLines] are the lines added and removed relative to the one in use (relative to blank for a first addition).
+ * [replaced]: an accepted revision is on trial and temporarily replaces this one (not injected; it comes back when the revision is archived).
  */
 data class AppKnowledgeRow(val id: String, val name: String, val markdown: String, val stage: AppKnowledgeStage,
     val revision: Boolean = false, val changedLines: List<String> = emptyList(), val replaced: Boolean = false)
 
-/** 技能分段的内容:待收下的草稿和已收下的个人技能(在用的在前)。 */
+/** Content of the skills segment: drafts waiting to be accepted and accepted personal skills (those in use first). */
 
 data class SkillsUi(val drafts: List<SkillRow> = emptyList(), val installed: List<SkillRow> = emptyList(),
     val appKnowledge: List<AppKnowledgeRow> = emptyList()) {
@@ -355,7 +356,7 @@ data class SkillsUi(val drafts: List<SkillRow> = emptyList(), val installed: Lis
             )
         }
 
-        /** 更新草稿相对原来那份(技能或 App 知识补充):「+ 」新增的行、「- 」去掉的行(不比空行)。 */
+        /** An update draft relative to the original (skill or app knowledge addition): "+ " for added lines, "- " for removed lines (blank lines not compared). */
         fun changedLines(old: String, new: String): List<String> {
             val before = old.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
             val after = new.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
@@ -371,25 +372,25 @@ data class SkillsUi(val drafts: List<SkillRow> = emptyList(), val installed: Lis
     }
 }
 
-/** [id] 是草稿编号(已收下的为技能名);[changedLines] 是更新草稿相对原技能改了的行。 */
+/** [id] is the draft ID (the skill name for accepted ones); [changedLines] are the lines an update draft changed relative to the original skill. */
 data class SkillRow(
     val id: String, val name: String, val display: String, val description: String, val markdown: String,
     val suspended: Boolean = false, val trial: Boolean = false, val canRestore: Boolean = false,
     val recent: List<String> = emptyList(), val changedLines: List<String> = emptyList(),
-    /** 用户在任务里要求写下的(不是从办成的任务里学来的)。 */
+    /** Written down at the user's request during a task (not learned from a task that got done). */
     val userCreated: Boolean = false,
-    /** 从别人分享的全文导入的。 */
+    /** Imported using the full text someone shared. */
     val imported: Boolean = false,
-    /** 别家标准格式、原样保存的导入技能。 */
+    /** Imported skill in another vendor's standard format, saved as is. */
     val standard: Boolean = false,
-    /** 来源(如 `github.com/anthropics/skills · skills/pdf`)。 */
+    /** Source (such as `github.com/anthropics/skills · skills/pdf`). */
     val origin: String? = null,
-    /** 导入时做过的修正码。 */
+    /** Fix codes applied at import. */
     val fixes: List<String> = emptyList(),
-    /** 导入后在本机改过。 */
+    /** Edited on this phone after import. */
     val edited: Boolean = false,
-    /** SKILL.md 之外的附件。 */
+    /** Attachments besides SKILL.md. */
     val files: List<String> = emptyList(),
-    /** 从链接导入,能查上游更新。 */
+    /** Imported through a link, so upstream updates can be checked. */
     val canUpdate: Boolean = false,
 )

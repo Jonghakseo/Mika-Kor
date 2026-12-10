@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import android.util.Log
@@ -12,10 +13,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import com.wangzan101.mika.capsule.CapsuleController.Companion.TAG
 
-// 胶囊:点按、展开收起与卡片动作
+// Capsule: taps, expand and collapse, and card actions
 /**
- * 点一颗或胶囊(真实触摸和读屏的点按一样,不等双击):闪着一句时只处理那句(说要打开 Mika 就打开,否则收掉);
- * 从扇形「说话」开始、还在听时马上发出;扇形开着时收起;能出扇形时马上展开扇形,有急事、App 已交到你手上时照旧直接展开卡片。
+ * Tap on the ball or capsule (a real touch and a screen reader tap are the same, no waiting for a double tap): when a line is flashing only that line is handled (open Mika if it says so, otherwise dismiss it);
+ * if talking started from the arc's "Talk" and is still listening, send right away; if the arc is open, close it; if the arc can be shown, open it right away, and when something is urgent or an app has been handed to you, open the card directly as before.
  */
 internal fun CapsuleController.tapCapsule() {
     val n = note
@@ -24,17 +25,17 @@ internal fun CapsuleController.tapCapsule() {
         if (n.opensMika) open(null)
         return
     }
-    // 正在截屏;点了扇形里去卡片的入口、卡片还没出来(胶囊让开着,读屏之类的途径才点得到):这一下不算
+    // Taking a screenshot; or an arc shortcut leading to the card was tapped and the card is not out yet (the capsule is out of the way, reachable only by paths such as a screen reader): this tap does not count
     if (capturing || launching) return
     val v = view ?: return
-    // 没有手指按着的那种说话(扇形「说话」、读屏的「说话」):点胶囊就是「发出」,不等它自己听完
+    // Talking without a finger held down (the arc's "Talk", the screen reader's "Talk"): tapping the capsule means "send", without waiting for listening to end by itself
     if (talk.active && !talk.byTouch && !talk.released) {
         toggleTalk()
         return
     }
     when {
-        // 防御性的:扇形开着时一颗的窗口藏着、扇形窗口盖住它那块(见 [ArcFrame.cover]),真实触摸点不到这里;
-        // 别的途径(读屏)走到这里时照样收起。正在收起时一颗已经回来、点它就是重新展开
+        // Defensive: while the arc is open the ball's window is hidden and the arc window covers that area (see [ArcFrame.cover]), so a real touch cannot reach here;
+        // if another path (screen reader) gets here it still closes the arc. While closing, the ball is already back, and tapping it opens the arc again
         arcOpen && !arcClosing -> closeArc()
         CapsuleLauncher.opensArc(v.kind) -> openArc()
         else -> expand()
@@ -42,17 +43,17 @@ internal fun CapsuleController.tapCapsule() {
 }
 
 /**
- * 展开卡片(空闲图标是空闲卡片)。每次展开都按用户此刻在哪个对话重读一次空闲卡片,不拿上次那份。
- * 要先读盘才展开的(提醒、空闲)返回那一下的 [Job],做完时卡片已经展开;马上展开的返回 null。
+ * Expand the card (the idle icon gives the idle card). Each expand reloads the idle card for the conversation the user is in right now, instead of reusing the last one.
+ * When a disk read is needed before expanding (notice, idle), the [Job] for it is returned, and the card is expanded when it completes; when it expands right away, null is returned.
  */
 internal fun CapsuleController.expand(): Job? {
     val v = view ?: return null
-    // 展开的是此刻该看的那件(进度、结果、急事),不是扇形入口上次指定的那张
+    // What expands is the item to look at right now (progress, result, urgent), not the card last specified by an arc shortcut
     pinned = null
     savedList = false
     savedFill = null
-    // 值得提醒:点开时把挑出来的几条通知写进今天的提醒对话(Mika 的一条消息,不调模型),那个对话成为当前对话;
-    // 再和空闲时一样展开卡片,卡片接着的就是它。没写成(出了错)也照常展开。发送屏幕、长按说话和空闲时一样
+    // Worth a reminder: on tap, the picked notifications are written into today's reminder conversation (one message from Mika, no model call), and that conversation becomes the current one;
+    // then the card expands as when idle and continues that conversation. If writing fails (an error), it still expands as usual. Send screen and hold-to-talk work as when idle
     if (v.kind == CapsuleKind.Notice) {
         return scope.launch {
             com.wangzan101.mika.proactive.NoticeHintList.openTalk(context)
@@ -75,8 +76,8 @@ internal fun CapsuleController.expand(): Job? {
 }
 
 /**
- * 展开卡片:先记下此刻那一颗的方位,卡片从那边长出来。扇形和卡片不同时开着:扇形还在(包括正在收起)时直接收起,
- * 不留收起动效那 180ms 的扇形窗口压在卡片上、吞掉点在重叠处的那一下。
+ * Expand the card: first record the ball's current position, and the card grows out from there. The arc and the card are not open at the same time: if the arc is still there (including while closing), close it directly,
+ * rather than leaving the arc window on top of the card for the 180ms of its close animation, swallowing a tap on the overlapping area.
  */
 internal fun CapsuleController.open() {
     if (arcOpen) closeArc(instant = true)
@@ -86,20 +87,20 @@ internal fun CapsuleController.open() {
     syncWindowVisibility()
 }
 
-/** 回到 Mika 的那个对话(和点通知同一个入口)。 */
+/** Go back to that conversation in Mika (same entry point as tapping the notification). */
 internal fun CapsuleController.open(conversationId: String?) {
     runCatching { context.startActivity(TaskService.openAppIntent(context, conversationId)) }
         .onFailure { Log.w(TAG, "could not open Mika from capsule", it) }
 }
 
-/** 打开 Mika 的「教 Mika」;[hint] 是带过去的目标(卡片输入框里没发出的字),没有时不带。 */
+/** Open "Teach Mika" in Mika; [hint] is the goal carried over (unsent text in the card's composer), omitted when absent. */
 internal fun CapsuleController.openTeach(hint: String? = null) {
     val intent = TaskService.openAppIntent(context).putExtra(com.wangzan101.mika.ui.MainActivity.EXTRA_OPEN_TEACH, true)
     if (hint != null) intent.putExtra(com.wangzan101.mika.ui.MainActivity.EXTRA_TEACH_GOAL, hint)
     runCatching { context.startActivity(intent) }.onFailure { Log.w(TAG, "could not open teaching from capsule", it) }
 }
 
-/** 点在窗口外面:先关掉放大的画面,再收起卡片;正常显示的一颗收起贴边(和空闲到时同一条路)。 */
+/** Tap outside the window: first close the enlarged frame, then collapse the card; a normally shown ball tucks to the edge (same path as the idle timeout). */
 internal fun CapsuleController.outside() {
     val v = view
     when {
@@ -121,8 +122,8 @@ internal fun CapsuleController.outside() {
 }
 
 /**
- * 把正常显示的一颗贴边收起:和空闲到时走同一条路,先把上次活动的时刻清零再 [fade] 起收起动效,
- * 播完由 [finishTuck] 挪窗口、[commitTuck] 换半圆;不另造动画。
+ * Tuck the normally shown ball at the edge: same path as the idle timeout, resetting the last activity time to zero and then starting the tuck animation via [fade];
+ * when it finishes, [finishTuck] moves the window and [commitTuck] switches to the half circle; no separate animation is built.
  */
 internal fun CapsuleController.tuckAtEdge() {
     lastActive = 0L
@@ -131,12 +132,12 @@ internal fun CapsuleController.tuckAtEdge() {
 
 internal fun CapsuleController.freshChat(fresh: Boolean) {
     idle = idle?.copy(fresh = fresh)
-    // 扇形入口指定的那张(接着用户此刻的对话)也能换成新对话、再换回来
+    // The card specified by an arc shortcut (continuing the user's current conversation) can also switch to a new chat and back
     pinned = pinned?.copy(fresh = fresh)
     refresh()
 }
 
-/** 收起卡片:输入框马上收起(焦点还给下面的 App),卡片缩回那一颗的方位后([closed])才真的收起;关了动画时直接收起。 */
+/** Collapse the card: the composer closes immediately (focus goes back to the app below), and the card is really collapsed only after it has shrunk back toward the ball ([closed]); with animations off it collapses directly. */
 internal fun CapsuleController.collapse() {
     if (capturing || !expanded) return
     closeInput()
@@ -156,7 +157,7 @@ internal fun CapsuleController.closed() {
     refresh()
 }
 
-/** 卡片缩放的原点:那一颗停靠的那一边,高度是那一颗的中心在卡片上的位置(超出卡片时取上下边)。 */
+/** Origin of the card's scaling: the side the ball is docked on, at the height of the ball's center on the card (clamped to the top or bottom edge when outside the card). */
 internal fun CapsuleController.cardOrigin(size: Size): TransformOrigin {
     val y = if (size.height > 0f) ((anchorY - cardTop) / size.height).coerceIn(0f, 1f) else 0f
     return TransformOrigin(if (dock.side == DockSide.Right) 1f else 0f, y)

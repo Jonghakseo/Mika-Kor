@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.device.CredentialKind
@@ -19,7 +20,7 @@ data class DeviceAccessConfig(val enabled: Boolean = false, val localEnabled: Bo
     val kind: CredentialKind? = null, val blocked: Boolean = false, val localBlocked: Boolean = false,
     val revision: String = "")
 
-/** 全部设置加密原子写入。仅保留非秘密状态流,不缓存解密后的凭据。读不出时按关闭处理。 */
+/** All settings are written encrypted and atomically. Only the non-secret state flow is kept; decrypted credentials are not cached. If it can't be read, treat it as off. */
 class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher) : DeviceAccessStore {
     private val file = File(dir, "device-access.bin")
     private val mutable = MutableStateFlow(runCatching { read()?.let(::configOf) }.getOrNull() ?: DeviceAccessConfig())
@@ -32,13 +33,13 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
     @Synchronized fun setEnabled(on: Boolean) {
         try { update(config.value.copy(enabled = on)) }
         catch (e: Exception) {
-            // 撤销许可时即使磁盘/密钥不可用也先在进程内关闭;不让保存错误留下可用的旧许可。
+            // When revoking permission, turn it off in-process first even if the disk/key is unavailable; a save error must not leave an old, still usable permission behind.
             if (!on) { mutable.value = config.value.copy(enabled = false); file.delete() }
             throw e
         }
     }
 
-    /** 本机开关与远程开关互不带动;关闭时的失败处理与 [setEnabled] 同款。 */
+    /** The local switch and the remote switch don't drive each other; failure handling when turning off is the same as [setEnabled]. */
     @Synchronized fun setLocalEnabled(on: Boolean) {
         try { update(config.value.copy(localEnabled = on)) }
         catch (e: Exception) {
@@ -50,7 +51,7 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
     @Synchronized fun setCredential(kind: CredentialKind, value: String) {
         val chars = value.toCharArray()
         try { require(DeviceCredential.valid(kind, chars)) { "Unsupported credential format" } } finally { chars.fill('\u0000') }
-        // 重新保存凭据同时解除两个占位:新凭据各自允许一次新尝试
+        // Saving the credentials again also clears both blocks: the new credentials each get one new attempt
         save(config.value.copy(kind = kind, blocked = false, localBlocked = false, revision = UUID.randomUUID().toString()), value)
     }
 
@@ -69,12 +70,12 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
         return true
     }
 
-    /** 按键被系统拒绝、凭据一个键都没进锁屏:撤掉这次落的那个占位(落占位前它一定是开着的)。 */
+    /** The key was refused by the system and not a single key of the credential reached the lock screen: remove the block set for this attempt (it was certainly enabled before the block was set). */
     @Synchronized override fun releaseAttempt(local: Boolean) {
         update(if (local) config.value.copy(localBlocked = false) else config.value.copy(blocked = false))
     }
 
-    /** 本机任务的独立占位:与 [beginAttempt] 的占位互不通,同样输入前落、失败即停。 */
+    /** Separate block for local tasks: independent of the block of [beginAttempt]; likewise set before typing, and it stops at the first failure. */
     @Synchronized override fun beginLocalAttempt(): Boolean {
         if (!localEnabled || config.value.localBlocked || config.value.kind == null) return false
         update(config.value.copy(localBlocked = true))
@@ -82,7 +83,7 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
     }
 
     @Synchronized override fun completeAttempt(credential: DeviceCredential) {
-        // 占位为「凭据可能不对」而设;同修订号的核实成功把它证伪,两个占位一起解除
+        // The block is set because "the credential may be wrong"; a successful verification with the same revision disproves that, so both blocks are cleared together
         if (config.value.revision == credential.revision) update(config.value.copy(blocked = false, localBlocked = false))
     }
 
@@ -100,7 +101,7 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
         finally { chars?.fill('\u0000') }
         val revision = (o["revision"] as? JsonPrimitive)?.content.orEmpty()
         check(kind == null || revision.isNotEmpty())
-        // 旧文件没有本机开关字段:按关闭缺省,向后兼容
+        // Old files have no local switch field: default to off, for backward compatibility
         return DeviceAccessConfig(enabled = (o["enabled"] as? JsonPrimitive)?.booleanOrNull == true,
             localEnabled = (o["local_enabled"] as? JsonPrimitive)?.booleanOrNull == true, kind = kind,
             blocked = (o["blocked"] as? JsonPrimitive)?.booleanOrNull == true,

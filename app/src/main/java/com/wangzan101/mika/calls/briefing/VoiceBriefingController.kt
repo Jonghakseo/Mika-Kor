@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls.briefing
 
 import com.wangzan101.mika.calls.CallMsg
@@ -83,9 +84,9 @@ class VoiceBriefingController internal constructor(
     private val newAudio: () -> VoiceBriefingAudio,
     private val localGate: () -> Boolean,
     private val maxSessionMillis: Long = 180_000,
-    /** 交代对话的语言(App 界面语言);null 按中文。 */
+    /** Language of the briefing conversation (the app UI language); null means Chinese. */
     private val languageTag: () -> String? = { null },
-    /** 应用播的开场白,跟界面语言走。 */
+    /** The greeting the app plays, following the UI language. */
     private val greetingText: () -> String = { VoiceBriefingConversation.GREETING },
 ) : AutoCloseable {
     constructor(context: Context, scope: CoroutineScope, endpoint: String = VolcRealtimeProtocol.ENDPOINT) : this(

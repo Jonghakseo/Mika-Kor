@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.channel
 
 import android.content.Context
@@ -23,12 +24,12 @@ import java.util.UUID
 import kotlin.math.min
 
 /**
- * 四个渠道收图的同一套规则:
- * - **上限**:一条消息最多 [MAX_IMAGES] 张;单张不超过设置里的附件上限,渠道协议自己更小的上限另算([byteLimit])。
- * - **坏图**:任何一张下不来、空的、超上限、解不开,整条消息都不起任务,只回一句「图片没收下来」;
- *   不悄悄丢掉其中一张让任务带着缺了的附件开跑。
- * - **引用图**:消息本身没带图、但引用(回复)了一条带图的消息时,用被引用消息的图([withQuoted]);
- *   平台不在消息里给出被引用消息的图时(Slack 的消息列回复)只带引用的文字。
+ * One set of rules for receiving images across the four channels:
+ * - **Limit**: at most [MAX_IMAGES] images per message; each one no larger than the attachment limit in settings, with a channel protocol's own smaller limit applied separately ([byteLimit]).
+ * - **Bad images**: if any image fails to download, is empty, is over the limit or can't be decoded, the whole message starts no task and only gets the reply "the images were not received";
+ *   it does not quietly drop one of them and let the task start with a missing attachment.
+ * - **Quoted images**: when the message carries no image itself but quotes (replies to) a message with images, use the quoted message's images ([withQuoted]);
+ *   when the platform does not include the quoted message's images in the message (Slack thread replies), only the quoted text is carried.
  */
 object ChannelImagePolicy {
     const val MAX_IMAGES = 10
@@ -49,7 +50,7 @@ object ChannelImagePolicy {
 internal fun sha256Hex(bytes: ByteArray): String =
     MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
-/** 按 URL 下载的一张入站图。[name] 给出工作区文件名(参数是处理后的扩展名)。 */
+/** One inbound image downloaded by URL. [name] gives the workspace file name (the argument is the extension after processing). */
 class RemoteImage(
     val url: String,
     val contentType: String?,
@@ -63,8 +64,8 @@ data class SavedChannelImage(
 )
 
 /**
- * 按 URL 收图的渠道(Discord、Slack)共用的落盘:按 [ChannelImagePolicy] 校验,缩到模型预算内,
- * 整批原子地放进任务工作区;发出去的图从工作区 inbox 或导出的 content:// 读。
+ * Shared storage for channels that receive images by URL (Discord, Slack): validated against [ChannelImagePolicy], scaled down to within the model budget,
+ * and the whole batch placed atomically into the task workspace; outgoing images are read from the workspace inbox or from an exported content:// URI.
  */
 class StoredRemoteImages(
     private val tempDir: File,
@@ -75,10 +76,10 @@ class StoredRemoteImages(
     private val maxDownloadBytes: () -> Long,
     private val room: (String) -> Boolean,
     private val openExport: (String) -> InputStream?,
-    /** 入库前缩到 read_file 的图片预算内(5 MiB),GIF 取首帧。 */
+    /** Before storing, scale down to within read_file's image budget (5 MiB); GIFs keep their first frame. */
     private val prepare: (ByteArray, String) -> PreparedInboundImage = ::prepareInboundImage,
 ) {
-    /** [fetch]:这一批用的下载方式(Slack 要带当前 bot token),默认用构造时给的。 */
+    /** [fetch]: the download method for this batch (Slack needs the current bot token); defaults to the one given at construction. */
     suspend fun saveIncoming(
         images: List<RemoteImage>,
         peer: ChannelPeer,
@@ -100,8 +101,8 @@ class StoredRemoteImages(
                     ChannelImagePolicy.checkBytes(bytes, limit)
                     val prepared = prepare(bytes, inboundImageExtension(image.contentType, image.filename))
                     currentCoroutineContext().ensureActive()
-                    // 暂存文件只用批内序号命名,与原始 ID / 文件名的字符和长度彻底隔离,避免同名覆盖或超长写不进去。
-                    // 工作区命名交给 withTaskFiles 编号。
+                    // Staged files are named only by their index within the batch, fully isolated from the characters and length of the original ID / file name, to avoid same-name overwrites or names too long to write.
+                    // Workspace naming is left to the numbering in withTaskFiles.
                     image.name(prepared.extension) to File(batch, "img_$index").apply { writeBytes(prepared.bytes) }
                 }
                 val taskContext = currentCoroutineContext()
@@ -125,7 +126,7 @@ class StoredRemoteImages(
                 }
             }.getOrDefault(false)
         }
-        // TaskService 导出的 content:// 图
+        // content:// image exported by TaskService
         image.uri.startsWith("content://") && image.size > 0L
     }
 
@@ -141,7 +142,7 @@ class StoredRemoteImages(
     }
 
     companion object {
-        /** 只留文件名安全字符、去掉开头的点;空了用 [fallback]。 */
+        /** Keep only characters that are safe in file names and strip leading dots; use [fallback] if nothing is left. */
         fun safeName(raw: String, fallback: String): String =
             raw.replace(Regex("[^A-Za-z0-9._-]"), "_").trimStart('.').ifBlank { fallback }
 

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.memory
 
 import android.content.Context
@@ -6,7 +7,7 @@ import com.wangzan101.mika.chat.ui.LearningActions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** 结果卡片上记忆与技能提示的按钮,作用在进程内同一份记忆与个人技能([memory])上;读写都在后台线程。 */
+/** Buttons for memory and skill notes on result cards, acting on the same in-process memory and personal skills ([memory]); reads and writes are on a background thread. */
 class AppLearningActions(private val context: Context, private val memory: MemoryRuntime) : LearningActions {
     private val store get() = memory.store()
     private val skills get() = memory.skills()
@@ -17,7 +18,7 @@ class AppLearningActions(private val context: Context, private val memory: Memor
     override suspend fun approve(pendingId: String) = io { store.approve(pendingId) }
     override suspend fun forget(memoryId: String) = io { store.forget(memoryId).isSuccess }
     override fun viewSkill(draftId: String) = memory.requestOpen(MemoryOpen(draftId))
-    // 恢复时清掉旧结果,免得下一次一不顺又马上被停用
+    // Clear old outcomes on restore, so that one hitch next time doesn't disable it again right away
     override suspend fun restoreSkill(name: String) {
         io { skills.update(name) {
             it.copy(status = it.restoredStatus(), outcomes = emptyList())

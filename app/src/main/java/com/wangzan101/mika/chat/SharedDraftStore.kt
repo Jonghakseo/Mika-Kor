@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat
 
 import com.wangzan101.mika.settings.FeatureFlags
@@ -12,10 +13,10 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-/** 系统分享附件的私有副本;[fileName] 只由本 App 生成,不保留外部路径。 */
+/** Private copy of a system-shared attachment; [fileName] is generated only by this app, no external path is kept. */
 data class SharedDraftAttachment(val fileName: String, val name: String, val size: Long, val photo: Boolean = true)
 
-/** 一个对话里尚未发送的分享内容。只保存草稿,不包含任何执行状态。 */
+/** Shared content not yet sent in a conversation. Only stores the draft, without any execution state. */
 data class SharedDraft(
     val conversationId: String,
     val text: String,
@@ -24,13 +25,13 @@ data class SharedDraft(
     constructor(conversationId: String, text: String, attachment: SharedDraftAttachment?) :
         this(conversationId, text, listOfNotNull(attachment))
 
-    /** 兼容单附件读取;没有附件时为 null。 */
+    /** Compatible single-attachment read; null when there is no attachment. */
     val attachment: SharedDraftAttachment? get() = attachments.firstOrNull()
 }
 
 /**
- * 系统分享草稿按对话保存的落盘点。对话编号由对话页决定;这里只负责让草稿跨进程存下来。
- * 元数据先写临时文件再改名;附件在写入元数据前已完整复制,外部 URI 授权之后失效也能继续编辑和发送。
+ * Where system share drafts are persisted to disk per conversation. The conversation ID is decided by the chat screen; this only makes the drafts survive across processes.
+ * Metadata is written to a temp file first and then renamed; attachments are fully copied before the metadata is written, so editing and sending still work after the external URI grant expires.
  */
 class SharedDraftStore(private val dir: File) {
     private val metadata: File get() = File(dir, METADATA)
@@ -49,7 +50,7 @@ class SharedDraftStore(private val dir: File) {
     @Synchronized
     fun readPending(): SharedDraft? = readState().second
 
-    /** 保存待用户确认替换的后台分享草稿;进程在确认弹窗期间被回收重建时可恢复。 */
+    /** Saves a background share draft waiting for the user to confirm the replacement; it can be restored when the process is killed and recreated while the confirmation dialog is open. */
     @Synchronized
     fun savePending(draft: SharedDraft): Boolean {
         if (!valid(draft)) return false
@@ -64,14 +65,14 @@ class SharedDraftStore(private val dir: File) {
         write(oldDrafts, null, oldDrafts, oldPending)
     }
 
-    /** 导入工作区期间保留文件副本，即使同会话收到新分享。 */
+    /** Keeps the file copy while it is being imported into the workspace, even if the same conversation receives a new share. */
     @Synchronized
     fun setImporting(fileName: String?, active: Boolean) {
         if (fileName.isNullOrEmpty()) return
         setImporting(listOf(fileName), active)
     }
 
-    /** 导入工作区期间保留多个文件副本，即使同会话收到新分享。 */
+    /** Keeps several file copies while they are being imported into the workspace, even if the same conversation receives a new share. */
     @Synchronized
     fun setImporting(fileNames: Collection<String>, active: Boolean) {
         for (fileName in fileNames) {
@@ -90,7 +91,7 @@ class SharedDraftStore(private val dir: File) {
         }
     }
 
-    /** 保存前要求所有附件已经是本目录里的完整普通文件;失败时不改旧草稿。 */
+    /** Before saving, requires every attachment to already be a complete regular file in this directory; on failure the old draft is not changed. */
     @Synchronized
     fun save(draft: SharedDraft): Boolean {
         if (!valid(draft)) return false
@@ -102,7 +103,7 @@ class SharedDraftStore(private val dir: File) {
         return write(next, nextPending, old, oldPending)
     }
 
-    /** 发送或删除只清理所属对话,其他会话的分享附件继续可用。 */
+    /** Sending or deleting only clears the conversation it belongs to; other conversations' shared attachments stay usable. */
     @Synchronized
     fun clear(conversationId: String) {
         val (old, oldPending) = readState()
@@ -112,7 +113,7 @@ class SharedDraftStore(private val dir: File) {
         write(next, nextPending, old, oldPending)
     }
 
-    /** 移除某个附件([fileName] 非空)或该对话的全部共享附件([fileName] 为空)。 */
+    /** Removes one attachment ([fileName] non-null) or all shared attachments of the conversation ([fileName] null). */
     @Synchronized
     fun removeAttachment(conversationId: String, fileName: String? = null) {
         val old = readState().first.firstOrNull { it.conversationId == conversationId } ?: return
@@ -122,13 +123,13 @@ class SharedDraftStore(private val dir: File) {
         if (remaining.isEmpty() && old.text.isBlank()) clear(conversationId) else save(old.copy(attachments = remaining))
     }
 
-    /** 尚未绑到对话的副本取消时删除;已经保存成功的同一文件不能删。 */
+    /** Deletes a copy not yet bound to a conversation on cancel; the same file if already saved successfully must not be deleted. */
     @Synchronized
     fun discard(attachment: SharedDraftAttachment?) {
         attachment?.let { discardFile(it.fileName) }
     }
 
-    /** 批量清理尚未绑到对话的附件副本;已保存或导入中的文件不动。 */
+    /** Batch-cleans attachment copies not yet bound to a conversation; files already saved or being imported are left alone. */
     @Synchronized
     fun discard(attachments: Collection<SharedDraftAttachment>) {
         attachments.forEach { discardFile(it.fileName) }
@@ -143,7 +144,7 @@ class SharedDraftStore(private val dir: File) {
         attachmentFile(fileName)?.delete()
     }
 
-    /** 清掉复制中断的临时文件、没来得及绑到对话的副本和损坏的元数据。 */
+    /** Clears temp files from interrupted copies, copies that never got bound to a conversation, and corrupted metadata. */
     @Synchronized
     fun cleanup() {
         val (drafts, pending) = readState()
@@ -237,7 +238,7 @@ class SharedDraftStore(private val dir: File) {
                     decodeAttachment(fields, requirePhoto = true) ?: return null
                 }
             }
-            // 兼容旧版单附件格式(attachment)及更早的单图片格式(image,无 photo 标记)。
+            // Compatible with the old single-attachment format (attachment) and the even older single-image format (image, no photo flag).
             "attachment" in o || "image" in o -> {
                 val encoded = o["attachment"] ?: o["image"]
                 val fields = encoded as? JsonObject ?: return null
@@ -254,7 +255,7 @@ class SharedDraftStore(private val dir: File) {
 
     private fun readState(): Pair<List<SharedDraft>, SharedDraft?> = runCatching {
         val root = Json.parseToJsonElement(metadata.readText()) as? JsonObject ?: return emptyList<SharedDraft>() to null
-        // 兼容原来只有一份分享草稿的文件。
+        // Compatible with the old file that held only one share draft.
         val entries = (root["drafts"] as? JsonArray)?.toList() ?: listOf(root)
         val drafts = entries.mapNotNull { (it as? JsonObject)?.let(::decodeDraft) }
         val pending = (root["pending"] as? JsonObject)?.let(::decodeDraft)
@@ -275,7 +276,7 @@ class SharedDraftStore(private val dir: File) {
     }
 
     companion object {
-        // 新导入按当前档位检查;已保存草稿按支持的最高档位校验,调低设置后也不丢附件。
+        // New imports are checked against the current level; saved drafts are validated against the highest supported level, so lowering the setting does not lose attachments.
         private val MAX_ATTACHMENT_BYTES = FeatureFlags.ATTACHMENT_FILE_LIMIT_MB.max().toLong() shl 20
         const val MAX_TEXT_CHARS = 100_000
         const val MAX_ATTACHMENTS = 9

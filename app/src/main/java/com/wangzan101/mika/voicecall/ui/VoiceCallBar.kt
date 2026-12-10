@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voicecall.ui
 
 import androidx.compose.foundation.background
@@ -31,7 +32,7 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import com.wangzan101.mika.voicecall.VoiceCallState
 
-/** 还没结束的那一通(在通、在连、出错等重试);没有或已经挂了为 null。跟着会话状态变。 */
+/** The call that has not ended (in progress, connecting, failed and waiting for a retry); null when there is none or it has hung up. Follows the session state. */
 @Composable
 fun VoiceCallController.liveCall(): VoiceCallHolder? {
     val call = (stage as? VoiceCallStage.InCall)?.call ?: return null
@@ -40,8 +41,8 @@ fun VoiceCallController.liveCall(): VoiceCallHolder? {
 }
 
 /**
- * 通话页不在最上面时,所有页面顶上的一条绿条:「通话中 · 回到通话」和计时,点了回到通话页。
- * 它占了状态栏那一块,下面的页面从它下面开始。
+ * When the call page is not on top, a green bar at the top of every page: "On a call · back to the call" and the timer; tapping it goes back to the call page.
+ * It takes the status bar area, and the page below starts underneath it.
  */
 @Composable
 fun VoiceCallBar(call: VoiceCallHolder, onClick: () -> Unit) {

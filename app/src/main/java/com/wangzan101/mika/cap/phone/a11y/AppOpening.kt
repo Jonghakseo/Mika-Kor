@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import android.content.Intent
@@ -14,23 +15,23 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * 打开 App / 分享 / 链接:启动到虚拟屏,等它到前台,认系统问打开哪一个的选择框。
- * 共享 [AndroidScreen] 的字段与方法经 [screen] 后向引用访问。
+ * Open app / share / links: launch onto the virtual display, wait for it to reach the foreground, recognize the chooser where the system asks which app to open with.
+ * Shared fields and methods of [AndroidScreen] are accessed through the back reference [screen].
  */
 internal class AppOpening(private val screen: AndroidScreen) {
 
     suspend fun openApp(packageName: String, cold: Boolean): ActionResult = open(packageName, null, cold)
 
     /**
-     * 打开装在另一份用户 [userId] 里的那份(调用方先按 [appCopies] 核对过):内置助手启动前再按同一规则核一次那份用户能不能用,
-     * 不能用为 copy_not_found;占用、冷启动都只看这一份。[userId] 就是 Mika 自己的用户时等于 [openApp]。
+     * Open the copy installed in another user [userId] (the caller has checked it against [appCopies] first): before launching, the built-in helper checks again by the same rule whether that user is usable,
+     * and if not, copy_not_found; reservation and cold start only look at this copy. When [userId] is Mika's own user, this equals [openApp].
      */
     suspend fun openAppCopy(packageName: String, userId: Int, cold: Boolean): ActionResult =
         open(packageName, userId.takeIf { it != AndroidScreen.myUser }, cold)
 
     /**
-     * 等别的任务放开 [packageName](模型打开它时要了等):放开指别的屏上已经没有它、占用登记里也没有别的任务占着。
-     * 只在并行任务时有意义,否则没有别的任务和它争。
+     * Wait for other tasks to release [packageName] (requested when the model opened it): released means it is no longer on another display and no other task holds it in the reservation registry.
+     * Only meaningful for parallel tasks; otherwise no other task competes for it.
      */
     suspend fun awaitAppFree(packageName: String, userId: Int?, timeoutMs: Long): AppWait {
         if (!screen.checkOtherTasks) return AppWait.Unsupported
@@ -40,23 +41,23 @@ internal class AppOpening(private val screen: AndroidScreen) {
         }
     }
 
-    /** 这个包([user] 那份)此刻开在 Mika 的另一块屏上(别的任务手里)。 */
+    /** This package (the copy in [user]) is open right now on another of Mika's displays (in another task's hands). */
     internal fun onOtherDisplay(packageName: String, user: Int?): Boolean {
         val other = runCatching { if (user == null) screen.shell.displayOfPackage(packageName) else screen.shell.displayOfPackageInUser(packageName, user) }.getOrDefault(-1)
         return other >= 0 && other != screen.display.current?.displayId
     }
 
-    /** [openApp] / [openAppCopy] 的共同部分;[user] 为空是本来那份。 */
+    /** Shared part of [openApp] / [openAppCopy]; null [user] means the original copy. */
     internal suspend fun open(packageName: String, user: Int?, cold: Boolean): ActionResult = withContext(Dispatchers.IO) {
-        // 同一个 App 不能同时在两块屏上:系统会把整个任务挪过来,等于从另一个任务手里抢走它。装了两份的,两份各算各的
+        // The same app cannot be on two displays at once: the system would move the whole task over, which amounts to taking it from another task. When installed twice, each copy counts separately
         if (screen.checkOtherTasks) {
             if (onOtherDisplay(packageName, user)) return@withContext AndroidScreen.IN_USE_BY_OTHER
             if (!(if (user == null) screen.reserve(packageName) else screen.reserveCopy(packageName, user))) return@withContext AndroidScreen.IN_USE_BY_OTHER
         }
-        // 打开前最上面的窗口:之后冒出来的才可能是这次打开引起的选择框(上次没选、又打开一次时还是同一个选择框)
+        // Top window before opening: only something appearing after it can be a chooser caused by this launch (if nothing was picked last time and it is opened again, it is still the same chooser)
         val before = if (screen.hasDisplay) screen.topWindowPackage().takeIf { it != screen.chooserPackage } else null
         val id = screen.display.get().displayId
-        // 画面新鲜度从这次启动开始算:之后的截图、认字只认这之后到的帧(见 FrameFreshness)
+        // Frame freshness counts from this launch: later screenshots and text recognition only accept frames that arrive after it (see FrameFreshness)
         val startedAt = System.nanoTime()
         screen.beforeOpen(packageName, user)
         fun launch() = when {
@@ -79,15 +80,15 @@ internal class AppOpening(private val screen: AndroidScreen) {
             ShellService.START_USER_NOT_ALLOWED -> return@withContext ActionResult.Failed(AndroidScreen.COPY_NOT_FOUND)
             else -> return@withContext ActionResult.Failed("launch_failed")
         }
-        // 同一个 App 只是回到已有静态页时可能不会来新帧,旧帧仍就是当前画面;冷启动、另一份用户或换 App 必须等新帧。
+        // When the same app just returns to an existing static page, a new frame may never come, and the old frame is still the current screen; a cold start, the other user copy or a different app must wait for a new frame.
         val needsNewFrame = cold || user != null || before != packageName
         awaitOpened(packageName, before, hint = if (code == ShellService.START_OK_COLD_IGNORED) AndroidScreen.HINT_COLD_IGNORED else null, user = user,
             launchedAt = if (needsNewFrame) startedAt else 0L)
     }
 
     /**
-     * 把文字分享给 [packageName]:和 [openApp] 一样第一次用时才建屏、用户正在主屏用它时不打开,打开后同样等它到前台、
-     * 认系统问打开哪一个。这个 App 不收文字分享为 cannot_share。只打开分享页,发不发由模型在那一页上点。
+     * Share text to [packageName]: like [openApp], the display is created on first use, it is not opened while the user is using it on the main screen, and after opening it likewise waits for it to reach the foreground
+     * and recognizes the system asking which app to open with. cannot_share when this app does not accept text shares. Only opens the share page; whether to send is up to the model tapping on that page.
      */
     suspend fun shareText(packageName: String, text: String): ActionResult = withContext(Dispatchers.IO) {
         if (screen.checkOtherTasks) {
@@ -115,19 +116,19 @@ internal class AppOpening(private val screen: AndroidScreen) {
     val canShareImage: Boolean get() = screen.shareImageFile != null
     val canShareVideo: Boolean get() = screen.shareVideoFile != null
 
-    /** 把音频交给目标 App,流程见 [shareFile];音频先由 [AndroidScreen.shareAudioFile] 变成 content URI。 */
+    /** Hand audio to the target app, flow in [shareFile]; the audio is first turned into a content URI by [AndroidScreen.shareAudioFile]. */
     suspend fun shareAudio(packageName: String, path: String, text: String?): ActionResult =
         shareFile(screen.shareAudioFile, packageName, path, text)
 
-    /** 和 [shareAudio] 相同,只是把图片交给目标 App。 */
+    /** Same as [shareAudio], only hands an image to the target app. */
     suspend fun shareImage(packageName: String, path: String, text: String?): ActionResult =
         shareFile(screen.shareImageFile, packageName, path, text)
 
-    /** 和 [shareAudio] 相同,只是把视频交给目标 App。 */
+    /** Same as [shareAudio], only hands a video to the target app. */
     suspend fun shareVideo(packageName: String, path: String, text: String?): ActionResult =
         shareFile(screen.shareVideoFile, packageName, path, text)
 
-    /** 和 [shareText] 相同的打开/占用/等待流程;文件先由 [resolve] 变成 content URI(没有这项能力为 null)。只打开分享页,不发出。 */
+    /** The same open/reserve/wait flow as [shareText]; the file is first turned into a content URI by [resolve] (null when this capability is missing). Only opens the share page, does not send. */
     private suspend fun shareFile(
         resolve: (suspend (path: String) -> ShareableFile?)?,
         packageName: String,
@@ -158,9 +159,9 @@ internal class AppOpening(private val screen: AndroidScreen) {
     }
 
     /**
-     * 在 Mika 的屏上打开 Mika 的兼容性自检页([intent] 指明组件;只给兼容性自检用)。那一页只对 shell 这一级的调用方开放,
-     * 交给内置助手以 shell 身份直接启动到这块屏(助手只认这一个组件);shell 启动不受后台启动页面的限制,Mika 在不在前台都一样。
-     * 之后和 [openApp] 一样等它到 Mika 屏的最上面;第一次用时建屏。
+     * Open Mika's compatibility self-check page on Mika's display ([intent] names the component; only for the compatibility self-check). That page is only open to callers at the shell level,
+     * so it is handed to the built-in helper to launch directly onto this display as shell (the helper only accepts this one component); shell launches are not subject to background activity start limits, so it works whether or not Mika is in the foreground.
+     * After that, like [openApp], wait for it to reach the top of Mika's display; the display is created on first use.
      */
     suspend fun openOwnPage(intent: Intent): ActionResult = withContext(Dispatchers.IO) {
         val before = if (screen.hasDisplay) screen.topWindowPackage().takeIf { it != screen.chooserPackage } else null
@@ -175,8 +176,8 @@ internal class AppOpening(private val screen: AndroidScreen) {
     }
 
     /**
-     * 启动发出之后:等 [packageName] 到 Mika 屏的最上面,或系统先问打开哪一个([before] 是启动前最上面的窗口所在的包)。
-     * [sharing]:这次是分享(App 有几个收分享的页面时系统问用哪一个,选项里不一定有 App 名):最上面换成了系统包的窗口也算在问。
+     * After the launch is issued: wait for [packageName] to reach the top of Mika's display, or for the system to first ask which app to open with ([before] is the package of the top window before the launch).
+     * [sharing]: this is a share (when the app has several share targets, the system asks which to use, and the options may not include the app name): the top changing to a system package's window also counts as asking.
      */
     internal suspend fun awaitOpened(
         packageName: String, before: String?, hint: String?, sharing: Boolean = false, user: Int? = null, launchedAt: Long = 0L,
@@ -185,67 +186,67 @@ internal class AppOpening(private val screen: AndroidScreen) {
         screen.targetPackage = packageName
         screen.chooserPackage = null
         screen.requestedUser = user
-        // 从等待窗口到顶起就保护所有返回路径(包括系统选择器),不是只有最后的成功路径才拦旧帧。
-        // 同 App 静态页可以不另等新帧,但不能借此清掉上一次尚未由新帧解除的保护。
+        // From the start of waiting for the window to reach the top, every return path is guarded (including system choosers), not just the final success path blocking old frames.
+        // A static page of the same app need not wait for a new frame separately, but that cannot be used to clear a guard from the previous launch that a new frame has not yet lifted.
         if (launchedAt > 0) screen.frameGuardSince = launchedAt
-        // 只有确实还在原来的页面,失败后才能继续用原来的静态帧;已经切走或换页时仍须等新帧。
+        // Only when it really is still on the original page can the original static frame keep being used after a failure; if it has switched away or changed page, a new frame must still be waited for.
         fun clearGuardIfUnchanged() {
             val now = screen.foregroundTaskPackage() ?: ScreenReader.topPackage(screen.windows())
             if (now == before && screen.treeHash() == beforeTree) screen.frameGuardSince = null
         }
-        // 打开了:Mika 屏上最上面的任务是它(问不到任务时退回看无障碍读到的最上面的窗口);指定了哪一份时还得是那份用户的任务
+        // Opened: the top task on Mika's display is it (when the task can't be queried, fall back to the top window read through accessibility); when a specific copy was requested, it must also be a task of that user
         fun launched(): Boolean = (screen.foregroundTaskPackage()?.let { it == packageName } ?: (ScreenReader.topPackage(screen.windows()) == packageName)) &&
             (user == null || screen.userOf(runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)).let { it < 0 || it == user })
         fun picker(): String? = if (sharing) screen.systemPickerOf(packageName, before) else null
         val deadline = SystemClock.uptimeMillis() + AndroidScreen.LAUNCH_WAIT_MS
-        // 系统先问打开哪一个时 App 不会自己到前台:看到选择框就不再干等
+        // When the system first asks which app to open with, the app will not reach the foreground by itself: stop waiting idly once the chooser is seen
         while (!launched() && screen.chooserOf(packageName, before) == null && picker() == null && SystemClock.uptimeMillis() < deadline) delay(AndroidScreen.POLL_MS)
         screen.waitStable(AndroidScreen.SETTLE_CAP_MS)
         val onTop = launched()
         val task = if (onTop) screen.shell.topTaskId(screen.displayId) else -1
         screen._target.value = AndroidScreen.TargetApp(packageName, task, if (task >= 0) screen.userOf(task) else user ?: -1)
         if (!onTop && user != null) {
-            // 要的是另一份,系统却先问打开哪一个:自己逐个点选项,认开出来的是哪一份,不交给模型猜
+            // The other copy was requested, but the system first asks which app to open with: tap the options one by one ourselves and recognize which copy opens, instead of leaving the model to guess
             if (chooserTargets(packageName, before) != null) return resolveCopyChooser(packageName, user, before, hint)
                 .also { if (it is ActionResult.Failed) clearGuardIfUnchanged() }
-            // 直接开出来的是这个 App 的别的那份:照实失败,不当成要的那份
+            // What opened directly is the other copy of this app: fail truthfully, do not treat it as the requested copy
             if (screen.foregroundTaskPackage() == packageName) return copyNotOpened(user, screen.userOf(runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)))
                 .also { clearGuardIfUnchanged() }
         }
-        // 系统在问打开哪一个(App 装了两份等):算打开了,等模型选;选完 App 到了前台,之后的动作照常认它是目标。
-        // App 已在最上面时盖着的系统窗口(权限框)不算
+        // The system is asking which app to open with (the app is installed twice etc.): counts as opened, wait for the model to choose; once chosen, the app reaches the foreground and later actions recognize it as the target as usual.
+        // A system window (permission dialog) covering the app when it is already on top does not count
         if (!onTop) screen.chooserOf(packageName, before)?.let { first ->
-            // 第一次碰到时才去问装了几份,好标出哪个是另一份
+            // Only ask how many copies are installed the first time this comes up, so the other copy can be marked
             if (screen.profiles == null) screen.otherProfiles()
             val choice = screen.chooserOf(packageName, before) ?: first
             screen.chooserPackage = choice.packageName
             return screen.ok().copy(chooser = choice, appSwitched = null, switchedByTarget = false)
         }
-        // 分享时系统问用这个 App 的哪个分享页:同样算打开了,等模型选
+        // When sharing, the system asks which of this app's share pages to use: this also counts as opened, wait for the model to choose
         if (!onTop) picker()?.let { pkg ->
             screen.chooserPackage = pkg
             return screen.ok(hint = AndroidScreen.HINT_SHARE_PICKER).copy(appSwitched = null, switchedByTarget = false)
         }
-        // 没打开就照实说,并说清此刻最上面的是什么,不报成功
+        // If it did not open, say so truthfully, and state what is on top right now; do not report success
         if (!onTop) {
             clearGuardIfUnchanged()
             val now = screen.foregroundTaskPackage() ?: ScreenReader.topPackage(screen.windows())
-            // 要的是另一份,最上面却是这个 App 的别的那份
+            // The other copy was requested, but the top is the other copy of this app
             val copy = if (user != null && now == packageName) " (a different copy of the app)" else ""
             return ActionResult.Failed("app_not_in_front", hint = now?.let { "In the foreground now: $it$copy." } ?: "Nothing came to the foreground.")
         }
-        // 树稳定只是窗口到了顶,画面可能还没合成:等这次启动之后的第一帧;等不到就持续拦住旧帧,
-        // 不把上一屏留在缓冲里的残影当这次打开的画面交给模型(issue #253)
+        // A stable tree only means the window reached the top; the frame may not be composed yet: wait for the first frame after this launch; if none comes, keep blocking old frames,
+        // and do not hand the model the afterimage of the previous screen left in the buffer as the frame of this launch (issue #253)
         if (launchedAt > 0) screen.awaitFrameAfter(launchedAt)
-        // 打开了,但另一个包的窗口盖在上面(权限弹窗、账号选择器):照实说是谁,仍算打开了
+        // Opened, but a window from another package covers it (permission popup, account picker): say truthfully whose it is; it still counts as opened
         val cover = ScreenReader.topPackage(screen.windows())?.takeIf { it != packageName }
         return screen.ok(hint = hint).let { if (cover != null) it.copy(coveredBy = cover, appSwitched = null, switchedByTarget = false) else it }
     }
 
     /**
-     * 要的是另一份用户 [user] 里的那份,系统却在 Mika 屏上问打开哪一个(选项可能名字一模一样,看不出哪个是哪份):
-     * 逐个点选项,等开出来,读最上面任务所属的用户;是要的那份就算打开。不是就按一次返回让它退到后台(那可能是用户手上那份的任务,
-     * 不结束它),再打开一次、点下一个。都试过还不是,照实失败 copy_not_opened,说开出来的是哪一份;不把错的那份当成功。
+     * The copy in another user [user] was requested, but the system asks on Mika's display which app to open with (the options may have identical names, so it is impossible to tell which is which):
+     * tap the options one by one, wait for it to open, and read the user of the top task; if it is the requested copy, it counts as opened. If not, press back once to send it to the background (it may be a task of the copy in the user's hands,
+     * so do not end it), then open again and tap the next one. If none of them is it after trying all, fail truthfully with copy_not_opened, saying which copy opened; never treat the wrong copy as success.
      */
     internal suspend fun resolveCopyChooser(packageName: String, user: Int, before: String?, hint: String?): ActionResult {
         fun topTask() = runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)
@@ -276,7 +277,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
             if (runCatching { screen.shell.startAppInUser(screen.displayId, packageName, user, false) }.getOrDefault(ShellService.START_ERROR) != ShellService.START_OK) break
             val until = SystemClock.uptimeMillis() + AndroidScreen.LAUNCH_WAIT_MS
             while (chooserTargets(packageName, before) == null && SystemClock.uptimeMillis() < until) {
-                // 这一次直接开出了要的那份
+                // This time the requested copy opened directly
                 opened()?.let { return it }
                 delay(AndroidScreen.POLL_MS)
             }
@@ -284,7 +285,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
         return copyNotOpened(user, shown)
     }
 
-    /** 要的那份 [user] 没打开;[shown] 是开出来的那份所属的用户(没开出来或读不到为 null / 负数)。 */
+    /** The requested copy [user] did not open; [shown] is the user of the copy that did open (null / negative when nothing opened or it can't be read). */
     internal fun copyNotOpened(user: Int, shown: Int?): ActionResult.Failed {
         val what = when {
             shown == null || shown < 0 -> "Nothing from the app came to the front."
@@ -294,7 +295,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
         return ActionResult.Failed(AndroidScreen.COPY_NOT_OPENED, "$what Requested: the copy in user $user.")
     }
 
-    /** 系统在 Mika 屏上问打开哪一个时,那几个选项的中心点(屏上像素,先后同选项);不是在问为 null。认法同 [chooserOf]。 */
+    /** When the system asks on Mika's display which app to open with, the center points of the options (screen pixels, in option order); null when it is not asking. Recognized the same way as [chooserOf]. */
     internal fun chooserTargets(packageName: String, before: String?): List<Pair<Int, Int>>? {
         val w = ScreenReader.contentWindows(screen.windows()).firstOrNull { it.root != null } ?: return null
         val pkg = w.root?.packageName?.toString() ?: return null

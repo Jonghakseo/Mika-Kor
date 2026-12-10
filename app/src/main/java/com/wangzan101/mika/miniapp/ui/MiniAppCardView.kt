@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp.ui
 
 import android.widget.Toast
@@ -40,7 +41,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** 对话里一轮下面画的一项：存好的小应用一张卡片，写进去的一批一行。 */
+/** One item drawn under a turn in the conversation: one card per saved mini app, one line per written batch. */
 internal sealed interface MiniAppChatItem {
     val id: String
     val name: String
@@ -50,8 +51,8 @@ internal sealed interface MiniAppChatItem {
 }
 
 /**
- * 一轮里记下的几件事([MiniAppMark])拼成要画的几项,按第一次出现的先后:同一个小应用存了几次只画一张卡片
- * (名字用最后一次存的),写进去的每一批一行,同一批不重复。
+ * Turns the events recorded in one turn ([MiniAppMark]) into the items to draw, in order of first appearance: a mini app saved several times gets only one card
+ * (named after the last save), and each written batch gets one line, without repeating a batch.
  */
 internal fun miniAppChatItems(marks: List<MiniAppMark>): List<MiniAppChatItem> {
     val lastName = marks.filter { it.batch == null }.associate { it.id to it.name }
@@ -65,8 +66,8 @@ internal fun miniAppChatItems(marks: List<MiniAppMark>): List<MiniAppChatItem> {
 }
 
 /**
- * 回答下面的小应用卡片(设计稿 §8.4):`miniapp_save` 存好的画成一张卡片(图标、名字,点了打开);`miniapp_run` 写进去的
- * 画成「已记进<名字> · 撤销」一行,点名字打开,点撤销在后台撤掉那一批,撤掉后换成「已撤销」,不能再点。
+ * Mini app cards under an answer (design doc §8.4): one saved by `miniapp_save` is drawn as a card (icon and name; tap to open); writes by `miniapp_run`
+ * are drawn as a "Recorded in <name> · Undo" line: tap the name to open, tap Undo to undo that batch in the background; once undone it changes to "Undone" and can't be tapped again.
  */
 @Composable
 fun MiniAppCards(marks: List<MiniAppMark>) {
@@ -108,7 +109,7 @@ private fun WroteLine(item: MiniAppChatItem.Wrote) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val text = stringResource(R.string.miniapp_chat_wrote, item.name)
-    // 撤掉了(这次打开对话里点的)就不再给撤销;重开对话后再点,端口回「已经撤销过」时同样换成「已撤销」
+    // Once undone (tapped while the conversation was open this time), Undo is no longer offered; if tapped again after reopening the conversation, it also changes to "Undone" when the port answers "already undone"
     var undone by rememberSaveable(item.id, item.batch) { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     Row(
@@ -145,6 +146,6 @@ private fun WroteLine(item: MiniAppChatItem.Wrote) {
     }
 }
 
-/** 撤销的结果算不算「已撤销」:撤掉了,或者之前已经撤过(别处撤的、重开对话后再点的)。 */
+/** Whether an undo result counts as "Undone": it was undone, or it had already been undone before (elsewhere, or tapped again after reopening the conversation). */
 internal fun undoneBy(r: ActionResult?): Boolean =
     r is ActionResult.Wrote || (r is ActionResult.Rejected && r.code == "already_undone")

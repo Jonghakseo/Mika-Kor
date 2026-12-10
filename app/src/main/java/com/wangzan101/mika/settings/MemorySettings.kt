@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,18 +13,18 @@ import kotlinx.serialization.json.put
 import java.io.File
 
 /**
- * 「记忆与技能」的开关:[useMemory] 总开关(关 = 不检索、不注入、不提取、不提供记忆工具);
- * [autoRemember]「自动记住我说过的事」;[learnSkills]「从办成的任务里学技能」(默认开,学到的要用户收下才用)。
+ * Switches for "Memory & skills": [useMemory] is the master switch (off = no retrieval, no injection, no extraction, no memory tools);
+ * [autoRemember] "Remember what I say"; [learnSkills] "Learn from past tasks" (on by default; what's learned is used only after the user accepts it).
  */
 data class MemorySwitches(
     val useMemory: Boolean = true,
     val autoRemember: Boolean = true,
     val learnSkills: Boolean = true,
-    /** 任务结束时自动记一条跨会话摘要,供下次同类任务检索;关掉就既不记、也不提供检索工具。 */
+    /** When a task ends, automatically record a cross-conversation summary for later similar tasks to retrieve; when off, nothing is recorded and no retrieval tool is offered. */
     val rememberTasks: Boolean = true,
     /**
-     * 「让 Mika 自己归纳着记」:用户让它记的时候,内容里有用户没亲口说过的具体值(它自己总结、推断出来的)也存,
-     * 来源另标成 Mika 归纳的。默认关:只记用户亲口说的,别的不收。
+     * "Let Mika write its own conclusions to memory": when the user asks it to remember something, content with concrete values the user never said themselves (summarized or inferred by Mika) is stored too,
+     * with the source marked separately as Mika's conclusion. Off by default: only what the user said themselves is stored, nothing else.
      */
     val inferMemories: Boolean = false,
 ) {
@@ -31,8 +32,8 @@ data class MemorySwitches(
 }
 
 /**
- * 开关存成一个小 JSON 文件;读不懂按默认值。
- * 旧版本存下的文件没有 [LEARN_DEFAULT_APPLIED]:那时「学技能」默认关,读的时候升级一次打开;之后一存就带上它,用户手动关掉就保持关闭。
+ * Switches stored as a small JSON file; unreadable means defaults.
+ * Files saved by old versions lack [LEARN_DEFAULT_APPLIED]: back then "learn skills" was off by default, so it is upgraded to on once when read; every save after that includes it, and if the user turns it off by hand it stays off.
  */
 class MemorySettings(private val file: File) {
     private val _switches = MutableStateFlow(read())

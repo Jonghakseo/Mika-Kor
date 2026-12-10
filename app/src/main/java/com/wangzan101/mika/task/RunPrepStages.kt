@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.cap.sandbox.SandboxDirs
@@ -35,26 +36,26 @@ import com.wangzan101.mika.core.cap.web.WEB
 import com.wangzan101.mika.task.TaskRun.Companion.WEB_FRAME_MS
 import com.wangzan101.mika.task.TaskRun.Companion.TAG
 
-// 运行装配:模型、运行记录、记忆与知识、网页、提示词
+// Run assembly: models, run record, memory and knowledge, web, prompts
 internal suspend fun TaskRun.assembleModels(snapshot: TaskModelSnapshot): RunModels? {
     val model = snapshot.main ?: return null
-    // 用户在浏览器页上对着一页问的:那一页借给这个任务当当前网页标签(见 PageLoans);开跑时页面还开着才借得到
+    // The user asked about a page in the browser page: that page is lent to this task as the current web tab (see PageLoans); it can only be lent if the page is still open when the run starts
     val pageLoan = if (provenance.origin == RunOrigin.Ui) withContext(Dispatchers.Main) { UserBrowser.existing()?.claim(conversationId, key) } else null
     val light = snapshot.light
     val decision = env.decisionModel(service)
-    // 同一模型分成两个实例并不会更便宜或更快;禁止它给批量/收尾工具反而只会增加改派和逐步操作。
-    // 这只跳过逐步分工,轻量角色仍可用于意图判断、标题和收尾等辅助调用。
+    // Splitting the same model into two instances is not cheaper or faster; denying it the batch/finishing tools would only add reassignments and step-by-step operations.
+    // This only skips the per-step split; the light role is still used for helper calls such as the intent check, titles and finishing.
     val routedLight = light?.takeIf { snapshot.routeLightSeparately }
     val vision = snapshot.vision
     val visionFallbacks = snapshot.visionFallbacks
     val lightFallbacks = snapshot.lightFallbacks
 
     val (knowledge, skills) = withContext(Dispatchers.IO) {
-        // 不是主人在说话:只用随 App 带的知识,主人自己写的、学到的笔记不给
+        // Not the owner speaking: only use the knowledge shipped with the app, not the notes the owner wrote or that were learned
         if (guest) return@withContext KnowledgeStore(KnowledgeStore.loadBundled()) to GuideCatalog.loadBundled()
-        // 用户对某个 App/站点的补充放在私有目录 personal/apps、personal/sites 下
+        // The user's additions for an app/site are kept in the private directories personal/apps and personal/sites
         val userNotes = KnowledgeStore.loadNotes(File(service.filesDir, "personal"))
-        // 自学的 App 知识里改名前写下的工具名换成现在的
+        // In self-learned app knowledge, replace tool names written before renames with the current ones
         val learnedNotes = legacyNames().let { legacy -> memoryRuntime.appKnowledge().notes().mapValues { it.value.copy(text = legacy.rewrite(it.value.text)) } }
         KnowledgeStore(KnowledgeStore.loadBundled(), userNotes, learnedNotes) to GuideCatalog.loadBundled()
     }
@@ -68,7 +69,7 @@ internal suspend fun TaskRun.assembleRecord(a: RunAssembly): RunRecord {
     val resources = a.resources
     val traces = a.traces
     val traceTicket = a.traceTicket
-    // 记录开不起来就不记,任务照跑
+    // If the record can't be opened, don't record; the task runs anyway
     val sink: RunSink = withContext(Dispatchers.IO) {
         runCatching {
             val runs = RunStore(service).also { runStore = it }
@@ -91,14 +92,14 @@ internal suspend fun TaskRun.assembleRecord(a: RunAssembly): RunRecord {
 internal suspend fun TaskRun.assembleMemory(m: RunModels, ph: RunPhone): RunMemory {
     val skills = m.skills
     val phoneScreen = ph.phoneScreen
-    // 装了哪些 App:每个任务读一次,读不到就当没有;参考资料用
+    // Which apps are installed: read once per task, treated as none if it can't be read; used as reference material
     val apps = try { phoneScreen.listApps() } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
     val speed = FeatureFlags.get(service).speedFlags()
-    // 记忆与个人技能:进程内同一份;总开关关着就不给记忆(不检索、不注入、不提取、没有记忆工具)
+    // Memory and personal skills: one shared copy in the process; when the master switch is off there is no memory (no retrieval, no injection, no extraction, no memory tools)
     val switches = memoryRuntime.settings().switches.value.let { sw ->
         sw.copy(learnSkills = env.evalHooks.learnSkills ?: sw.learnSkills, autoRemember = env.evalHooks.rememberMemory ?: sw.autoRemember)
     }.let { sw ->
-        // 不是主人在说话:和记忆总开关关着一样(不检索、不注入、不提取、没有记忆工具),也不学技能、不记任务摘要
+        // Not the owner speaking: same as the memory master switch being off (no retrieval, no injection, no extraction, no memory tools), and no skill learning or task summaries either
         if (guest) sw.copy(useMemory = false, autoRemember = false, learnSkills = false, rememberTasks = false) else sw
     }
     val memory = if (switches.useMemory) withContext(Dispatchers.IO) { memoryRuntime.store() } else null
@@ -106,10 +107,10 @@ internal suspend fun TaskRun.assembleMemory(m: RunModels, ph: RunPhone): RunMemo
     val profileSnapshot = if (switches.useMemory) withContext(Dispatchers.IO) {
         runCatching { memoryRuntime.profile().snapshot() }.onFailure { Log.w(TAG, "profile unavailable", it) }.getOrDefault(emptyList())
     } else emptyList()
-    // 用户本次说的话:记忆的引文、按用户要求写下技能的引文都据此核对(只在内存里,任务开始清空)
+    // What the user said this time: quotes in memories and quotes in skills written at the user's request are checked against it (in memory only, cleared at task start)
     val utterances = UserUtterances()
-    // 改名前沉淀的个人技能:里面的旧工具名载入时换成现在的
-    // 插件技能取任务开始时的快照:任务中途启停插件,下一次任务才生效
+    // Personal skills accumulated before renames: old tool names in them are replaced with the current ones on load
+    // Plugin skills use a snapshot taken at task start: enabling or disabling plugins midway takes effect on the next task
     val catalog = if (guest) skills else GuideCatalog.withPersonal(
         skills, memoryRuntime.skills(), legacyNames()::rewrite,
         plugins = (service.application as MikaApp).plugins.skillsSnapshot(),
@@ -123,20 +124,20 @@ internal suspend fun TaskRun.assembleWeb(a: RunAssembly, ph: RunPhone): LazyWebP
     val resources = a.resources
     val side = a.side
     val metrics = ph.metrics
-    // 内置浏览器:每个任务自己的后台网页显示、标签池和脚本引擎,第一次打开网址时才建(只用手机的任务不建);
-    // 系统里没有 WebView 时不提供网页工具
+    // Built-in browser: each task's own background web display, tab pool and script engine, built only when a URL is first opened (not built for tasks that only use the phone);
+    // no web tools are offered when the system has no WebView
     val webInstalled = runCatching { WebViewCompat.getCurrentWebViewPackage(service) != null }.getOrDefault(false)
     val web = if (!webInstalled) null else LazyWebPort {
         val stack = resources.acquire(Dispatchers.Main, WebStack::close) { WebStack.create(
                 service, key, metrics.widthPixels, metrics.heightPixels, metrics.densityDpi,
-                // 下载、上传走当前任务解析出的工作区:只是 App 私有目录里的文件夹,不要求沙箱已装好
+                // Downloads and uploads go through the workspace resolved for the current task: it is just a folder in the app's private directory and does not require the sandbox to be installed
                 workspace = SandboxDirs(service).let { d -> WebStack.Workspace(d.workspace(workspaceKey), d.gate, d.tree) },
             ) }
         webStack = stack
-        // 模型用 web_keep_open 标过的那一页,任务结束时留在后台,记在这一轮名下(对话里那一轮下面显示、关了补一句)
+        // The page the model marked with web_keep_open stays in the background when the task ends and is recorded under this turn (shown under that turn in the conversation, with a line added when it is closed)
         stack.keepOrigin = { KeptOrigin(conversationId, runState._runId.value, goal) }
         side.launch {
-            // 网页界面时画中画显示网页显示的画面;换界面时先清掉上一边的画面;怎么显示见 WebPreview
+            // On the web surface the picture-in-picture shows the frame of the web display; when the surface changes, the other side's frame is cleared first; how it is shown is in WebPreview
             var last: String? = null
             while (true) {
                 delay(WEB_FRAME_MS)
@@ -146,7 +147,7 @@ internal suspend fun TaskRun.assembleWeb(a: RunAssembly, ph: RunPhone): LazyWebP
                     runState._frames.value = null
                     last = surface
                 }
-                // 当前标签是借来的那一页时它就在用户眼前,和接管中一样不放画面
+                // When the current tab is the borrowed page it is right in front of the user, so, as during a takeover, no frame is shown
                 val show = WebPreview.of(onWeb = surface == WEB, hasTab = stack.hasVisibleTab, handedOver = stack.handedOver || stack.onBorrowedTab)
                 when (show) {
                     WebPreview.Frames -> withContext(Dispatchers.IO) { stack.host.latestFrame() }?.let { runState._frames.value = it }
@@ -166,7 +167,7 @@ internal suspend fun TaskRun.lendPage(a: RunAssembly, m: RunModels, ph: RunPhone
     var dispatcher by a::dispatcher
     val pageLoan = m.pageLoan
     val phoneScreen = ph.phoneScreen
-    // 借来的页面:开局就建好网页这一套,把它当当前标签借进去;用户摸了它就暂停(此刻正在手机屏上操作时不算)
+    // Borrowed page: build the web stack at the start of the run and lend the page in as the current tab; pause when the user touches it (not counted while the task is operating on the phone screen at this moment)
     if (pageLoan != null && web != null && web.prepare()) webStack?.let { stack ->
         withContext(Dispatchers.Main) {
             stack.borrowedTouches = { pageLoan.touches }
@@ -185,29 +186,29 @@ internal suspend fun TaskRun.lendPage(a: RunAssembly, m: RunModels, ph: RunPhone
 
 internal suspend fun TaskRun.assemblePrompt(a: RunAssembly, priorTurns: List<Turn>): RunPrompt {
     val tokenBudget = a.tokenBudget
-    // 这个对话里用户发来的屏幕(跟着对话存在工作区里)
+    // Screens the user sent in this conversation (stored in the workspace along with the conversation)
     val userScreens = (service.application as MikaApp).userScreens.source(conversationId)
-    // 人格是设置里选的在用的那一套,对所有对话一样;条件检查是内部只读 JSON 检查,不继承人格。
-    // 评测换掉模型来源时也不带(和备援链一样):这台设备上选了什么人格不该改变评测结果。
-    // 对话旁文件里以前存的绑定不再读。
+    // The persona is the active one selected in settings, the same for all conversations; a condition check is an internal read-only JSON check and does not inherit the persona.
+    // It is also left out when an evaluation replaces the model source (like the fallback chain): the persona chosen on this device should not change evaluation results.
+    // Bindings previously stored in the file next to a conversation are no longer read.
     val persona = if (conditionCheck || !FeatureFlags.get(service).persona() ||
         env.modelFactory !== TaskEnvironment.defaultModelFactory) null
     else (service.application as MikaApp).personas.active()
-    // 称呼是助理的自称(默认 Mika):身份句和人格层的固定头都用它。
+    // The nickname is what the assistant calls itself (Mika by default): both the identity sentence and the fixed header of the persona layer use it.
     val assistant = PersonaPrompt.nickname(persona?.nickname)
-    // 人格拼在身份、准则、通用规则之后;子任务和主任务用同一份。
-    // 选项全默认、正文也为空时没有可拼的层。
+    // The persona goes after the identity, guidelines and general rules; subtasks and the main task use the same one.
+    // When all options are default and the body is empty too, there is no layer to add.
     val personaLayer = persona?.let { PersonaPrompt.layer(it.name, it.prompt, it.style, assistant) }
     val appLang = AppLanguage.current(service)
     val promptWithPersona = SystemPrompt.withPersona(SystemPrompt.identity(assistant), personaLayer)
-    // 群里那一轮:告诉模型这是群聊、说话的是不是用户本人
+    // A turn in a group: tell the model this is a group chat and whether the speaker is the user themselves
     val groupPeer = channelPeer?.takeIf { it.group != null }
     val withGroup = groupPeer?.let { peer ->
         val owner = (service.application as MikaApp).channels.runtimeFor(peer.channelId)?.isOwnerSender(peer) == true
         SystemPrompt.inGroup(promptWithPersona, owner, peer.peerId)
     } ?: promptWithPersona
     val basePrompt = SystemPrompt.withLanguage(withGroup, appLang.tag)
-    // 这一轮用了人格:拼出了人格层,或者只改了称呼;两样都没有就不记
+    // This turn used a persona: a persona layer was built, or only the nickname was changed; if neither, nothing is recorded
     val personaLabel = if (persona != null && (personaLayer != null || assistant != PersonaPrompt.DEFAULT_NICKNAME)) {
         Redactor.text("${persona.name} · v${persona.revision}")
     } else null
@@ -216,7 +217,7 @@ internal suspend fun TaskRun.assemblePrompt(a: RunAssembly, priorTurns: List<Tur
         priorTurns,
         provenance, if (conditionCheck) setOf("web", "sandbox") else null, readOnly = conditionCheck,
         stepBudget = stepLimit, tokenBudget = tokenBudget, preauthorizedCallNumber = preauthorizedCallNumber,
-        // 条件检查只读、不装小应用,限定只给写入的那一次
+        // Condition checks are read-only and get no mini apps; the scope is only given to the run that writes
         miniappScope = miniappScope.takeIf { !conditionCheck }, miniappFeed = miniappFeed.takeIf { !conditionCheck },
         guest = guest)
     return RunPrompt(userScreens, basePrompt, personaLabel, runSpec)

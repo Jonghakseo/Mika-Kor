@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.setup
 
 import kotlinx.coroutines.CancellationException
@@ -48,9 +49,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * 内置助手的自动恢复和那几项能力。跑 shell 命令用 [runner](经助手或已配对的连接;两样都没有时不给);
- * 能力与开机结果记在 [settings];[control] 是内置助手本身。由 [com.wangzan101.mika.cap.phone.PhoneServices] 建一份,
- * App 启动时由 [start] 开始看着连接。
+ * Automatic recovery of the built-in helper and those capabilities. Shell commands run through [runner] (via the helper or a paired connection; not provided when neither exists);
+ * capabilities and boot results are recorded in [settings]; [control] is the built-in helper itself. [com.wangzan101.mika.cap.phone.PhoneServices] builds one instance,
+ * and [start] begins watching the connection when the app starts.
  */
 class BuiltinShellRecovery(
     context: Context,
@@ -64,14 +65,14 @@ class BuiltinShellRecovery(
     private var started = false
 
     val permissions: RecoveryPermissions by lazy {
-        // 助手在运行(不论怎么起的)或配对过,命令就有路可走
+        // When the helper is running (however it was started) or has been paired, commands have a way through
         RecoveryPermissions({ runner.takeIf { control.status.value == BuiltinShellStatus.Running || control.paired } }, settings, app.packageName,
             paused = MikaPause.get(app)::paused)
     }
 
     /**
-     * 无障碍服务没在运行时自动打开它;结果([AccessibilityRepair.last])给设置页说一句。
-     * App 自己有修改系统设置的授权(「重启后自动恢复」给的)就直接写,不必等助手;没有才经助手。
+     * Automatically turn on the accessibility service when it isn't running; the result ([AccessibilityRepair.last]) gives the settings page a line to show.
+     * When the app itself holds the permission to modify system settings (granted by "Restore after restart"), write directly without waiting for the helper; only otherwise go through the helper.
      */
     val accessibilityRepair = AccessibilityRepair(
         restart = { gap -> if (canWriteSecure()) restartDirectly(gap) else permissions.restartAccessibility(gap) },
@@ -84,7 +85,7 @@ class BuiltinShellRecovery(
     private fun canWriteSecure() =
         app.checkSelfPermission(PermissionCommands.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
 
-    /** 和 [RecoveryPermissions.restartAccessibility] 同样的步骤,只是由 App 自己写系统设置:没有就加上,有却没绑定就去掉再加回。 */
+    /** The same steps as [RecoveryPermissions.restartAccessibility], except that the app writes the system setting itself: add it if missing; if present but not bound, remove it and add it back. */
     private suspend fun restartDirectly(gapMs: Long): PermissionResult = withContext(Dispatchers.IO) {
         val cr = app.contentResolver
         val me = PermissionCommands.accessibilityService(app.packageName)
@@ -99,9 +100,9 @@ class BuiltinShellRecovery(
                 write(AccessibilityList.without(current, me))
                 withContext(NonCancellable) {
                     delay(gapMs)
-                    // 去掉之后、加回之前用户暂停了 Mika:不加回,暂停本来就要无障碍关着
+                    // The user paused Mika after the removal and before adding it back: don't add it back, pausing requires accessibility to be off anyway
                     if (MikaPause.get(app).paused()) return@withContext
-                    // 加回失败时把原来的列表(连同总开关)写回,不让 Mika 从列表里消失;这次仍按加回失败报
+                    // When adding back fails, write the original list (together with the master switch) back so Mika doesn't disappear from the list; this time is still reported as a failed add-back
                     try {
                         write(AccessibilityList.with(read(), me))
                     } catch (e: Exception) {
@@ -122,19 +123,19 @@ class BuiltinShellRecovery(
     }
 
     /**
-     * 助手每次变成运行中(刚配对完、掉线后重起、App 启动时本来就配过对、开机自动恢复连上),就把默认打开、
-     * 用户没关掉、还没生效的几项补上。这几条路最后都落到同一个状态,所以只在这里看,不在各处分别调。
-     * 同时看着无障碍服务:没在运行、又有办法写系统设置(App 自己有授权或助手在运行)时,自动打开它。
+     * Each time the helper becomes running (just paired, restarted after dropping, already paired when the app starts, connected by boot auto-restore), apply the items that are on by default,
+     * not turned off by the user and not yet in effect. All these paths end in the same state, so watch only here instead of calling from each place.
+     * Also watch the accessibility service: when it isn't running and there is a way to write system settings (the app has the permission or the helper is running), turn it on automatically.
      */
     @Synchronized
     fun start() {
         if (started) return
         started = true
-        // 完全退出或暂停了 Mika 期间都不动系统设置;恢复时这两个流会重新判断
+        // Don't touch system settings while Mika is fully quit or paused; on resume these two flows re-evaluate
         val active = combine(FeatureFlags.get(app).quitChanges(), MikaPause.get(app).state) { quit, paused -> !quit && !paused }
         scope.launch { permissions.applyWhenRunning(control.status, active) }
         val service = accessibility
-        // 启动时看一眼:被强行停止后系统会把服务从列表里拿掉,或者在列表里却迟迟不绑定;记下来给诊断信息
+        // Take a look at startup: after a force stop the system removes the service from the list, or it is in the list but never gets bound; record this for diagnostics
         val initial = service.value
         val seen = settings.accessibilitySeen
         scope.launch {
@@ -148,8 +149,8 @@ class BuiltinShellRecovery(
     }
 
     /**
-     * 开机后用户解锁过没有([UserManager.isUserUnlocked]):没解锁时无障碍服务本来就绑不上,自动修复先不动;
-     * 收到 [Intent.ACTION_USER_UNLOCKED] 时重读一次,让自动修复再判断。整个进程一份。
+     * Whether the user has unlocked since boot ([UserManager.isUserUnlocked]): before unlocking the accessibility service can't bind anyway, so automatic repair waits;
+     * on [Intent.ACTION_USER_UNLOCKED] read it again so automatic repair re-evaluates. One per process.
      */
     private val userUnlocked: StateFlow<Boolean> by lazy {
         fun read() = runCatching { app.getSystemService(UserManager::class.java)?.isUserUnlocked }.getOrNull() != false
@@ -160,12 +161,12 @@ class BuiltinShellRecovery(
             val filter = IntentFilter(Intent.ACTION_USER_UNLOCKED)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) app.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
             else app.registerReceiver(receiver, filter)
-            trySend(read()) // 注册前后之间的变化
+            trySend(read()) // Changes between before and after registration
             awaitClose { runCatching { app.unregisterReceiver(receiver) } }
         }.stateIn(scope, SharingStarted.Eagerly, read())
     }
 
-    /** 系统列表里有没有 Mika(跟着系统设置的变化)和服务实例是否连着(跟着连上、断开)。整个进程一份。 */
+    /** Whether Mika is in the system list (follows changes to system settings) and whether the service instance is connected (follows connects and disconnects). One per process. */
     val accessibility: StateFlow<A11yObservation> by lazy { serviceObservations() }
 
     private fun serviceObservations(): StateFlow<A11yObservation> {
@@ -184,23 +185,23 @@ class BuiltinShellRecovery(
             .stateIn(scope, SharingStarted.Eagerly, A11yObservation(enabled(), ScreenAccessibility.instance.value != null))
     }
 
-    /** 解除配对:先趁连接还在收回授权,再删配对。 */
+    /** Unpair: first revoke the permissions while the connection is still there, then delete the pairing. */
     suspend fun unpair() {
         val a11yApplied = settings.consent.value.isApplied(RecoveryCapability.Accessibility)
         val result = permissions.revokeAll()
-        // 连接已经不在时,无障碍服务至少能自己关掉;电池白名单和修改系统设置的授权只能靠连接收回
+        // When the connection is already gone, the accessibility service can at least turn itself off; the battery allowlist and the permission to modify system settings can only be revoked over the connection
         if (result != PermissionResult.Done && a11yApplied) {
             runCatching { ScreenAccessibility.instance.value?.disableSelf() }
         }
         control.unpair()
     }
 
-    /** 开机后按已生效的「重启后自动恢复」重新打开无线调试并重起助手;不需要动手时返回 null。 */
+    /** After boot, per the active "Restore after restart", turn Wireless debugging on again and restart the helper; returns null when nothing needs doing. */
     suspend fun restoreAfterBoot(): RestoreOutcome? {
-        // 用户暂停了 Mika:开机也不替他打开无线调试、不重起助手
+        // The user paused Mika: even at boot, don't turn on Wireless debugging for them or restart the helper
         if (MikaPause.get(app).paused()) return null
-        // 没配对过(助手是电脑经 USB 起的):Mika 自己起不来助手,不去动无线调试;
-        // 用 root 启动、Shizuku 模式或 Shizuku 已就绪时,也不去动无线调试
+        // Never paired (the helper was started from a computer over USB): Mika can't start the helper itself, so leave Wireless debugging alone;
+        // also leave Wireless debugging alone when starting with root, in Shizuku mode or when Shizuku is ready
         if (!control.paired || control.rootStart || control.shizukuStart || control.transport == ShellTransport.Shizuku) return null
         val holds = app.checkSelfPermission(PermissionCommands.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
         when (BootRestore.gate(Build.VERSION.SDK_INT, settings.consent.value, holds)) {
@@ -209,7 +210,7 @@ class BuiltinShellRecovery(
             BootRestore.Gate.Act -> Unit
         }
         val cr = app.contentResolver
-        // 能力检测:写入被拒(抛异常/返回 false)或写了读回来不是 1,都当这台手机不支持
+        // Capability check: if the write is rejected (throws/returns false) or the value read back after writing isn't 1, treat this phone as unsupported
         val written = DeveloperSettings.turnOnWirelessDebugging(cr) && DeveloperSettings.wirelessDebugging(cr)
         if (!written) return RestoreOutcome.SettingUnavailable.also(settings::recordRestore)
 
@@ -218,7 +219,7 @@ class BuiltinShellRecovery(
                 inputs = {
                     RecoveryInputs(
                         paired = control.paired,
-                        // 不在信任的 Wi-Fi 上时系统会把开关拨回去:每轮重读,拨回去就停
+                        // The system flips the switch back when not on a trusted Wi-Fi: re-read every round, and stop once it is flipped back
                         wirelessDebugging = DeveloperSettings.wirelessDebugging(cr),
                         status = control.status.value,
                     )
@@ -231,7 +232,7 @@ class BuiltinShellRecovery(
     }
 
     private companion object {
-        /** 开机广播 goAsync 之后约有一分钟;留余量。 */
+        /** About one minute is available after goAsync in the boot broadcast; leave a margin. */
         const val BOOT_BUDGET_MS = 50_000L
     }
 }

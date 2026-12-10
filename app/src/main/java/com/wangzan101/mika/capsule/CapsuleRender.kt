@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import android.util.Log
@@ -10,7 +11,7 @@ import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
 import com.wangzan101.mika.capsule.CapsuleController.Snapshot
 import com.wangzan101.mika.capsule.CapsuleController.Companion.TAG
 
-// 胶囊:按状态渲染窗口、显隐同步与复位
+// Capsule: render windows by state, sync visibility and reset
 internal fun CapsuleController.render(s: Snapshot) {
     last = s
     val service = s.service
@@ -39,23 +40,23 @@ internal fun CapsuleController.render(s: Snapshot) {
         hide(clearLastLook = s.mode == CapsuleMode.Off || !suppressed)
         return
     }
-    // App 已交到你手上:顶部那一条代替卡片
+    // The app has been handed to you: the bar at the top replaces the card
     if (shown.kind == CapsuleKind.HandedOver) resetCard()
     view = shown
-    // 扇形开着时变成急事(或 App 交到你手上):扇形直接收起(不放动效),胶囊马上照现在的样子出来
+    // Became urgent (or the app was handed to you) while the arc is open: the arc collapses directly (no animation) and the capsule shows its current look right away
     if (CapsuleLauncher.closesOnChange(arcOpen, shown.kind)) closeArc(instant = true)
-    // 变成急事:入口指定的那张让开,卡片照常挑出那件事(急事排在最前)
+    // Became urgent: the card pinned by the shortcut steps aside, and the card picks that item as usual (urgent ones come first)
     if (shown.kind.needsYou) {
         pinned = null
         savedList = false
         savedFill = null
     }
     card = if (expanded) pinned ?: CapsuleCards.of(model.cardRuns(), follow, idle, s.kept) else null
-    // 卡片里展开着哪个对话(不是被常用任务列表、填写框盖着),它办完的结果就算看过了,扇形里不再留「看结果」
+    // Whichever conversation is expanded in the card (not covered by the saved task list or the fill-in form) has its finished results counted as seen; the arc no longer keeps "See result" for it
     if (!savedList && savedFill == null) (card as? CardView.Chat)?.let(CapsuleCards::conversationOf)?.let(model::viewed)
     if (expanded && card == null) resetCard()
     updateThread(card as? CardView.Chat, s.runs)
-    // 换成了没有输入框的内容(例如变成要你同意):输入框收起,焦点还给下面的 App
+    // Switched to content without a composer (e.g. it now needs your approval): close the composer and give focus back to the app below
     if (inputUi.open && card?.let(CapsuleCards::input) == null) closeInput()
     val detail = card as? CardView.Detail
     val keptCard = card as? CardView.Kept
@@ -85,20 +86,20 @@ internal fun CapsuleController.render(s: Snapshot) {
     lastLook = nowLook
     applyDrag()
     place()
-    // 扇形开着:按新的样子重拼(进度变了、办完了),按钮数变了位置跟着重摆;正在收起时不动,让它缩完
+    // Arc open: reassemble it for the new look (progress changed, finished); if the number of buttons changed, their positions are relaid; leave it alone while collapsing so it can finish shrinking
     if (arcOpen && !arcClosing) layoutArc()
     _showing.value = true
 }
 
-/** 加上几个窗口(先一颗的,再卡片的,扇形在最上面);有一个加不上就都不要,退回通知。 */
+/** Add the windows (first the ball's, then the card's, with the arc on top); if any one fails to be added, drop them all and fall back to the notification. */
 internal fun CapsuleController.openWindows(service: ScreenAccessibility): OverlayWindow? {
     val overlays = service.overlays()
-    // 面板先加,在一颗下面:按着说话时压暗的那层不盖住胶囊
+    // The panel is added first so it sits below the ball: the dimming layer while holding to talk does not cover the capsule
     val panel = overlays.open(OverlayPlacement(Gravity.TOP or Gravity.LEFT), touchable = false) { VoicePanelOverlay() }
-    // 正常显示的一颗:点在它外面收起贴边(半圆状态、卡片/扇形开着时由 [CapsuleEdge.shouldTuckOnOutside] 挡掉)
+    // The ball shown normally: a tap outside it tucks it to the edge (blocked by [CapsuleEdge.shouldTuckOnOutside] in the half-circle state and while the card/arc is open)
     val ball = overlays.open(OverlayPlacement(Gravity.TOP or Gravity.RIGHT), onOutside = ::outside, allowOffscreen = true) { CapsuleOverlay() }
     val cardW = ball?.let { overlays.open(OverlayPlacement(Gravity.TOP or Gravity.CENTER_HORIZONTAL), ::outside) { CardOverlay() } }
-    // 扇形一块窗口:点在它外面收起扇形(没开时什么都不做)
+    // One window for the arc: a tap outside it collapses the arc (does nothing when not open)
     val arcW = cardW?.let { overlays.open(OverlayPlacement(Gravity.TOP or Gravity.LEFT), ::closeArc) { ArcOverlay() } }
     if (ball == null || cardW == null || arcW == null) {
         ball?.close()
@@ -114,7 +115,7 @@ internal fun CapsuleController.openWindows(service: ScreenAccessibility): Overla
     panelWindow = panel
     windowOn = service
     syncWindowVisibility()
-    // 新加的面板窗口先藏起来:没在说话时它不该在屏幕上留任何东西
+    // Hide the newly added panel window first: when not talking it must leave nothing on screen
     syncPanelWindow()
     for (it in listOf(ball, cardW)) it.onResize(::place)
     ball.onTouch {
@@ -132,10 +133,10 @@ internal fun CapsuleController.refresh() {
 }
 
 /**
- * 对话 [id] 删掉了:它刚结束的任务马上从胶囊和卡片上拿掉,卡片不再接着它(刚在卡片里发了话的;空闲卡片接着的,
- * 展开着时换成开新对话的那张),展开着的卡片按 [CapsuleCards.of] 重挑(什么都没有就收起)。删对话先停掉它的任务、
- * 等它收尾(最多 15 秒)再删记录,所以这时它的任务一般已经结束;等不到收尾的,或者收尾以后、删记录之前又在卡片里接着说的
- * (会在这个对话里开一件新任务),之后存进的那一轮会把对话重新建起来,胶囊照常显示它。
+ * Conversation [id] was deleted: its just-ended tasks are removed from the capsule and card at once, and the card no longer continues it (one just messaged in the card; the one the idle card continues
+ * is replaced by the new-conversation card if expanded); an expanded card re-picks by [CapsuleCards.of] (collapses if there is nothing). Deleting a conversation first stops its tasks,
+ * waits for them to wrap up (at most 15 seconds) and then deletes the record, so its tasks have usually ended by now; for those that did not wrap up in time, or when the user continued in the card after wrap-up but before the record was deleted
+ * (which starts a new task in this conversation), the turn saved afterwards recreates the conversation, and the capsule shows it as usual.
  */
 internal fun CapsuleController.forget(id: String) {
     model.forget(id)
@@ -146,7 +147,7 @@ internal fun CapsuleController.forget(id: String) {
 }
 
 internal fun CapsuleController.hide(clearLastLook: Boolean = false) {
-    // 框选的冻结帧不归胶囊的窗口管,胶囊下去时一起关掉,否则会盖在锁屏、来电上,capturing 也复不了位
+    // The frozen frame for region selection is not managed by the capsule's windows; close it too when the capsule goes away, otherwise it would cover the lock screen or incoming calls, and capturing could not be reset either
     regionSession.end()
     snap?.cancel()
     fadeJob?.cancel()
@@ -207,7 +208,7 @@ internal fun CapsuleController.resetCard() {
     updateThread(null, emptyList())
 }
 
-/** 几个窗口交替时显式显隐;空内容只负责排版,不承担把系统窗口旧帧撤下屏幕的职责。扇形窗口在扇形开着、收起动效放完前显示。 */
+/** Explicitly show and hide when the windows alternate; empty content only handles layout and is not responsible for taking the system window's old frame off the screen. The arc window is shown while the arc is open and until its collapse animation finishes. */
 internal fun CapsuleController.syncWindowVisibility() {
     val visible = capsuleWindowVisibility(expanded, cardOut, closing, arcOpen, arcClosing, launching)
     window?.setVisible(visible.capsule)
@@ -216,14 +217,14 @@ internal fun CapsuleController.syncWindowVisibility() {
 }
 
 /**
- * 说话面板窗口:在说时铺满整屏(压暗背后)、才显出来;收起时先显式设为不可见再缩回没有大小。
- * 和一颗、卡片一样,不能拿空内容和零尺寸当作已经不可见:Compose 内容清空后可能不再出新帧,
- * 系统画布上会留着最后一帧「转文字…」,面板看上去就卡在屏幕上了。
+ * Talk panel window: only while talking does it fill the whole screen (dimming what is behind) and become visible; when closing it is first explicitly set invisible, then shrunk to no size.
+ * As with the ball and the card, empty content and zero size cannot be taken as already invisible: once Compose content is cleared it may produce no new frame,
+ * and the system surface keeps the last frame "Converting…", so the panel looks stuck on screen.
  */
 internal fun CapsuleController.syncPanelWindow() {
     val w = panelWindow ?: return
-    // 扇形「说话」没有手指按着,面板上的「取消」要点得到:这时面板接触摸(压暗的那层也接住,不传给下面的 App);
-    // 长按说话时手指那一串在一颗上,面板仍不接
+    // The arc's "Talk" has no finger holding, so the panel's "Cancel" must be tappable: the panel takes touches then (the dimming layer catches them too, not passing them to the app below);
+    // with hold to talk the finger's touch sequence is on the ball, and the panel still does not take touches
     w.setTouchable(talkCancellable())
     if (talk.active) {
         w.setFullScreen(true)

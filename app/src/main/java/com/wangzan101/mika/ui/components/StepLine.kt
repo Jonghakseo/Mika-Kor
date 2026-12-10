@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui.components
 
 import androidx.compose.foundation.layout.Box
@@ -17,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.ui.theme.MikaColors
 import com.wangzan101.mika.ui.theme.MikaTheme
 
-/** 竖线步骤上一个点的状态:完成是灰点,当前是带光圈的蓝点,暂停是橙点,出错是红点。 */
+/** State of a dot in a vertical step line: done is a grey dot, current is a blue dot with a halo, paused is an orange dot, failed is a red dot. */
 enum class StepState { Done, Current, Paused, Failed }
 
 private fun StepState.color(c: MikaColors) = when (this) {
@@ -35,8 +36,8 @@ private fun StepState.halo(c: MikaColors) = when (this) {
 }
 
 /**
- * 竖线步骤里的一步:左边一条 1.5dp 的细线穿过各步,点画在 [dotY] 高度(对齐第一行文字的中线);
- * 第一步的线从点开始、最后一步的线到点为止,步骤之间线是连续的。内容放在右边,可以有多行。
+ * One step in a vertical step line: a thin 1.5dp line on the left runs through the steps, and the dot is drawn at height [dotY] (aligned with the middle of the first line of text);
+ * the first step's line starts at its dot, the last step's line ends at its dot, and the line is continuous between steps. Content goes on the right and can span several lines.
  */
 @Composable
 fun StepItem(

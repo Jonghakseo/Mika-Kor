@@ -1,12 +1,13 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import androidx.annotation.StringRes
 import java.text.Normalizer
 
-/** 搜索跳往的模型子页。 */
+/** Model sub-pages that search jumps to. */
 enum class SettingsModelRoute { Usage, Speech, Voice, CallMode, VoiceServices, Image, Video }
 
-/** 搜索结果点开后去哪:设置里的一个子页(可选定位到页内某一项),或交给设置外面打开的页面与弹窗。 */
+/** Where a search result goes when tapped: a sub-page in settings (optionally focused on an item in the page), or a page or dialog opened outside settings. */
 internal sealed interface SettingsDestination {
     data class Page(val page: SettingsPage, val item: String? = null) : SettingsDestination
     data object Models : SettingsDestination
@@ -24,31 +25,31 @@ internal sealed interface SettingsDestination {
     data object About : SettingsDestination
 }
 
-/** 只在某种能力或开关在时才出现的入口;和设置里对应那一行的显示条件一一对应。 */
+/** Entry points that appear only when some capability or switch is present; each maps one-to-one to the display condition of the matching row in settings. */
 internal enum class SettingsRequirement {
-    /** 系统版本够内置助手用(「恢复与修复」「兼容性自检」)。 */
+    /** The system version is new enough for the built-in helper ("Recovery & repair", "Compatibility self-check"). */
     Recovery,
-    /** 这台手机支持文件与计算环境。 */
+    /** This phone supports the files and computing environment. */
     Sandbox,
-    /** 外部 MCP 服务器设置接进来了。 */
+    /** External MCP server settings are wired in. */
     McpServers,
-    /** 手机上有 su。 */
+    /** The phone has su. */
     Root,
-    /** 调试版与性能测试版才有的开发者选项。 */
+    /** Developer options, present only in debug and performance-test builds. */
     Developer,
-    /** 「个人助手设为首屏」打开着。 */
+    /** "Open Personal Assistant on launch" is on. */
     PersonalStart,
     Personas,
     Memory,
-    /** 接入了模型下的子页路由。 */
+    /** The routing for model sub-pages is wired in. */
     ModelSubPages,
-    /** Android 16+ 的实时任务通知。 */
+    /** Live task update notifications on Android 16+. */
     LiveTaskUpdates,
 }
 
 /**
- * 一条搜索条目:稳定的 [id]、点开去的 [destination]、标题和它所在位置(组名、上级页)的字符串资源,
- * 以及辅助匹配的同义选项资源([aliases])。只存资源编号,显示与匹配时才按当前界面语言取字,换语言不用重建。
+ * One search entry: a stable [id], the [destination] it opens, string resources for the title and its location (group name, parent page),
+ * plus synonym resources that help matching ([aliases]). Only resource IDs are stored; text is fetched in the current UI language when shown and matched, so a language change needs no rebuild.
  */
 internal data class SettingsSearchEntry(
     val id: String,
@@ -59,7 +60,7 @@ internal data class SettingsSearchEntry(
     val aliases: List<Int> = emptyList(),
 )
 
-/** 一条条目换成当前语言后的样子:[path] 是「组 › 上级页」连起来的一行。 */
+/** An entry as it looks in the current language: [path] is "group › parent page" joined into one line. */
 internal data class SettingsSearchItem(
     val entry: SettingsSearchEntry,
     val title: String,
@@ -67,7 +68,7 @@ internal data class SettingsSearchItem(
     val aliases: List<String> = emptyList(),
 )
 
-/** 一条命中:标题和位置里各自要高亮的区间(下标指向原文)。 */
+/** One hit: the ranges to highlight in the title and in the location (indices point into the original text). */
 internal data class SettingsSearchHit(
     val item: SettingsSearchItem,
     val titleMatches: List<IntRange>,
@@ -75,10 +76,10 @@ internal data class SettingsSearchHit(
 )
 
 /**
- * 匹配与排序:查询按空白切成词,每个词都要出现在标题、位置或同义词里。
- * 排序看每个词落在哪:标题开头、标题里某个词的开头、标题中间、只在位置里、只在同义词里,依次靠后;
- * 同分时标题短的在前,再按登记顺序。
- * 比较前把大小写和拉丁字母上的附加符号去掉(越南语、土耳其语、西葡语不打声调也找得到),其他文字原样比较。
+ * Matching and ranking: the query is split into words on whitespace, and every word must appear in the title, the location or the synonyms.
+ * Ranking looks at where each word lands: start of the title, start of a word in the title, middle of the title, only in the location, only in synonyms, in that order;
+ * on ties, shorter titles come first, then registration order.
+ * Before comparing, case and diacritics on Latin letters are removed (so Vietnamese, Turkish, Spanish and Portuguese are found without accents); other scripts are compared as is.
  */
 internal object SettingsSearch {
     fun search(items: List<SettingsSearchItem>, query: String): List<SettingsSearchHit> {
@@ -117,7 +118,7 @@ internal object SettingsSearch {
         return false
     }
 
-    /** [words] 在 [text] 里出现的每一处,重叠或相接的合并成一段。 */
+    /** Every place [words] occur in [text], with overlapping or adjacent ones merged into one range. */
     private fun ranges(text: String, words: List<String>): List<IntRange> {
         val found = buildList {
             for (w in words) {
@@ -137,7 +138,7 @@ internal object SettingsSearch {
         return merged
     }
 
-    /** 逐字折叠成小写、去掉拉丁字母的附加符号;长度不变,命中的下标可以直接用在原文上。 */
+    /** Folds character by character to lowercase and removes diacritics from Latin letters; the length is unchanged, so hit indices apply directly to the original text. */
     fun fold(text: String): String = buildString(text.length) { for (c in text) append(foldChar(c)) }
 
     private fun foldChar(c: Char): Char {

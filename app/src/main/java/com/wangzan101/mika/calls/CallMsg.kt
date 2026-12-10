@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import androidx.annotation.StringRes
@@ -6,15 +7,15 @@ import com.wangzan101.mika.i18n.tr
 import kotlinx.serialization.Serializable
 
 /**
- * 给用户看的电话提示:码 [code] 加参数,界面按码取当前语言([display]);不带码的([raw])是外来原话,原样显示。
- * [model] 是中文原文:交给模型的工具结果、日志用它,也作为 [CallRecord.result] 的兜底文字。
- * 通话记录里存的是这个结构(码 + 参数),不是某种语言的文案。
+ * A call message shown to the user: code [code] plus arguments; the UI uses the code to get the current language ([display]); one without a code ([raw]) is external verbatim text, shown as is.
+ * [model] is the Chinese source text: used for tool results given to the model and for logs, and as the last-resort text of [CallRecord.result].
+ * Call records store this structure (code + arguments), not copy in some language.
  */
 @Serializable
 data class CallText(val code: CallMsg? = null, val args: List<CallText> = emptyList(), val raw: String? = null) {
     val model: String get() = raw ?: code?.zh?.format(*args.map { it.model }.toTypedArray()).orEmpty()
 
-    /** 当前界面语言的文字。 */
+    /** Text in the current UI language. */
     fun display(): String = raw ?: code?.let { tr(it.res, *args.map { a -> a.display() }.toTypedArray()) }.orEmpty()
 
     override fun toString(): String = model
@@ -23,23 +24,23 @@ data class CallText(val code: CallMsg? = null, val args: List<CallText> = emptyL
         fun raw(text: String) = CallText(raw = text)
 
         /**
-         * 只有旧记录(只存了中文原文)才走这里:原文正好是某个不带参数的码就认成那个码,否则原样显示。
-         * 所以 [CallMsg.zh] 不要随意改字。
+         * Only old records (which stored only the Chinese text) come here: if the text exactly matches a code without arguments it is read as that code, otherwise shown as is.
+         * So do not casually change the text of [CallMsg.zh].
          */
         fun legacy(text: String): CallText =
             CallMsg.entries.firstOrNull { '%' !in it.zh && it.zh == text }?.let { CallText(it) } ?: raw(text)
     }
 }
 
-/** 带 [CallText] 的异常:电话流程里给用户看的失败原因。 */
+/** Exception carrying a [CallText]: a failure reason shown to the user in the call flow. */
 internal interface CallTextError {
     val text: CallText
 }
 
-/** 参数校验失败(相当于 require),[text] 给用户看。 */
+/** Argument validation failed (like require); [text] is shown to the user. */
 internal class CallInvalid(override val text: CallText) : IllegalArgumentException(text.model), CallTextError
 
-/** 状态不对(相当于 check),[text] 给用户看。 */
+/** Wrong state (like check); [text] is shown to the user. */
 internal class CallStateError(override val text: CallText) : IllegalStateException(text.model), CallTextError
 
 internal inline fun checkCall(value: Boolean, text: () -> CallText) {
@@ -50,12 +51,12 @@ internal inline fun requireCall(value: Boolean, text: () -> CallText) {
     if (!value) throw CallInvalid(text())
 }
 
-/** 异常里给用户看的原因:带码的取码,其余取原话。 */
+/** The reason in an exception shown to the user: the code if it has one, otherwise the raw text. */
 internal fun Throwable.callText(): CallText? = (this as? CallTextError)?.text ?: message?.let(CallText::raw)
 
 /**
- * 电话给用户看的固定说法:[zh] 是中文原文(给模型和旧记录认码),[res] 是界面资源。
- * 名字存进通话记录,不要改名;新说法加新的一项。
+ * Fixed call wording shown to the user: [zh] is the Chinese source text (for the model and for recognizing codes in old records), [res] is the UI resource.
+ * Names are stored in call records, so do not rename them; add a new entry for new wording.
  */
 @Serializable
 enum class CallMsg(val zh: String, @StringRes val res: Int) {

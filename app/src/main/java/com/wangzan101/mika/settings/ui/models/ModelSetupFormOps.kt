@@ -35,7 +35,7 @@ import com.wangzan101.mika.settings.ui.models.ModelSetupViewModel.ProbeOutcome
 import com.wangzan101.mika.settings.ui.models.ModelSetupViewModel.Companion.PROBE_TIMEOUT_MS
 import com.wangzan101.mika.settings.ui.models.ModelSetupViewModel.Companion.MAX_NAME
 
-// 模型设置:添加服务商表单、测试保存与模型探测
+// Model settings: add-provider form, test and save, and model probing
 fun ModelSetupViewModel.openForm() = _state.update { it.copy(formOpen = true) }
 
 fun ModelSetupViewModel.closeForm() {
@@ -50,7 +50,7 @@ fun ModelSetupViewModel.selectPreset(label: String) {
     edit { AddForm.of(p).copy(apiKey = form.apiKey, keyNotice = form.keyNotice) }
 }
 
-// 换了接口类型或地址,上次「没列出模型」就不作数了,要重新列
+// After the API type or address changes, the previous "no models listed" no longer counts and the list must be fetched again
 fun ModelSetupViewModel.setKind(kind: ProviderConfig.Kind) = edit { it.copy(kind = kind, noList = false) }
 
 fun ModelSetupViewModel.setBaseUrl(url: String) = edit { it.copy(baseUrl = url, noList = false) }
@@ -70,7 +70,7 @@ fun ModelSetupViewModel.setAccountId(input: String) {
     setBaseUrl(newUrl)
 }
 
-/** 粘贴或逐字改 Key:去掉零宽;换行和其它放不进请求头的字符原样留下并立刻标出来。 */
+/** Pasting or editing the key character by character: zero-width characters are removed; line breaks and other characters that can't go into a request header are kept as is and flagged immediately. */
 fun ModelSetupViewModel.setApiKey(key: String) {
     val accepted = ApiKeyText.accept(key)
     edit { it.copy(apiKey = accepted.text, keyNotice = accepted.notice) }
@@ -78,10 +78,10 @@ fun ModelSetupViewModel.setApiKey(key: String) {
 
 fun ModelSetupViewModel.setModel(model: String) = edit { it.copy(model = model) }
 
-/** 「手动填写模型名」:打开时显示模型名一栏;收起时清掉填的(没列出模型时那一栏一直在)。 */
+/** "Enter a model name yourself": when on, shows the model name field; when collapsed, clears what was entered (when no models were listed that field is always there). */
 fun ModelSetupViewModel.setManual(on: Boolean) = edit { it.copy(manual = on, model = if (on || it.noList) it.model else "") }
 
-// 按字符(码点)截,不把 emoji 截成半个
+// Truncate by character (code point), so an emoji is never cut in half
 fun ModelSetupViewModel.setName(name: String) = edit {
     val n = name.codePointCount(0, name.length)
     it.copy(name = if (n <= MAX_NAME) name else name.substring(0, name.offsetByCodePoints(0, MAX_NAME)))
@@ -89,24 +89,24 @@ fun ModelSetupViewModel.setName(name: String) = edit {
 
 fun ModelSetupViewModel.setNickname(nickname: String) = edit { it.copy(nickname = nicknameInput(nickname)) }
 
-/** 输入备注时按字符(码点)截到 [Provider.MAX_NICKNAME];首尾空白存的时候才去(见 [Provider.cleanNickname])。 */
+/** When entering a nickname, truncate by character (code point) to [Provider.MAX_NICKNAME]; leading and trailing whitespace is only removed when saving (see [Provider.cleanNickname]). */
 internal fun nicknameInput(text: String): String {
     val n = text.codePointCount(0, text.length)
     return if (n <= Provider.MAX_NICKNAME) text else text.substring(0, text.offsetByCodePoints(0, Provider.MAX_NICKNAME))
 }
 
-/** 连接信息变了:进行中的测试和上次的失败原因作废。 */
+/** The connection details changed: the running test and the last failure reason are discarded. */
 internal fun ModelSetupViewModel.edit(change: (AddForm) -> AddForm) {
     testJob?.cancel()
     _state.update { it.copy(form = change(it.form).copy(test = ListState.Idle)) }
 }
 
 /**
- * 测试并保存:列得出模型就存下这家服务商和列表。列不出(不提供列表、列表接口报错、列表是空的)时:
- * 没填模型名就请用户手填;手填了的就试调用填的那一个,通了照样存下(没通过说原因、不存),也可以 [saveWithoutTest] 先存下。
- * 已经有主模型时只列模型、不发对话请求。还没有主模型时(首次上手、第一家)挑一个候选:手填了模型名的用它,
- * 否则按 [ModelOptions.defaultMain],再不行用第一个对话模型(标为 TTS 的不算);让它调用一次工具(见 [verifyMain]),
- * 通了当主模型;没通过服务商照样存下、不定主模型,说明原因并给「选主模型」的入口([ModelSetupUi.pickToProbe])。
+ * Test and save: if models can be listed, save this provider and the list. If they can't (no list offered, the list API errors, the list is empty):
+ * with no model name entered, ask the user to enter one; with one entered, try calling that model, and if it works save anyway (if it fails, give the reason and don't save); [saveWithoutTest] can also save first.
+ * When there is already a main model, only list models and send no chat request. With no main model yet (first setup, first provider), pick a candidate: the typed model name if any,
+ * otherwise per [ModelOptions.defaultMain], failing that the first chat model (ones marked TTS don't count); have it call a tool once (see [verifyMain]);
+ * if it works it becomes the main model; if not, the provider is saved anyway without a main model, the reason is explained and a "Choose main model" entry point is given ([ModelSetupUi.pickToProbe]).
  */
 fun ModelSetupViewModel.testAndSave() {
     val f = _state.value.form
@@ -119,8 +119,8 @@ fun ModelSetupViewModel.testAndSave() {
         val typed = f.typedModel
         val listed = listSafely { store.listModels(f.kind, baseUrl, key.ifEmpty { null }, f.sessionHeader) }
         val models = (listed as? ModelListResult.Ok)?.models.orEmpty()
-        // 列不出模型:不提供列表、列表接口报错、列出来是空的,一视同仁。手填了模型名的不卡在列表上,
-        // 直接试调用填的这一个,通了照样存下(任何服务商列模型失败都能手动加);没填的停在这里请用户手填
+        // Models can't be listed: no list offered, the list API errors, or the list is empty, all treated the same. If a model name was typed, don't get stuck on the list,
+        // try calling the typed one directly and save anyway if it works (manual adding works whenever any provider fails to list models); if none was typed, stop here and ask the user to enter one
         var typedProbe: ProbeOutcome? = null
         if (models.isEmpty()) {
             if (typed.isEmpty()) {
@@ -156,7 +156,7 @@ fun ModelSetupViewModel.testAndSave() {
         }
         var note: String? = null
         if (!store.roles.value.hasMain && typedProbe != null) {
-            // 列不出模型时手填的那个刚试过:会调用工具就当主模型,不再试第二次
+            // The model typed when listing failed was just tried: if it can call tools it becomes the main model, no second try
             if (typedProbe == ProbeOutcome.Passed) {
                 val options = ModelOptions.ofProvider(saved, store.list())
                 withContext(io) { store.provider(saved.id)?.let { use(ModelRole.Main, it, typed, options) } }
@@ -165,7 +165,7 @@ fun ModelSetupViewModel.testAndSave() {
             }
         } else if (!store.roles.value.hasMain) {
             val options = ModelOptions.ofProvider(saved, store.list())
-            // 手填的是列表里写明 Mika 调不了的(不在 options 里)就不试它
+            // If the typed one is listed as unusable by Mika (not in options), don't try it
             val candidate = typed.takeIf { t -> t.isNotBlank() && (models.none { it.id == t } || options.any { it.id == t }) }
                 ?: ModelOptions.defaultMain(options, f.familyTokens) ?: options.firstOrNull()?.id
             if (candidate != null) {
@@ -187,13 +187,13 @@ fun ModelSetupViewModel.testAndSave() {
 }
 
 /**
- * 不测试,直接保存:只按填的接口类型、地址和 Key 存下这家服务商,不列模型、不试调用(见 [AddForm.canSaveUntested])。
- * 存下的这家带着 [Provider.savedUntested]，服务商页提供刷新目录的入口。
+ * Save directly without testing: save this provider only from the entered API type, address and key, without listing models or trying a call (see [AddForm.canSaveUntested]).
+ * The saved provider carries [Provider.savedUntested], and the provider page offers an entry point to refresh the catalog.
  *
- * 手填了模型名([AddForm.typedModel])时,只把它记为手填——列表里没有它、或这家列不出模型,刷新列表也不会丢。
+ * When a model name was typed ([AddForm.typedModel]), it is only recorded as typed by hand; it isn't lost on a list refresh even if the list doesn't have it or this provider can't list models.
  *
- * 列表参数给的是空列表(「列过但一个也没有」)而不是 null:这样「没列出模型」这件事和 [Provider.savedUntested]
- * 一起把两种情形分清楚了——真的没有列表,还是这次没去列。
+ * The list argument is an empty list ("listed but nothing there") rather than null: that way "no models listed" together with [Provider.savedUntested]
+ * distinguishes the two cases: there really is no list, or listing wasn't attempted this time.
  */
 fun ModelSetupViewModel.saveWithoutTest() {
     val f = _state.value.form
@@ -227,8 +227,8 @@ fun ModelSetupViewModel.saveWithoutTest() {
 }
 
 /**
- * 拿去放进请求头的 Key:再收一次(零宽去掉),首尾空白去掉。换行算放不进头。
- * 还含有放不进头的字符时为 null,调用方不能发请求、也不能保存。
+ * The key to put in the request header: accepted once more (zero-width removed), leading and trailing whitespace removed. A line break counts as not fitting in a header.
+ * Null when it still contains characters that can't go into a header; the caller must not send a request or save.
  */
 internal fun ModelSetupViewModel.headerKey(raw: String): String? {
     val accepted = ApiKeyText.accept(raw)
@@ -239,12 +239,12 @@ internal fun ModelSetupViewModel.headerKey(raw: String): String? {
     return if (parsed.isNotEmpty() && parsed.all { ApiKeyText.isHeaderLegal(it) }) key else null
 }
 
-/** 表单上的 Key 放不进请求头:标红,停在表单上,不发请求。 */
+/** The key on the form can't go into a request header: mark it red, stay on the form, send no request. */
 internal fun ModelSetupViewModel.rejectKey() {
     _state.update { it.copy(form = it.form.copy(keyNotice = ApiKeyText.Notice.IllegalCharacters, test = ListState.Idle)) }
 }
 
-/** 列模型。头值仍让 OkHttp 抛时收成失败结果,不让异常逃出协程把进程打掉。消息里不带头的原文。 */
+/** List models. If OkHttp still throws on the header value, turn it into a failed result so the exception doesn't escape the coroutine and kill the process. The message doesn't include the raw header. */
 internal suspend fun ModelSetupViewModel.listSafely(block: suspend () -> ModelListResult): ModelListResult = try {
     withContext(io) { block() }
 } catch (e: CancellationException) {
@@ -260,7 +260,7 @@ internal fun ModelSetupViewModel.listFailure(e: Exception): ModelListResult.Fail
 
 internal fun ModelSetupViewModel.listMessage(r: ModelListResult.Failed): String = ModelsCopy.listFailure(r)
 
-/** 列模型以外的失败给人看的一句。头值不合法时不把异常原文(可能含 Key)露出去。 */
+/** A human-readable line for failures other than model listing. When the header value is invalid, the raw exception (which may contain the key) is not exposed. */
 internal fun ModelSetupViewModel.listFailureText(e: Exception): String = when (e) {
     is ModelError.IllegalHeader, is IllegalArgumentException -> tr(R.string.model_key_illegal_chars)
     else -> e.message.orEmpty()
@@ -278,9 +278,9 @@ internal fun providerSaid(e: ModelError.ModelNotAvailable): String = when {
 }
 
 /**
- * 让 [model] 调用一次工具,和真实任务走同一条建模型的路(请求头、会话号都一样):Key 不对、少了服务商要的请求头、
- * 模型名不对、模型不会调用工具,这里就露出来,不等到第一个任务。超过 [PROBE_TIMEOUT_MS] 没回算失败,服务端的报错原样带上;
- * 找不到模型时说明是哪个，以及 [exampleKind] 这一类接口的模型名示例。
+ * Has [model] call a tool once, through the same model-building path as a real task (same request headers and session ID): a wrong key, a missing header the provider needs,
+ * a wrong model name, or a model that can't call tools shows up here instead of at the first task. No answer within [PROBE_TIMEOUT_MS] counts as failure; server errors are passed through as is;
+ * when the model isn't found, says which one, with model name examples for the [exampleKind] type of API.
  */
 internal suspend fun ModelSetupViewModel.probeModel(
     kind: ProviderConfig.Kind, baseUrl: String, key: String?, sessionHeader: String?,
@@ -307,7 +307,7 @@ internal suspend fun ModelSetupViewModel.probeModel(
             is ModelError.ModelNotFound -> ProbeOutcome.Failed(
                 tr(R.string.model_probe_not_found, model, ModelSetupCopy.modelExample(exampleKind)),
             )
-            // 代理那一段的问题:说是代理,不说成模型或服务商不行
+            // A problem in the proxy leg: say it's the proxy, not that the model or provider is broken
             is ModelError.Proxy -> ProbeOutcome.Failed(tr(R.string.model_probe_failed, model, proxyReason(e)))
             is ModelError.IllegalHeader -> ProbeOutcome.Failed(tr(R.string.model_key_illegal_chars))
             // 한국향 포크: 모델 오류의 글자는 중국어뿐이라 화면 언어의 사유로 바꾼다
@@ -317,7 +317,7 @@ internal suspend fun ModelSetupViewModel.probeModel(
 }
 
 /**
- * 已连上的服务商里试调用 [model]:用存着的 Key、请求头,能力按已有的配置或预设。
+ * Try calling [model] on an already connected provider: with the stored key and request headers, capabilities from the existing config or preset.
  */
 internal suspend fun ModelSetupViewModel.probeSaved(p: Provider, model: String): ProbeOutcome {
     val stored = store.provider(p.id)
@@ -333,12 +333,12 @@ internal suspend fun ModelSetupViewModel.probeSaved(p: Provider, model: String):
 }
 
 /**
- * 设主模型前的把关:让 [model] 调用一次工具,只回话、不调用工具也算没通过(主模型要会调用工具)。
- * [Provider.verifiedModels] 只说明回复过,不作为跳过的依据;已经是主模型不再测。
- * 通过时记为核实过。返回没通过的原因,通过为 null。
+ * Check before setting the main model: have [model] call a tool once; replying without calling a tool also fails (the main model must be able to call tools).
+ * [Provider.verifiedModels] only shows it has replied and isn't grounds for skipping; one that is already the main model isn't tested again.
+ * On success it is recorded as verified. Returns the reason for failing, or null on success.
  */
 internal suspend fun ModelSetupViewModel.verifyMain(p: Provider, model: String): String? {
-    // verifiedModels 只说明回复过(转写、无工具回复也算),不能证明会调用工具;只有已经是主模型的不再测
+    // verifiedModels only shows it has replied (transcription and replies without tools count too), which doesn't prove it can call tools; only one that is already the main model isn't tested again
     if (store.isMainModel(p.id, model)) return null
     return when (val outcome = probeSaved(p, model)) {
         ProbeOutcome.Passed -> {
@@ -351,8 +351,8 @@ internal suspend fun ModelSetupViewModel.verifyMain(p: Provider, model: String):
 }
 
 /**
- * 选择页里手填的模型名,看图、轻量和备援也先试调用这一个(主模型走 [verifyMain]):手填错了这里就露出来,不等到任务失败。
- * 只回话、不调用工具也算没通过,看图例外(看图不靠工具)。通过(含只回话的看图)时记为核实过。返回没通过的原因,通过为 null。
+ * For a model name typed on the picker page, vision, light and fallback also try calling that model first (the main model goes through [verifyMain]): a typo shows up here instead of as a failed task.
+ * Replying without calling a tool also fails, except for vision (vision doesn't rely on tools). On success (including a vision model that only replies) it is recorded as verified. Returns the reason for failing, or null on success.
  */
 internal suspend fun ModelSetupViewModel.verifyTyped(p: Provider, model: String, role: ModelRole): String? =
     when (val outcome = probeSaved(p, model)) {

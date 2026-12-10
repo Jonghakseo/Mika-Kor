@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import android.content.Context
@@ -15,7 +16,7 @@ import com.wangzan101.mika.R
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 隔了一阵的两轮之间,居中一行浅色小字的时间(见 [timeMarkAt])。 */
+/** Between two turns some time apart, a centered row of small light text with the time (see [timeMarkAt]). */
 @Composable
 internal fun TimeMarkLine(ms: Long, key: String) {
     val context = LocalContext.current
@@ -26,7 +27,7 @@ internal fun TimeMarkLine(ms: Long, key: String) {
     )
 }
 
-/** 对话里的时刻:今天的只给时间,昨天的是「昨天 21:30」,更早的带上日期。 */
+/** Times in a conversation: today's show only the time, yesterday's are "Yesterday 21:30", earlier ones include the date. */
 internal fun chatTime(context: Context, ms: Long): String =
     if (!DateUtils.isToday(ms) && DateUtils.isToday(ms + DateUtils.DAY_IN_MILLIS)) {
         context.getString(R.string.chat_time_yesterday, DateUtils.formatDateTime(context, ms, DateUtils.FORMAT_SHOW_TIME))

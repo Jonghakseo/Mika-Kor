@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import androidx.compose.runtime.Composable
@@ -24,7 +25,7 @@ import com.wangzan101.mika.ui.components.ValueTone
 import com.wangzan101.mika.ui.theme.MikaIcons
 import kotlinx.coroutines.launch
 
-/** 手机数据(短信、通话记录、联系人…)的权限:一键经内置助手全部授好;授不上的组照旧走 App 界面。 */
+/** Permissions for phone data (SMS, call log, contacts...): grant them all in one tap through the built-in helper; groups that can't be granted go through the app UI as before. */
 @Composable
 fun PhoneDataSection() {
     val phoneData = (LocalContext.current.applicationContext as MikaApp).phoneData

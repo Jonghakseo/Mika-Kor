@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.R
@@ -56,7 +57,7 @@ import com.wangzan101.mika.task.TaskRun.Companion.NO_PHONE_HELPER_USB
 import com.wangzan101.mika.task.TaskRun.Companion.NO_PHONE_HELPER_SHIZUKU
 import com.wangzan101.mika.task.TaskRun.Companion.TAG
 
-// 运行装配:接手机、准备手机端口、锁屏关卡
+// Run assembly: connecting the phone, preparing the phone port, the screen-lock gate
 internal suspend fun TaskRun.assemblePhone(a: RunAssembly): RunPhone {
     var watcher by a::watcher
     var afterTask by a::afterTask
@@ -64,23 +65,23 @@ internal suspend fun TaskRun.assemblePhone(a: RunAssembly): RunPhone {
     var smsPrivacy by a::smsPrivacy
     val appAccess = (service.application as MikaApp).appAccess
     val metrics = phoneRuntime.mainScreenMetrics()
-    // 在 App 里操作的节奏(设置 › 任务运行,未覆盖的 App 跟随全局;评测、真机验收按钩子覆盖,
-    // 钩子设了档位时按应用覆盖不参与——评测要的是确定)
+    // Pace of operating in apps (Settings > Task running; apps without an override follow the global pace; evaluation and device acceptance override it via hooks,
+    // and when a hook sets a level, per-app overrides take no part: evaluation needs determinism)
     val hooked = env.evalHooks.operatingPace
     val pace = AppPacePlan(hooked ?: FeatureFlags.get(service).operatingPace(), if (hooked == null) FeatureFlags.get(service).appPaceOverrides() else emptyMap())
-    // 助手是否连着;没接上手机之前当作连着(网页、沙箱的步骤不看它)
+    // Whether the helper is connected; treated as connected until the phone is connected (web and sandbox steps don't look at it)
     val shellUp = MutableStateFlow(true)
     val states = DeviceStateWatcher(service) { id -> phone?.shell?.topTaskId(id) ?: -1 }.also { watcher = it }
 
     val phoneScreen = LazyPhoneScreen(metrics.widthPixels, metrics.heightPixels,
         listApps = { withContext(Dispatchers.IO) { launchableApps(service.packageManager, service.packageName) } },
-        // 另一份用户里的 App 要问内置助手:助手已经连着才问,不为它去接
+        // Copies of an app in another user require asking the built-in helper: only ask when the helper is already connected; do not connect just for this
         appCopies = {
             phoneServices.hub.shell.value?.let { s ->
                 withContext(Dispatchers.IO) { runCatching { AppCopyReader.read(s, launchableApps(service.packageManager, service.packageName)) }.getOrNull() }
             }.orEmpty()
         },
-        // 音频、图片、视频的分享文件总会交给 AndroidScreen(见 connectPhone),这里直接报能分享,不为查能力去接手机
+        // Shared audio, image and video files are always handed to AndroidScreen (see connectPhone), so report sharing as supported here without connecting the phone just to check the capability
         canShareAudio = true,
         canShareImage = true,
         canShareVideo = true,
@@ -100,9 +101,9 @@ internal suspend fun TaskRun.assemblePhone(a: RunAssembly): RunPhone {
 }
 
 /**
- * 第一次接手机前取一个手机座位(座位一直留到任务收尾,由 [TaskCenter] 收尾时放)。
- * 没座位时停在「等「对话」用完手机」,点了跳到占着第一个座位的那个对话;取到后放回等之前那一句。
- * 等的话可能在取到之后才发出来(先来先等,和放座位抢),所以只在状态仍是自己发的那句时才放回。
+ * Take a phone seat before the first connection to the phone (the seat is kept until the task finishes and is released by [TaskCenter] when it finishes).
+ * Without a seat it stays at "Waiting for <conversation> to finish with the phone"; tapping it jumps to the conversation holding the first seat; once taken, the line from before the wait is put back.
+ * The waiting line may only go out after the seat was taken (first come, first served, racing with seat release), so it is put back only while the state is still the line it published itself.
  */
 private suspend fun TaskRun.takePhoneSeat() {
     val before = runState._state.value
@@ -114,11 +115,11 @@ private suspend fun TaskRun.takePhoneSeat() {
         waiting = held
         publish(held)
     }
-    // 被取消、暂停打断时不放回:收尾或暂停自己会发状态
+    // Not put back when cancelled or interrupted by a pause: finishing or the pause publishes its own state
     if (waiting != null && runState._state.value == waiting) publish(before)
 }
 
-/** 接上手机:连内置助手、等无障碍、备好(到第一次 launch_app 才建的)虚拟屏;缺一样就报 phone_unavailable。 */
+/** Connect the phone: connect the built-in helper, wait for the accessibility service, prepare the virtual display (built only on the first launch_app); report phone_unavailable if any one of them is missing. */
 internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan101.mika.settings.AppAccessStore, metrics: DisplayMetrics, pace: AppPacePlan, shellUp: MutableStateFlow<Boolean>, states: DeviceStateWatcher): AndroidScreen {
     var connection by a::connection
     var mute by a::mute
@@ -127,14 +128,14 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
     var dispatcher by a::dispatcher
     val resources = a.resources
     val side = a.side
-    // 版本要求只属于手机操作;旧系统仍可聊天、使用网页和沙箱,也不应被引导去配对不支持的助手。
+    // The version requirement only applies to phone control; old systems can still chat and use the web and the sandbox, and should not be guided to pair a helper they don't support.
     if (Build.VERSION.SDK_INT < Prerequisites.MIN_SDK) throw PhoneUnavailable(TaskService.TOO_OLD)
     takePhoneSeat()
     val conn = connection ?: phoneServices.sharedShell.acquire().also { connection = it }
     val shell = withTimeoutOrNull(SHELL_WAIT_MS) { conn.shell.filterNotNull().first() }
         ?: run {
             phoneServices.setupPrompt.request(conversationId, runState.runId.value)
-            // 只用 USB 命令起过的助手停了:照实说要再运行命令,不让人去找无线调试
+            // A helper started only by the USB command has stopped: say truthfully that the command must be run again, don't send people looking for Wireless debugging
             throw PhoneUnavailable(
                 when (phoneServices.shellControl.restart) {
                     HelperRestart.UsbCommand, HelperRestart.LocalPort -> NO_PHONE_HELPER_USB
@@ -143,12 +144,12 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
                 },
             )
         }
-    // 服务卡在「开着却没运行」、正在自动重启时多等一会儿,修好了接着做,放弃了照常报错
+    // When the service is stuck in "on but not running" and is being restarted automatically, wait a bit longer: continue if it got fixed, report the error as usual if the repair gave up
     val a11y = AccessibilityRepair.awaitService(ScreenAccessibility.instance, phoneServices.recovery.accessibilityRepair.phase, A11Y_WAIT_MS)
         ?: throw PhoneUnavailable(StatusCopy.accessibilityUnavailable(phoneServices.recovery.accessibility.value.enabled))
     recovery.beginRun(shell, key)
     if (FeatureFlags.get(service).animationsOffInTasks()) recovery.holdAnimations(shell)
-    // 只有用过手机的任务才跟着 shell 的死活:shell 没了,虚拟屏和上面的 App 一起没了
+    // Only tasks that used the phone follow whether the shell is alive: when the shell is gone, the virtual display and the apps on it are gone too
     shellDeath = IBinder.DeathRecipient {
         shellDied = true
         val running = loop
@@ -163,7 +164,7 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
         } catch (e: Exception) {
             if (e is CancellationException || e !is IllegalStateException && e !is RemoteException) throw e
             if (!service.otherRunHasDisplay(this@connectPhone)) throw e
-            // 外壳建不出第二块屏:本任务排在后面,等别的任务的屏都放掉再建
+            // The shell can't create a second display: this task queues behind and creates it after the displays of the other tasks are all released
             publish(TaskState.Held(GateReason.queued(WAITING_DISPLAY)))
             while (service.otherRunHasDisplay(this@connectPhone)) delay(DISPLAY_RETRY_MS)
             create()
@@ -202,7 +203,7 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
     }
     val audio = recovery.audioMute(shell, key).also { mute = it }
     val muter = phoneRuntime.appMuter(shell, audio)
-    // 占用登记里的名字:另一份用户里的那份单独占,和本来那份互不挡;占着的任务还在不在用它,问内置助手
+    // Name in the occupancy registry: the copy in another user is held separately and does not block the original copy; whether the holding task still uses it is asked of the built-in helper
     fun claimKey(pkg: String, user: Int?) = if (user == null) pkg else "$pkg@$user"
     fun stillUsed(pkg: String, user: Int?): () -> Boolean = {
         runCatching { if (user == null) shell.displayOfPackage(pkg) else shell.displayOfPackageInUser(pkg, user) }.getOrDefault(-1) >= 0
@@ -213,15 +214,15 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
         reserve = { pkg -> service.reservePackage(pkg, key, stillUsed(pkg, null)) },
         reserveCopy = { pkg, user -> service.reservePackage(claimKey(pkg, user), key, stillUsed(pkg, user)) },
         appFree = { pkg, user -> service.packageFree(claimKey(pkg, user), key, stillUsed(pkg, user)) },
-        // 模型要了等:等的时候界面写「等另一个任务用完某 App」(仍是在干活,不算要你处理),等完放回原来那句
+        // The model asked to wait: while waiting, the UI reads "Waiting for another task to finish with <app>" (still working, not needs you), and the original line is put back after the wait
         awaitApp = { pkg, user, timeoutMs, free ->
             phoneRuntime.waitingForApp(ConfirmationNotifier.appLabel(service, pkg)) { service.awaitPackage(claimKey(pkg, user), key, timeoutMs, free) }
         },
         clipSaved = { original, ours -> recovery.saveClip(original, ours) },
         handedOver = { handoverRef?.handedOver == true },
-        // 打字一段一段出来;限制浏览快慢的 App(设置里像人/覆盖)打得更慢
+        // Typing comes out piece by piece; apps that limit browsing speed (human-like / overridden in settings) type more slowly
         typing = { pkg -> pace.of(pkg).typing() },
-        // 启动前就静上,开头几秒也没声;启动被拒就还原
+        // Mute before launching, so the first few seconds are silent too; restore if the launch is refused
         onBeforeOpen = muter::beforeOpen,
         notOpened = muter::notOpened,
         appAccess = appAccess,
@@ -235,14 +236,14 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
     return screen
 }
 
-    // 挪回虚拟屏后等窗口出现,Agent 接下来读屏才读得到
+    // After moving back to the virtual display, wait for the window to appear, so the agent's next screen read can see it
     internal suspend fun TaskRun.moveTask(taskId: Int, to: Int): Boolean {
         val p = phone ?: return false
         val moved = withContext(Dispatchers.IO) { runCatching { p.shell.moveTask(taskId, to) }.getOrDefault(false) }
         if (moved && to == p.display.current?.displayId) p.screen.awaitContent()
         return moved
     }
-    // 挪回去的 App 原本就在虚拟屏上,屏一定已经建好;没有屏就没有可挪回的
+    // An app being moved back was on the virtual display originally, so the display must already exist; without a display there is nothing to move back
     internal suspend fun TaskRun.moveBackToAgent(taskId: Int): Boolean {
         val id = phone?.display?.current?.displayId ?: return false
         return moveTask(taskId, id)
@@ -274,23 +275,23 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
     val shellUp = ph.shellUp
     val states = ph.states
     val app = service.application as MikaApp
-    // 远程渠道各自声明能否解锁、各用当前绑定会话的独立授权；仍保留 Channel 来源及原有确认/接管规则。
-    // 界面任务跟着本机开关走、电脑任务跟着远程开关走(判定每次重查);定时任务远程/本机两个开关任一即可。
+    // Each remote channel declares whether it can unlock and uses its own authorization for the currently bound conversation; the Channel origin and the existing confirmation/takeover rules still apply.
+    // UI tasks follow the local switch and computer tasks follow the remote switch (the decision is re-checked every time); scheduled tasks need either the remote or the local switch.
     val unlockAuthorized = taskUnlockAuthorization(provenance.origin, channelPeer,
         localUnlockEnabled = { app.deviceAccess.settings.localEnabled },
         remoteUnlockEnabled = { app.deviceAccess.settings.enabled }, channelUnlock = app.channels::unlockCheck)
-    // 本机任务(界面/定时)在本机开关开着时走本机分流;远程来源永远走远程分流
+    // Local tasks (UI/scheduled) take the local branch when the local switch is on; remote origins always take the remote branch
     fun useLocalUnlock() = (provenance.origin == RunOrigin.Ui || provenance.origin == RunOrigin.Trigger) &&
         app.deviceAccess.settings.localEnabled
     var unlockWasLocal = false
     val taskGate = TaskGate(states.locked, shellUp,
         refreshLocked = states::refresh,
-        // 没人在等它点「继续」的运行,这条暂停最多等到上限(见 TaskGate.resumeTimeoutFor)
+        // For a run where nobody is waiting to tap "Continue", this pause waits at most up to the limit (see TaskGate.resumeTimeoutFor)
         resumeTimeoutMs = TaskGate.resumeTimeoutFor(provenance.attendance),
         unattendedUnlock = unlockAuthorized?.let { authorized ->
             {
-                // 回锁走无障碍的全局动作、守卫走通知;两样都不在就立不住「锁回去」的义务,不去解锁。
-                // 熄屏一夜后无障碍服务可能正断开重连或在自动修复:和接手机时同一个有界等待,等不到照旧不解锁
+                // Relocking uses an accessibility global action and the guard uses a notification; without both, the duty to "lock it again" can't be upheld, so do not unlock.
+                // After a night with the screen off the accessibility service may be disconnecting and reconnecting or repairing itself: the same bounded wait as when connecting the phone; if it doesn't come back, still don't unlock
                 if (AccessibilityRepair.awaitService(ScreenAccessibility.instance,
                         phoneServices.recovery.accessibilityRepair.phase, A11Y_WAIT_MS) == null) {
                     states.refresh()
@@ -304,14 +305,14 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
                         if (unlockWasLocal) app.deviceAccess.access.unlockLocal(authorized)
                         else app.deviceAccess.access.unlock(authorized)
                     } catch (e: CancellationException) {
-                        // 取消后系统仍可能完成已注入的输入:换常驻警告,提醒用户检查锁屏
+                        // After cancellation the system may still complete input already injected: switch to a persistent warning reminding the user to check the lock screen
                         service.notifyRelockFailed()
                         throw e
                     } catch (e: Exception) {
                         service.notifyRelockFailed()
                         throw e
                     }
-                    // 真的解开了才挂上回锁义务;本来就没锁(用户在用)的,摘掉刚挂的守卫
+                    // Take on the relock duty only if it really unlocked; if it wasn't locked to begin with (the user is using it), remove the guard just put up
                     if (result.performedUnlock) service.noteTaskUnlock() else service.clearUnlockGuardIfSafe()
                     states.refresh()
                     Log.i(TAG, "${provenance.origin} unlock finished: ${result.status}")
@@ -319,18 +320,18 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
                 }
             }
         },
-        // 本地授权(本机存着的授权)的任务解锁失败后不杀:转为等用户手动解锁
+        // Tasks with local authorization (authorization stored on this phone) are not killed when unlocking fails: switch to waiting for the user to unlock manually
         recoverUnlockFailure = { unlockAuthorized != null },
         onRecoveryFailure = { status -> service.notifyUnlockRecoveryNeeded(conversationId, status) },
         unlockFailureMessage = { status ->
-            // 渠道任务按发起它的渠道指路(每个渠道设置里都有自己的解锁授权)
+            // Channel tasks point to the channel that started them (each channel has its own unlock authorization in its settings)
             val channelTitle = channelPeer?.takeIf { provenance.origin == RunOrigin.Channel }
                 ?.let { app.channels.titleRes(it.channelId) }
             when {
-                // 按键被系统拒绝:不是开关或凭据的事,按厂商点名开发者选项里的那个开关
+                // Keys refused by the system: not a matter of switches or credentials; name the switch in developer options for the vendor
                 status == DeviceAccess.KEYS_REFUSED -> unlockKeysRefusedMessage()
                 channelTitle != null -> tr(R.string.channel_unlock_failed, tr(channelTitle))
-                // 界面任务只有本机分流;定时任务按这次实际走的分流给指引
+                // UI tasks only have the local branch; scheduled tasks get guidance for the branch actually taken this time
                 provenance.origin == RunOrigin.Ui || unlockWasLocal -> tr(R.string.device_local_unlock_failed)
                 else -> tr(R.string.trigger_unlock_failed)
             }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import android.content.Context
@@ -5,15 +6,15 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import com.wangzan101.mika.shell.IMikaShell
 
-/** 读写系统的一项全局设置;值为 null 表示没设过这一项(写 null 就是删掉它)。 */
+/** Reads and writes one global system setting; a null value means the setting was never set (writing null deletes it). */
 interface GlobalSettingPort {
     fun read(key: String): String?
     fun write(key: String, value: String?): Boolean
 }
 
 /**
- * 有 WRITE_SECURE_SETTINGS(内置助手授过)时在本进程里直接读写,不靠助手活着;没有时经助手跑 `settings` 命令。
- * 助手也没有就读写不了,返回 null / false。
+ * With WRITE_SECURE_SETTINGS (granted by the built-in helper), read and write directly in this process without relying on the helper being alive; without it, run the `settings` command through the helper.
+ * Without the helper either, it can't read or write and returns null / false.
  */
 class GlobalSettings(private val context: Context, private val shell: () -> IMikaShell?) : GlobalSettingPort {
     private val direct get() = context.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
@@ -37,9 +38,9 @@ class GlobalSettings(private val context: Context, private val shell: () -> IMik
 }
 
 /**
- * 任务期间把系统动画(窗口、过渡、动画时长)关成 0,页面切换不用等动画播完;任务都结束后还原用户原来的值。
- * 改之前先把原值写进 [store](同步落盘):进程被杀、助手断开时也能在下次恢复时还原。
- * 已经有记录(另一个任务关着,或上次没还原)时不再覆盖原值。用户本来就全关着的不记、不动。
+ * During a task, set system animations (window, transition, animator duration) to 0 so page switches don't wait for animations to finish; restore the user's original values after all tasks end.
+ * Before changing them, write the original values to [store] (persisted synchronously): even if the process is killed or the helper disconnects, they can be restored at the next recovery.
+ * If a record already exists (another task turned them off, or the last restore didn't happen), the original values are not overwritten. If the user already had them all off, nothing is recorded or touched.
  */
 class AnimationHold(private val port: GlobalSettingPort, private val store: MarkerStore) {
     @Synchronized
@@ -52,11 +53,11 @@ class AnimationHold(private val port: GlobalSettingPort, private val store: Mark
         return KEYS.map { port.write(it, OFF) }.all { it }
     }
 
-    /** 按记录还原;还原不了的留在记录里下次再试。没有记录视为已还原。 */
+    /** Restore from the record; whatever can't be restored stays in the record to retry next time. No record counts as already restored. */
     @Synchronized
     fun restore(): Boolean {
         val saved = store.load() ?: return true
-        // 用户在任务期间自己改过(不再是 0)的不动
+        // Leave alone what the user changed themselves during the task (no longer 0)
         val left = saved.filterNot { (key, value) -> !port.read(key).isOff() || port.write(key, value) }
         if (left.isEmpty()) store.clear() else store.save(left)
         return left.isEmpty()

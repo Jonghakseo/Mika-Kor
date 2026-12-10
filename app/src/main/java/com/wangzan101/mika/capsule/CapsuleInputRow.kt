@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 
@@ -63,17 +64,17 @@ import com.wangzan101.mika.ui.theme.MikaShapes
 import com.wangzan101.mika.ui.theme.MikaTheme
 
 /**
- * 底部输入框:平时是一行提示(浮层不抢键盘),点了打开成能打字的框并弹出输入法;回车或右边的按钮发出。
- * 有 [stop] 时右边一直有黑色的停止键(同对话页输入栏),写了字再多一个发送。
+ * Bottom composer: normally a one-line hint (the overlay does not grab the keyboard); tapping opens it into a typable field and pops up the IME; Enter or the button on the right sends.
+ * With [stop] there is always a black stop key on the right (same as the chat screen's input bar), plus a send key once something is typed.
  */
 @Composable
 internal fun InputRow(field: CardInput, ui: CardInputUi, actions: CardActions, stop: (() -> Unit)? = null) {
     ui.screen?.let { ScreenChip(it, actions::dropScreen) }
-    // 选了「排队」时输入框的灰字换成「下一件事」,别还写着补充当前任务
+    // With "Queue" selected, the composer's grey hint changes to "next task", so it no longer says it adds to the current task
     val shown = if (field.kind == CardInputKind.Steer && ui.followUpMode == FollowUpMode.Queue)
         field.copy(hint = tr(R.string.chat_placeholder_queue)) else field
     Column(Modifier.padding(top = 10.dp).fillMaxWidth()) {
-        // 只有「补充/改要求」才需要选交给当前任务还是排下一件;回答、接着说、开始新任务不显示
+        // Only "add to / change the request" needs a choice between handing to the current task and queuing the next one; not shown for answering, continuing, or starting a new task
         if (field.kind == CardInputKind.Steer) CapsuleFollowUpMode(ui.followUpMode, actions::setFollowUpMode)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             CameraKey(actions::captureScreen, actions::captureRegion)
@@ -83,8 +84,8 @@ internal fun InputRow(field: CardInput, ui: CardInputUi, actions: CardActions, s
 }
 
 /**
- * 输入框左边的截屏按钮:点一下截整屏,按住走区域截图。
- * 长按到点之后松手不再算点按。读屏的点按是整屏,长按操作是区域截图。
+ * Screenshot button left of the composer: tap to capture the whole screen, hold for region capture.
+ * After the hold reaches its time, releasing no longer counts as a tap. For the screen reader, the tap is full screen and the long-press action is region capture.
  */
 @Composable
 private fun CameraKey(onClick: () -> Unit, onRegion: () -> Unit) {
@@ -107,7 +108,7 @@ private fun CameraKey(onClick: () -> Unit, onRegion: () -> Unit) {
     }
 }
 
-/** 输入框上面那一条:缩略图、「你此刻的屏幕」、App · 时刻,右边 × 不要它;不让截图的页面写「没截到」。 */
+/** The strip above the composer: thumbnail, "Your screen right now", app · time, and an × on the right to drop it; on pages that forbid screenshots it says "Couldn't capture". */
 @Composable
 private fun ScreenChip(p: PendingScreen, onRemove: () -> Unit) {
     val c = MikaTheme.colors
@@ -134,7 +135,7 @@ private fun ScreenChip(p: PendingScreen, onRemove: () -> Unit) {
     }
 }
 
-/** 发送键:有东西可发时是蓝底,否则灰的点不了。 */
+/** Send key: blue background when there is something to send, otherwise grey and not tappable. */
 @Composable
 private fun SendKey(enabled: Boolean, onSend: () -> Unit, start: Dp = 0.dp) {
     val c = MikaTheme.colors
@@ -169,7 +170,7 @@ private fun InputField(field: CardInput, ui: CardInputUi, actions: CardActions, 
                 Text(ui.draft.ifEmpty { field.hint }, style = Body, color = if (ui.draft.isEmpty()) c.ink3 else c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             stop?.let { StopKey(it) }
-            // 挂着一屏时不用打开输入框也能直接发
+            // With a screen attached it can be sent directly without opening the composer
             if (ui.screen != null) SendKey(true, actions::send, start = if (stop != null) 4.dp else 0.dp)
         }
         return
@@ -178,7 +179,7 @@ private fun InputField(field: CardInput, ui: CardInputUi, actions: CardActions, 
         focus.requestFocus()
         keyboard?.show()
     }
-    // 和对话页一样:打开时、外面的字一变(说完接上来),光标放到末尾,接着打都在后面
+    // Same as the chat screen: when opened, and whenever the outside text changes (dictation appended), put the cursor at the end so further typing goes after it
     var fieldValue by remember { mutableStateOf(TextFieldValue(ui.draft, TextRange(ui.draft.length))) }
     val shownValue = if (fieldValue.text == ui.draft) fieldValue else TextFieldValue(ui.draft, TextRange(ui.draft.length))
     Row(
@@ -201,7 +202,7 @@ private fun InputField(field: CardInput, ui: CardInputUi, actions: CardActions, 
     }
 }
 
-/** 胶囊卡片里的紧凑二选一:引导当前任务 / 排队下一件。 */
+/** Compact two-way choice in the capsule card: steer the current task / queue the next one. */
 @Composable
 private fun CapsuleFollowUpMode(mode: FollowUpMode, onMode: (FollowUpMode) -> Unit) {
     val c = MikaTheme.colors
@@ -226,7 +227,7 @@ private fun CapsuleModePill(value: FollowUpMode, selected: FollowUpMode, onMode:
     }
 }
 
-/** 胶囊卡片底部的一行「排队中 N 件」;点它到对话页管理。 */
+/** The "Queued · N" line at the bottom of the capsule card; tap it to manage them in the chat screen. */
 @Composable
 internal fun QueuedLine(count: Int, onClick: (() -> Unit)?) {
     if (count <= 0) return
@@ -246,7 +247,7 @@ internal fun QueuedLine(count: Int, onClick: (() -> Unit)?) {
     }
 }
 
-/** 输入框右边的停止键:黑底圆钮里一个方块,同对话页输入栏。 */
+/** Stop key right of the composer: a square in a black round button, same as the chat screen's input bar. */
 @Composable
 internal fun StopKey(onStop: () -> Unit) {
     val c = MikaTheme.colors

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.R
@@ -7,8 +8,8 @@ import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.i18n.tr
 
 /**
- * 失败码 → 当前界面语言的文案;core 的失败、停止原因都从这里取字(启动时装进 [com.wangzan101.mika.core.agent.FailureTexts])。
- * 不带码的失败(模型自己说的放弃理由、旧记录里存的文字)原样显示。
+ * Failure code -> text in the current UI language; failure and stop reasons in core all take their text from here (installed into [com.wangzan101.mika.core.agent.FailureTexts] at startup).
+ * Failures without a code (a give-up reason the model stated itself, text stored in old records) are shown as is.
  */
 internal fun failureText(code: FailureCode): String = when (code) {
     is FailureCode.StepLimit -> tr(R.string.task_fail_step_limit, code.maxSteps)
@@ -85,7 +86,7 @@ private fun guardWhy(why: GuardWhy): String = tr(
     },
 )
 
-/** 发布、保存结果前按失败码换成当前语言;没有码的原样。 */
+/** Before publishing or saving the result, switch to the current language by failure code; those without a code stay unchanged. */
 internal fun localizeTaskFailure(state: TaskState): TaskState {
     if (state !is TaskState.Failed) return state
     val code = state.code ?: return state

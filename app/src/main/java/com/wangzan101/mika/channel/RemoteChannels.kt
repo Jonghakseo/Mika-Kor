@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.channel
 
 import android.app.Service
@@ -7,46 +8,46 @@ import com.wangzan101.mika.core.run.Channel
 import com.wangzan101.mika.core.run.ChannelPeer
 
 /**
- * 一个远程渠道(微信、Telegram……)在 app 里的运行时:收发接口、保活用的前台服务、能否远程解锁、启停。
- * 各渠道自己管绑定、长轮询和连接状态;任务服务、解锁判定、启动恢复和完全退出只经 [RemoteChannels] 找它们。
+ * A remote channel's (WeChat, Telegram...) runtime in the app: send/receive interface, keep-alive foreground service, whether it can remote unlock, start/stop.
+ * Each channel manages its own binding, long polling and connection state; the task service, the unlock check, startup recovery and full quit find them only through [RemoteChannels].
  */
 interface ChannelRuntime {
     val channel: Channel
-    /** 渠道名(字符串资源),给提示文案用。 */
+    /** The channel name (string resource), for notice text. */
     val titleRes: Int
-    /** 保活长连接的前台服务;完全退出时按它停掉。 */
+    /** The foreground service that keeps the long-lived connection alive; stopped through it on a full quit. */
     val service: Class<out Service>
-    /** 这个渠道是否支持远程任务自动亮屏解锁(还要再按 [canUnlock] 核对当前授权)。 */
+    /** Whether this channel supports automatically waking and unlocking the screen for remote tasks (the current authorization is still checked with [canUnlock]). */
     val remoteUnlock: Boolean get() = false
-    /** 实际解锁时每次复核:当前绑定、开关、主人与线程都对得上才行。 */
+    /** Re-checked on every actual unlock: the current binding, switch, owner and thread must all match. */
     fun canUnlock(peer: ChannelPeer): Boolean = false
     /**
-     * 这一方能不能让 Mika 用手机和主人的资料(记忆、资料卡、技能……)办事。私聊的主人一律能;
-     * 群里别人 @Mika 而主人没打开「别人也能用手机」时不能,那一轮只聊天(见 RunSpec.guest)。
+     * Whether this party can have Mika do things with the phone and the owner's data (memory, profile cards, skills...). The owner in a direct message always can;
+     * when someone else @Mikas in a group and the owner has not turned on "Allow phone tasks for others", they can't, and that round is chat only (see RunSpec.guest).
      */
     fun allowsPhoneTasks(peer: ChannelPeer): Boolean = peer.group == null
-    /** 发这条消息的是不是主人:私聊一律是;群里看发言人是不是绑定的那个人。 */
+    /** Whether the sender of this message is the owner: always yes in a direct message; in a group, check whether the sender is the bound person. */
     fun isOwnerSender(peer: ChannelPeer): Boolean = peer.group == null
-    /** 已绑定并打开时拉起保活服务;完全退出期间什么也不做。 */
+    /** Start the keep-alive service when bound and turned on; does nothing during a full quit. */
     fun ensureRunning()
-    /** 保活服务每次启动时调:已绑定、打开且没在退出就开始(或继续)监听并返回 true,否则返回 false 让服务停下。 */
+    /** Called each time the keep-alive service starts: if bound, turned on and not quitting, start (or keep) listening and return true; otherwise return false so the service stops. */
     fun sync(): Boolean
-    /** 用户的接收开关(设置页、通知上的「关闭」)。关掉时停监听、停服务。 */
+    /** The user's receive switch (settings page, "Turn off" on the notification). Turning it off stops listening and stops the service. */
     fun setEnabled(enabled: Boolean)
-    /** 停下监听、拆掉网关登记;不改用户的绑定与开关。 */
+    /** Stop listening and remove the gateway registration; the user's binding and switch stay unchanged. */
     fun stop()
-    /** 主动发给主人(推送结果、提醒、通话总结)的目标;没绑定、没打开或还没法发时为 null。 */
+    /** Target for proactive sends to the owner (pushed results, reminders, call summaries); null when not bound, not turned on, or not able to send yet. */
     fun ownerDeliveryPeer(): ChannelPeer? = null
 }
 
-/** 登记表里的一项。运行时按需创建:只查 id 不会把别的渠道的运行时也建起来。 */
+/** One entry in the registry. The runtime is created on demand: looking up an id does not build the other channels' runtimes too. */
 class RemoteChannel(val id: String, runtime: () -> ChannelRuntime) {
     val runtime: ChannelRuntime by lazy(runtime)
 }
 
 /**
- * app 里全部远程渠道的登记表(`MikaApp.channels`)。新增渠道只在登记处加一行,
- * 按渠道 id 找收发接口、问能否解锁、启动时拉起、完全退出时停下都遍历这里,不再逐个写死。
+ * Registry of all remote channels in the app (`MikaApp.channels`). Adding a channel only takes one more line in the registry;
+ * finding the send/receive interface by channel id, asking whether it can unlock, starting at launch and stopping on a full quit all iterate over it, instead of hard-coding each channel.
  */
 class RemoteChannels(val all: List<RemoteChannel>) {
     private fun find(id: String) = all.firstOrNull { it.id == id }
@@ -55,20 +56,20 @@ class RemoteChannels(val all: List<RemoteChannel>) {
 
     fun runtimeFor(id: String): ChannelRuntime? = find(id)?.runtime
 
-    /** 渠道名的字符串资源;不认识的渠道返回 null。 */
+    /** The string resource of the channel name; null for an unknown channel. */
     fun titleRes(id: String): Int? = find(id)?.runtime?.titleRes
 
     /**
-     * 这个渠道能远程解锁时,返回按它复核某个 peer 授权的判定;不支持解锁或不认识的渠道返回 null,
-     * 也不会去读任何渠道的授权。
+     * When this channel can remote unlock, returns the check that re-verifies a peer's authorization through it; returns null for channels that do not support unlocking or are unknown,
+     * and does not read any channel's authorization.
      */
     fun unlockCheck(channelId: String): ((ChannelPeer) -> Boolean)? =
         find(channelId)?.runtime?.takeIf { it.remoteUnlock }?.let { runtime -> runtime::canUnlock }
 
-    /** 每个渠道各自拉起;一个出错不挡后面的。 */
+    /** Start each channel separately; an error in one does not block the ones after it. */
     fun ensureRunning() = all.forEach { runCatching { it.runtime.ensureRunning() } }
 
-    /** 完全退出:每个渠道停下监听,再停掉它的前台服务。 */
+    /** Full quit: each channel stops listening, then its foreground service is stopped. */
     fun stopAll(stopService: (Class<out Service>) -> Unit) = all.forEach {
         runCatching { it.runtime.stop() }
         runCatching { stopService(it.runtime.service) }
@@ -76,8 +77,8 @@ class RemoteChannels(val all: List<RemoteChannel>) {
 }
 
 /**
- * 渠道保活服务统一从这里拉起。Android 12+ 不允许后台拉起前台服务,会抛异常:
- * 这里接住交给 [onFailure](渠道据此把状态改成失败),不让异常冒到启动或设置页。
+ * Channel keep-alive services are all started from here. Android 12+ does not allow starting a foreground service from the background and throws:
+ * it is caught here and handed to [onFailure] (the channel sets its state to failed accordingly), so the exception does not bubble up to startup or the settings page.
  */
 fun Context.startChannelService(service: Class<out Service>, onFailure: (Throwable) -> Unit) {
     runCatching { startForegroundService(Intent(this, service)) }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.about.Diagnostics
@@ -13,16 +14,16 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
- * 「查看过程」里的「导出本次记录」:先用 [RunStore.copyTo] 取一份快照(任务还在跑也不读到写了一半的目录),
- * 再按电脑拉取运行记录那一套([RunRecordExport])脱敏,和 Mika 自己的日志、崩溃记录(按诊断信息那一套脱敏)一起打成 zip。
- * 不带截图。
+ * "Export this run record" in "See how it went": first take a snapshot with [RunStore.copyTo] (so a half-written directory is not read even while the task is still running),
+ * then redact it the same way as when a computer pulls run records ([RunRecordExport]), and zip it together with Mika's own logs and crash records (redacted the same way as diagnostics).
+ * No screenshots.
  */
 object RunRecordZip {
     const val RECORD = "run.jsonl"
 
     /**
-     * 写进 [out]。[staging] 是临时目录,用完删掉;[logs] 是要一起带上的日志文件、[crashes] 是崩溃记录,
-     * 在 zip 里分别放在 logs/、crash/ 下。记录不在了抛 [IOException]。
+     * Writes into [out]. [staging] is a temporary directory, deleted afterwards; [logs] are the log files to include, [crashes] are the crash records,
+     * placed under logs/ and crash/ in the zip. Throws [IOException] when the record no longer exists.
      */
     fun write(store: RunStore, runId: String, staging: File, out: OutputStream, logs: List<File> = emptyList(), crashes: List<File> = emptyList()) {
         staging.deleteRecursively()

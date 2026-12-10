@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat
 
 import android.content.Context
@@ -6,9 +7,9 @@ import com.wangzan101.mika.cap.sandbox.WorkspaceKey
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 把对话编号解析成它此刻该用的沙箱工作区([WorkspaceKey]):
- * - 已绑定或草稿选定有效项目 -> [WorkspaceKey.Project]
- * - 未归属项目或项目已不存在 -> [WorkspaceKey.Conversation]
+ * Resolves a conversation ID to the sandbox workspace ([WorkspaceKey]) it should use at this moment:
+ * - bound to, or a draft has selected, a valid project -> [WorkspaceKey.Project]
+ * - not in a project, or the project no longer exists -> [WorkspaceKey.Conversation]
  */
 class WorkspaceResolver(
     private val conversations: ConversationStore,

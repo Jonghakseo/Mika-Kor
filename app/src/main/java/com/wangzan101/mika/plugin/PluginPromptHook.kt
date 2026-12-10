@@ -1,11 +1,12 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.plugin
 
 import com.wangzan101.mika.core.tool.ScriptRunner
 import java.io.File
 
 /**
- * 提示词钩子:把拼好的系统提示词依次过每个启用了 `promptTransform` 的插件脚本(stdin 进原提示词、stdout 出改写后)。
- * 单个脚本 3 秒超时或非零退出就用原提示词继续;`MIKA_MODEL` 进脚本环境,按模型作用域。结果按(内容 + 模型)缓存。
+ * Prompt hook: passes the assembled system prompt through each enabled plugin script with `promptTransform` in turn (the original prompt on stdin, the rewritten one on stdout).
+ * If a single script times out after 3 seconds or exits non-zero, continue with the original prompt; `MIKA_MODEL` goes into the script environment, for scoping by model. Results are cached by (content + model).
  */
 class PluginPromptHook(
     private val registry: PluginRegistry,

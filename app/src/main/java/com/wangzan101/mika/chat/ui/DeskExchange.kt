@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import android.widget.Toast
@@ -38,9 +39,9 @@ import com.wangzan101.mika.ui.theme.MikaType
 import kotlinx.coroutines.launch
 
 /**
- * 前台的一轮在对话里的几行(按原型):用户的话(汇报那一轮没有)、前台回的话(和别的回答一样的浅灰块,顶上可带一个工具小标签)。
- * 前台派出去的任务不在对话里画卡片,看输入框上方的进度条;要你处理时对话末尾一张问题卡;汇报带着任务导出的文件时下面一行文件卡片。
- * 行 key 与 [chatItemKeys] 一致。
+ * The rows of a front desk turn in the conversation (per the prototype): the user's words (absent in a report turn) and the front desk's reply (a light gray block like other answers, optionally with a small tool label on top).
+ * Tasks the front desk dispatched get no card in the conversation; they show in the progress bar above the composer. When one needs you there is a question card at the end of the conversation; when a report carries files exported by the task, a row of file cards follows below.
+ * Row keys match [chatItemKeys].
  */
 internal fun LazyListScope.deskExchange(
     index: Int, ex: Exchange, conversationId: String?, reduceMotion: Boolean, highlightKey: String?,
@@ -54,10 +55,10 @@ internal fun LazyListScope.deskExchange(
     item("r$index") {
         JumpHighlight(highlightKey == "r$index", reduceMotion) { DeskReply(ex, "r$index", conversationId, reduceMotion, joinedAbove, joinedBelow) }
     }
-    // 汇报那一行带着后台任务导出的文件(存到「下载/Mika」的),和任务卡片下面一样出文件卡片
-    // 汇报那一行带着后台任务建的、写进的小应用：和任务卡片下面一样出小应用卡片和「已记进… · 撤销」
-    // 汇报那一行带着后台任务这一轮生成的图和视频(记在汇报那一轮里):和普通一轮一样出照片格子、视频卡片;
-    // 文件在任务子会话的工作区里,按它去读;回话正文里已经引用了的(上面已画出)不再画一遍
+    // The report row carries files exported by the background task (saved to "Download/Mika"), shown as file cards like under a task card
+    // The report row carries mini apps the background task created or wrote into: shows mini app cards and "Recorded in… · Undo" like under a task card
+    // The report row carries images and videos the background task generated in this turn (recorded in the report turn): shown as a photo grid and video cards like a normal turn;
+    // the files are in the task child conversation's workspace and are read from there; ones already quoted in the reply text (drawn above) are not drawn again
     val owner = ex.deskRef ?: conversationId
     val photos = ex.deskPhotos
     val videos = ex.deskVideos
@@ -72,10 +73,10 @@ internal fun LazyListScope.deskExchange(
 }
 
 /**
- * 前台回的话:浅灰块,短的贴字宽、长的铺满;在想时块里三个点加「在想」,边说边长(末尾带光标);
- * 说完后回话里引用的 `/workspace/...` 图和文件(画的图、做的表)排在块下面,和任务卡片的回答一样;
- * 汇报那一轮(没有用户的话)是后台任务的结果原文,文件在那个任务子会话的工作区里,按它去读。
- * 没说出话就收尾的那一轮(只派了单)整行不画。
+ * The front desk's reply: a light gray block, fitting the text when short and full width when long; while thinking the block has three dots plus "Thinking", and it grows as it speaks (with a cursor at the end);
+ * once done, the `/workspace/...` images and files quoted in the reply (drawn images, made spreadsheets) are laid out under the block, like the answer of a task card;
+ * a report turn (no user words) is the background task's result text, and the files are in that task child conversation's workspace and are read from there.
+ * A turn that wrapped up without saying anything (only dispatched) draws no row at all.
  */
 @Composable
 private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduceMotion: Boolean, joinedAbove: Boolean, joinedBelow: Boolean) {
@@ -110,7 +111,7 @@ private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduce
     }
 }
 
-/** 还没开口:灰块里三个起伏的点加一句「在想」。 */
+/** Not speaking yet: three bobbing dots in a gray block plus "Thinking". */
 @Composable
 private fun Thinking(reduceMotion: Boolean) {
     val c = MikaTheme.colors
@@ -120,7 +121,7 @@ private fun Thinking(reduceMotion: Boolean) {
     }
 }
 
-/** 前台在想:三个依次起伏的小点;关了动画时静止。 */
+/** The front desk is thinking: three small dots bobbing in turn; still when animations are off. */
 @Composable
 private fun ThinkingDots(reduceMotion: Boolean) {
     val c = MikaTheme.colors
@@ -144,7 +145,7 @@ private fun ThinkingDots(reduceMotion: Boolean) {
     }
 }
 
-/** 前台那一行下面画的图、视频:这一轮记着的,去掉回话正文里已经以 `/workspace/...` 引用过的(那些已在回话下面画出)。 */
+/** Images and videos drawn under the front desk row: the ones recorded in this turn, minus those already quoted as `/workspace/...` in the reply text (those are already drawn under the reply). */
 internal val Exchange.deskPhotos: List<com.wangzan101.mika.core.agent.GeneratedPhoto> get() = notInReply(photos, deskReply) { it.path }
 internal val Exchange.deskVideos: List<com.wangzan101.mika.core.agent.GeneratedVideo> get() = notInReply(videos, deskReply) { it.path }
 

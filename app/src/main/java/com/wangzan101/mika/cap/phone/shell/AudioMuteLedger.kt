@@ -1,12 +1,13 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import java.io.File
 
 /**
- * 被 Mika 静音的 App → 静音前的 PLAY_AUDIO 模式,同时落在文件里:内置助手进程在静音中被杀、
- * 手机重启后,下次启动靠这份记录把声音还回去。静音时记、恢复成功后删;文件读写失败时退回只在内存里记。
- * 只有记录里的包会被恢复,别人设的值一概不碰。记录的键见 [AppAudioKey]:另一份用户里的那份单独一项。
+ * Apps muted by Mika → their PLAY_AUDIO mode before muting, also persisted to a file: if the built-in helper process is killed while apps are muted,
+ * or the phone reboots, the next start uses this record to give the sound back. Recorded when muting, deleted after a successful restore; when file I/O fails, fall back to recording in memory only.
+ * Only packages in the record are restored; values set by anyone else are never touched. For the record keys see [AppAudioKey]: the copy in another user is a separate entry.
  */
 class AudioMuteLedger(private val file: File?) {
     private val modes = LinkedHashMap<String, String>()
@@ -29,7 +30,7 @@ class AudioMuteLedger(private val file: File?) {
         if (modes.remove(packageName) != null) save()
     }
 
-    /** 把记录里的每个包恢复成 [restoreMode];[write] 返回 true 才删记录,失败的留着下次再试。返回是否全部恢复。 */
+    /** Restore every package in the record to [restoreMode]; the record is deleted only when [write] returns true, failures stay for next time. Returns whether all were restored. */
     fun restoreAll(write: (packageName: String, mode: String) -> Boolean): Boolean {
         packages().forEach { pkg -> if (write(pkg, restoreMode(modes.getValue(pkg)))) remove(pkg) }
         return modes.isEmpty()
@@ -50,23 +51,23 @@ class AudioMuteLedger(private val file: File?) {
         private val LINE = Regex("""([A-Za-z0-9_.]+(?:@[0-9]+)?) ([a-z_]+)""")
 
         /**
-         * 静音时写的 PLAY_AUDIO 模式。用 deny 而不是 ignore:ignore 只压声音,App 仍「在播」、仍占音频焦点,
-         * 会抢走前台 App 的声音(#483/#228);deny 让它的音频起不来。测试按这个值核对,不另写字面量。
+         * The PLAY_AUDIO mode written when muting. deny rather than ignore: ignore only suppresses the sound, the app is still "playing" and still holds audio focus,
+         * taking the foreground app's sound away (#483/#228); deny keeps its audio from starting. Tests check against this value instead of a separate literal.
          */
         const val MUTED_MODE = "deny"
 
         /**
-         * 恢复时写回的模式。原来明确是 allow/ignore/deny 等的照原样写回;没设置过(解析出 default)的写 allow:
-         * 安卓里音频系统只认 PLAY_AUDIO 为 allow 才放声音,显式的 default 会让 App 一直没声音,
-         * 而没设置过时系统取的默认值本来就是 allow,写 allow 后 `appops get` 也回到「没设置」。
-         * 记录里出现 default 只有两种来源:静音前没设置过,或旧版本写坏后又被记下,两种改成 allow 都不会误伤。
+         * The mode written back on restore. An explicit allow/ignore/deny etc. is written back unchanged; never set (parsed as default) writes allow:
+         * Android's audio system only lets sound through when PLAY_AUDIO is allow, and an explicit default leaves the app silent forever,
+         * while the system's default when never set is allow anyway, and after writing allow `appops get` also goes back to "not set".
+         * default appears in the record from only two sources: never set before muting, or recorded after an old version wrote it wrong; changing either to allow does no harm.
          */
         fun restoreMode(prior: String?): String = if (prior.isNullOrEmpty() || prior == "default") "allow" else prior
 
-        /** `appops get <pkg> PLAY_AUDIO` 的输出:"PLAY_AUDIO: ignore; time=..." → "ignore";"No operations." → null(没设置过)。 */
+        /** Output of `appops get <pkg> PLAY_AUDIO`: "PLAY_AUDIO: ignore; time=..." → "ignore"; "No operations." → null (never set). */
         fun parseSetMode(output: String): String? = Regex("""PLAY_AUDIO:\s*([a-z_]+)""").find(output)?.groupValues?.get(1)
 
-        /** 回读时区分未设置(默认 allow)与显式的 default。 */
+        /** When reading back, tell apart not set (default allow) from an explicit default. */
         internal fun readMode(output: String): String? = parseSetMode(output)
             ?: Regex("""(?m)^Default mode: ([a-z_]+)$""").find(output)?.groupValues?.get(1)
             ?: "allow".takeIf { output.trim() == "No operations." }
@@ -80,16 +81,16 @@ class AudioMuteLedger(private val file: File?) {
 }
 
 /**
- * 一项静音的键。PLAY_AUDIO 按「包 + 用户」分开设:本来那份(Mika 所在用户里的)就是包名,
- * 装在另一份用户里的那份(分身、工作资料)是「包名@用户编号」,两份各记各的原值、各自恢复。
+ * Key of one mute entry. PLAY_AUDIO is set per "package + user": the original copy (in Mika's user) is the package name,
+ * the copy installed in another user (app clone, work profile) is "package@user ID"; each copy records its own original value and is restored separately.
  */
 object AppAudioKey {
     private val KEY = Regex("""([A-Za-z0-9_.]+)(?:@([0-9]+))?""")
 
-    /** [user] 为空是本来那份。 */
+    /** A null [user] is the original copy. */
     fun of(packageName: String, user: Int?): String = if (user == null) packageName else "$packageName@$user"
 
-    /** 拆回(包名, 用户);本来那份用户为空。不合格式的为 null。 */
+    /** Split back into (package name, user); the user is null for the original copy. null when malformed. */
     fun parse(key: String): Pair<String, Int?>? =
         KEY.matchEntire(key)?.destructured?.let { (pkg, user) -> pkg to user.takeIf { it.isNotEmpty() }?.toIntOrNull() }
 }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.model
 
 /**
@@ -40,8 +41,8 @@ class VoiceAccountManager(
     }
 
     /**
-     * 删除自有语音服务：先提交目录快照，再删除独立保管的凭据。
-     * 系统/本机服务和聊天服务商账号不属于此入口，拒绝时目录与凭据都保持原样。
+     * Deletes a user's own voice service: commits the catalog snapshot first, then deletes the separately stored credentials.
+     * System/on-device services and chat provider accounts do not go through this entry point; when refused, catalog and credentials stay as they are.
      */
     @Synchronized
     fun deleteVoiceService(serviceId: String): Boolean {

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import android.graphics.Bitmap
@@ -17,9 +18,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * 一个任务的界面可见状态：14 个 [Mirrored] 状态流 + 发布锁 + 结束标志。
- * 原 TaskRun 里的状态机整体搬到这里；[shownRef] 替代原 `service.taskState.shownRun === this@TaskRun` 的判断。
- * 字段用 [internal] 暴露给同模块的 TaskRun 及其拆出的子对象直接读写（这是纯移动，不引入新的封装）。
+ * The UI-visible state of one task: 14 [Mirrored] state flows + the publish lock + the ended flag.
+ * The state machine of the original TaskRun moved here as a whole; [shownRef] replaces the original `service.taskState.shownRun === this@TaskRun` check.
+ * Fields are exposed with [internal] so TaskRun in the same module and its split-off sub-objects can read and write them directly (a pure move, with no new encapsulation).
  */
 internal class TaskRunState(
     private val service: TaskService,
@@ -48,55 +49,55 @@ internal class TaskRunState(
     internal val _videos = Mirrored<List<GeneratedVideo>>(emptyList(), service.taskState._videos)
     internal val _miniapps = Mirrored<List<MiniAppMark>>(emptyList(), service.taskState._miniapps)
     internal val _state = Mirrored<TaskState>(TaskState.Running(0, TaskService.PREPARING), service.taskState._state)
-    /** 同一状态带上对话编号,和 [_state] 一起写:界面据此只收屏上那个对话的状态。 */
+    /** The same state tagged with the conversation ID, written together with [_state]: the UI uses it to only take the state of the conversation on screen. */
     internal val _tagged = Mirrored<Pair<String, TaskState>?>(conversationId to _state.value, service.taskState._shownTask)
     internal val _takeoverStage = Mirrored(Takeover.Stage.None, service.taskState._takeoverStage)
     internal val _frames = Mirrored<Bitmap?>(null, service.taskState._frames)
-    /** 个人助手的缩略图只收本任务获准展示的手机画面。 */
+    /** The Personal Assistant's thumbnail only takes phone frames that this task is allowed to show. */
     internal val _phoneFrames = MutableStateFlow<Bitmap?>(null)
     internal val _activities = Mirrored<List<RunEvent.Activity>>(emptyList(), service.taskState._activities)
-    /** 活动只追加;发布的是前 n 条的只读视图,每来一条不复制已有的。 */
+    /** Activities are append-only; what gets published is a read-only view of the first n, so existing ones aren't copied for each new one. */
     internal val activityLog = ArrayList<RunEvent.Activity>()
     internal val _steers = Mirrored<List<SteerNote>>(emptyList(), service.taskState._steers)
     internal val _displayId = Mirrored(-1, env.agentDisplayId)
-    /** 小窗直接操作的口子:屏建好才有,释放时清空。 */
+    /** Handle for direct input on the small view: only present once the display is created, cleared on release. */
     internal val _pipInput = Mirrored<PipInput?>(null, service.taskState._pipInput)
-    /** 小窗目标 App 的声音被用户恢复过(按钮转向「静音」);跟着真实音频记录走,手机侧清掉时回到 false。 */
+    /** The user has turned the sound of the small view's target app back on (the button switches to "Turn sound off"); follows the real audio record, back to false when the phone side clears it. */
     internal val _pipSoundOn = Mirrored(false, service.taskState._pipSoundOn)
-    /** 虚拟屏上打开过 App:画中画据此才出来(只建了空屏、没打开过 App 时没有画面)。 */
+    /** An app has been opened on the virtual display: only then does picture-in-picture appear (with just an empty display created and no app opened, there is no frame). */
     internal val _appShown = Mirrored(false, env.agentAppShown)
-    /** 正在用内置浏览器:画中画改显示网页画面。 */
+    /** Using the built-in browser: picture-in-picture shows the web page frame instead. */
     internal val _webOpen = Mirrored(false, env.webScreenOpen)
 
     val state: StateFlow<TaskState> = _state.flow
     val runId: StateFlow<String?> = _runId.flow
-    /** 本任务导出的文件;结束时随这一轮存进对话。 */
+    /** Files this task exported; saved into the conversation with this turn when it ends. */
     val sharedFiles: StateFlow<List<SharedFile>> = _sharedFiles.flow
-    /** 本任务生成并留在工作区里的音频;结束时随这一轮存进对话。 */
+    /** Audio this task generated and kept in the workspace; saved into the conversation with this turn when it ends. */
     val audios: StateFlow<List<GeneratedAudio>> = _audios.flow
-    /** 本任务生成并留在工作区里的图;结束时随这一轮存进对话。 */
+    /** Images this task generated and kept in the workspace; saved into the conversation with this turn when it ends. */
     val photos: StateFlow<List<GeneratedPhoto>> = _photos.flow
-    /** 本任务生成并留在工作区里的视频;结束时随这一轮存进对话。 */
+    /** Videos this task generated and kept in the workspace; saved into the conversation with this turn when it ends. */
     val videos: StateFlow<List<GeneratedVideo>> = _videos.flow
-    /** 本任务存的小应用、往小应用里写的几批;结束时随这一轮存进对话。 */
+    /** Mini apps this task saved and the batches it wrote into mini apps; saved into the conversation with this turn when it ends. */
     val miniapps: StateFlow<List<MiniAppMark>> = _miniapps.flow
     val takeoverStage: StateFlow<Takeover.Stage> = _takeoverStage.flow
     val frames: StateFlow<Bitmap?> = _frames.flow
     val phoneFrames: StateFlow<Bitmap?> = _phoneFrames.asStateFlow()
-    /** 本任务到此刻的活动(实际做过的事);悬浮胶囊的卡片按任务取,不只看显示中的那个。 */
+    /** This task's activities so far (things it actually did); the floating capsule's card takes them per task, not only from the shown one. */
     val activities: StateFlow<List<RunEvent.Activity>> = _activities.flow
-    /** 本任务的虚拟屏编号;屏到用到系统命令、事件工具或第一次打开 App 时才建,之前和释放之后为 -1。 */
+    /** This task's virtual display ID; the display is only created when a system command, an event tool or the first app open needs it, and the ID is -1 before that and after release. */
     val displayId: StateFlow<Int> = _displayId.flow
     val pipInput: StateFlow<PipInput?> = _pipInput.flow
     val pipSoundOn: StateFlow<Boolean> = _pipSoundOn.flow
     val webOpen: StateFlow<Boolean> = _webOpen.flow
-    /** 本任务进行中插的话和它们的去向;悬浮胶囊的对话卡片按任务取。 */
+    /** Steer messages added while this task runs and where they went; the floating capsule's conversation card takes them per task. */
     val steers: StateFlow<List<SteerNote>> = _steers.flow
 
-    /** 带对话编号的那份先写:收不带编号的状态时读到的编号就已经是这个任务的。 */
+    /** The copy with the conversation ID is written first: when the state without the ID is received, the ID read is already this task's. */
     private val mirrored = listOf(_runId, _sharedFiles, _audios, _photos, _videos, _miniapps, _tagged, _state, _takeoverStage, _frames, _displayId, _pipInput, _pipSoundOn, _appShown, _webOpen, _activities, _steers)
 
-    /** 发布与收尾互斥;[ended] 之后不再写状态,迟到的发布不能盖掉终态或重新拿锁。 */
+    /** Publishing and finishing are mutually exclusive; after [ended] no state is written, so a late publish can't overwrite the final state or take the lock again. */
     internal val publishLock = Any()
     internal var ended = false
 
@@ -105,12 +106,12 @@ internal class TaskRunState(
         _state.value = s
     }
 
-    /** 成为显示中的任务时,把自己的各项抄到服务对外的流。 */
+    /** When becoming the shown task, copy its own items to the service's public flows. */
     internal fun copyOut() = synchronized(service.taskState.shownLock) {
         mirrored.forEach { it.copyOut() }
     }
 
-    /** 此刻要显示的状态;已收尾时为空,不再重画通知。 */
+    /** The state to show right now; null after the finish, so the notification is no longer redrawn. */
     internal fun shownState(): TaskState? = synchronized(publishLock) { if (ended) null else _state.value }
 
     internal fun logView(n: Int): List<RunEvent.Activity> = object : AbstractList<RunEvent.Activity>() {
@@ -118,35 +119,35 @@ internal class TaskRunState(
         override fun get(index: Int): RunEvent.Activity = synchronized(activityLog) { activityLog[index] }
     }
 
-    /** 沙箱导出了一个文件(share_file 或 `mika share`)。 */
+    /** The sandbox exported a file (share_file or `mika share`). */
     fun addShared(f: SharedFile) = synchronized(service.taskState.shownLock) { _sharedFiles.value = _sharedFiles.value + f }
 
-    /** 音频能力生成了一段音频(写进工作区时由端口回调)。 */
+    /** The audio capability generated an audio clip (called back by the port when it is written to the workspace). */
     fun addAudio(a: GeneratedAudio) = synchronized(service.taskState.shownLock) {
         _audios.value = _audios.value + a
     }
 
-    /** 视频能力生成了一段视频(写进工作区时由端口回调)。 */
+    /** The video capability generated a video (called back by the port when it is written to the workspace). */
     fun addVideo(v: GeneratedVideo) = synchronized(service.taskState.shownLock) {
         _videos.value = _videos.value + v
     }
 
-    /** 小应用存好了、往里写了一批(由小应用端口在调用成功后回调,见 MiniApps.taskPort)。 */
+    /** A mini app was saved, or a batch was written into it (called back by the mini app port after the call succeeds, see MiniApps.taskPort). */
     fun addMiniApp(m: MiniAppMark) = synchronized(service.taskState.shownLock) {
         _miniapps.value = _miniapps.value + m
     }
 
-    /** 音频能力把一段音频存进了音乐库:当作这一轮导出的文件,聊天里出现卡片。 */
+    /** The audio capability saved an audio clip to the music library: treated as a file exported in this turn, and a card appears in the chat. */
     fun addSavedAudio(s: SavedAudio) {
         addShared(SharedFile(s.savedAs.substringAfterLast('/'), s.bytes, s.savedAs, s.uri))
     }
 
-    /** 图片能力生成了一张图(写进工作区时由端口回调)。 */
+    /** The image capability generated an image (called back by the port when it is written to the workspace). */
     fun addPhoto(p: GeneratedPhoto) = synchronized(service.taskState.shownLock) {
         _photos.value = _photos.value + p
     }
 
-    /** 图片能力把一张图存进了相册:当作这一轮导出的文件,聊天里出现「已存入相册」的卡片。 */
+    /** The image capability saved an image to the photo album: treated as a file exported in this turn, and a "Saved to album" card appears in the chat. */
     fun addSaved(s: SavedImage) {
         addShared(SharedFile(s.savedAs.substringAfterLast('/'), s.bytes, s.savedAs, s.uri))
     }

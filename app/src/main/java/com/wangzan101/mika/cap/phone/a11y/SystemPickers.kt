@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import android.content.Intent
@@ -7,11 +8,11 @@ import android.provider.MediaStore
 import android.provider.Settings
 
 /**
- * 目标 App 调起的系统界面所在的包(权限框、选择器、文件和照片选择器):出现在前台不算被切走。
- * 按标准 Intent 解析得到,不写死包名。
+ * Packages of system UIs that the target app brings up (permission dialogs, choosers, file and photo pickers): appearing in the foreground does not count as switched away.
+ * Resolved from standard Intents; package names are not hard-coded.
  */
 internal object SystemPickers {
-    /** 系统自带的选择器(ResolverActivity 等)所在的包。 */
+    /** Package of the system's own chooser (ResolverActivity etc.). */
     const val SYSTEM_PACKAGE = "android"
     private const val ACTION_REQUEST_PERMISSIONS = "android.content.pm.action.REQUEST_PERMISSIONS"
 

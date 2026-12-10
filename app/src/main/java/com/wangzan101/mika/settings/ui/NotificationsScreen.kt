@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import android.app.TimePickerDialog
@@ -35,7 +36,7 @@ import java.time.format.DateTimeFormatter
 import com.wangzan101.mika.memory.ui.Link
 
 /**
- * 设置 › 通知:显示系统通知频道状态，并设置定时任务的免打扰时段。
+ * Settings › Notifications: shows the state of the system notification channels and sets the quiet hours for scheduled tasks.
  */
 @Composable
 fun NotificationsScreen(status: SystemStatus, onFix: (Fix) -> Unit, onBack: () -> Unit) {
@@ -125,7 +126,7 @@ private fun ChannelRowItem(title: String, whenText: String, row: ChannelRow, fix
     }
 }
 
-// ---------- 任务运行 ----------
+// ---------- Task running ----------
 
-/** 并行任务的设置:用户设的上限 [max](1–3),和设备此刻允许的 [limit]。 */
+/** Settings for parallel tasks: the user's limit [max] (1–3), and the [limit] the device allows at this moment. */
 data class ParallelSetting(val max: Int, val limit: ParallelLimit)

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import android.Manifest
@@ -76,21 +77,21 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * 悬浮胶囊长按说话:松开时手指落在哪([CapsuleVoice.drop])、发出后胶囊上闪的那句([CapsuleVoice.sent]),
- * 一次说话的会话和界面状态([CapsuleTalk],状态机用和输入栏同一个 [HoldToTalk]),
- * 和按住时浮在胶囊旁边的面板([CapsuleVoicePanel]:说给谁、实时的字、波形,「取消」「改一改」两个落点)。
- * 说完交给谁、怎么发由 [CapsuleController] 定(和发送屏幕同一套找目标)。
+ * Hold to talk on the floating capsule: where the finger is on release ([CapsuleVoice.drop]), the sentence flashed on the capsule after sending ([CapsuleVoice.sent]),
+ * the session and UI state of one talk ([CapsuleTalk], whose state machine is the same [HoldToTalk] as the input bar),
+ * and the panel floating next to the capsule while holding ([CapsuleVoicePanel]: who it is for, live text, waveform, and the two drop targets "Cancel" and "Edit").
+ * Who it goes to and how it is sent once done is decided by [CapsuleController] (same targeting as sending the screen).
  */
 object CapsuleVoice {
-    /** 松开时:直接发出、打开卡片接着改、丢掉。 */
+    /** On release: send directly, open the card to keep editing, or discard. */
     enum class Drop { Send, Edit, Cancel }
 
-    /** 胶囊上闪的那句里最多带几个字。 */
+    /** At most how many characters the sentence flashed on the capsule carries. */
     private const val SENT_CHARS = 12
 
     /**
-     * 手指在屏幕上的位置 ([x],[y]) 落在哪:两个圆各自外扩 [slopPx] 算命中,其余是发送。
-     * 圆还没排好版(空的)时不算命中,免得面板刚出来那一下误判。
+     * Where the finger position ([x],[y]) on screen lands: each circle expanded by [slopPx] counts as a hit; anywhere else is send.
+     * A circle not laid out yet (empty) never counts as a hit, to avoid misjudging the moment the panel first appears.
      */
     fun drop(x: Float, y: Float, cancel: Rect, edit: Rect, slopPx: Int): Drop {
         fun Rect.hit() = !isEmpty && x >= left - slopPx && x <= right + slopPx && y >= top - slopPx && y <= bottom + slopPx
@@ -101,7 +102,7 @@ object CapsuleVoice {
         }
     }
 
-    /** 发出后胶囊上那句:插话、回答还是发出,后面带说的话的前几个字。 */
+    /** The sentence on the capsule after sending: told the task, answered or sent, followed by the first few characters of what was said. */
     fun sent(kind: CardInputKind, text: String): String {
         val head = text.trim().let { if (it.length > SENT_CHARS) it.takeWhole(SENT_CHARS) + "…" else it }
         return when (kind) {
@@ -111,7 +112,7 @@ object CapsuleVoice {
         }
     }
 
-    /** 面板顶上那句:说给谁。和卡片输入框交给谁一致;没有输入框(要你接管、同意)或开新对话时是「在听」。 */
+    /** The line at the top of the panel: who it is for. Matches who the card's composer hands to; "Listening" when there is no composer (needs you to take over or approve) or a new conversation is opened. */
     fun title(card: CardView?): String {
         val input = card?.let(CapsuleCards::input)?.kind ?: return tr(R.string.voice_listening)
         val goal = when (card) {
@@ -128,9 +129,9 @@ object CapsuleVoice {
 }
 
 /**
- * 松开后等结果:到 [ms] 还没有人取消就调 [onTimeout]。
- * [arm] 重新计时(上一次作废);会话交出结果、重新按住、面板收起时 [cancel]。
- * 单独拎出来是为了能测:引擎卡住时面板一定要自己收掉。
+ * Waiting for the result after release: if nobody cancels by [ms], call [onTimeout].
+ * [arm] restarts the timer (the previous one is void); [cancel] when the session delivers a result, it is held again, or the panel closes.
+ * Pulled out on its own so it can be tested: when the engine hangs the panel must close by itself.
  */
 internal class VoiceWait(private val scope: CoroutineScope, private val onTimeout: () -> Unit) {
     private var job: Job? = null
@@ -150,34 +151,34 @@ internal class VoiceWait(private val scope: CoroutineScope, private val onTimeou
 }
 
 /**
- * 胶囊上一次说话:开会话([begin])、收事件、按着时推计时、手指移动时算落点([move])、松开([finish])。
- * 用手指按着时([byTouch])落点跟着手指;读屏的「说话」没有手指,只会发出。说完([HoldToTalk.State.Done]、
- * [HoldToTalk.State.Problem])交给 [onResult],连同松开时的落点。手还按着时会话先结束了,结果由 [HoldToTalk] 留着,
- * 等手指离开按那时的落点处理(取消就丢掉、改一改打开卡片、其余发出);读屏没有手指,会话一结束就当「发出」。
- * 松开后在转、手指又按下:旧的那段不要了,重新开始听。只在主线程用。
+ * One talk on the capsule: open a session ([begin]), collect events, tick the timer while held, compute the drop target as the finger moves ([move]), release ([finish]).
+ * When held by a finger ([byTouch]) the drop target follows the finger; the screen reader's "Talk" has no finger and can only send. When done ([HoldToTalk.State.Done],
+ * [HoldToTalk.State.Problem]) it goes to [onResult] together with the drop target at release. If the session ends while the finger is still down, [HoldToTalk] keeps the result
+ * until the finger lifts and it is handled by the drop target at that moment (cancel discards it, Edit opens the card, otherwise send); the screen reader has no finger, so the session ending counts as "Send".
+ * If the finger presses again while still converting after release, the old segment is dropped and listening starts again. Main thread only.
  */
 internal class CapsuleTalk(
     private val context: Context,
     private val voice: () -> VoiceSource,
     private val scope: CoroutineScope,
     private val onResult: (CapsuleVoice.Drop, HoldToTalk.State) -> Unit,
-    /** 有没有录音权限(测试里换掉,不用真的去授权)。 */
+    /** Whether the record-audio permission is granted (replaced in tests, so no real grant is needed). */
     private val micGranted: () -> Boolean = { context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED },
 ) {
-    /** [begin] 的结果:开始了,或者为什么没开始。 */
+    /** Result of [begin]: started, or why it did not start. */
     sealed interface Begin {
         data object Started : Begin
         data object NoPermission : Begin
         data class Unavailable(val why: SpeechEngineSpec.Why) : Begin
     }
 
-    // 「太短」从手指按下算:开始听时已经按了 HOLD_MS,状态机只再数剩下的
+    // "Too short" counts from the finger press: HOLD_MS has already been held when listening starts, so the state machine only counts the rest
     val hold = HoldToTalk(clock = SystemClock::elapsedRealtime, maxMs = MAX_MS, minMs = MIN_TOTAL_MS - HOLD_MS)
 
-    /** 面板在显示(按着、或松开后在转)。 */
+    /** The panel is showing (held, or converting after release). */
     var active by mutableStateOf(false)
         private set
-    /** 已松开(或读屏的「发出」),在等字。 */
+    /** Released (or the screen reader's "Send"), waiting for text. */
     var released by mutableStateOf(false)
         private set
     var byTouch by mutableStateOf(true)
@@ -188,7 +189,7 @@ internal class CapsuleTalk(
     var engine by mutableStateOf("")
         private set
 
-    /** 两个落点在屏幕上的位置,面板排好版后报上来。 */
+    /** On-screen positions of the two drop targets, reported once the panel is laid out. */
     var cancelAt = Rect.Zero
     var editAt = Rect.Zero
 
@@ -196,7 +197,7 @@ internal class CapsuleTalk(
     private var collector: Job? = null
     private var ticker: Job? = null
     private var watcher: Job? = null
-    /** 松开后等结果的兜底,见 [armWatchdog];[waitMs] 按这次用的引擎定。 */
+    /** Last resort while waiting for the result after release, see [armWatchdog]; [waitMs] depends on the engine used this time. */
     private val watchdog = VoiceWait(scope) {
         if (!active || !released) return@VoiceWait
         val at = drop ?: aim
@@ -206,14 +207,14 @@ internal class CapsuleTalk(
     private var waitMs = WAIT_PROVIDER_MS
     private var startedAt = 0L
 
-    /** 能不能用、有没有录音权限:都行才开始听。胶囊不是 Activity,弹不了系统的权限框。 */
+    /** Whether it is usable and has the record-audio permission: only start listening when both hold. The capsule is not an Activity and cannot show the system permission dialog. */
     fun begin(title: String, byTouch: Boolean): Begin {
         if (active && !released) return Begin.Started
         val source = voice()
         val spec = source.spec()
         if (spec is SpeechEngineSpec.Unavailable) return Begin.Unavailable(spec.why)
         if (!micGranted()) return Begin.NoPermission
-        // 上一段松开后还在转(服务商卡住、或自带识别在收尾):用户重新按,上一段不要了;会话由 press 取消
+        // The previous segment is still converting after release (provider stuck, or the built-in recognizer wrapping up): the user pressed again, so drop the previous segment; the session is cancelled by press
         if (active) stop()
         hold.reset()
         val session = source.start()
@@ -233,7 +234,7 @@ internal class CapsuleTalk(
         startedAt = SystemClock.elapsedRealtime()
         hold.press(session)
         active = true
-        // 没有手指按着、引擎又不会自己断句(除手机自带识别以外的都不会):按音量判断说完了,和会话自己结束一样当「发出」
+        // No finger holding, and the engine does not split sentences itself (none does except the phone's built-in recognizer): judge the end of speech by volume, and treat it as "Send" just like the session ending by itself
         val endOf = if (!byTouch && spec !is SpeechEngineSpec.System) SpeechEndDetector() else null
         collector = scope.launch {
             session.events.collect {
@@ -243,7 +244,7 @@ internal class CapsuleTalk(
         }
         watcher = scope.launch {
             hold.state.collect { s ->
-                // 读屏没有手指可等:会话自己结束了就当按了「发出」
+                // The screen reader has no finger to wait for: when the session ends by itself, treat it as pressing "Send"
                 if (s is HoldToTalk.State.Listening && s.ended && !this@CapsuleTalk.byTouch) finish(CapsuleVoice.Drop.Send)
                 if (s is HoldToTalk.State.Done || s is HoldToTalk.State.Problem) {
                     val d = drop ?: aim
@@ -256,7 +257,7 @@ internal class CapsuleTalk(
         ticker = scope.launch {
             while (active && !released) {
                 delay(TICK_MS)
-                // 到点按此刻的落点收尾(状态机到点也会自己松开,但它不知道落点)
+                // When time is up, finish with the current drop target (the state machine also releases itself at the limit, but it does not know the drop target)
                 val unlimited = (hold.state.value as? HoldToTalk.State.Listening)?.unlimited == true
                 if (!unlimited && SystemClock.elapsedRealtime() - startedAt >= MAX_MS) finish(aim) else hold.tick()
             }
@@ -264,15 +265,15 @@ internal class CapsuleTalk(
         return Begin.Started
     }
 
-    /** 手指移到了屏幕上的 ([x],[y])。 */
+    /** The finger moved to ([x],[y]) on screen. */
     fun move(x: Float, y: Float, slopPx: Int) {
         if (!active || released || !byTouch) return
         aim = CapsuleVoice.drop(x, y, cancelAt, editAt, slopPx)
-        // 状态机也要知道手指在不在取消上:会话在按着时出错,停在取消上就不提示
+        // The state machine also needs to know whether the finger is on cancel: if the session errors while held and the finger rests on cancel, no hint is shown
         hold.armCancel(aim == CapsuleVoice.Drop.Cancel)
     }
 
-    /** 松开(或读屏的「发出」):取消就丢掉,否则收尾等字。 */
+    /** Release (or the screen reader's "Send"): cancel discards it; otherwise wrap up and wait for text. */
     fun finish(at: CapsuleVoice.Drop) {
         if (!active || released) return
         if (at == CapsuleVoice.Drop.Cancel) {
@@ -288,15 +289,15 @@ internal class CapsuleTalk(
     }
 
     /**
-     * 松开后的兜底:引擎自己的收尾时限(自带识别 2 秒,流式连接加收尾约 20 秒,整段转写 30 秒)之外再留一点余量,
-     * 到点还没交出结果就收起面板、当没听清。会话卡住时面板不会一直停在「转文字…」留在屏幕上。
+     * Last resort after release: on top of the engine's own wrap-up limit (built-in recognizer 2 seconds, streaming connection plus wrap-up about 20 seconds, whole-clip transcription 30 seconds) leave a little margin;
+     * if no result is delivered by then, close the panel and treat it as not heard clearly. If the session hangs, the panel does not stay on screen showing "Converting…" forever.
      */
     private fun armWatchdog() {
         if (!active || !released) return
         watchdog.arm(waitMs)
     }
 
-    /** 这一段不要了(拖到取消、胶囊被拆、触摸被系统收走)。可以重复调。 */
+    /** Drop this segment (dragged to cancel, capsule torn down, touch taken away by the system). Safe to call repeatedly. */
     fun abort() {
         stop()
         hold.dispose()
@@ -316,20 +317,20 @@ internal class CapsuleTalk(
     }
 
     companion object {
-        /** 按住不动这么久才算长按(毫秒)。 */
+        /** How long to hold still before it counts as a long press (ms). */
         const val HOLD_MS = 400L
-        /** 从手指按下算,不到这么久松开就当没听清。 */
+        /** Counted from the finger press; releasing earlier than this counts as not heard clearly. */
         const val MIN_TOTAL_MS = 500L
         const val MAX_MS = 60_000L
         private const val TICK_MS = 100L
-        /** 松开后等结果的上限,在引擎自己的收尾时限上各留一点余量(见 [armWatchdog])。 */
+        /** Upper limit for waiting on the result after release, each with a little margin over the engine's own wrap-up limit (see [armWatchdog]). */
         private const val WAIT_SYSTEM_MS = 8_000L
         private const val WAIT_STREAM_MS = 25_000L
         private const val WAIT_PROVIDER_MS = 35_000L
     }
 }
 
-/** 面板和两个圆离胶囊多远、彼此多远;两个圆多大。 */
+/** How far the panel and the two circles are from the capsule and from each other; how big the two circles are. */
 private val PanelGap = 16.dp
 private val TargetsGap = 18.dp
 private val TargetSize = 62.dp
@@ -343,14 +344,14 @@ private val TargetText = TextStyle(
     fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium,
     shadow = Shadow(Color.Black.copy(alpha = 0.4f), Offset(0f, 1f), 3f),
 )
-/** 背后的 App 稍微压暗,注意力在面板上。 */
+/** Slightly dim the app behind so attention is on the panel. */
 private const val DIM = 0.28f
 
 /**
- * 按住胶囊说话时整屏的那一层(不接触摸):背后稍微压暗,面板贴着胶囊([anchorTop]..[anchorBottom],屏幕纵坐标)那一边,
- * 放得下就在胶囊上面,否则在下面;两个落点在面板外侧(离胶囊更远),手指拖过去。
- * [insetTop]/[insetBottom] 是状态栏、底部手势条占的高度。两个圆排好版后把屏幕上的位置报给 [talk]。
- * [tapSends]:这一段是从扇形「说话」开始的(没有手指按着),底下那句说「说完自动发出,点胶囊马上发出」。
+ * The full-screen layer while holding the capsule to talk (takes no touches): the background is slightly dimmed, and the panel is placed on the capsule's side ([anchorTop]..[anchorBottom], screen y coordinates),
+ * above the capsule if it fits, otherwise below; the two drop targets are on the panel's outer side (farther from the capsule), and the finger drags over to them.
+ * [insetTop]/[insetBottom] are the heights taken by the status bar and the bottom gesture bar. Once the two circles are laid out their on-screen positions are reported to [talk].
+ * [tapSends]: this segment started from the arc's "Talk" (no finger holding), and the line at the bottom says "Sends when you stop talking · tap the capsule to send now".
  */
 @Composable
 internal fun CapsuleVoicePanel(
@@ -363,14 +364,14 @@ internal fun CapsuleVoicePanel(
     val view = LocalView.current
     val dim by animateFloatAsState(DIM, if (MikaTheme.reduceMotion) snap() else tween(200), label = "voice-dim")
     var below by remember { mutableStateOf(false) }
-    // 圆在屏幕上的位置:窗口内坐标加上窗口在屏幕上的位置
+    // A circle's on-screen position: in-window coordinates plus the window's position on screen
     fun Rect.onScreen(): Rect {
         val at = IntArray(2).also(view::getLocationOnScreen)
         return translate(Offset(at[0].toFloat(), at[1].toFloat()))
     }
     Layout(
         content = {
-            // 扇形「说话」没有手指可拖:只留一个能点的「取消」([onCancel]),没有「改一改」
+            // The arc's "Talk" has no finger to drag: keep only a tappable "Cancel" ([onCancel]) and no "Edit"
             val tapCancel = if (!talk.byTouch) onCancel else null
             Targets(talk, show = (talk.byTouch || tapCancel != null) && !talk.released, onCancel = tapCancel) { cancel, edit ->
                 talk.cancelAt = cancel.onScreen()
@@ -388,7 +389,7 @@ internal fun CapsuleVoicePanel(
         val total = targets.height + between + panel.height
         val top = insetTop + gap
         val bottom = cons.maxHeight - insetBottom - gap
-        // 胶囊上面放得下就放上面(两个圆在最上),否则放下面(两个圆在最下)
+        // Above the capsule if it fits (the two circles at the very top), otherwise below (the two circles at the very bottom)
         val goBelow = anchorTop - gap - total < top
         if (goBelow != below) below = goBelow
         val groupTop = (if (goBelow) anchorBottom + gap else anchorTop - gap - total)
@@ -406,12 +407,12 @@ internal fun CapsuleVoicePanel(
 }
 
 /**
- * 「取消」「改一改」两个圆;手指移上去的那个放大、变色。松开后在转时藏起来(位置照样留着,面板不跳)。
- * 给了 [onCancel](扇形「说话」,没有手指拖):「取消」点一下就取消,「改一改」藏起来。
+ * The two circles "Cancel" and "Edit"; the one under the finger grows and changes color. Hidden while converting after release (positions are kept, so the panel does not jump).
+ * When [onCancel] is given (the arc's "Talk", no finger dragging): one tap on "Cancel" cancels, and "Edit" is hidden.
  */
 @Composable
 private fun Targets(talk: CapsuleTalk, show: Boolean, onCancel: (() -> Unit)?, onPlaced: (Rect, Rect) -> Unit) {
-    // 两个圆各自排好版的位置(窗口内坐标);两个都有了才报
+    // Each circle's laid-out position (in-window coordinates); reported only once both are available
     val at = remember { arrayOf(Rect.Zero, Rect.Zero) }
     Row(
         Modifier.alpha(if (show) 1f else 0f),
@@ -447,7 +448,7 @@ private fun Target(
         else -> c.accent
     }
     Column(
-        // 能点时圆连字一起是一个按钮
+        // When tappable, the circle and its label together form one button
         modifier.then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -466,7 +467,7 @@ private fun Target(
     }
 }
 
-/** 面板:顶上在录的点、说给谁、用的哪个转文字、用时;中间实时的字;波形;底下松开会怎样。 */
+/** Panel: at the top the recording dot, who it is for, which speech-to-text is used, and elapsed time; live text in the middle; the waveform; at the bottom what releasing will do. */
 @Composable
 private fun Panel(talk: CapsuleTalk, state: HoldToTalk.State, below: Boolean, tapSends: Boolean) {
     val c = MikaTheme.colors
@@ -517,7 +518,7 @@ private fun Panel(talk: CapsuleTalk, state: HoldToTalk.State, below: Boolean, ta
             val style = if (cancel) SaidText.copy(textDecoration = TextDecoration.LineThrough) else SaidText
             val modifier = Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 52.dp).alpha(if (cancel) 0.4f else 1f)
             if (heard.isEmpty()) Text(ghost, modifier, style = style, color = c.ink3, maxLines = 5, overflow = TextOverflow.Ellipsis)
-            // 字太多时去掉前面说完的整句,最新的字一直看得见(和输入框同一套)
+            // When there is too much text, drop finished sentences at the front so the latest text stays visible (same as the composer)
             else com.wangzan101.mika.voice.ui.HeardText(listening?.stable.orEmpty(), listening?.tail.orEmpty(), style, maxLines = 5, modifier)
         }
         if (!converting) {
@@ -525,7 +526,7 @@ private fun Panel(talk: CapsuleTalk, state: HoldToTalk.State, below: Boolean, ta
                 VoiceWave(listening?.level ?: 0f, flat = cancel, reduceMotion = MikaTheme.reduceMotion, color = if (cancel || edit) c.ink3 else c.accent)
             }
         }
-        // 在转时中间已经写着「转文字…」,底下不再重复
+        // While converting the middle already says "Converting…", so it is not repeated at the bottom
         if (converting) return@Column
         val foot = when {
             !talk.byTouch && tapSends -> stringResource(R.string.capsule_arc_talk_foot)

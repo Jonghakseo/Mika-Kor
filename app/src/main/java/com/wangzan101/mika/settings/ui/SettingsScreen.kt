@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import android.app.ActivityManager
@@ -115,9 +116,9 @@ import com.wangzan101.mika.workflow.ui.WorkflowsScreen
 private const val SHIZUKU_SETUP_GUIDE_URL = "https://shizuku.rikka.app/guide/setup/"
 
 /**
- * 设置页:总状态卡 + 常用 / 我的数据 / 其他。高级与其他只增加一层,各子页返回来时的页面。
- * 模型页由 [onOpenModels]、记忆与数据由 [onOpenMemory]、关于页由 [onOpenAbout] 交给 Activity。
- * 修复动作由 [onFix] 交给 Activity 去做(请求权限、跳转系统设置)。
+ * Settings page: overall status card + common / my data / other. Advanced adds only one level, the page that sub-pages return to.
+ * The models page goes to the Activity via [onOpenModels], memory and data via [onOpenMemory], the About page via [onOpenAbout].
+ * Fix actions go to the Activity via [onFix] (request permissions, jump to system settings).
  */
 @Composable
 fun SettingsScreen(
@@ -132,34 +133,34 @@ fun SettingsScreen(
     onOpenFiles: () -> Unit = {},
     onOpenPersonal: () -> Unit = {},
     onOpenPlans: () -> Unit = {},
-    /** 小应用列表页(设置「能力」里「小应用」一行)。 */
+    /** The mini app list page (the "Mini apps" row under "Capabilities" in settings). */
     onOpenMiniApps: () -> Unit = {},
-    /** 任务运行里的「自主模式」:当前值和换它的办法。 */
+    /** "Autonomous mode" in Task running: the current value and how to change it. */
     autonomous: Boolean = false,
     onAutonomous: (Boolean) -> Unit = {},
-    /** 查到的新版本号;有它时「关于 Mika」一行写「x 可更新」带红点。 */
+    /** The new version number found; when present, the "About Mika" row says "x available" with a red dot. */
     updateVersion: String? = null,
     onOpenAbout: () -> Unit = {},
-    /** 通话设置迁移后打开统一语音模型目录。 */
+    /** After the call settings migration, opens the unified voice model catalog. */
     onOpenVoiceCatalog: () -> Unit = {},
-    /** 打开某次运行的过程(远程任务记录里点进去用)。 */
+    /** Opens the process of a given run (used when tapping into a remote task record). */
     onOpenRun: ((String) -> Unit)? = null,
-    /** 外部 MCP server 设置(outbound);为空时不显示入口。 */
+    /** External MCP server settings (outbound); the entry point is hidden when null. */
     mcpServers: com.wangzan101.mika.settings.McpServerStore? = null,
-    /** 人格设置;为空时不显示入口。 */
+    /** Persona settings; the entry point is hidden when null. */
     onOpenPersonas: (() -> Unit)? = null,
     openPhoneOps: Boolean = false,
     onPhoneOpsOpened: () -> Unit = {},
-    /** 别处的「去暂停页」(如助手已暂停的提示)直接打开「暂停 Mika」页。 */
+    /** A "go to the pause page" from elsewhere (such as the notice that the helper is paused) opens the "Pause Mika" page directly. */
     openPause: Boolean = false,
     onPauseOpened: () -> Unit = {},
-    /** 模型下的子页(用量、语音输入、朗读、通话方式、语音服务、图片/视频模型),由 Activity 路由打开。 */
+    /** Sub-pages under models (usage, voice input, read aloud, call mode, voice services, image/video models), opened through Activity routing. */
     onOpenModelRoute: ((SettingsModelRoute) -> Unit)? = null,
 ) {
     val configs by store.configs.collectAsState()
     val roles by store.roles.collectAsState()
     val groups by store.groups.collectAsState()
-    // 开发者选项里的「看图定位已验证」跟着看图模型(看图用主模型时是主模型那条配置)
+    // "Vision grounding verified" in developer options follows the vision model (when vision uses the main model, it is the main model's config)
     val visionConfig = remember(configs, roles) { store.configFor(ModelRole.Vision) }
     var page by rememberSaveable { mutableStateOf(
         when {
@@ -168,11 +169,11 @@ fun SettingsScreen(
             else -> SettingsPage.Home
         },
     ) }
-    // 进子页时当前页离开组合,它自己记的滚动位置随之丢掉;有子页可进的几页在这里记,回来接着刚才的位置
+    // Entering a sub-page takes the current page out of composition, losing the scroll position it remembers itself; pages with sub-pages remember it here, so coming back resumes at the previous position
     val pageScrolls = rememberSaveable(saver = PageScrolls.Saver) { PageScrolls() }
     val focusHost = remember { FocusTargetHost() }
     var explaining by remember { mutableStateOf<Problem?>(null) }
-    // 「完全退出」先问一句:任务、胶囊和通知都会停
+    // "Quit Mika completely" asks first: tasks, the capsule and notifications all stop
     var confirmingQuit by remember { mutableStateOf(false) }
 
     LaunchedEffect(openPhoneOps) {
@@ -241,12 +242,12 @@ fun SettingsScreen(
     val capsuleMode by remember(flags) { flags.capsuleModeChanges() }.collectAsState(flags.capsuleMode())
     var capsuleIdleOpacity by remember { mutableStateOf(flags.capsuleIdleOpacity()) }
     var capsuleCardScale by remember { mutableStateOf(flags.capsuleCardScale()) }
-    // 换语言时界面会重建,这里每次进来读一次即可
+    // Changing the language rebuilds the UI, so reading it once on each entry is enough
     val language = remember { AppLanguage.current(context) }
     var speed by remember { mutableStateOf(flags.speedFlags()) }
     val scope = rememberCoroutineScope()
     val sandboxStatus by remember { SandboxState.get(context) }.status.collectAsState()
-    // 网络代理:只在这里改;读设置要解密、看浏览器支不支持要加载 WebView,都放到后台
+    // Network proxy: changed only here; reading the setting needs decryption and checking browser support needs loading WebView, so both run in the background
     val proxies = remember { NetProxyStore.get(context) }
     var proxy by remember { mutableStateOf<String?>(null) }
     var browserProxy by remember { mutableStateOf<WebProxy.Mode?>(null) }
@@ -266,22 +267,22 @@ fun SettingsScreen(
     val mcpOn = mcpNetworkOn || mcpUsbOn
     val pluginRegistry = remember { (context.applicationContext as com.wangzan101.mika.MikaApp).plugins }
     val pluginRecords by pluginRegistry.plugins.collectAsState()
-    // 同时操作手机的任务数(手机座位):所有版本都有;设备能力按此刻算
+    // Number of tasks operating the phone at once (phone seats): present in every build; device capability is computed at this moment
     val parallel = ParallelSetting(
         parallelMax,
         ParallelCapability.detect(
             status.sdkInt, context.getSystemService(ActivityManager::class.java).isLowRamDevice, parallelMax,
         ),
     )
-    // 开发者选项只在调试版和性能测试版里列出:发布版的各开关按评测结果统一定默认值。
-    // 主动能力不在里面:入口在设置首页,每个版本都有,默认关着
+    // Developer options are listed only in debug and performance-test builds: in release builds each switch's default is set uniformly from evaluation results.
+    // Proactive is not in there: its entry point is on the settings home page, in every build, off by default
     val showDeveloper = com.wangzan101.mika.record.DetailedTraces.supportedBuild
-    // 顶栏返回按钮和系统返回键都回到上一层(见 parent()),不要在子页里另写一份;离开时丢掉还没用掉的定位请求
+    // Both the top bar back button and the system back key go up one level (see parent()); don't write a separate copy in sub-pages; on leaving, drop any focus request not yet used
     val back: () -> Unit = { focusHost.clear(); page = page.parent() }
 
     if (page != SettingsPage.Home) BackHandler { back() }
 
-    // 设置搜索:搜索框的字记在这里,从结果点进子页再回来还在;能力条件和下面各入口的显示条件一致
+    // Settings search: the search field text is kept here, so it survives tapping into a sub-page from the results and coming back; the capability conditions match the display conditions of the entry points below
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val searchAvailable = buildSet {
         if (status.sdkInt >= Prerequisites.MIN_SDK) add(SettingsRequirement.Recovery)
@@ -296,7 +297,7 @@ fun SettingsScreen(
         if (status.sdkInt >= 36) add(SettingsRequirement.LiveTaskUpdates)
     }
     val openSearchResult: (SettingsDestination) -> Unit = { d ->
-        // 每次跳转先丢掉上一次没用掉的定位请求,只有页内条目才发新的
+        // Each navigation first drops the previous unused focus request; only in-page items issue a new one
         focusHost.clear()
         when (d) {
             is SettingsDestination.Page -> {
@@ -580,7 +581,7 @@ fun SettingsScreen(
                 flags.setAutoArchiveDays(days)
                 autoArchiveDays = days
                 editingAutoArchive = false
-                // 选完马上按新设置跑一次,老对话立刻进归档
+                // Run once right after choosing, with the new setting, so old conversations are archived immediately
                 (context.applicationContext as com.wangzan101.mika.MikaApp).autoArchiveNow()
             },
             onDismiss = { editingAutoArchive = false },
@@ -588,12 +589,12 @@ fun SettingsScreen(
     }
 }
 
-/** 不带状态的设置首页,便于测试。首页只列常用入口,高级能力统一从 [onOpenAdvanced] 进入。 */
+/** Stateless settings home page, easy to test. The home page lists only common entry points; advanced capabilities are all reached through [onOpenAdvanced]. */
 @Composable
 internal fun SettingsContent(
     status: SystemStatus,
     androidRelease: String,
-    /** 当前主模型的名字;没有可用的主模型时为空。 */
+    /** Name of the current main model; empty when no main model is available. */
     mainModel: String?,
     onBack: () -> Unit,
     onProblem: (Problem) -> Unit,
@@ -605,21 +606,21 @@ internal fun SettingsContent(
     telegramState: ChannelConnectionState = ChannelConnectionState.NeedsBinding,
     discord: com.wangzan101.mika.discord.DiscordRuntime? = null,
     slack: com.wangzan101.mika.slack.SlackRuntime? = null,
-    /** 「主动能力」的入口,在「微信」和「任务运行」之间。 */
+    /** The entry point to "Proactive", between "WeChat" and "Task running". */
     onOpenProactive: () -> Unit = {},
     onOpenAppAccess: () -> Unit = {},
     onOpenSmsLogin: () -> Unit = {},
     onOpenDuringWork: () -> Unit = {},
-    /** 悬浮胶囊此刻的选择,写在「悬浮胶囊」一行的右边。 */
+    /** The current choice for the floating capsule, written on the right of the "Floating capsule" row. */
     capsuleMode: CapsuleMode = CapsuleMode.DEFAULT,
     onOpenCapsule: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
-    /** 此刻选的界面语言,写在「语言与外观」一行的右边。 */
+    /** The UI language currently chosen, written on the right of the "Language & appearance" row. */
     language: AppLanguage = AppLanguage.System,
     onOpenLanguage: () -> Unit = {},
     onOpenMemory: (() -> Unit)? = null,
     onOpenBackup: (() -> Unit)? = null,
-    /** 「暂停 Mika」页的入口;暂停着时首页这一行写「已暂停」。 */
+    /** The entry point to the "Pause Mika" page; while paused, this row on the home page says "Paused". */
     onOpenPause: (() -> Unit)? = null,
     mikaPaused: Boolean = false,
     onOpenRecommendations: () -> Unit = {},
@@ -629,7 +630,7 @@ internal fun SettingsContent(
     onOpenFiles: () -> Unit = {},
     onOpenPersonal: () -> Unit = {},
     onOpenPlans: () -> Unit = {},
-    /** 小应用列表页(设置「能力」里「小应用」一行)。 */
+    /** The mini app list page (the "Mini apps" row under "Capabilities" in settings). */
     onOpenMiniApps: () -> Unit = {},
     versionName: String = "",
     updateVersion: String? = null,
@@ -638,16 +639,16 @@ internal fun SettingsContent(
     onPersonalStart: ((Boolean) -> Unit)? = null,
     splashSkip: Boolean = true,
     onSplashSkip: ((Boolean) -> Unit)? = null,
-    /** 自动归档:多久没有新消息的对话自动归档;0 表示关闭。 */
+    /** Auto-archive: conversations with no new messages for this long are archived automatically; 0 means off. */
     autoArchiveDays: Int = 0,
     onOpenAutoArchive: () -> Unit = {},
-    /** 顶上搜索框里的字;非空时这一页换成搜索结果,返回键先清空它。状态由切页的一方持有,从结果点进子页再回来还在。 */
+    /** Text in the search field at the top; when non-empty, this page is replaced by search results, and back clears it first. The state is held by the side that switches pages, so it survives tapping into a sub-page from the results and coming back. */
     searchQuery: String = "",
     onSearchQuery: (String) -> Unit = {},
-    /** 此刻具备的能力:要某种能力的入口(见 [SettingsSearchIndex])在设置里不显示时,搜索里也不出现。 */
+    /** The capabilities present at this moment: an entry point that needs some capability (see [SettingsSearchIndex]) doesn't appear in search when it isn't shown in settings. */
     searchAvailable: Set<SettingsRequirement> = emptySet(),
     onOpenSearchResult: (SettingsDestination) -> Unit = {},
-    /** 这一页的滚动状态;切页的一方给进来,从子页回来才停得住。 */
+    /** This page's scroll state; passed in by the side that switches pages, so it holds when coming back from a sub-page. */
     scrollState: ScrollState = rememberScrollState(),
 ) {
     val check = Prerequisites.check(status, hasMainModel = mainModel != null)
@@ -683,9 +684,9 @@ internal fun SettingsContent(
                 RowChevron()
             }
             ListRow(MikaIcons.Ripple, stringResource(R.string.proactive_title), onClick = onOpenProactive) { RowChevron() }
-            // 小应用的入口在这里（列表页能新建、导入、管理）
+            // The mini apps entry point is here (the list page can create, import and manage)
             ListRow(MikaIcons.Apps, stringResource(R.string.miniapp_flag_title), onClick = onOpenMiniApps) { RowChevron() }
-            // 小应用目录的仓库（设计稿 §12.3），默认空
+            // Repository for the mini app directory (design doc §12.3), empty by default
             com.wangzan101.mika.miniapp.ui.MiniAppRepoRow()
             if (personalStart) {
                 ListRow(MikaIcons.Message, stringResource(R.string.drawer_personal), onClick = onOpenPersonal) { RowChevron() }
@@ -703,7 +704,7 @@ internal fun SettingsContent(
                 RowValue(languageLabel(language))
                 RowChevron()
             }
-            // 人格和语言、外观是一类:定 Mika 怎么表现的全局取值。行尾是现在在用的,主界面上没有别的地方显示它
+            // Persona belongs with language and appearance: global values that set how Mika behaves. The end of the row shows the one currently in use, which isn't shown anywhere else in the main UI
             onOpenPersonas?.let { open ->
                 val personas = (LocalContext.current.applicationContext as? com.wangzan101.mika.MikaApp)?.personas
                 ListRow(MikaIcons.Chats, stringResource(R.string.persona_title), onClick = open) {
@@ -774,7 +775,7 @@ internal fun SettingsContent(
         GroupCard {
             ListRow(MikaIcons.Wrench, stringResource(R.string.settings_advanced), first = true, onClick = onOpenAdvanced) { RowChevron() }
         }
-        // 暂停是少用的总闸:像「退出 Mika」一样单独一块,放在首页下面
+        // Pause is a rarely used master switch: its own block like "Quit Mika", placed low on the home page
         onOpenPause?.let {
             GroupCard {
                 ListRow(
@@ -800,7 +801,7 @@ internal fun SettingsContent(
     }
 }
 
-/** 高级与其他:网络与连接、维护、开发者三组;各能力仍使用原来的完整子页。 */
+/** Advanced: three groups, network and connections, maintenance, developer; each capability still uses its original full sub-page. */
 @Composable
 fun AdvancedSettingsContent(
     onBack: () -> Unit,
@@ -899,7 +900,7 @@ fun AdvancedSettingsContent(
             }
         }
 
-        // 完全退出:和无障碍服务不同,它只是让 Mika 安静下来;下次打开 App 就回来
+        // Quit completely: unlike the accessibility service, it only makes Mika go quiet; it comes back the next time the app is opened
         GroupCard {
             ListRow(
                 MikaIcons.Power, stringResource(R.string.quit_title), note = stringResource(R.string.quit_row_sub),
@@ -909,7 +910,7 @@ fun AdvancedSettingsContent(
     }
 }
 
-/** 「手机操作」一行尾部的状态胶囊:无障碍和内置助手都就绪才是「可用」。 */
+/** The status pill at the end of the "Phone control" row: "Ready" only when both the accessibility service and the built-in helper are ready. */
 @Composable
 private fun PhoneOpsPill(status: SystemStatus) {
     when {
@@ -927,8 +928,8 @@ private fun sandboxValue(s: SandboxStatus): String = when (s) {
 }
 
 /**
- * 页面顶上的总状态:一切正常是「一切就绪」;否则变成第一个问题的提示,带修复按钮。
- * 焦点提醒改不了,只在手机操作页的「系统版本」一行里提示,不占这里。
+ * The overall status at the top of the page: "All set" when everything is fine; otherwise it becomes the prompt for the first problem, with a fix button.
+ * The focus reminder can't be changed, so it is only noted in the "System version" row of the phone control page and doesn't take space here.
  */
 @Composable
 private fun StatusSummary(check: Prerequisites.Check, onProblem: (Problem) -> Unit) {

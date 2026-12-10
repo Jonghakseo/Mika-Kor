@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
@@ -87,13 +88,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** 分组小标题:13 / 500,辅助文字色。 */
+/** Group subheading: 13 / 500, secondary text color. */
 @Composable
 fun GroupLabel(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier.padding(top = 8.dp, bottom = 8.dp), style = MikaType.Label, color = MikaTheme.colors.ink3)
 }
 
-/** 分组下面的说明,和卡片里的文字对齐。 */
+/** Note below a group, aligned with the text in the card. */
 @Composable
 fun FooterNote(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
     Text(
@@ -102,7 +103,7 @@ fun FooterNote(text: String, modifier: Modifier = Modifier, color: Color = Color
     )
 }
 
-/** 一行摘要 + 可展开的「详情」:默认只显示 [summary],点「详情」展开 [detail] 全文。间距由调用方用 [modifier] 给。 */
+/** One summary line + expandable "Details": by default only [summary] is shown, and tapping "Details" expands the full [detail]. Spacing is given by the caller through [modifier]. */
 @Composable
 fun DetailNote(summary: String, detail: String, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
@@ -282,7 +283,7 @@ private fun FoldExpandPill(expanded: Boolean, reduceMotion: Boolean) {
     }
 }
 
-/** 图标块的底色和图形色。默认中性;只有状态才上色。 */
+/** Background and glyph colors of an icon tile. Neutral by default; only states get color. */
 enum class TileTone {
     Neutral, Accent, Ok, Warn, Bad;
 
@@ -296,13 +297,13 @@ enum class TileTone {
 }
 
 /**
- * 行左边的图标块:30dp、圆角 9,里面图形 18dp。
- * [brandTile] 非空时是自着色的品牌标:底色用它(两种模式一致),图形保留自身颜色。
+ * Icon tile on the left of a row: 30dp, corner radius 9, with an 18dp glyph inside.
+ * When [brandTile] is not null it is a self-colored brand mark: it is used as the background (the same in both modes), and the glyph keeps its own colors.
  */
 @Composable
 fun IconTile(icon: ImageVector, tone: TileTone = TileTone.Neutral, brandTile: Color? = null) {
     val (bg, fg) = if (brandTile != null) (brandTile to Color.Unspecified) else tone.colors(MikaTheme.colors)
-    // 简约列表:图标直接画,不垫底块;占位宽度不变,分隔线和文字仍对齐
+    // Plain list: draw the icon directly, without a tile behind it; the reserved width is unchanged, so divider lines and text stay aligned
     if (brandTile == null && LocalPlainList.current) {
         Box(Modifier.size(MikaSize.Tile), contentAlignment = Alignment.Center) {
             Icon(icon, null, Modifier.size(22.dp), tint = if (tone == TileTone.Neutral || tone == TileTone.Ok) MikaTheme.colors.ink else fg)
@@ -314,10 +315,10 @@ fun IconTile(icon: ImageVector, tone: TileTone = TileTone.Neutral, brandTile: Co
     }
 }
 
-/** 行与行之间的分隔线,从 [start] 画到右边;分组首行([first])不画。 */
+/** Divider line between rows, drawn from [start] to the right edge; not drawn for the first row of a group ([first]). */
 private fun Modifier.topHairline(first: Boolean, start: Dp, color: Color): Modifier = topHairline(first, color) { start }
 
-/** 起点在绘制时才定的分隔线(起点跟着所在组在测量后才定的图标去留走)。 */
+/** Divider line whose start is decided only at draw time (the start follows whether icons are shown, which the enclosing group decides only after measurement). */
 private fun Modifier.topHairline(first: Boolean, color: Color, start: () -> Dp): Modifier =
     if (first) this
     else drawBehind {
@@ -325,7 +326,7 @@ private fun Modifier.topHairline(first: Boolean, color: Color, start: () -> Dp):
         drawLine(color, Offset(start().toPx(), y), Offset(size.width, y), strokeWidth = 0.5.dp.toPx())
     }
 
-/** [shown] 为假时这块不占地方、不画。在测量时读,所在组按各行定的结果第一帧就生效。 */
+/** When [shown] is false this block takes no space and is not drawn. It is read during measurement, so the group's decision based on its rows takes effect in the first frame. */
 private fun Modifier.collapsedUnless(shown: () -> Boolean): Modifier = layout { measurable, constraints ->
     if (!shown()) layout(0, 0) {}
     else {
@@ -334,14 +335,14 @@ private fun Modifier.collapsedUnless(shown: () -> Boolean): Modifier = layout { 
     }
 }
 
-/** 有图标块时文字从这里开始:左边距 16 + 图标块 30 + 间距 14。 */
+/** Where text starts when there is an icon tile: left padding 16 + icon tile 30 + gap 14. */
 private val TextStartWithIcon = 60.dp
 private val TextStartPlain = 16.dp
 
 /**
- * 列表行:左边图标块可选,中间标题和说明,右边是 [trailing](值、胶囊、开关、箭头)。
- * [detail] 是说明下面再一行的小字(如「上次结果」),颜色由 [detailColor] 定。
- * [first] 为分组首行时不画上分隔线;[onClick] 为空时整行不可点。
+ * List row: optional icon tile on the left, title and description in the middle, [trailing] on the right (value, capsule, switch, chevron).
+ * [detail] is one more line of small text below the description (such as "Last result"), colored by [detailColor].
+ * When [first] marks the first row of a group no divider is drawn above it; when [onClick] is null the row is not clickable.
  */
 @Composable
 fun ListRow(
@@ -356,15 +357,15 @@ fun ListRow(
     detailColor: Color = Color.Unspecified,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
-    /** 标题最多几行,超出省略(列表里的长标题用 1)。 */
+    /** Maximum number of title lines, with ellipsis beyond that (use 1 for long titles in lists). */
     titleMaxLines: Int = Int.MAX_VALUE,
-    /** 解释这一行是什么的说明:简约列表里收到卡片下面当脚注,别处照旧显示在标题下。 */
+    /** Note explaining what this row is: in the plain list it is moved below the card as a footnote, elsewhere it shows under the title as before. */
     note: String? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val c = MikaTheme.colors
     val noteInCard = rememberCardNote(title, note)
-    // 所在组让不让画图标在测量时才定(见 rememberCardIcon),这里只管有没有图标
+    // Whether the enclosing group allows drawing icons is decided only at measurement time (see rememberCardIcon); here we only care whether there is an icon
     val iconShown = if (brandTile != null) AlwaysShowIcon else rememberCardIcon(icon)
     val sub = listOfNotNull(subtitle?.takeIf { it.isNotEmpty() }, note?.takeIf { !noteInCard && it.isNotEmpty() }).joinToString("\n").ifEmpty { null }
     Row(
@@ -387,7 +388,7 @@ fun ListRow(
             if (!sub.isNullOrEmpty()) Text(sub, Modifier.padding(top = 2.dp), style = MikaType.Caption, color = c.ink3)
             if (!detail.isNullOrEmpty()) Text(detail, Modifier.padding(top = 2.dp), style = MikaType.Hint, color = detailColor.takeOrElse { c.ink3 })
         }
-        // 行尾最多占标题旁可用宽度的一半出头:值再长也只省略值,标题不被挤没
+        // The trailing part takes at most a little over half the width available next to the title: however long the value, only the value gets an ellipsis and the title is not squeezed out
         Row(
             Modifier.trailingSlot(TrailingMaxFraction, RowGap),
             verticalAlignment = Alignment.CenterVertically,
@@ -397,15 +398,15 @@ fun ListRow(
     }
 }
 
-/** 行里图标块、标题、行尾之间的间距。 */
+/** Gap between the icon tile, the title and the trailing part in a row. */
 private val RowGap = 14.dp
 
-/** 行尾([ListRow] 的 trailing)最多占图标块以外宽度的比例。 */
+/** Maximum share of the width outside the icon tile that the trailing part ([ListRow]'s trailing) may take. */
 private const val TrailingMaxFraction = 0.52f
 
 /**
- * 行尾的位置:宽度不超过父布局给的最大宽度的 [fraction](宽度不受限时不管),有内容时前面空出 [gap],
- * 没内容时整块不占地方(和以前一样,标题一直排到行尾)。一次测量,不用子组合。
+ * Placement of the trailing part: its width is at most [fraction] of the maximum width the parent gives (ignored when the width is unbounded), with [gap] in front of it when it has content;
+ * with no content the whole block takes no space (as before, the title runs to the end of the row). One measurement pass, no subcomposition.
  */
 private fun Modifier.trailingSlot(fraction: Float, gap: Dp) = layout { measurable, constraints ->
     val gapPx = gap.roundToPx()
@@ -420,7 +421,7 @@ private fun Modifier.trailingSlot(fraction: Float, gap: Dp) = layout { measurabl
 
 enum class ValueTone { Plain, Ok, Warn, Bad, Link }
 
-/** 行尾的值。放不下时省略,把位置先让给同一行尾的开关、箭头。 */
+/** Value at the end of a row. When it does not fit it gets an ellipsis, giving room first to a switch or chevron at the end of the same row. */
 @Composable
 fun RowScope.RowValue(text: String, tone: ValueTone = ValueTone.Plain, modifier: Modifier = Modifier) {
     val c = MikaTheme.colors
@@ -429,7 +430,7 @@ fun RowScope.RowValue(text: String, tone: ValueTone = ValueTone.Plain, modifier:
         fontWeight = if (tone == ValueTone.Link) FontWeight.Medium else FontWeight.Normal,
         color = when (tone) {
             ValueTone.Plain -> c.ink3
-            // 简约列表里「正常」不上色,只有要你处理的才有颜色
+            // In the plain list "normal" gets no color; only what needs you gets a color
             ValueTone.Ok -> if (LocalPlainList.current) c.ink3 else c.ok
             ValueTone.Warn -> c.warn
             ValueTone.Bad -> c.bad
@@ -440,13 +441,13 @@ fun RowScope.RowValue(text: String, tone: ValueTone = ValueTone.Plain, modifier:
     )
 }
 
-/** 行尾的小箭头:点进去还有一页。 */
+/** Small chevron at the end of a row: tapping leads to another page. */
 @Composable
 fun RowChevron() {
     DirectionalIcon(MikaIcons.Chevron, null, Modifier.size(MikaSize.SmallIcon), tint = MikaTheme.colors.ink3)
 }
 
-/** 单选行:左边圆圈,选中时实心强调色。分隔线从文字处开始。 */
+/** Radio row: a circle on the left, filled with the accent color when selected. The divider line starts at the text. */
 @Composable
 fun RadioRow(
     title: String,
@@ -456,10 +457,10 @@ fun RadioRow(
     first: Boolean = false,
     enabled: Boolean = true,
     titleStyle: TextStyle = MikaType.Body,
-    /** 标题下面的附加内容(例如能力小标签)。 */
+    /** Extra content below the title (for example, small capability tags). */
     below: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
-    /** 这一项的说明:简约列表里只在选中时显示在卡片下面,别处显示在标题下。 */
+    /** Note for this item: in the plain list it shows below the card only when selected, elsewhere it shows under the title. */
     note: String? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
@@ -516,9 +517,9 @@ private fun RadioMark(selected: Boolean, enabled: Boolean = true) {
 }
 
 /**
- * 卡片里的输入行:左边固定宽的标题,右边单行输入框(空时显示 [placeholder])。
- * [secret] 为真时按密码显示;[trailing] 放在输入框右边(例如「显示」)。
- * [onClear] 非空且输入框里有字时,在文字右边放一个清空按钮(和搜索框的叉同一套)。
+ * Input row in a card: a fixed-width title on the left and a single-line input field on the right (showing [placeholder] when empty).
+ * When [secret] is true it is shown as a password; [trailing] goes to the right of the input field (for example, "Show").
+ * When [onClear] is not null and the input field has text, a clear button goes to the right of the text (the same as the search field's x).
  */
 @Composable
 fun InputRow(
@@ -561,8 +562,8 @@ fun InputRow(
 }
 
 /**
- * 卡片里和 [InputRow] 排成一列的选择行:左边同样宽的标题,现在选的值从输入框里文字的位置起排,行尾一个小箭头;
- * 点了由调用方弹出选择。同一张卡片里既有输入行又有选择行时用它,两种行的内容上下对齐。
+ * Picker row laid out in one column with [InputRow] in a card: a title of the same width on the left, the current value starting where the text of an input field starts, and a small chevron at the end;
+ * on tap the caller shows the picker. Use it when one card has both input rows and picker rows, so the contents of both kinds of row line up.
  */
 @Composable
 fun PickRow(
@@ -589,7 +590,7 @@ fun PickRow(
     }
 }
 
-/** 输入框末尾的叉:点一下清空。和搜索框的清空按钮同一套大小和颜色,只在有内容时由调用方放出来。 */
+/** The x at the end of an input field: tap to clear. Same size and color as the search field's clear button; the caller shows it only when there is content. */
 @Composable
 fun FieldClearButton(description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
@@ -601,7 +602,7 @@ fun FieldClearButton(description: String, onClick: () -> Unit, modifier: Modifie
     }
 }
 
-/** 卡片里自己排版的块之间的分隔线,从 [start] 画到右边。 */
+/** Divider line between self-laid-out blocks in a card, drawn from [start] to the right edge. */
 @Composable
 fun Hairline(start: Dp = TextStartWithIcon) {
     Box(Modifier.fillMaxWidth().padding(start = start).height(0.5.dp).background(MikaTheme.colors.hair))

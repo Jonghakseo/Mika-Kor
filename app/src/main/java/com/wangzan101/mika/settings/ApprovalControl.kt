@@ -1,14 +1,15 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.action.ApprovalSettings
 import com.wangzan101.mika.core.safety.gate.ConfirmationGate
 
 /**
- * 一个任务自己的审批设置:自主与否是开工时取全局的,之后跟着开发者选项里的「自主模式」变([set])。
- * 询问时只有付款先问;自主时连付款也不问。
+ * A task's own approval settings: whether it's autonomous is taken from the global setting at start, and afterwards follows "Autonomous mode" in Developer options ([set]).
+ * In Ask mode only payment asks first; in Autonomous mode not even payment asks.
  */
 class RunApproval(startAutonomous: Boolean) : ApprovalSettings {
-    /** 开工时就是自主:这个任务没有确认关卡,也不给 request_confirmation;中途关掉自主留给下一个任务。 */
+    /** Autonomous from the start: this task has no confirmation gate and isn't given request_confirmation; turning autonomy off midway takes effect for the next task. */
     val startedAutonomous: Boolean = startAutonomous
     @Volatile private var auto = startAutonomous
 
@@ -18,21 +19,21 @@ class RunApproval(startAutonomous: Boolean) : ApprovalSettings {
         auto = autonomous
     }
 
-    /** 这个任务(和它的子任务)用的付款确认关卡:开工时是询问才有,每次一份新的。 */
+    /** The payment confirmation gate used by this task (and its subtasks): only exists if it started in Ask mode, a new one each time. */
     fun gate(): ConfirmationGate? = if (startedAutonomous) null else ConfirmationGate()
 }
 
 /**
- * 询问 / 自主是一个全局开关,存在 [ApprovalStore.autonomous],默认询问。每个任务开工时拿一份自己的([start]);
- * 换开关([setAutonomous]):存下来管之后的任务,正在跑的任务也跟着换(从询问换成自主,下一步起付款也不再问)。
+ * Ask / Autonomous is one global switch, stored in [ApprovalStore.autonomous], defaulting to Ask. Each task takes its own copy at start ([start]);
+ * changing the switch ([setAutonomous]) stores it for later tasks, and running tasks switch too (from Ask to Autonomous: from the next step on, payment no longer asks either).
  */
 class ApprovalControl(private val store: ApprovalStore) {
     private val runs = mutableSetOf<RunApproval>()
 
     /**
-     * [alwaysAsk] 为 true 的任务不管开关,一律按询问开工、也不跟着开关变。两种:
-     * - 电脑经 MCP 交来的任务:付款这一步在这类任务里永远不做(审批判定对非手机发起的一律拒绝),远端没有办法让它放行。
-     * - 对话里有通知提醒的任务(见 [com.wangzan101.mika.core.agent.NoticeTurn]):对话里带着别人写的字,付款照样先问用户。
+     * Tasks with [alwaysAsk] true ignore the switch: they always start in Ask mode and don't follow the switch. Two kinds:
+     * - Tasks handed in by a computer over MCP: payment is never done in these tasks (approval always rejects what wasn't started on the phone), and the remote side has no way to let it through.
+     * - Tasks whose conversation has a notification notice (see [com.wangzan101.mika.core.agent.NoticeTurn]): the conversation carries text written by others, so payment still asks the user first.
      */
     @Synchronized fun start(alwaysAsk: Boolean = false): RunApproval =
         if (alwaysAsk) RunApproval(false) else RunApproval(store.autonomous.value).also { runs += it }

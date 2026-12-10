@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import androidx.annotation.VisibleForTesting
@@ -16,22 +17,22 @@ import java.nio.file.LinkOption
 import java.security.MessageDigest
 
 /**
- * 把随 App 打包的技能脚本(清单 + 清单列出的文件)同步到 `files/sandbox/skills/`,沙箱里是 `/opt/mika/skills`。
- * 这个目录在沙箱里写得动(PRoot 的绑定是可写的),所以每次都按磁盘上实际的内容核对:和打包的一模一样才不动;
- * 多出、缺少、改过的文件,或出现链接等非普通文件,都先在旁边写一份新的再整体换上。
+ * Syncs the skill scripts bundled with the app (manifest + files listed in the manifest) to `files/sandbox/skills/`, which is `/opt/mika/skills` in the sandbox.
+ * This directory is writable in the sandbox (PRoot binds are writable), so every time it is checked against what is actually on disk: left alone only when identical to the bundled copy;
+ * extra, missing or modified files, or links and other non-regular files, mean a new copy is written alongside first and then swapped in as a whole.
  *
- * 并行任务:同步由 [lock] 串行;换目录的那一刻,另一个任务里正在启动的脚本可能找不到文件而报错(照实返回),
- * 已经在跑的解释器早把脚本读进去了,不受影响。run_bundled_script 跑之前还会再逐字节核对一次([matches])。
+ * Parallel tasks: syncing is serialized by [lock]; at the moment the directory is swapped, a script starting in another task may fail to find its file and error out (returned truthfully);
+ * interpreters already running have read the script long before and are unaffected. run_bundled_script also checks byte by byte once more before running ([matches]).
  */
 object SkillsSync {
     private val lock = Mutex()
     private val packaged by lazy { GuideCatalog.loadBundled().scriptFiles() }
 
-    /** 只给真机测试用:临时加一个测试技能。正式代码不设它。 */
+    /** Only for on-device tests: temporarily adds a test skill. Production code doesn't set it. */
     @VisibleForTesting
     @Volatile var extraForTests: Map<String, ByteArray> = emptyMap()
 
-    /** 用户导入的标准技能(在用、试用的)要放进 `imported/<name>/` 的文件;MikaApp 接上个人技能存储。 */
+    /** Files of standard skills the user imported (in regular use or on trial) to put into `imported/<name>/`; MikaApp hooks it up to the personal skill store. */
     @Volatile var imported: () -> Map<String, ByteArray> = { emptyMap() }
 
     val bundled: Map<String, ByteArray> get() {
@@ -40,8 +41,8 @@ object SkillsSync {
     }
 
     /**
-     * 和安装、重置经 [SandboxTree] 互斥(安装里的这一步就在安装持有的许可里跑);[proceed] 在拿到许可后再看一次:
-     * 等许可期间运行环境被重置了(不再就绪)就不写,免得在刚删空的目录里又建出技能目录。
+     * Mutually exclusive with install and reset through [SandboxTree] (this step inside install runs within the permit the install holds); [proceed] is checked again after obtaining the permit:
+     * if the runtime environment was reset while waiting for the permit (no longer ready), nothing is written, so the skill directory isn't recreated in a directory that was just emptied.
      */
     suspend fun sync(dirs: SandboxDirs, files: Map<String, ByteArray> = bundled, proceed: () -> Boolean = { true }) = dirs.tree.shared { lock.withLock {
         withContext(Dispatchers.IO) {
@@ -51,20 +52,20 @@ object SkillsSync {
             RootfsExtractor.deleteTree(staging)
             staging.mkdirs()
             for ((rel, bytes) in files) {
-                // 路径来自打包的清单;照样按规则解析,不让它写到目录外面
+                // Paths come from the bundled manifest; still resolve them by the rules so they can't write outside the directory
                 val f = SandboxPaths.resolveHost(staging, rel) ?: continue
                 f.parentFile?.mkdirs()
                 f.writeBytes(bytes)
             }
-            // 技能目录沙箱写得动:整棵删要按句柄走,中途被换成链接的目录不跟进去
+            // The skill directory is writable from the sandbox: deleting the whole tree has to go by fd, not following directories swapped for links midway
             dirs.gate.deleteTree(dirs.root, dirs.skills.name)
             check(staging.renameTo(dirs.skills)) { "could not move synced skills into place" }
-            // 旧版本按标记文件判断,已不再使用
+            // Older versions decided by a marker file, which is no longer used
             File(dirs.root, "skills.sha256").delete()
         }
     } }
 
-    /** [rel] 在磁盘上(经关口读,不跟随链接)与打包的 [expected] 逐字节相同。 */
+    /** [rel] on disk (read through the gate, not following links) is byte-for-byte identical to the bundled [expected]. */
     internal fun matches(dirs: SandboxDirs, rel: String, expected: ByteArray): Boolean = try {
         dirs.gate.openRead(dirs.skills, rel).use { g -> g.size == expected.size.toLong() && g.read(0, expected.size).contentEquals(expected) }
     } catch (e: SandboxError) {
@@ -73,7 +74,7 @@ object SkillsSync {
         false
     }
 
-    /** 目录里所有文件(相对路径 → 内容);有链接、特殊文件、过大或读不了时为 null(一律当作不一致)。列目录只为找名字,内容经关口读。 */
+    /** All files in the directory (relative path -> content); null when there are links, special files, files too large or unreadable (always treated as a mismatch). Listing the directory is only for finding names; contents are read through the gate. */
     private fun onDisk(dirs: SandboxDirs): Map<String, ByteArray>? {
         val base = dirs.skills.toPath()
         if (!Files.isDirectory(base, LinkOption.NOFOLLOW_LINKS)) return null
@@ -102,7 +103,7 @@ object SkillsSync {
         }
     }
 
-    /** 打包的技能脚本加上导入的技能(每份最多 10 MB)远小于此;沙箱里塞进来的大文件不读进内存,直接当不一致重新同步。 */
+    /** The bundled skill scripts plus imported skills (at most 10 MB each) are far below this; large files stuffed in from the sandbox are not read into memory but treated as a mismatch and resynced. */
     private const val MAX_ON_DISK = 256L shl 20
 
     internal fun hashOf(files: Map<String, ByteArray>): String {

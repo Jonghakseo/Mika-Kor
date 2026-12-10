@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import android.Manifest
@@ -22,7 +23,7 @@ import com.wangzan101.mika.calls.CallRuntime.Tracked
 import com.wangzan101.mika.calls.CallRuntime.Work
 import com.wangzan101.mika.calls.CallRuntime.Companion.TOKEN
 
-// 电话运行时:状态发布、前置条件与通话判定
+// Call runtime: state publishing, preconditions and call judgments
 internal fun CallRuntime.publish() {
     dtmf.invalidate()
     val config = settings.state.value
@@ -249,7 +250,7 @@ internal suspend fun CallRuntime.readSims() {
     }
 }
 
-// 按通话账户取 SIM 的订阅号要 Android 11;更早的系统读不到,当作没有可选的 SIM。
+// Getting the SIM subscription ID from the call account needs Android 11; earlier systems can't read it, which is treated as no selectable SIM.
 internal fun CallRuntime.subscription(handle: PhoneAccountHandle): Int? =
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) null else runCatching {
         telephony?.createForPhoneAccountHandle(handle)?.subscriptionId?.takeIf { it >= 0 }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.miniapp.PageValues
@@ -49,8 +50,8 @@ import java.time.LocalTime
 import com.wangzan101.mika.core.cap.web.KeptPageClose
 
 /**
- * 这条通知照发、照进通知栏,但不响、不振、不弹横幅:用系统的分组提醒规则(只让组摘要提醒,这条是组里的普通通知,
- * 组里没有摘要),和系统自己的「静音通知」是同一个做法;不换频道、不新建频道。安卓 8 起都有,Mika 支持的系统都能用。
+ * This notification is still posted and still goes into the notification shade, but doesn't sound, vibrate or show a heads-up banner: it uses the system's group alert rule (only the group summary alerts; this is an ordinary notification in the group,
+ * and the group has no summary), the same approach as the system's own "silent notifications"; no channel is switched or created. Available since Android 8, so it works on every system Mika supports.
  */
 internal fun Notification.Builder.alertQuietly(): Notification.Builder =
     setGroup(QUIET_GROUP).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
@@ -61,22 +62,22 @@ internal fun Notification.Builder.applyScheduledQuietHours(context: Context): No
 private const val QUIET_GROUP = "com.wangzan101.mika.quiet"
 
 /**
- * 前台服务:在 Agent 虚拟屏上跑任务,单个任务的状态与执行在 [TaskRun],运行中的任务登记在 [TaskRegistry]。
- * 不同对话的任务可以同时跑,总数上限见 [TaskCapacity],超出的排队(不论从哪里交来,都不丢);
- * 同时操作手机的任务数由手机座位([TaskCenter.seats],座位数见 [ParallelCapability])限制,各占一块虚拟屏。
- * 每个任务各有一组通知(编号与按钮请求码按 [TaskRun.slot] 分开,按钮带着对话编号),
- * 前台常驻通知是其中一个任务的进度通知,同时有几个任务时注明「n 个任务进行中」。
- * 任务在跑时屏幕常亮([KeepAwake],不改系统设置和亮度);任务期间目标 App 静音(原模式持久化,异常退出后下次启动恢复),
- * AgentLoop 的 gate 由 [TaskGate] 实现:熄屏/锁屏等待解锁,App 被挪到主屏或手机操作助手断开则暂停到用户点「继续」。
- * Agent 请求接管或提问时另发一条醒目的通知,接管流程见 [Takeover]。
+ * Foreground service: runs tasks on the Agent virtual display; the state and execution of a single task live in [TaskRun], and running tasks are registered in [TaskRegistry].
+ * Tasks of different conversations can run at the same time; for the total cap see [TaskCapacity], and tasks beyond it are queued (wherever they come from, none are dropped);
+ * the number of tasks operating the phone at once is limited by phone seats ([TaskCenter.seats], for the seat count see [ParallelCapability]), each taking one virtual display.
+ * Each task has its own set of notifications (IDs and button request codes are separated by [TaskRun.slot], and buttons carry the conversation ID);
+ * the persistent foreground notification is the progress notification of one of the tasks, noting "n tasks in progress" when there are several at once.
+ * While a task runs the screen stays on ([KeepAwake], without changing system settings or brightness); the target app is muted during the task (original mode persisted, restored at the next start after an abnormal exit),
+ * AgentLoop's gate is implemented by [TaskGate]: screen off/locked waits for unlock; an app moved to the main screen or the phone control helper disconnecting pauses until the user taps "Continue".
+ * When the Agent requests a takeover or asks a question, a separate prominent notification is posted; for the takeover flow see [Takeover].
  *
- * 前台服务类型用 specialUse:dataSync 在安卓 15 有每日 6 小时上限且语义不符;
- * specialUse 没有运行时限制,只需在清单里写明子类型。
+ * The foreground service type is specialUse: dataSync has a daily 6-hour limit on Android 15 and doesn't fit semantically;
+ * specialUse has no runtime limit and only needs the subtype declared in the manifest.
  */
 class TaskService : Service() {
     internal val taskState: TaskCenterState get() = (application as com.wangzan101.mika.MikaApp).taskState
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    /** 低内存设备:任务总数和手机座位都放得更紧;只查一次,座位数在锁里现读时不再碰系统服务。 */
+    /** Low-RAM device: the total task count and the phone seats are both tighter; checked only once, so reading the seat count fresh under the lock doesn't touch system services again. */
     internal val lowRam by lazy { getSystemService(ActivityManager::class.java).isLowRamDevice }
     internal val center by lazy {
         val app = application as com.wangzan101.mika.MikaApp
@@ -95,7 +96,7 @@ class TaskService : Service() {
     internal val localChannel by lazy { localDeliveryChannel(scheduled = false) }
     internal val scheduledLocalChannel by lazy { localDeliveryChannel(scheduled = true) }
 
-    /** 前台常驻通知属于哪个任务;收尾后留着,直到换成别的任务。 */
+    /** Which task owns the persistent foreground notification; kept after the finish until it is replaced by another task. */
     @Volatile internal var foreground: TaskRun? = null
     internal val notifyLock = Any()
     internal val workflowStarts = AtomicInteger()
@@ -104,9 +105,9 @@ class TaskService : Service() {
     internal val clipLock get() = center.clipLock
     internal val takeoverQueue get() = center.takeoverQueue
     internal fun rememberRecord(run: TaskRun, recordId: String) = center.markRecord(run, recordId)
-    /** 几个任务共用的屏幕常亮锁。 */
+    /** Screen keep-on lock shared by several tasks. */
     internal val wakeLock by lazy { SharedWakeLock(ScreenWakeLock(this)) }
-    /** 几个任务(和派发中的工作流步骤)共用的 CPU 锁:熄屏、Doze 里也接着跑;各持一份,见 [KeepAwake]。 */
+    /** CPU lock shared by several tasks (and workflow steps being dispatched): keeps running with the screen off and in Doze; each holds its own share, see [KeepAwake]. */
     internal val cpuWake by lazy { SharedWakeLock(CpuWakeLock(this, "Mika:run")) }
 
     internal fun reservePackage(pkg: String, runKey: String, stillUsed: () -> Boolean) = center.reserve(pkg, runKey, stillUsed)
@@ -119,16 +120,16 @@ class TaskService : Service() {
         return ChannelInteraction(outbox, channelFor(peer), peer, runKey)
     }
 
-    /** 任务结束后留在后台的那一页(见 [com.wangzan101.mika.cap.web.PageKeeper]):留着时服务不退,前台通知换成它的。 */
+    /** The page kept in the background after a task ends (see [com.wangzan101.mika.cap.web.PageKeeper]): while it is kept the service doesn't exit, and the foreground notification switches to its own. */
     internal val keeper get() = (application as com.wangzan101.mika.MikaApp).pageKeeper
 
     internal fun otherRunHasDisplay(run: TaskRun) = center.running().any { it !== run && it.displayId.value >= 0 }
     internal fun hasActiveRuns() = center.running().isNotEmpty()
     internal fun hasQueuedRuns() = center.queued().isNotEmpty()
 
-    // ---------- 任务解锁手机后的自动回锁 ----------
+    // ---------- Automatic relock after a task unlocked the phone ----------
 
-    /** 回锁义务:留到最后一个在跑或排队的任务结束;系统确认已锁之前一直挂着。 */
+    /** Relock obligation: kept until the last running or queued task ends; stays pending until the system confirms it is locked. */
     internal val taskRelock = TaskRelock()
     internal val relockMutex = Mutex()
 
@@ -148,8 +149,8 @@ class TaskService : Service() {
     override fun onCreate() {
         super.onCreate()
         ensureChannels(this)
-        // 留着的那一页变了:通知跟着换;关掉了而没有任务时退出前台、停掉服务
-        // 只跟「留着 → 换了 / 关了」:开头那个「没有」不算,免得和正在开始的任务抢着停服务
+        // The kept page changed: the notification changes with it; if it was closed and there is no task, leave the foreground and stop the service
+        // Only follow "kept -> changed / closed": the initial "none" doesn't count, so it doesn't race a starting task to stop the service
         scope.launch {
             var had = false
             keeper.page.collect { p ->
@@ -158,7 +159,7 @@ class TaskService : Service() {
                 onKeptPage(p)
             }
         }
-        // 没结束的运行在 App 启动时就处理过了;这里只补一道(进程里只做一次),并把此刻在跑的运行排除在外
+        // Unfinished runs were already handled when the App started; this is only an extra pass (once per process), excluding runs that are running right now
         if (!FeatureFlags.get(this).quitRequested()) {
             (application as com.wangzan101.mika.MikaApp).runRecovery.recover(center.runs().map { RunId(it.key) }.toSet())
         }
@@ -168,13 +169,13 @@ class TaskService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         lastStartId = startId
-        // 系统重交旧启动请求、通知按钮或外部入口都可能在完全退出后到这里:不处理动作,也不让服务驻留
+        // Old start requests redelivered by the system, notification buttons or external entry points may all arrive here after a full quit: handle no action and don't let the service stay
         if (FeatureFlags.get(this).quitRequested()) {
             if (intent?.action == ACTION_START_TRIGGER) TriggerHandoffWake.release()
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        // 通知按钮带着任务编号,只作用于那个任务(它已结束就不起作用);应用内的按钮作用于显示中的任务
+        // Notification buttons carry the task ID and only act on that task (no effect once it has ended); buttons inside the app act on the shown task
         val run = if (intent?.hasExtra(EXTRA_RUN) == true) intent.getStringExtra(EXTRA_RUN)?.let(center::byKey) else taskState.shownRun
         when (intent?.action) {
             ACTION_START -> begin(intent.getStringExtra(EXTRA_GOAL).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION),
@@ -188,7 +189,7 @@ class TaskService : Service() {
                 if (thread != null && text.isNotBlank()) queueFollowUp(thread, text, id, source)
             }
             ACTION_DRAIN_FOLLOWUPS -> drainReady(intent.getStringExtra(EXTRA_CONVERSATION))
-            // 开跑的任务当场拿上自己那份 CPU 锁([launch]);排队、因暂停不开的也到此为止:派发时撑着的那把都可以放开
+            // A task that starts takes its own CPU lock right away ([launch]); tasks queued or not started because of the pause also end here: the lock held up during dispatch can be released
             ACTION_START_TRIGGER -> try {
                 begin(intent.getStringExtra(EXTRA_GOAL).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION),
                     provenance = RunProvenance(RunOrigin.Trigger, Attendance.Unattended),
@@ -204,7 +205,7 @@ class TaskService : Service() {
             ACTION_START_WORKFLOW -> {
                 workflowStarts.incrementAndGet()
                 keepForeground()
-                // 认领步骤到交给任务之间熄屏也不睡过去;步骤开跑后由任务自己那份接着撑
+                // Don't fall asleep with the screen off between claiming the step and handing it to the task; once the step starts running, the task's own share takes over
                 val cpu = cpuWake.lease().also { it.acquire() }
                 scope.launch(start = CoroutineStart.UNDISPATCHED) {
                     val workflows = (application as com.wangzan101.mika.MikaApp).workflows
@@ -283,8 +284,8 @@ class TaskService : Service() {
     }
 
     /**
-     * 按此刻的状态重画通知。多个协程都会调用,串行并在锁内取最新状态:
-     * 否则拿着旧状态的一方可能在新状态撤掉通知之后又把它发出来。
+     * Redraw the notifications by the current state. Called from several coroutines, so it is serialized and takes the latest state under the lock:
+     * otherwise a caller holding an old state could post the notification again after a newer state removed it.
      */
     internal fun refreshNotifications(run: TaskRun) {
         synchronized(notifyLock) {
@@ -301,11 +302,11 @@ class TaskService : Service() {
         pocketGuard.close()
         TriggerHandoffWake.release()
         scope.cancel()
-        // 服务没了就撑不住进程:留着的那一页如实关掉,对话里记下
+        // Without the service the process can't be kept alive: actually close the kept page and record it in the conversation
         keeper.close(KeptPageClose.AppExit)
         getSystemService(NotificationManager::class.java).cancel(ID_KEPT)
         if (center.runs().isNotEmpty()) {
-            // 标中断后当场善后(定时窗口、补送、告知、写进对话):进程还在,不等下次启动;用 App 级作用域,服务没了也做完
+            // After marking as interrupted, do the aftercare right away (scheduled windows, redelivery, notifying, writing into the conversation): the process is still alive, so don't wait for the next start; use the App-level scope so it finishes even if the service is gone
             center.store.interruptUnfinished()
             val app = application as com.wangzan101.mika.MikaApp
             center.runs().forEach { r -> r.workflowAttemptId?.let(app::workflowInterrupted) }
@@ -316,18 +317,18 @@ class TaskService : Service() {
             taskState._activeConversations.value = emptyList()
             taskState.shownRun = null
         }
-        taskState._busy.value = false // 收尾被取消时也不能一直挡着新任务
+        taskState._busy.value = false // Even when the finish is cancelled, it must not keep blocking new tasks
         runCatching { TriggerRuntime.recoverAfterServiceStop(this) }
             .onFailure { Log.w(TAG, "could not recover trigger windows after service stop", it) }
         super.onDestroy()
     }
 
     companion object {
-        /** 建通知频道;重复建没有副作用。App 启动时的恢复也要用,所以不依赖服务实例。 */
+        /** Create the notification channels; creating them again has no side effects. Recovery at App start uses this too, so it doesn't depend on a service instance. */
         internal fun ensureChannels(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java)
             val names = mapOf(CHANNEL_PROGRESS to tr(R.string.channel_progress), CHANNEL_RESULT to tr(R.string.channel_result), CHANNEL_ATTENTION to tr(R.string.channel_attention), CHANNEL_COMPUTER to tr(R.string.channel_computer))
-            // 旧的结果频道建成了较低级别,App 调不高;换新 id,旧的删掉免得设置里多一项
+            // The old result channel was created at a lower importance, which the App can't raise; switch to a new id and delete the old one so settings don't show an extra entry
             nm.deleteNotificationChannel(OLD_CHANNEL_RESULT)
             CHANNEL_IMPORTANCE.forEach { (id, importance) -> nm.createNotificationChannel(NotificationChannel(id, names.getValue(id), importance)) }
         }
@@ -337,22 +338,22 @@ class TaskService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        /** 打开 Mika;给了 [threadId] 时直接到那个对话。通知和悬浮胶囊共用。 */
+        /** Open Mika; when [threadId] is given, go straight to that conversation. Shared by notifications and the floating capsule. */
         internal fun openAppIntent(context: Context, threadId: String? = null): Intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .apply { if (threadId != null) setIdentifier(threadId).putExtra(MainActivity.EXTRA_OPEN_CONVERSATION, threadId) }
 
-        /** 结果通知的下一个编号(循环使用)。 */
+        /** The next ID for a result notification (used in rotation). */
         internal fun nextResultId() = ID_RESULT_FIRST + resultCount.getAndIncrement() % RESULT_IDS
 
         /**
-         * 结果与提示发成通知(服务里的与 App 启动时恢复用的共用);[resultId] 是结果通知的编号。
-         * [ownResult] 为 false 时结果不发通知:前台正跟着这次运行,由它汇报(见 [ownResultNotice])。
+         * Post results and notices as notifications (shared by the service and by recovery at App start); [resultId] is the result notification's ID.
+         * When [ownResult] is false, no notification is posted for the result: the front desk is following this run and reports it (see [ownResultNotice]).
          */
         internal fun notifyDelivery(context: Context, delivery: Delivery, resultId: Int, scheduled: Boolean = false, ownResult: Boolean = true): SendOutcome {
             val nm = context.getSystemService(NotificationManager::class.java)
             when (delivery) {
-                // Mika 在前台(用户正看着聊天页)时不弹任务完成通知,结果只在应用内展示;切到别的 App 才保留通知(#731)。
+                // When Mika is in the foreground (the user is looking at the chat screen), don't pop up the task-done notification; the result is only shown in the app. The notification is only kept after switching to another app (#731).
                 is Delivery.Result -> if (!MainActivity.foreground && ownResult) nm.notify(resultId, Notification.Builder(context, CHANNEL_RESULT)
                     .setSmallIcon(R.drawable.ic_notification)
                     .setContentTitle(delivery.title)
@@ -372,7 +373,7 @@ class TaskService : Service() {
             return SendOutcome.Delivered
         }
 
-        /** 追问等回答的时限:交给 AgentLoop,通知和卡片上写的分钟数也从这里来。 */
+        /** Time limit for waiting for an answer to a follow-up question: handed to AgentLoop, and the minutes shown on the notification and card also come from here. */
         const val INPUT_TIMEOUT_MS = AgentLoop.DEFAULT_INPUT_TIMEOUT_MS
         const val INPUT_TIMEOUT_MINUTES = INPUT_TIMEOUT_MS / 60_000
         const val ACTION_START = "com.wangzan101.mika.task.START"
@@ -392,18 +393,18 @@ class TaskService : Service() {
         const val ACTION_HAND_BACK = "com.wangzan101.mika.task.HAND_BACK"
         const val ACTION_FINISHED_MYSELF = "com.wangzan101.mika.task.FINISHED_MYSELF"
         const val ACTION_SKIP = "com.wangzan101.mika.task.SKIP"
-        /** 网页接管界面按了系统返回键:先放着,回到等待接管。 */
+        /** The system back key was pressed on the web takeover UI: set it aside for now and go back to waiting for takeover. */
         const val ACTION_PUT_ASIDE = "com.wangzan101.mika.task.PUT_ASIDE"
-        /** 接管通知按钮带的「第几次等待」,见 [Takeover.waitKey]。 */
+        /** The "which wait" number carried by takeover notification buttons, see [Takeover.waitKey]. */
         const val EXTRA_WAIT_KEY = "com.wangzan101.mika.task.WAIT_KEY"
         const val ACTION_ANSWER = "com.wangzan101.mika.task.ANSWER"
         const val ACTION_APPROVE = "com.wangzan101.mika.task.APPROVE"
-        /** 这次任务内同类都同意(只有能这样选的确认才有这个按钮,见 [TaskState.WaitingConfirmation.taskWide])。 */
+        /** Approve everything of the same kind for this task (only confirmations that allow this choice have this button, see [TaskState.WaitingConfirmation.taskWide]). */
         const val ACTION_APPROVE_TASK = "com.wangzan101.mika.task.APPROVE_TASK"
-        /** 关掉任务结束后留在后台的那一页(通知上的按钮)。 */
+        /** Close the page kept in the background after the task ended (button on the notification). */
         const val ACTION_CLOSE_KEPT_PAGE = "com.wangzan101.mika.task.CLOSE_KEPT_PAGE"
         const val ACTION_DECLINE = "com.wangzan101.mika.task.DECLINE"
-        /** 定时任务连着失败到这么多次(含这次)起,结果通知里写明连续失败。 */
+        /** Once a scheduled task has failed this many times in a row (including this one), the result notification says it failed consecutively. */
         internal const val FAILURE_STREAK_NOTICE = 3
         internal const val EXTRA_GOAL = "goal"
         internal const val EXTRA_MESSAGE_ID = "message_id"
@@ -415,31 +416,31 @@ class TaskService : Service() {
         internal const val EXTRA_TRIGGER_THREAD = "trigger_thread"
         internal const val EXTRA_TRIGGER_CONDITION = "trigger_condition"
         internal const val EXTRA_PREAUTHORIZED_CALL_NUMBER = "preauthorized_call_number"
-        /** 小应用数据来源的计划:所属小应用的 id,这次 Run 只许写它(设计稿 §9.1)。 */
+        /** Plan of a mini app data source: the id of the mini app it belongs to; this Run is only allowed to write that mini app (design doc §9.1). */
         internal const val EXTRA_MINIAPP = "miniapp"
         internal const val EXTRA_MINIAPP_FEED = "miniapp_feed"
         internal const val EXTRA_MCP_ID = "mcp_id"
         internal const val EXTRA_ATTENDANCE = "attendance"
         internal const val EXTRA_CHANNEL_ID = "channel_id"
         internal const val EXTRA_PEER_ID = "peer_id"
-        /** 群里那一轮的群 id(见 ChannelPeer.group);私聊不带。 */
+        /** The group id of that turn in a group (see ChannelPeer.group); not set for private chats. */
         internal const val EXTRA_PEER_GROUP = "peer_group"
         internal const val EXTRA_PEER_REPLY_REFERENCE = "peer_reply_reference"
         internal const val EXTRA_TRIGGER_CHANNEL_THREAD = "trigger_channel_thread"
         internal const val EXTRA_CHANNEL_MESSAGE_ID = "channel_message_id"
         internal const val EXTRA_ANSWER = "answer"
-        /** 通知按钮所属任务的编号([TaskRun.key])。 */
+        /** ID of the task the notification button belongs to ([TaskRun.key]). */
         const val EXTRA_RUN = "com.wangzan101.mika.task.RUN"
-        /** 等用户回答确认最多这么久,到时按不同意(不在手机旁时任务不会一直挂着,也绝不自动同意)。 */
+        /** Wait at most this long for the user to answer a confirmation; then treat it as declined (so the task doesn't hang forever when the user is away from the phone, and it is never approved automatically). */
         const val CONFIRM_TIMEOUT_MS = 15 * 60_000L
         internal const val KEY_REPLY = "reply"
         const val CHANNEL_ATTENTION = "task_attention"
         const val CHANNEL_PROGRESS = "task_progress"
-        /** 「已连接到电脑」的常驻通知单独一个频道:用户可以在系统里单独关掉或折叠它,不连带任务进度(#957)。 */
+        /** The persistent "Connected to computer" notification has its own channel: the user can turn it off or fold it separately in the system, without affecting task progress (#957). */
         const val CHANNEL_COMPUTER = "computer_link"
         const val CHANNEL_RESULT = "task_result_v2"
         internal const val OLD_CHANNEL_RESULT = "task_result"
-        /** 各通知频道建立时的级别;「需要你」(接管、提问、确认)和结果要弹出,进度保持安静。用户之后调低的,App 改不回来。 */
+        /** Importance of each notification channel at creation; "Needs you" (takeover, questions, confirmations) and results must pop up, while progress stays quiet. If the user lowers them later, the App can't change them back. */
         internal val CHANNEL_IMPORTANCE = mapOf(
             CHANNEL_PROGRESS to NotificationManager.IMPORTANCE_LOW,
             CHANNEL_RESULT to NotificationManager.IMPORTANCE_HIGH,
@@ -448,19 +449,19 @@ class TaskService : Service() {
         )
         internal const val ID_PROGRESS = 1
         internal const val ID_ATTENTION = 3
-        /** 留在后台的那一页的常驻通知(全局只有一页,不分槽位)。 */
+        /** Persistent notification of the page kept in the background (only one page globally, not per slot). */
         internal const val ID_KEPT = 4
-        /** 解锁守卫与回锁失败警告共用的编号(全局一个,警告换下守卫)。 */
+        /** ID shared by the unlock guard and the relock-failed warning (one globally; the warning replaces the guard). */
         internal const val ID_RELOCK = 5
-        /** 回锁前等主屏空闲的宽限:等待期里用户动过主屏时,这段没再动才锁。 */
+        /** Grace period of main-screen idleness before relocking: if the user touched the main screen during the wait, lock only after this long without further touches. */
         internal const val RELOCK_IDLE_GRACE_MS = 5_000L
-        /** 回锁动作发出后等系统确认的次数与间隔。 */
+        /** How many times and at what interval to wait for system confirmation after the relock action is sent. */
         internal const val RELOCK_POLL_TRIES = 20
         internal const val RELOCK_POLL_MS = 100L
         internal const val REQUEST_CLOSE_KEPT = 99
-        /** 第 n 个槽位的任务通知编号与请求码都加 n × 它;第一个槽位与只跑一个任务时一样。 */
+        /** Notification IDs and request codes of a task in the nth slot are each increased by n times this; the first slot is the same as when only one task runs. */
         internal const val SLOT_STRIDE = 100
-        /** 并行时结果通知的编号段,在槽位编号之外;循环使用,最多同时留这么多条。 */
+        /** ID range for result notifications when running in parallel, outside the slot IDs; used in rotation, keeping at most this many at once. */
         internal const val ID_RESULT_FIRST = 10_000
         internal const val RESULT_IDS = 1_000
         internal val resultCount = AtomicInteger()
@@ -470,7 +471,7 @@ class TaskService : Service() {
         internal val PREPARING: String get() = tr(R.string.runtime_preparing)
         val SHELL_DIED: String get() = tr(R.string.task_shell_died)
 
-        /** 循环的状态里哪些可以由发布写出去。 */
+        /** Which loop states may be written out by publishing. */
         internal fun loopMayPublish(state: TaskState) = state.isActive()
 
         /** Starts only the persisted, claimable workflow attempt named by this ID. */
@@ -481,15 +482,15 @@ class TaskService : Service() {
         }
 
         /**
-         * 开始任务;其他对话忙时排队。messageId 非空时按插话处理。
-         * [goal] 是用户的原话;[brief] 是前台派活时附的补充说明,以 Mika 的说明进任务上下文,不当用户原话。
-         * 进来的字去掉小应用页面值的标记(粘贴、分享、语音、前台转来的字碰巧带着这两个看不见的字符,不能被当成页面填进来的值);
-         * 只有小应用页面派的活([startFromPage])带着标记进来。
+         * Start a task; queued when other conversations are busy. When messageId is non-null, it is handled as a steer message.
+         * [goal] is the user's own words; [brief] is the extra notes the front desk attaches when dispatching, which enter the task context as Mika's notes, not as the user's own words.
+         * Incoming text has the mini app page value markers stripped (text from pasting, sharing, voice or the front desk that happens to carry these two invisible characters must not be taken as values filled in by a page);
+         * only work dispatched from a mini app page ([startFromPage]) comes in with the markers.
          */
         fun start(context: Context, goal: String, conversationId: String? = null, messageId: String? = null, brief: String? = null) =
             send(context, startExtras(goal, conversationId, messageId, brief))
 
-        /** 小应用页面派的活(ask_mika):目标里页面填进来的值带着 [PageValues.mark] 的标记,原样交给任务,交给模型时包成数据。 */
+        /** Work dispatched from a mini app page (ask_mika): values filled in by the page carry the [PageValues.mark] markers in the goal, are passed to the task as is, and are wrapped as data when given to the model. */
         fun startFromPage(context: Context, goal: String, conversationId: String) =
             send(context, startExtras(goal, conversationId, null, null, fromPage = true))
 
@@ -501,20 +502,20 @@ class TaskService : Service() {
             )
         }
 
-        /** [start] 发出的请求带的几项;没有的不带。 */
+        /** The items carried by the request [start] sends; missing ones are left out. */
         internal fun startExtras(goal: String, conversationId: String?, messageId: String?, brief: String?,
             fromPage: Boolean = false): List<Pair<String, String>> =
             listOfNotNull(EXTRA_GOAL to (if (fromPage) goal else PageValues.plain(goal)), conversationId?.let { EXTRA_CONVERSATION to it },
                 messageId?.let { EXTRA_MESSAGE_ID to it }, brief?.let { EXTRA_BRIEF to PageValues.plain(it) })
 
         /**
-         * 用户明确选了「排队」:先在调用方把原话写进持久账本,再让服务认领。
-         * 后台起服务被系统挡下时排队项也已经安全保存,下次打开对话再跑。
-         * [startIfIdle] 为假只落盘:原话任务还在等前一个不相关任务收尾,不能抢在它前面开始。
+         * The user explicitly chose "Queue": the caller first writes the user's own words into the persistent ledger, then lets the service claim it.
+         * Even if starting the service in the background is blocked by the system, the queued item is already safely saved and runs the next time the conversation is opened.
+         * When [startIfIdle] is false it is only persisted: the task from these words is still waiting for an earlier unrelated task to finish and must not start ahead of it.
          */
         fun enqueueFollowUp(context: Context, conversationId: String, messageId: String, said: String,
             source: QueuedSource = QueuedSource.Explicit, startIfIdle: Boolean = true): Boolean {
-            // 用户排进来的话:去掉小应用页面值的标记(见 [start])
+            // What the user queued: strip the mini app page value markers (see [start])
             val text = PageValues.plain(said)
             if (text.isBlank() || FeatureFlags.get(context).quitRequested() || MikaPause.get(context).paused()) return false
             val app = context.applicationContext as? com.wangzan101.mika.MikaApp ?: return false
@@ -530,7 +531,7 @@ class TaskService : Service() {
             return true
         }
 
-        /** 打开对话时:这个对话还有排队的下一件、又没有任务在跑,就让服务取一件开始。 */
+        /** When a conversation opens: if it still has a queued next one and no task is running, have the service take one and start it. */
         fun drainFollowUps(context: Context, conversationId: String) {
             if (FeatureFlags.get(context).quitRequested() || MikaPause.get(context).paused()) return
             val app = context.applicationContext as? com.wangzan101.mika.MikaApp ?: return
@@ -544,15 +545,15 @@ class TaskService : Service() {
         }
 
         /**
-         * [checkGoal] 是只读检查目标,[condition] 是给人看的用户条件原文;动作仍使用 [goal]。
-         * [miniappId] 不为 null 时这是小应用数据来源的计划,Run 只许写这个小应用;[miniappFeed] 是哪条数据来源,写进去的行记在它名下。
+         * [checkGoal] is the read-only check goal, [condition] is the user's original condition text for people to read; the action still uses [goal].
+         * When [miniappId] is not null this is a plan of a mini app data source, and the Run may only write to that mini app; [miniappFeed] is which data source, and the rows written are recorded under it.
          */
         fun startTrigger(context: Context, goal: String, threadId: String, windowKey: String,
             checkGoal: String? = null, condition: String? = null, preauthorizedCallNumber: String? = null,
             miniappId: String? = null, miniappFeed: String? = null, channelPeer: ChannelPeer? = null) {
             if (FeatureFlags.get(context).quitRequested()) return
             val checking = checkGoal != null
-            // 闹钟广播一结束系统就不再撑 CPU:撑到服务处理完这次启动(见 [TriggerHandoffWake])
+            // Once the alarm broadcast ends the system no longer holds the CPU: hold it until the service has handled this start (see [TriggerHandoffWake])
             TriggerHandoffWake.hold(context)
             try {
                 context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_TRIGGER)
@@ -565,7 +566,7 @@ class TaskService : Service() {
                         }
                         if (miniappId != null) putExtra(EXTRA_MINIAPP, miniappId)
                         if (miniappId != null && miniappFeed != null) putExtra(EXTRA_MINIAPP_FEED, miniappFeed)
-                        // 条件检查那一轮不带渠道:只读检查,不该往渠道发;动作那一轮才发回建计划的渠道
+                        // The condition check turn carries no channel: it is a read-only check and should not post to the channel; only the action turn posts back to the channel that created the plan
                         if (channelPeer != null && !checking) putExtra(EXTRA_CHANNEL_ID, channelPeer.channelId)
                             .putExtra(EXTRA_PEER_ID, channelPeer.peerId).putExtra(EXTRA_TRIGGER_CHANNEL_THREAD, channelPeer.threadId)
                             .putExtra(EXTRA_PEER_GROUP, channelPeer.group)
@@ -576,7 +577,7 @@ class TaskService : Service() {
             }
         }
 
-        /** 渠道交来的任务保留回复地址；消息编号由登记处持久化去重。 */
+        /** Tasks handed in by a channel keep the reply address; the registry persists message IDs to deduplicate them. */
         fun startChannel(context: Context, peer: ChannelPeer, messageId: String, goal: String) {
             if (FeatureFlags.get(context).quitRequested()) return
             context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_CHANNEL)
@@ -585,7 +586,7 @@ class TaskService : Service() {
                 .putExtra(EXTRA_PEER_REPLY_REFERENCE, peer.replyReference).putExtra(EXTRA_CHANNEL_MESSAGE_ID, messageId))
         }
 
-        /** 电脑交来的任务([RemoteTaskHub]):记在 [conversation] 这个对话里,来源记成 MCP。 */
+        /** A task handed in by a computer ([RemoteTaskHub]): recorded in the conversation [conversation], with MCP as the source. */
         fun startMcp(context: Context, goal: String, conversation: String, externalId: String, attendance: Attendance) {
             if (FeatureFlags.get(context).quitRequested()) return
             context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_MCP)
@@ -601,8 +602,8 @@ class TaskService : Service() {
         }
 
         /**
-         * 用户刚暂停了 Mika(标记已经写好):持久排队清空;服务里还有任务(在跑或排着)就让它全部停下。
-         * 之后服务门口的 [pausedBlocks] 挡住一切新开始。
+         * The user has just paused Mika (the flag is already written): clear the persisted queue; if the service still has tasks (running or queued), stop them all.
+         * After that, [pausedBlocks] at the service's door blocks every new start.
          */
         fun pauseAll(context: Context) {
             val app = context.applicationContext as? com.wangzan101.mika.MikaApp ?: return
@@ -612,8 +613,8 @@ class TaskService : Service() {
         }
 
         /**
-         * 渠道主人发了停止指令:停下这个渠道对话里在跑和排着的任务、还没开始的排队消息,返回停下了几件(按此刻数)。
-         * 没有任务就不起服务。
+         * The channel owner sent a stop command: stop the running and queued tasks in this channel conversation and the queued messages not yet started, and return how many were stopped (counted at this moment).
+         * With no tasks, do not start the service.
          */
         fun stopChannelThread(context: Context, peer: ChannelPeer): Int {
             val app = context.applicationContext as? com.wangzan101.mika.MikaApp ?: return 0
@@ -627,28 +628,28 @@ class TaskService : Service() {
             return count
         }
 
-        /** [runKey] 见 [send];应用内的按钮带着屏上那个对话的任务编号,不会落到别的任务上。 */
+        /** [runKey]: see [send]; the in-app buttons carry the task ID of the conversation on screen, so they never land on another task. */
         fun cancel(context: Context, runKey: String? = null) = send(context, ACTION_CANCEL, runKey = runKey)
 
-        /** 用户点了「继续」:被挪走的 App 会被挪回 Mika 的屏幕。 */
+        /** The user tapped "Continue": the app that was moved away is moved back to Mika's screen. */
         fun resume(context: Context, runKey: String? = null) = send(context, ACTION_RESUME, runKey = runKey)
 
-        /** 「我来处理」:把 App 挪到主屏并恢复它的声音。 */
+        /** "I'll handle it": move the app to the main screen and restore its sound. */
         fun takeOver(context: Context, waitKey: Int? = null, runKey: String? = null) = send(context, ACTION_TAKE_OVER, waitKey, runKey)
 
-        /** 「处理好了」:挪回虚拟屏、重新静音,Agent 先读屏核实再继续。 */
+        /** "Done": move back to the virtual display and mute again; the Agent reads the screen to verify before continuing. */
         fun handBack(context: Context, waitKey: Int? = null, runKey: String? = null) = send(context, ACTION_HAND_BACK, waitKey, runKey)
 
-        /** 「我自己做完了」:挪回虚拟屏,Agent 只核实结果并结束。 */
+        /** "I did it myself": move back to the virtual display; the Agent only verifies the result and finishes. */
         fun finishedMyself(context: Context, waitKey: Int? = null, runKey: String? = null) =
             send(context, ACTION_FINISHED_MYSELF, waitKey, runKey)
 
-        /** 「跳过」:不处理这一步,Agent 收到「没有发生交回」后自己换办法或如实汇报。 */
+        /** "Skip": this step is not handled; after receiving "no hand-back happened", the Agent finds another way itself or reports truthfully. */
         fun skip(context: Context, waitKey: Int? = null, runKey: String? = null) = send(context, ACTION_SKIP, waitKey, runKey)
 
         fun putAside(context: Context, waitKey: Int? = null, runKey: String? = null) = send(context, ACTION_PUT_ASIDE, waitKey, runKey)
 
-        /** 回答 Agent 的提问(ask_user)。 */
+        /** Answer the Agent's question (ask_user). */
         fun answer(context: Context, text: String, runKey: String? = null) {
             if (!stateFor(context, runKey).isActive()) return
             context.startService(
@@ -657,13 +658,13 @@ class TaskService : Service() {
             )
         }
 
-        /** 同意编号为 [key] 的那次申报([ConfirmationNotifier.requestKey]);已经换成别的申报时不算数。 */
+        /** Approve the request numbered [key] ([ConfirmationNotifier.requestKey]); it does not count once it has been replaced by another request. */
         fun approve(context: Context, key: Int, runKey: String? = null) = confirm(context, ACTION_APPROVE, key, runKey)
 
-        /** 同意编号为 [key] 的那次申报,并且这次任务内同类的不再问。 */
+        /** Approve the request numbered [key], and do not ask again for the same kind within this task. */
         fun approveForTask(context: Context, key: Int, runKey: String? = null) = confirm(context, ACTION_APPROVE_TASK, key, runKey)
 
-        /** 不同意:Agent 不再尝试这个操作,汇报现状后结束。 */
+        /** Decline: the Agent no longer tries this operation, reports the current state and finishes. */
         fun decline(context: Context, key: Int, runKey: String? = null) = confirm(context, ACTION_DECLINE, key, runKey)
 
         internal fun confirm(context: Context, action: String, key: Int, runKey: String?) {
@@ -674,13 +675,13 @@ class TaskService : Service() {
             )
         }
 
-        /** 该任务此刻的状态;任务已不在时为 Idle(动作作废)。[runKey] 为空时是显示中的任务。 */
+        /** The task's state at this moment; Idle when the task is gone (the action is void). When [runKey] is empty, this is the displayed task. */
         internal fun stateFor(context: Context, runKey: String?): TaskState {
             val state = (context.applicationContext as com.wangzan101.mika.MikaApp).taskState
             return if (runKey == null) state.state.value else state.runs.value.firstOrNull { it.key == runKey }?.state?.value ?: TaskState.Idle
         }
 
-        /** [runKey] 为空时作用于显示中的任务,否则只作用于该任务。 */
+        /** When [runKey] is empty this acts on the displayed task; otherwise only on that task. */
         internal fun send(context: Context, action: String, waitKey: Int? = null, runKey: String? = null) {
             if (!stateFor(context, runKey).isActive()) return
             context.startService(
@@ -703,7 +704,7 @@ class TaskService : Service() {
                 title = tr(R.string.trigger_failed_streak, failureStreak))
         }
 
-        /** 通知的标题和正文;[appLabel] 把包名换成 App 名。 */
+        /** The notification's title and body; [appLabel] turns a package name into the app name. */
         internal fun describe(state: TaskState, appLabel: (String) -> String = { it }): Pair<String, String> = when (state) {
             TaskState.Idle -> "Mika" to ""
             is TaskState.Running -> tr(R.string.task_running) to (state.progress?.let(StatusCopy::progress) ?: when {

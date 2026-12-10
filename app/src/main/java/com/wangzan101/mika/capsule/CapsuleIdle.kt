@@ -1,25 +1,26 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.chat.CurrentChat
 
 /**
- * 点开空闲图标时卡片接着哪个对话(纯逻辑):用户此刻在的那个([current],见 [CurrentChat];在胶囊里说过的也算,见 [started]);没有记录时接着
- * 调用方读出来的最近那个([recent],进程刚起来、旧版本没有记录时才有);两个都没有就是一张新对话卡片。
+ * Which conversation the card continues when the idle icon is tapped (pure logic): the one the user is in right now ([current], see [CurrentChat]; one spoken in from the capsule also counts, see [started]); with no record, it continues
+ * the most recent one read by the caller ([recent], only present right after the process starts or when an old version left no record); with neither, it is a new conversation card.
  *
- * [title] 给出对话 [CurrentChat.Open.id] 的标题(用户起的或第一句话),还没有时返回 null。
+ * [title] gives the title of conversation [CurrentChat.Open.id] (named by the user or its first message), or null when there is none yet.
  */
 object CapsuleIdle {
     fun chat(current: CurrentChat?, recent: CardView.Chat?, title: (String) -> String? = { null }): CardView.Chat = when (current) {
         null -> recent ?: CardView.Chat(null)
         CurrentChat.Fresh -> CardView.Chat(null, fresh = true)
-        // 记着它是「用户此刻在的那个」:别的对话里已结束、还挂着的结果不把卡片抢过去(见 [CapsuleCards.of])
+        // Remember that it is "the one the user is in right now": an ended result still pending in another conversation does not take the card over (see [CapsuleCards.of])
         is CurrentChat.Open -> CardView.Chat(current.id, title = title(current.id), current = true)
     }
 
     /**
-     * 在胶囊里开始或接着说对话 [conversationId] 时,把它记为用户此刻在的对话:下次点开空闲图标接着它,
-     * 不回到 App 里上次打开的那个。写不进去不影响发送。
+     * When a conversation [conversationId] is started or continued in the capsule, record it as the conversation the user is in right now: the next tap on the idle icon continues it,
+     * instead of going back to the one last opened in the app. A failed write does not affect sending.
      */
     fun started(store: ConversationStore, conversationId: String) {
         runCatching { store.setCurrent(CurrentChat.Open(conversationId)) }

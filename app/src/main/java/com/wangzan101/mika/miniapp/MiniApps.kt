@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import android.content.Context
@@ -57,8 +58,8 @@ import java.time.ZoneId
 import java.util.UUID
 
 /**
- * 小应用的运行时，一个进程一份：存储（`files/miniapps/`，系统 SQLite）、唯一的 [MiniAppSaver]、端口。
- * 库连接和动作引擎每次调用现从 [store] 取（回退、存新版本后会换），这里不留。
+ * The mini app runtime, one per process: storage (`files/miniapps/`, system SQLite), the single [MiniAppSaver], and the port.
+ * Database connections and the action engine are fetched from [store] on every call (they change after a rollback or after a new version is saved); none are kept here.
  */
 class MiniApps private constructor(context: Context) {
     private val app = context.applicationContext
@@ -68,18 +69,18 @@ class MiniApps private constructor(context: Context) {
 
     private val _changes = MutableStateFlow<Map<String, Long>>(emptyMap())
 
-    /** 小应用 id → 数据版本号；打开着的界面看自己那一项变了就刷新。 */
+    /** Mini app id → data version number; an open UI refreshes when its own entry changes. */
     val changes: StateFlow<Map<String, Long>> = _changes.asStateFlow()
 
-    // 存了新版本、回退成功后数据来源按当前清单重排（设计稿 §11.3、§11.4）；重排不成只记日志，版本照样算换了
+    // After a new version is saved or a rollback succeeds, data sources are rescheduled from the current manifest (design doc §11.3, §11.4); if rescheduling fails it is only logged, and the version still counts as changed
     private val saver = MiniAppSaver(store, WebUiProbe(app), zone, onVersionChanged = ::resyncFeeds)
 
-    /** 端口要宿主办的事；界面的桥也问它这台手机能不能跑脚本动作（不能时按钮置灰）。 */
+    /** What the port needs the host to do; the UI's bridge also asks it whether this phone can run script actions (the buttons are greyed out when it can't). */
     val host = AndroidMiniAppHost(app)
 
     val port = LocalMiniAppPort(store, saver, host, zone, ::onSignals)
 
-    /** 同时到的几次信号排队起草：先后两次都按旧登记判断会重复起草。 */
+    /** Signals that arrive together queue up for drafting: two in a row both judged against the old registry would draft twice. */
     private val drafting = Mutex()
 
     init {
@@ -87,15 +88,15 @@ class MiniApps private constructor(context: Context) {
     }
 
     /**
-     * 一次任务用的端口（见 [MiniAppTaskPort]）：和 [port] 一样，存好、写进去之后回调 [onMark]，对话页据此画卡片。
-     * 接模型工具时（RunToolStage）用这个，传 `run::addMiniApp`。
+     * The port for one task (see [MiniAppTaskPort]): like [port], but calls [onMark] after saving or writing, and the chat screen draws a card from it.
+     * Used when wiring up model tools (RunToolStage), passing `run::addMiniApp`.
      */
     fun taskPort(onMark: (MiniAppMark) -> Unit): MiniAppPort =
         MiniAppTaskPort(port, { id -> runCatching { store.entry(id)?.name }.getOrNull() }, onMark, bound = ::boundTo)
 
     /**
-     * 对话 [conversationId] 绑定的小应用（设计稿 §11.2），前台对话和它派活开的子对话算同一个对话（见 [boundInDesk]）。
-     * 开局索引后面接名片、开局预先展开 miniapp 组都按它。读盘，后台调。
+     * The mini app bound to conversation [conversationId] (design doc §11.2); a front desk conversation and the child conversations it dispatches count as one conversation (see [boundInDesk]).
+     * Appending its card after the opening index and opening the miniapp group in advance at the start both go by it. Reads disk; call in the background.
      */
     fun boundTo(conversationId: String): String? {
         val conversations = (app as MikaApp).conversations
@@ -103,15 +104,15 @@ class MiniApps private constructor(context: Context) {
     }
 
     /**
-     * 小应用 [appId] 的数据来源 Run（目标 [goal]）在对话、通知里给人看的那句：数据来源的名字，现读清单
-     * （见 [com.wangzan101.mika.core.miniapp.Feeds.runTitle]）；[goal] 不是数据来源的目标时为 null。读盘。
+     * The line shown in conversations and notifications for a data source Run (goal [goal]) of mini app [appId]: the data source's name, read fresh from the manifest
+     * (see [com.wangzan101.mika.core.miniapp.Feeds.runTitle]); null when [goal] is not a data source's goal. Reads disk.
      */
     fun feedRunTitle(appId: String, goal: String): String? =
         com.wangzan101.mika.core.miniapp.Feeds.runTitle(appId, runCatching { store.manifest(appId) }.getOrNull(), goal)
 
     /**
-     * 小应用绑定的对话（设计稿 §11.2）：「派 Mika 去办」、「改一改」、建议的「好的」都进这一个；没绑过就新开一个并绑上。
-     * 判断和绑定在登记的同一把锁里，同时来的两次只绑一个。小应用不在了为 null。
+     * The conversation bound to the mini app (design doc §11.2): "Ask Mika", "Edit" and a suggestion's "OK" all go into this one; if none is bound yet, a new one is opened and bound.
+     * The check and the binding happen under the registry's lock, so two concurrent calls bind only one. Null when the mini app is gone.
      */
     fun conversationFor(appId: String): String? {
         val fresh = (app as MikaApp).conversations.newConversation()
@@ -123,15 +124,15 @@ class MiniApps private constructor(context: Context) {
         }
     }
 
-    /** 版本面板的「用这一版」：和保存排队（见 [MiniAppSaver.rollback]），回退成了数据来源跟着重排。读写盘，后台调。 */
+    /** "Use this version" in the versions panel: queues with saves (see [MiniAppSaver.rollback]); once rolled back, the data sources are rescheduled to match. Reads and writes disk; call in the background. */
     suspend fun rollback(id: String, version: Int, useSnapshot: Boolean): RollbackResult =
         saver.rollback(id, version, useSnapshot)
 
-    /** 导入、目录下载来的小应用（[MiniAppTransfer.install]）：和保存排队，过同样的清单检查和试跑。读写盘，后台调。 */
+    /** Mini apps from an import or a directory download ([MiniAppTransfer.install]): queue with saves and pass the same manifest checks and probe run. Reads and writes disk; call in the background. */
     suspend fun install(m: MiniAppManifest, files: Map<String, ByteArray>, origin: AppOrigin, note: String): SaveOutcome =
         saver.install(m, files, origin, note)
 
-    /** 开着的数据来源按当前版本重排、当前版本没有的关掉；失败只记日志。 */
+    /** Reschedules the data sources that are on from the current version and turns off those the current version lacks; failures are only logged. */
     private fun resyncFeeds(id: String) {
         runCatching { MiniAppFeeds.resync(app, id) }
             .onSuccess { if (it.isNotEmpty()) Log.w(TAG, "feeds of $id not re-planned for the new version: $it") }
@@ -139,9 +140,9 @@ class MiniApps private constructor(context: Context) {
     }
 
     /**
-     * 删掉小应用（管理页的「删除」，用户确认过）：撤掉它全部的计划 → 停用桌面快捷方式 → 从胶囊四格里拿下来 → 删存储。
-     * 撤计划失败就整个不删（抛出）：不然计划还会以「不在了」的小应用一次次跑；快捷方式、胶囊那格失败只记日志，
-     * 它们点开时本来就按「不在了」兜底。读写盘，后台调。
+     * Deletes a mini app ("Delete" on the management page, confirmed by the user): remove all its plans → disable the home screen shortcut → take it off the capsule's four slots → delete storage.
+     * If removing the plans fails, nothing is deleted (throws): otherwise the plans would keep running again and again for a mini app that is "gone"; failures for the shortcut or the capsule slot are only logged,
+     * since those already fall back to "gone" when tapped. Reads and writes disk; call in the background.
      */
     fun delete(id: String) {
         deleteSteps(
@@ -158,19 +159,19 @@ class MiniApps private constructor(context: Context) {
         )?.let { Log.w(TAG, "unpin $id from the capsule", it) }
     }
 
-    /** 把每个小应用库的 WAL 写回主库（备份、导出前）；一个失败不挡别的。 */
+    /** Writes the WAL of each mini app database back into the main database (before a backup or export); one failure doesn't block the others. */
     fun checkpointAll() {
         store.list().forEach { e ->
             runCatching { store.db(e.id).checkpoint() }.onFailure { Log.w(TAG, "checkpoint ${e.id} failed", it) }
         }
     }
 
-    /** 备份恢复要换文件之前：关掉全部库连接（开着的连接会接着读写已经被换掉的旧文件），并且到 [restored] 之前谁也开不了库。 */
+    /** Before a backup restore swaps files: closes all database connections (open connections would keep reading and writing the old, replaced files), and no one can open a database until [restored]. */
     fun releaseForRestore() = store.beginRestore()
 
     /**
-     * 备份恢复之后（换完或换到一半失败）：放开开库，打开着的界面按盘上的库重读、重新取连接；
-     * 通知监听按恢复的登记对齐。数据来源的计划（`triggers-v3.json`）和登记在同一份备份里，编号本来就对得上，不用重排。
+     * After a backup restore (finished, or failed halfway): allows opening databases again; open UIs reread from the databases on disk and fetch connections again;
+     * the notification listener is aligned with the restored registry. Data source plans (`triggers-v3.json`) are in the same backup as the registry, so the IDs already match and no rescheduling is needed.
      */
     fun restored() {
         try {
@@ -181,8 +182,8 @@ class MiniApps private constructor(context: Context) {
     }
 
     /**
-     * 开局上下文里的小应用索引（设计稿 §10.2）。[scope] 给了只列那一个；
-     * 否则列全部，这次对话绑定了小应用时后面接它的名片。
+     * The mini app index in the opening context (design doc §10.2). When [scope] is given, only that one is listed;
+     * otherwise all are listed, followed by the bound mini app's card when this conversation has one.
      */
     fun index(task: String, conversationId: String, scope: String?): String? {
         val now = store.clock()
@@ -194,16 +195,16 @@ class MiniApps private constructor(context: Context) {
     }
 
     /**
-     * 给前台的小应用清单（[MiniAppIndex.desk]）：名字和 forMika，按用户这句话 [said] 排。前台每次调模型前都要，
-     * 所以只读登记、不开库数行数，清单按版本记住不重读（[DeskApps]）；一个清单读不出照样列名字。没有小应用为 null。读盘，后台调。
+     * The mini app list for the front desk ([MiniAppIndex.desk]): names and forMika, ordered by what the user just said, [said]. The front desk needs it before every model call,
+     * so it only reads the registry without opening databases to count rows, and caches manifests by version instead of rereading them ([DeskApps]); a manifest that can't be read still gets its name listed. Null when there are no mini apps. Reads disk; call in the background.
      */
     fun deskIndex(said: String): String? = MiniAppIndex.desk(deskApps.list(), said, store.clock())
 
     private val deskApps by lazy { DeskApps(store) }
 
     /**
-     * 改进信号（设计稿 §11.5）：交出回答之后在后台起草一条建议。暂停着不做；失败只记日志。
-     * 信号里没带用户这次的话，提示里用户的话给空（核心的 [com.wangzan101.mika.core.miniapp.MiniAppPort.signals] 只传 id 和信号）。
+     * Improvement signals (design doc §11.5): after the answer is delivered, draft one suggestion in the background. Skipped while paused; failures are only logged.
+     * Signals don't carry what the user said this time, so the user's words in the prompt are left empty (the core's [com.wangzan101.mika.core.miniapp.MiniAppPort.signals] only passes the id and the signals).
      */
     private fun onSignals(id: String, signals: Set<String>) {
         if (signals.isEmpty() || MikaPause.get(app).paused()) return
@@ -218,7 +219,7 @@ class MiniApps private constructor(context: Context) {
         }
     }
 
-    /** 该起草的信号一起交给模型一次，只起草一条；那几种信号都记下起草时间。 */
+    /** The signals due for drafting go to the model together in one call, and only one suggestion is drafted; the drafting time is recorded for each of those signal kinds. */
     private suspend fun draft(id: String, signals: Set<String>) {
         val now = store.clock()
         val entry = store.entry(id) ?: return
@@ -228,7 +229,7 @@ class MiniApps private constructor(context: Context) {
         val model = providers.modelFor(ModelRole.Light) ?: providers.modelFor(ModelRole.Main) ?: return
         val prompt = Suggestions.prompt(store.manifest(id), port.card(id).orEmpty(), todo, userWords = "")
         val reply = withTimeoutOrNull(DRAFT_TIMEOUT_MS) {
-            // 提示里已经把名片和用户的话包好了，整段当一条消息发
+            // The prompt already wraps the card and the user's words, so the whole thing is sent as one message
             model.complete("", listOf(Message(Role.User, listOf(Part.Text(prompt)), Author.Mika)), emptyList())
         } ?: run {
             Log.w(TAG, "drafting a suggestion for $id timed out")
@@ -247,13 +248,13 @@ class MiniApps private constructor(context: Context) {
         }
     }
 
-    /** 真机上对 [AndroidSqlOpener] 跑一遍库契约 [SqlDbChecks]（开发者菜单「小应用库自检」）；返回失败项。 */
+    /** Runs the database contract [SqlDbChecks] against [AndroidSqlOpener] on a real device (developer menu "Mini app self-test"); returns the failures. */
     internal fun selfTest(): List<String> = SqlDbChecks.run(AndroidSqlOpener, File(app.cacheDir, SELF_TEST_DIR))
 
     /**
-     * 开发者菜单「装入样板小应用」：把技能里的三个例子（core 资源 `skills/miniapp-authoring/examples/`）经 [port] 存进来，
-     * 同名的已有就跳过；新建的账本放几行不同来源的数据（Mika 记的、自动记的、导入的），行上的来源标记和「撤销这条」才看得到。
-     * 返回账本的 id；存不进去抛出，消息是保存结果的原话。
+     * Developer menu "Install sample mini apps": saves the skill's three examples (core resources `skills/miniapp-authoring/examples/`) through [port],
+     * skipping any that already exist under the same name; the newly created expense tracker gets a few rows from different sources (recorded by Mika, recorded automatically, imported), so the per-row source marks and "Undo this" can be seen.
+     * Returns the expense tracker's id; throws if saving fails, with the save result's verbatim message.
      */
     internal suspend fun installSamples(): String {
         val existing = store.list().associateBy { it.name }
@@ -289,9 +290,9 @@ class MiniApps private constructor(context: Context) {
     }
 
     /**
-     * 试跑自检：一页带一条 console.error、一个引用了不存在的列的表单、没声明 net 却要联网的一张图和一个 WebSocket，
-     * 试跑都应当报出来；页面窗口上、页面自己加的 iframe 里都不该拿得到 WebRTC，插进文档的 link 不该还是预连接。
-     * 不符时返回说明（含试跑实际收集到的），符合时为空。
+     * Probe run self-test: a page with a console.error, a form referencing a nonexistent column, and an image and a WebSocket that need the network without net being declared;
+     * the probe run should report all of them; WebRTC must not be reachable on the page window or in iframes the page adds itself, and links inserted into the document must no longer be preconnects.
+     * Returns a description when it doesn't match (including what the probe run actually collected), empty when it does.
      */
     internal suspend fun probeSelfTest(): List<String> {
         val m = MiniAppManifest(
@@ -400,9 +401,9 @@ class MiniApps private constructor(context: Context) {
         """.trimIndent()
         val got = WebUiProbe(app).probe(m, mapOf(m.ui to page.toByteArray()))
         Log.i(TAG, "probe self-test collected: $got")
-        // 要报的：页面自己的 console.error、不存在的列、没声明 net 时被挡的图片和 WebSocket；
-        // 不该有的：页面窗口上、页面自己加的 iframe 里（几种插入写法、搬动之后、插入方法返回之前、改坏内建原型之后）
-        // 拿得到 WebRTC；预连接还在；搬动那段、改坏那段抛错（抛了说明检查没跑完，同样算失败）
+        // To be reported: the page's own console.error, the nonexistent column, the image and the WebSocket blocked without net;
+        // must not happen: on the page window or in iframes the page adds itself (several insertion styles, after moving, before an insert method returns, after built-in prototypes are broken)
+        // WebRTC being reachable; preconnects still present; the moving part or the breaking part throwing (a throw means the check didn't finish, which also counts as a failure)
         val expected = listOf(PROBE_MARK, "no_column", "example.com/probe.png", "wss://example.com/probe-ws")
         val missing = expected.filter { e -> got.none { e in it } }
         val leaks = got.filter { RTC_LEAK in it || HINT_LEAK in it || TAMPER_THREW in it || MOVE_THREW in it }
@@ -424,25 +425,25 @@ class MiniApps private constructor(context: Context) {
         private const val LEDGER = "ledger"
         private val SAMPLES = listOf(LEDGER, "price-watch", "parcel-codes")
 
-        /** 起草时当起因记下的信号：参数被拒优先于用了只读 SQL。 */
+        /** Signals recorded as the cause when drafting: rejected parameters take priority over using read-only SQL. */
         private val PRIMARY = listOf("rejected_params", "raw_sql")
 
-        /** 用户在场的来源（设计稿 §10.2）：开局索引列全部小应用。 */
+        /** Origins where the user is present (design doc §10.2): the opening index lists all mini apps. */
         private val USER_PRESENT = setOf(RunOrigin.Ui, RunOrigin.Channel, RunOrigin.Mcp)
 
         /**
-         * 这次运行开局要不要小应用索引（设计稿 §10.2）：用户在场的来源（Ui、Channel、Mcp）要，数据来源的 Run（[scope] 不为 null）
-         * 要它自己那一个；普通定时、子任务、条件检查都不要。
+         * Whether this run gets the mini app index at the start (design doc §10.2): origins where the user is present (Ui, Channel, Mcp) do; a data source Run ([scope] not null)
+         * gets its own one; ordinary scheduled runs, subtasks and condition checks get none.
          */
         fun indexWanted(origin: RunOrigin, scope: String?, conditionCheck: Boolean): Boolean =
             !conditionCheck && (scope != null || origin in USER_PRESENT)
 
-        /** 这次任务装不装小应用工具（设计稿 §10.1）：条件检查不装，其余（含子任务、定时）都装。 */
+        /** Whether this task gets the mini app tools (design doc §10.1): not for condition checks; everything else (subtasks and scheduled tasks included) does. */
         fun toolsWanted(conditionCheck: Boolean): Boolean = !conditionCheck
 
         /**
-         * [delete] 的几步和先后：撤计划 → 停用快捷方式 → 从胶囊拿下 → 删存储。撤计划抛出就到此为止（往外抛、什么都不删）；
-         * 拿不下胶囊那格不挡删除，把错交回去让调用处记日志。快捷方式自己吞掉错。
+         * The steps of [delete] and their order: remove plans → disable the shortcut → take it off the capsule → delete storage. If removing plans throws, stop there (rethrow, delete nothing);
+         * failing to take it off the capsule slot doesn't block deletion; the error is handed back for the caller to log. The shortcut step swallows its own errors.
          */
         internal fun deleteSteps(removeFeeds: () -> Unit, disableShortcut: () -> Unit, unpin: () -> Unit,
             deleteStore: () -> Unit): Throwable? {
@@ -454,10 +455,10 @@ class MiniApps private constructor(context: Context) {
         }
 
         /**
-         * [conversationId] 绑定的小应用：先认绑在它自己身上的；没有时认绑在同一个前台对话上的（前台对话自己、它派活开的子对话，
-         * [parentOf] 给出子对话所属的前台对话），取登记里最后的（最近建立或绑定的）。
-         * 前台对话里建的小应用绑在建它的那个子对话上；「改一改」打开的是它所属的前台对话，用户在那里说的话由前台再开一个新的子对话去办，
-         * 那个新的子对话也是这个小应用的迭代对话。登记不改，绑定照旧记在原来那个对话上（数据来源的 Run 照旧写在那里）。
+         * The mini app bound to [conversationId]: first one bound to it directly; otherwise one bound within the same front desk conversation (the front desk conversation itself and the child conversations it dispatched;
+         * [parentOf] gives the front desk conversation a child conversation belongs to), taking the last one in the registry (the most recently created or bound).
+         * A mini app created in a front desk conversation is bound to the child conversation that created it; "Edit" opens the front desk conversation it belongs to, and what the user says there is handled by a new child conversation the front desk opens,
+         * so that new child conversation is also this mini app's iteration conversation. The registry is not changed; the binding stays recorded on the original conversation (the data source's Runs are still written there).
          */
         internal fun boundInDesk(entries: List<MiniAppEntry>, conversationId: String, parentOf: (String) -> String?): String? {
             entries.lastOrNull { it.conversationId == conversationId }?.let { return it.id }

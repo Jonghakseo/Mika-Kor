@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import androidx.compose.foundation.background
@@ -125,8 +126,8 @@ internal fun filterAppPaceCandidates(
 }
 
 /**
- * 串行合并落盘:在 IO 线程写回覆盖表,不阻塞主线程;连续快速改动时只保留最新一份,
- * 且页面立刻返回时不会把最后一次保存中途取消。
+ * Serialised, coalescing writes to disk: the override table is written back on the IO thread without blocking the main thread; with rapid successive changes only the latest copy is kept,
+ * and leaving the page right away doesn't cancel the last save halfway.
  */
 internal class AppPaceSaver(
     private val persist: (Map<String, OperatingPace>) -> Unit,
@@ -149,8 +150,8 @@ internal class AppPaceSaver(
 }
 
 /**
- * 设置 › 干活时 › 操作节奏 › 按应用设置:列表里每个 App 单独一档(快/标准/像人),可增可改可删;
- * 没列入的跟随全局档位。第一次打开时内置 careful App 已预置为「像人」(见 [FeatureFlags.appPaceOverrides])。
+ * Settings › Task running › Operating pace › Per-app pace: each app in the list has its own level (fast/standard/human-like), and entries can be added, changed and removed;
+ * apps not listed follow the global level. On first open, the built-in careful apps are preset to "Human-like" (see [FeatureFlags.appPaceOverrides]).
  */
 @Composable
 fun AppPaceScreen(
@@ -168,7 +169,7 @@ fun AppPaceScreen(
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<String?>(null) }
 
-    // 打开页面就并行读一次(没初始化过会把内置 careful App 预置进去);本机应用清单只本地用,不发给任何模型
+    // Read once in parallel when the page opens (if never initialised, the built-in careful apps are preset); the list of apps on this phone is used only locally and sent to no model
     LaunchedEffect(flags) {
         val (loadedOverrides, loadedApps) = coroutineScope {
             val overridesDeferred = async(Dispatchers.IO) {
@@ -357,7 +358,7 @@ private fun AppPaceEditDialog(
     )
 }
 
-/** 添加 App:本机装了的 App 里搜一个(包名或名字),已设置过的不再出现。 */
+/** Add an app: search the apps installed on this phone (package name or name); apps already set don't show up. */
 @Composable
 private fun AppPacePickerDialog(
     installed: List<Pair<String, String>>,
@@ -383,7 +384,7 @@ private fun AppPacePickerDialog(
                     320.dp
                 }
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    // 列表在 MikaDialog 的 surface 上,需要回退到 fill 才看得出搜索框轮廓
+                    // The list sits on the MikaDialog surface, so it must fall back to fill for the search field outline to be visible
                     CompositionLocalProvider(LocalPlainList provides false) {
                         SearchField(
                             value = search,

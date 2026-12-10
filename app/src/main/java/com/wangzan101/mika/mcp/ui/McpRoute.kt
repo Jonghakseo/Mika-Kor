@@ -1,11 +1,12 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.mcp.ui
 
-/** MCP 服务器页里的几层:[List] 是这一页的首页,其余是服务目录、引导连接、服务管理和自定义服务器。 */
+/** Levels within the MCP servers page: [List] is the page's home, the others are the service catalog, guided connection, server management and custom server. */
 internal enum class McpRoute { List, Catalog, Connect, Manage, Custom }
 
 /**
- * 返回上一层。顶栏返回按钮和系统返回键都按这张表走;[List] 返回 null,表示再返回就离开这一页。
- * [customFrom] 是「自定义服务器」从哪一级进来的(列表或目录):返回时回到那里,不跳过一层。
+ * Goes up one level. The top bar back button and the system back key both follow this table; [List] returns null, meaning going back again leaves this page.
+ * [customFrom] is the level "Custom server" was entered from (list or catalog): going back returns there without skipping a level.
  */
 internal fun McpRoute.up(customFrom: McpRoute): McpRoute? = when (this) {
     McpRoute.List -> null
@@ -15,7 +16,7 @@ internal fun McpRoute.up(customFrom: McpRoute): McpRoute? = when (this) {
     McpRoute.Custom -> customFrom
 }
 
-/** 供 [com.wangzan101.mika.ui.NavSlide] 判断进栈还是退栈的层级深度。 */
+/** Level depth used by [com.wangzan101.mika.ui.NavSlide] to decide whether it is a push or a pop. */
 internal fun McpRoute.depth(customFrom: McpRoute): Int = when (this) {
     McpRoute.List -> 0
     McpRoute.Catalog, McpRoute.Manage -> 1

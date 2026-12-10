@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp.ui
 
 import android.widget.Toast
@@ -31,7 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.ZoneId
 
-/** 撤销的结果：撤掉了、撤掉了但后来改过的跟着没了、撤了一部分（跳过了之后又改过的）、之前已经撤过、没东西可撤、没能撤。 */
+/** Undo outcomes: undone; undone but later edits went with it; partly undone (skipped those edited afterwards); already undone before; nothing to undo; couldn't undo. */
 enum class UndoOutcome(@StringRes val message: Int) {
     Done(R.string.miniapp_ui_undone),
     EditsRemoved(R.string.miniapp_log_undo_removed_edits),
@@ -42,8 +43,8 @@ enum class UndoOutcome(@StringRes val message: Int) {
 }
 
 /**
- * 照实说撤销的结果：引擎在 note 里写了跳过什么时就是只撤了一部分，不说成「已撤销」；
- * note 里只有「撤销插入时那一行后来改过」（[UNDO_REMOVED_EDITS]）时是撤掉了、但改动跟着没了。
+ * Reports the undo result truthfully: when the engine wrote in note what it skipped, only part was undone, and it is not called "Undone";
+ * when note only says "when undoing the insert, the row had been edited later" ([UNDO_REMOVED_EDITS]), it was undone, but the edits went with it.
  */
 internal fun undoOutcome(r: ActionResult?): UndoOutcome = when {
     r is ActionResult.Wrote -> when {
@@ -56,7 +57,7 @@ internal fun undoOutcome(r: ActionResult?): UndoOutcome = when {
     else -> UndoOutcome.Failed
 }
 
-/** 写入来源的种类（`user`、`mika:…`、`mcp`、`feed:…`、`script:…`、`import`），面板里写成给人看的名字。 */
+/** Kinds of write source (`user`, `mika:…`, `mcp`, `feed:…`, `script:…`, `import`), shown in the sheet as human-readable names. */
 enum class LogSource(@StringRes val label: Int?) {
     You(R.string.miniapp_log_by_you),
     Mika(R.string.miniapp_log_by_mika),
@@ -77,7 +78,7 @@ internal fun logSource(source: String): LogSource = when {
     else -> LogSource.Other
 }
 
-/** 面板里的一行：一批写入，[actions] 和 [summaries] 是这一批里的各个动作和「表 +行数」；[undoable] 时给「撤销」。 */
+/** One row in the sheet: one write batch; [actions] and [summaries] are the batch's actions and "table +rows"; "Undo" is offered when [undoable]. */
 internal data class LogBatch(
     val batch: Long,
     val atMs: Long,
@@ -87,7 +88,7 @@ internal data class LogBatch(
     val undoable: Boolean,
 )
 
-/** 同一批的几行合成一行，先后不变；不是用户自己写的、也还没撤销过的才能撤销（设计稿 §7.3）。 */
+/** Rows of the same batch are merged into one, order unchanged; only batches not written by the user and not yet undone can be undone (design doc §7.3). */
 internal fun logBatches(lines: List<LogLine>, undone: Set<Long>): List<LogBatch> =
     lines.groupBy { it.batch }.map { (batch, ls) ->
         val first = ls.first()
@@ -97,13 +98,13 @@ internal fun logBatches(lines: List<LogLine>, undone: Set<Long>): List<LogBatch>
         )
     }
 
-/** 面板里最多列这么多条变化。 */
+/** At most this many changes are listed in the sheet. */
 private const val LOG_LINES = 100
 
 /**
- * 「变化记录」面板（设计稿 §7.3）：最近 100 条变化，一批一行：动作和摘要，时间和来源。
- * Mika、数据来源、脚本、电脑、导入写的那一批给「撤销」：在后台以用户的名义撤一次，撤的时候按钮点不了；
- * 结果照实说（撤了一部分、已经撤过、没东西可撤都不说成「已撤销」）。数据变了（别处写入、刚撤销）自动重读。
+ * The "Change log" sheet (design doc §7.3): the latest 100 changes, one row per batch: actions and summary, time and source.
+ * Batches written by Mika, a data source, a script, a computer or an import get "Undo": undone once in the background on the user's behalf, with the button disabled meanwhile;
+ * the result is reported truthfully (partly undone, already undone and nothing to undo are not called "Undone"). Reread automatically when the data changes (a write elsewhere, a fresh undo).
  */
 @Composable
 fun MiniAppLogSheet(appId: String, onDismiss: () -> Unit) {

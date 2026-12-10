@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import android.annotation.SuppressLint
@@ -21,8 +22,8 @@ import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.ACTIVITY_TYPE_
 import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.resolveTargetUid
 import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.sameCopy
 
-// 助手服务:任务栈查询、挪屏、留在后台与收尾关闭
-/** 该包在主屏有可见任务,或者就是主屏最上面的任务。[userId] 不为空时只看那份用户里的(见 [sameCopy])。 */
+// Helper service: task stack queries, moving between displays, keeping apps in the background and closing at finish
+/** The package has a visible task on the main screen, or is the top task of the main screen. When [userId] is not null only that user's copy counts (see [sameCopy]). */
 internal fun ShellService.inUseOnMainScreen(packageName: String, userId: Int? = null): Boolean {
     val visibleField = runCatching { TASK_INFO.getField("isVisible") }.getOrNull()
     return tasksOn(Display.DEFAULT_DISPLAY).withIndex().any { (index, task) ->
@@ -31,8 +32,8 @@ internal fun ShellService.inUseOnMainScreen(packageName: String, userId: Int? = 
 }
 
 /**
- * IActivityTaskManager.getTasks:按最近使用排序,shell 持有 REAL_GET_TASKS,能看到所有 App 的任务。
- * API 33+ 有带 displayId 的重载,优先用它;更早的版本取全部再按 TaskInfo.displayId 过滤。
+ * IActivityTaskManager.getTasks: sorted by recent use; shell holds REAL_GET_TASKS and can see the tasks of all apps.
+ * API 33+ has an overload that takes displayId, which is preferred; earlier versions fetch all tasks and filter by TaskInfo.displayId.
  */
 internal fun ShellService.tasksOn(displayId: Int): List<Any> {
     val methods = taskManager.javaClass.methods.filter { it.name == "getTasks" }
@@ -46,7 +47,7 @@ internal fun ShellService.tasksOn(displayId: Int): List<Any> {
     return tasks.filterNotNull().filter { displayField.getInt(it) == displayId }
 }
 
-/** 所有屏上的任务:带屏号的重载传 INVALID_DISPLAY 即不按屏过滤。 */
+/** Tasks on all displays: passing INVALID_DISPLAY to the overload that takes a display ID disables filtering by display. */
 internal fun ShellService.allTasks(): List<Any> {
     val methods = taskManager.javaClass.methods.filter { it.name == "getTasks" }
     val withDisplay = methods.firstOrNull { it.parameterTypes.size == 4 }
@@ -66,7 +67,7 @@ internal fun ShellService.task(taskId: Int): Any? {
 internal fun ShellService.sortAndMove(displayId: Int, keep: Array<String>?, close: Array<String>?): Sorting {
     val closed = ArrayList<String>()
     val notes = LinkedHashSet<String>()
-    // 已挪到主屏后面的;中途出错也照记,下次打开接得上
+    // Tasks already moved behind on the main screen; recorded even when something fails midway, so the next open can pick them up
     val moved = ArrayList<AppsAfterTask.Fate>()
     val hidden = HashSet<Int>()
     try {
@@ -91,7 +92,7 @@ internal fun ShellService.sortAndMove(displayId: Int, keep: Array<String>?, clos
                 }
             }
         }
-        // 挪过去之后又出声的(没标过 keep):挪回这块屏,随屏关掉;挪不回就直接关
+        // Tasks that started making sound after being moved (and are not marked keep): move them back to this display and close them with it; if they can't be moved back, close them directly
         val playingNow = if (moved.isEmpty()) null else playingUids()
         val nowLoud = moved.map { f -> AppsAfterTask.recheck(f, task(f.task.id)?.let { playingIn(it, playingNow) }) }.filter { !it.keep }
         for (f in nowLoud) {
@@ -107,15 +108,15 @@ internal fun ShellService.sortAndMove(displayId: Int, keep: Array<String>?, clos
 }
 
 /**
- * [finishDisplay] 的最后一段,在锁里:按 [SettleBehind.closeOut] 再定一次。等到超时还看得见的挪回这块屏随屏关掉
- * (和挪过去又出声的同一条路,不留在用户眼前),记成没留下([AppsAfterTask.Why.StillInFront]);已不在主屏的不再记;
- * 记下留下的,释放屏。没能等(读不了任务列表,[settled] 为 null)时照留,结果里写明没核对上。
+ * The last part of [finishDisplay], under the lock: decide once more with [SettleBehind.closeOut]. Tasks still visible after the timeout are moved back to this display and closed with it
+ * (the same path as tasks that make sound after being moved, so nothing stays in front of the user) and recorded as not kept ([AppsAfterTask.Why.StillInFront]); tasks no longer on the main screen are not recorded;
+ * record the ones kept and release the display. When there was no wait (the task list couldn't be read, [settled] is null) they are kept anyway, and the result says they were not checked.
  */
 internal fun ShellService.closeOut(displayId: Int, sorting: Sorting, settled: SettleBehind.Plan.Done?): Bundle {
     val (moved, closed, notes) = Triple(sorting.moved, sorting.closed, sorting.notes)
     if (settled == null) notes += AppsAfterTask.NOTE_SETTLE_UNKNOWN
     else try {
-        // 等的时候不占锁:回到锁里再看一次,别的任务这会儿把它拿走了、或已经落定的,都不动
+        // The wait does not hold the lock: back under the lock, look again, and leave alone anything another task has taken meanwhile or that has already settled
         val ids = moved.mapTo(LinkedHashSet()) { it.task.id }
         val final = SettleBehind.closeOut(ids, settled.fallback, seenOnMain(ids))
         for (f in moved.filter { it.task.id in final.fallback }) {
@@ -130,7 +131,7 @@ internal fun ShellService.closeOut(displayId: Int, sorting: Sorting, settled: Se
         Log.e(TAG, "finishDisplay: cannot recheck the main screen", t)
         notes += "error ${t.javaClass.simpleName}"
     }
-    // 取消隐藏没做成的:留在主屏但最近任务里看不见,下次打开同一份时 resumeKept 挪回来补上取消隐藏
+    // Tasks whose unhide didn't succeed: they stay on the main screen but are invisible in Recents; next time the same copy is opened, resumeKept moves them back and retries the unhide
     val hidden = moved.count { it.task.id in sorting.hidden }
     if (hidden > 0) notes += "$hidden ${AppsAfterTask.NOTE_LEFT_HIDDEN}"
     val keptAt = SystemClock.elapsedRealtime()
@@ -143,12 +144,12 @@ internal fun ShellService.closeOut(displayId: Int, sorting: Sorting, settled: Se
     }
 }
 
-/** 不留的任务挪回 Mika 的屏 [displayId],随屏关掉;挪不回就直接关。 */
+/** Moves a task that is not kept back to Mika's display [displayId] and closes it with the display; if it can't be moved back, closes it directly. */
 internal fun ShellService.sendBackToClose(taskId: Int, displayId: Int) {
     if (!moveRoot(taskId, displayId)) removeTask(taskId)
 }
 
-/** 任务的一行给 [AppsAfterTask.decide]:键、是不是普通 App 的页面、是不是 Mika 自己的、此刻出不出声。 */
+/** One task row for [AppsAfterTask.decide]: key, whether it is a regular app page, whether it is Mika's own, whether it is making sound at this moment. */
 internal fun ShellService.afterTaskRow(t: Any, playing: Map<Int, Set<String>>?): AppsAfterTask.Task {
     val user = runCatching { TASK_INFO.getField("userId").getInt(t) }.getOrDefault(myUser)
     val pkgs = packagesOf(t).distinct()
@@ -163,7 +164,7 @@ internal fun ShellService.afterTaskRow(t: Any, playing: Map<Int, Set<String>>?):
     )
 }
 
-/** 这个任务的 App(同一份用户里的)此刻在出声;读不到为 null。 */
+/** Whether this task's app (in the same user) is making sound at this moment; null when it can't be read. */
 internal fun ShellService.playingIn(task: Any, playing: Map<Int, Set<String>>?): Boolean? {
     playing ?: return null
     val user = runCatching { TASK_INFO.getField("userId").getInt(task) }.getOrNull()
@@ -172,9 +173,9 @@ internal fun ShellService.playingIn(task: Any, playing: Map<Int, Set<String>>?):
 }
 
 /**
- * 此刻正在播放的 uid → 这个 uid 的包。先问音频服务(AudioManager.getActivePlaybackConfigurations,
- * 带 MODIFY_AUDIO_ROUTING 时才给出 uid);拿到的 uid 被隐去时改读 `dumpsys audio`。只认播放器状态为 started 的
- * (被 Mika 静音的照样算在播:静音只是没声,还原就响)。都读不到为 null。
+ * uid currently playing -> packages of that uid. Asks the audio service first (AudioManager.getActivePlaybackConfigurations,
+ * which gives uids only with MODIFY_AUDIO_ROUTING); when the uids come back hidden, reads `dumpsys audio` instead. Only players in the started state count
+ * (players muted by Mika still count as playing: muting only removes the sound, it plays again once restored). null when neither can be read.
  */
 internal fun ShellService.playingUids(): Map<Int, Set<String>>? {
     val uids = runCatching {
@@ -193,8 +194,8 @@ internal fun ShellService.playingUids(): Map<Int, Set<String>>? {
 }
 
 /**
- * 把 Mika 屏上的任务 [row] 挪到主屏最后面。移动成功后 reorder/取消隐藏没做成也不删任务:还看得见的交给 [settleBehind] 等过渡、
- * 再排到后面;一直藏着的返回 [Behind.HIDDEN],结果里写明,下次 [resumeKept] 挪回来时取消隐藏。
+ * Moves task [row] on Mika's display to the very back of the main screen. Once the move succeeds the task is not removed even if reorder/unhide fails: tasks still visible are handed to [settleBehind] to wait for the transition
+ * and then sent to the back; tasks that stay hidden return [Behind.HIDDEN], which the result states, and [resumeKept] unhides them when it moves them back next time.
  */
 internal fun ShellService.keepBehind(row: Any): Behind {
     val id = TASK_INFO.getField("taskId").getInt(row)
@@ -204,19 +205,19 @@ internal fun ShellService.keepBehind(row: Any): Behind {
         transact { wct -> wctCall(wct, "setHidden", token, false) }
         return Behind.UNSUPPORTED
     }
-    // 隐藏着 reorder 再取消隐藏,否则系统不挪它;两步放在同一个事务里。
+    // Reorder while hidden, then unhide, otherwise the system does not move it; both steps go in the same transaction.
     val placed = transact { wct ->
         wctCall(wct, "reorder", token, false)
         wctCall(wct, "setHidden", token, false)
     }
     if (placed) return Behind.OK
-    // 别把它留在隐藏状态;取消隐藏后在上面的,交给 settleBehind 再排到后面。
+    // Don't leave it hidden; if it ends up on top after unhiding, settleBehind sends it to the back again.
     if (transact { wct -> wctCall(wct, "setHidden", token, false) }) return Behind.OK
     Log.w(TAG, "task $id is still hidden on the main screen; resumeKept will unhide it")
     return Behind.HIDDEN
 }
 
-/** [ids] 里此刻还在主屏上的任务,和它们看不看得见;读不到 isVisible 时按「是不是主屏最上面的任务」看(那里的任务按最近使用排,只作退路)。 */
+/** Tasks in [ids] that are on the main screen at this moment, and whether they are visible; when isVisible can't be read, use "is it the top task of the main screen" (tasks there are sorted by recent use, so this is only a fallback). */
 internal fun ShellService.seenOnMain(ids: Set<Int>): List<SettleBehind.Seen> {
     if (ids.isEmpty()) return emptyList()
     val idField = TASK_INFO.getField("taskId")
@@ -228,8 +229,8 @@ internal fun ShellService.seenOnMain(ids: Set<Int>): List<SettleBehind.Seen> {
 }
 
 /**
- * 等挪到主屏的任务 [moved] 退到用户看不见的地方,规则见 [SettleBehind]。不在 [launchLock] 里调:要等最多 [SettleBehind.TIMEOUT_MS]。
- * 读不了任务列表时返回 null(调用方照留,结果里写明没核对上)。
+ * Waits for the tasks [moved] to the main screen to go where the user can't see them; rules in [SettleBehind]. Not called inside [launchLock]: it waits up to [SettleBehind.TIMEOUT_MS].
+ * Returns null when the task list can't be read (the caller keeps them anyway, and the result says they were not checked).
  */
 internal fun ShellService.settleBehind(moved: Set<Int>): SettleBehind.Plan.Done? = try {
     val start = SystemClock.uptimeMillis()
@@ -259,7 +260,7 @@ internal fun ShellService.settleBehind(moved: Set<Int>): SettleBehind.Plan.Done?
     null
 }
 
-/** 把主屏上的这些任务再排到最后面(过渡还没完的不算失败,下一轮再看)。 */
+/** Sends these tasks on the main screen to the very back again (a transition still in progress does not count as a failure; check again next round). */
 internal fun ShellService.sendToBack(ids: Set<Int>) {
     val idField = TASK_INFO.getField("taskId")
     for (row in tasksOn(Display.DEFAULT_DISPLAY)) {
@@ -271,10 +272,10 @@ internal fun ShellService.sendToBack(ids: Set<Int>) {
     }
 }
 
-/** IActivityTaskManager.moveRootTaskToDisplay;接口不在时退回 `am display move-stack`(同一个调用)。 */
+/** IActivityTaskManager.moveRootTaskToDisplay; when the interface is missing, falls back to `am display move-stack` (the same call). */
 internal fun ShellService.moveRoot(taskId: Int, displayId: Int): Boolean = moveTask(taskId, displayId)
 
-/** IActivityTaskManager.removeTask(关掉任务,和最近任务里划掉一样);不行退回 `am stack remove`。 */
+/** IActivityTaskManager.removeTask (closes the task, same as swiping it away in Recents); if that fails, falls back to `am stack remove`. */
 internal fun ShellService.removeTask(taskId: Int): Boolean = try {
     taskManager.javaClass.getMethod("removeTask", Int::class.java).invoke(taskManager, taskId) as Boolean
 } catch (t: Throwable) {
@@ -282,7 +283,7 @@ internal fun ShellService.removeTask(taskId: Int): Boolean = try {
     exec("am", "stack", "remove", "$taskId") == 0
 }
 
-/** 建一个 WindowContainerTransaction,经 IWindowOrganizerController.applyTransaction 交给系统;哪一步不行返回 false。 */
+/** Builds a WindowContainerTransaction and hands it to the system through IWindowOrganizerController.applyTransaction; returns false if any step fails. */
 @SuppressLint("PrivateApi")
 internal fun ShellService.transact(build: (Any) -> Unit): Boolean = try {
     val wct = WCT.getConstructor().newInstance()
@@ -300,7 +301,7 @@ internal fun ShellService.wctCall(wct: Any, method: String, token: Any, flag: Bo
     WCT.getMethod(method, Class.forName("android.window.WindowContainerToken"), Boolean::class.javaPrimitiveType).invoke(wct, token, flag)
 }
 
-/** 主屏上(没在用户眼前)的、上次任务留下的这份 App 的任务。用户之后自己用过的不算,也不再记着。 */
+/** Tasks of this copy of the app left on the main screen (not in front of the user) by the last task. Ones the user has used since do not count and are no longer tracked. */
 internal fun ShellService.keptOnMain(packageName: String, userId: Int): List<Any> {
     if (synchronized(kept) { kept.isEmpty() }) return emptyList()
     val idField = TASK_INFO.getField("taskId")
@@ -309,7 +310,7 @@ internal fun ShellService.keptOnMain(packageName: String, userId: Int): List<Any
     val activeField = runCatching { TASK_INFO.getField("lastActiveTime") }.getOrNull()
     val all = allTasks()
     val ids = synchronized(kept) {
-        // 已经不在的任务、用户自己拉到过前台的任务不再记着
+        // Stop tracking tasks that no longer exist and tasks the user has brought to the foreground
         val alive = all.associateBy { idField.getInt(it) }
         kept.entries.removeAll { (id, k) ->
             val t = alive[id] ?: return@removeAll true
@@ -324,12 +325,12 @@ internal fun ShellService.keptOnMain(packageName: String, userId: Int): List<Any
     }
 }
 
-/** 把留在主屏后面的那个任务挪回 Mika 的屏;没有、或挪不了返回 false(调用方照常启动)。 */
+/** Moves the task kept behind on the main screen back to Mika's display; returns false when there is none or it can't be moved (the caller launches as usual). */
 internal fun ShellService.resumeKept(displayId: Int, packageName: String, userId: Int): Boolean {
     val row = runCatching { keptOnMain(packageName, userId).firstOrNull() }.getOrNull() ?: return false
     val id = TASK_INFO.getField("taskId").getInt(row)
     if (!moveRoot(id, displayId)) return false
-    // 收尾时没来得及取消隐藏的,挪回来补一次。
+    // If the unhide didn't happen in time at finish, do it once more after moving it back.
     val token = runCatching { TASK_INFO.getField("token").get(row) }.getOrNull()
     if (token != null && !transact { wct -> wctCall(wct, "setHidden", token, false) }) {
         Log.w(TAG, "task $id is still hidden after moving it back to display $displayId")
@@ -338,7 +339,7 @@ internal fun ShellService.resumeKept(displayId: Int, packageName: String, userId
     return true
 }
 
-/** 冷启动前关掉上次任务留在主屏后面的那份(Mika 自己留下的,不是用户的状态)。 */
+/** Before a cold start, closes the copy the last task left behind on the main screen (left by Mika itself, not the user's state). */
 internal fun ShellService.dropKept(packageName: String, userId: Int) {
     keptOnMain(packageName, userId).forEach { t ->
         val id = TASK_INFO.getField("taskId").getInt(t)
@@ -346,7 +347,7 @@ internal fun ShellService.dropKept(packageName: String, userId: Int) {
     }
 }
 
-/** 所有屏上的任务,换成 [MainScreenLog.Task];页面种类读不到时当作普通 App 的页面。 */
+/** Tasks on all displays, converted to [MainScreenLog.Task]; when the page kind can't be read, it is treated as a regular app page. */
 internal fun ShellService.taskRows(): List<MainScreenLog.Task> {
     val id = TASK_INFO.getField("taskId")
     val display = TASK_INFO.getField("displayId")
@@ -365,7 +366,7 @@ internal fun ShellService.taskRows(): List<MainScreenLog.Task> {
     }
 }
 
-/** 虚拟屏顶部任务的 uid(定向注入的目标);解析不到返回 null(退回非定向注入)。 */
+/** uid of the top task on the virtual display (the target of targeted injection); null when it can't be resolved (falls back to untargeted injection). */
 internal fun ShellService.topTaskUid(displayId: Int): Int? = try {
     val task = tasksOn(displayId).firstOrNull() ?: return null
     val top = TASK_INFO.getField("topActivity").get(task) as? ComponentName

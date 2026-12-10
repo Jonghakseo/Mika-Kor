@@ -13,13 +13,13 @@ import kotlinx.serialization.json.intOrNull
 import java.net.URI
 import java.util.concurrent.Executors
 
-/** 页面上看出的登录状态。 */
+/** Sign-in state as seen on the page. */
 enum class LoginState { SignedIn, SignedOut, Unknown }
 
 /**
- * 判断登录状态用的页面迹象,只取页面顶部账号区(页头、导航条、横幅,或页面最上面一截)里看得见的东西:
- * [url] 当前地址;[passwordVisible] 页面上有看得见的密码框;[account] 账号区里看得见的链接、按钮的文字;
- * [avatars] 账号区里看得见的头像(评论、列表、文章里的不算)。
+ * Page signals used to judge sign-in state, taking only what is visible in the account area at the top of the page (header, nav bar, banner, or the topmost strip of the page):
+ * [url] the current URL; [passwordVisible] there is a visible password field on the page; [account] text of visible links and buttons in the account area;
+ * [avatars] visible avatars in the account area (those in comments, lists or articles don't count).
  */
 data class LoginSignals(
     val url: String?,
@@ -29,20 +29,20 @@ data class LoginSignals(
 )
 
 /**
- * 通用的登录状态判断,不认具体网站:
- * - 已登录:账号区里看得见「退出登录 / log out」一类的链接(整条文字就是它、或以它开头),或「个人中心 / my account」一类入口,
- *   且没有看得见的登录入口;
- * - 已退出:看得见密码框,或账号区里看得见「登录 / sign in」入口且没有账号入口与头像;
- * - 头像只用来否定「已退出」,自己不能把状态判成已登录;地址像登录页(单点登录、通行证跳转途中)时不下结论。
- * 其余是 [LoginState.Unknown]:登记表不动。
+ * Generic sign-in state judgment, not tied to any specific site:
+ * - signed in: the account area shows a visible link like "退出登录" / "log out" (the whole text is it, or starts with it), or an entry like "个人中心" / "my account",
+ *   and no visible sign-in entry;
+ * - signed out: a visible password field, or the account area shows a visible "登录" / "sign in" entry and no account entry or avatar;
+ * - avatars are only used to rule out "signed out" and can't on their own make the state signed in; no conclusion when the URL looks like a sign-in page (single sign-on, midway through a passport redirect).
+ * Everything else is [LoginState.Unknown]: the registry is left alone.
  */
 object LoginProbe {
     private val LOGIN_PATH = Regex("""(^|[/_.-])(log-?in|sign-?in|sign_in|logon|passport|sso|oauth|authorize|auth/login|account/login|user/login)([/_.?#-]|$)""", RegexOption.IGNORE_CASE)
-    /** 整条文字就是它才算(太常见,以它开头的多半是别的意思,如「退出全屏」)。 */
+    /** Counts only when the whole text is exactly it (too common; text starting with it usually means something else, such as "退出全屏" (exit full screen)). */
     private val LOGOUT_EXACT = setOf("退出", "注销", "logout", "signout")
-    /** 整条文字是它、或以它开头(后面至多再跟 [LOGOUT_SLACK] 个字)。 */
+    /** The whole text is it, or starts with it (followed by at most [LOGOUT_SLACK] more characters). */
     private val LOGOUT = listOf("退出登录", "退出账号", "安全退出", "注销登录", "log out", "sign out", "log off", "로그아웃")
-    /** 带这些字的不是退出链接(注销账号的说明、帮助页)。 */
+    /** Text containing these is not a log-out link (account deletion instructions, help pages). */
     private val NOT_LOGOUT = listOf("说明", "帮助", "须知", "协议", "账号注销", "注销账号", "注销账户", "help", "how to", "delete account",
         "안내", "도움말", "방법", "약관", "탈퇴")
     private val SIGN_IN = listOf("登录", "登入", "请登录", "立即登录", "登录/注册", "注册/登录", "登录 / 注册", "注册 / 登录", "log in", "login", "sign in", "signin", "sign in / register", "sign up / log in",
@@ -51,7 +51,7 @@ object LoginProbe {
     private val ACCOUNT = listOf("个人中心", "我的账号", "我的账户", "账号设置", "账户设置", "my account", "your account", "account settings",
         // 한국어: 「마이페이지」는 로그아웃 상태에서도 보이는 사이트가 많아 넣지 않는다
         "내 계정", "계정 설정", "회원정보 수정")
-    /** 「退出」类词后面最多再跟几个字还算(如「退出登录 >」「Log out of Example」不算,太长的是句子)。 */
+    /** How many characters may follow a "log out"-type word and still count (e.g. "退出登录 >"; "Log out of Example" does not count, anything too long is a sentence). */
     private const val LOGOUT_SLACK = 4
 
     fun classify(s: LoginSignals): LoginState {
@@ -59,7 +59,7 @@ object LoginProbe {
         val logout = texts.any(::isLogout)
         val account = texts.any { t -> ACCOUNT.any { t == it || t.startsWith(it) } }
         val signIn = texts.any { it in SIGN_IN }
-        // 登录、单点登录、授权页多是跳转途中:不下结论,登记表不动
+        // Sign-in, single sign-on and authorization pages are mostly midway through a redirect: no conclusion, the registry is left alone
         if (loginUrl(s.url)) return LoginState.Unknown
         if (s.passwordVisible && !logout) return LoginState.SignedOut
         if ((logout || account) && !signIn && !s.passwordVisible) return LoginState.SignedIn
@@ -71,7 +71,7 @@ object LoginProbe {
         NOT_LOGOUT.none { t.contains(it) } &&
             (t in LOGOUT_EXACT || LOGOUT.any { w -> t == w || (t.startsWith(w) && t.length <= w.length + LOGOUT_SLACK) })
 
-    /** 地址是登录、单点登录或授权页:按路径认(查询串里提到 login 不算)。 */
+    /** The URL is a sign-in, single sign-on or authorization page: recognized by path (login mentioned in the query string doesn't count). */
     fun loginUrl(url: String?): Boolean {
         val path = url?.let { runCatching { URI(it.trim()).rawPath }.getOrNull() } ?: return false
         return LOGIN_PATH.containsMatchIn(path)
@@ -79,7 +79,7 @@ object LoginProbe {
 
     private fun norm(t: String) = t.trim().lowercase().replace(Regex("\\s+"), " ")
 
-    /** 解析 [SCRIPT] 经 evaluateJavascript 回来的结果(一个 JSON 字符串字面量);读不出为 null。 */
+    /** Parses the result of [SCRIPT] returned through evaluateJavascript (a JSON string literal); null when it can't be read. */
     fun parse(raw: String?): LoginSignals? {
         val inner = runCatching { (Json.parseToJsonElement(raw ?: return null) as? JsonPrimitive)?.contentOrNull }.getOrNull() ?: return null
         val o = runCatching { Json.parseToJsonElement(inner) as? JsonObject }.getOrNull() ?: return null
@@ -92,8 +92,8 @@ object LoginProbe {
     }
 
     /**
-     * 在页面主框架里收集迹象的只读脚本:只读 DOM,不改页面、不发请求。按文档顺序至多走 [SCAN_BUDGET] 个元素;
-     * 账号区是页头 / 导航 / 横幅里的,或顶边在页面最上面 160 像素内的;评论、列表项、文章里的头像不算。
+     * Read-only script that collects signs in the page's main frame: it only reads the DOM, never changes the page or sends requests. It walks at most [SCAN_BUDGET] elements in document order;
+     * the account area is what sits in the page header / navigation / banner, or whose top edge is within the top 160 pixels of the page; avatars in comments, list items or articles do not count.
      */
     val SCRIPT = """(function(){try{
 var out={url:location.href,pw:false,account:[],avatars:0},budget=$SCAN_BUDGET;
@@ -111,12 +111,12 @@ return JSON.stringify(out);}catch(x){return null;}})()"""
 
     private const val SCAN_BUDGET = 4000
     private const val TAG = "MikaLoginProbe"
-    /** 解析、判断与写登记表都放在它上面,不占主线程。 */
+    /** Parsing, judging and writing the registry all run on it, off the main thread. */
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "mika-login-probe").apply { isDaemon = true } }
 
     /**
-     * 主线程调:在 [tab] 当前页面上看一眼登录状态(脚本在页面里跑),解析与判断在后台线程上做,回调(站点主机名, 状态)也在后台线程。
-     * 标签已不能用、还在加载、读不出、读的时候已换到别的网站时不回调。
+     * Called on the main thread: takes a look at the sign-in state of the current page in [tab] (the script runs in the page); parsing and judging run on a background thread, and the callback (site host name, state) is also on a background thread.
+     * No callback when the tab is no longer usable, is still loading, can't be read, or has moved to another site while reading.
      */
     fun probe(tab: WebTab, onResult: (String, LoginState) -> Unit) {
         if (tab.destroyed || tab.crashed || tab.loading) return

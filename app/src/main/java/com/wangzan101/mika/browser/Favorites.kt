@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser
 
 import com.wangzan101.mika.cap.web.SiteEntry
@@ -15,19 +16,19 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
 
-/** 「常用网站」里的一格:打开时去的主机名、在 Mika 里是否登录着(这个网站的任一主机名登录着就算)。 */
+/** One tile in "Favorites": the host name to open, and whether it is signed in in Mika (it counts if any host name of this site is signed in). */
 data class FavoriteSite(val host: String, val loggedIn: Boolean)
 
-/** 用户对「常用网站」的改动:自己加的([pinned],按加入的先后)和从里面移除的([hidden])。 */
+/** The user's changes to "Favorites": sites they added ([pinned], in order of adding) and sites removed from it ([hidden]). */
 data class FavoriteEdits(val pinned: List<String> = emptyList(), val hidden: Set<String> = emptySet())
 
 /**
- * 浏览器页「常用网站」:用户自己加的网站在前,后面是站点登记表里的网站(Agent 和用户访问过的;登录过的在前)。
- * 同一网站(同一可注册域名)只占一格,打开时去其中最短的主机名。
+ * "Favorites" on the browser page: sites the user added come first, followed by sites in the site registry (visited by the agent and the user; signed-in ones first).
+ * One site (same registrable domain) takes only one tile, which opens its shortest host name.
  *
- * 只记用户的改动,不动站点登记表:从常用里移除只是不显示,登录状态、Cookie 和 Agent 用的登记都照旧
- * (退出登录在设置页「网站登录」里做);再加回来就又显示。
- * 存在 App 私有目录的一个 JSON 文件里;文件坏了就从空表重新开始。
+ * Only the user's changes are recorded; the site registry is not touched: removing from favorites only hides the site, and the sign-in state, cookies and the registry entries the agent uses stay as before
+ * (signing out is done in "Website sign-ins" in settings); adding it back shows it again.
+ * Stored in a JSON file in the app's private directory; if the file is corrupted, starts again from an empty table.
  */
 class BrowserFavorites(dir: File) {
     private val file = File(dir, FILE)
@@ -35,7 +36,7 @@ class BrowserFavorites(dir: File) {
 
     val edits: StateFlow<FavoriteEdits> = _edits.asStateFlow()
 
-    /** 加入常用:放到自己加的最后;以前移除过的这个网站重新显示。 */
+    /** Add to favorites: placed last among the user-added ones; if this site was removed before, it shows again. */
     @Synchronized
     fun add(host: String) {
         val h = norm(host) ?: return
@@ -44,7 +45,7 @@ class BrowserFavorites(dir: File) {
         save(FavoriteEdits(e.pinned.filter { siteKey(it) != site } + h, e.hidden - site))
     }
 
-    /** 从常用移除:自己加的去掉,登记表里来的不再显示。 */
+    /** Remove from favorites: a user-added one is dropped, one from the registry is no longer shown. */
     @Synchronized
     fun remove(host: String) {
         val h = norm(host) ?: return
@@ -71,12 +72,12 @@ class BrowserFavorites(dir: File) {
             put("pinned", JsonArray(e.pinned.map(::JsonPrimitive)))
             put("hidden", JsonArray(e.hidden.sorted().map(::JsonPrimitive)))
         }.toString()
-        // 先写临时文件再改名,写到一半被杀不会留下半个文件
+        // Write a temp file first, then rename, so being killed halfway leaves no half-written file
         AtomicFiles.write(file, json, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
     }
 
     companion object {
-        /** 网格至多这么多格网站(再加一格「＋」,一行四个正好三行)。 */
+        /** The grid holds at most this many site tiles (plus one "+" tile; four per row makes exactly three rows). */
         const val LIMIT = 11
         private const val FILE = "browser_favorites.json"
 
@@ -86,10 +87,10 @@ class BrowserFavorites(dir: File) {
             return WebUrlPolicy.host(if ("://" in s) s else "https://$s")
         }
 
-        /** 同一网站的标记:可注册域名,拿不准时是主机名本身。 */
+        /** The key of one site: the registrable domain, or the host name itself when unsure. */
         fun siteKey(host: String): String = WebUrlPolicy.registrable(host) ?: host
 
-        /** 合成网格:自己加的在前(按加入先后),再按登记表的顺序;同一网站一格,移除过的不显示,至多 [limit] 格。 */
+        /** Builds the grid: user-added ones first (in order of adding), then in registry order; one tile per site, removed ones hidden, at most [limit] tiles. */
         fun combine(edits: FavoriteEdits, registry: List<SiteEntry>, limit: Int = LIMIT): List<FavoriteSite> {
             val bySite = registry.groupBy { siteKey(it.host) }
             fun loggedIn(site: String) = bySite[site].orEmpty().any { it.loggedInByUser }
@@ -107,13 +108,13 @@ class BrowserFavorites(dir: File) {
             return out.values.take(limit)
         }
 
-        /** [host] 所在的网站在 Mika 里是否登录着(登记表里这个网站的任一主机名登录着)。 */
+        /** Whether the site of [host] is signed in in Mika (any host name of this site in the registry is signed in). */
         fun loggedIn(registry: List<SiteEntry>, host: String): Boolean {
             val site = siteKey(host)
             return registry.any { it.loggedInByUser && siteKey(it.host) == site }
         }
 
-        /** [host] 所在的网站在不在 [sites] 里。 */
+        /** Whether the site of [host] is in [sites]. */
         fun contains(sites: List<FavoriteSite>, host: String): Boolean {
             val site = siteKey(host)
             return sites.any { siteKey(it.host) == site }

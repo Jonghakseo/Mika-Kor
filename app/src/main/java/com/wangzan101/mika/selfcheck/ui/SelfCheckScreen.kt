@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.selfcheck.ui
 
 import android.content.ClipData
@@ -73,7 +74,7 @@ import com.wangzan101.mika.chat.ui.isActive
 import com.wangzan101.mika.ui.openInBrowser
 import com.wangzan101.mika.cap.phone.setup.ShellGrantHints
 
-/** 兼容性自检页的文字(纯函数,便于测试):每项的名字、状态、下面那一句大白话。 */
+/** Text of the compatibility self-check page (pure functions, easy to test): each item's name, status, and the plain-language line below it. */
 object SelfCheckCopy {
     fun name(c: SelfCheck): String = tr(
         when (c) {
@@ -103,7 +104,7 @@ object SelfCheckCopy {
         },
     )
 
-    /** 一项下面的那一句:没通过时说原因和下一步,因为前一项没过而跳过时说缺哪一项。 */
+    /** The line below an item: when it didn't pass, say why and what to do next; when skipped because an earlier item didn't pass, say which item is missing. */
     fun line(r: CheckResult): String {
         r.blockedBy?.let { return tr(R.string.selfcheck_line_needs, name(it)) }
         r.advice?.let { return advice(it) }
@@ -118,7 +119,7 @@ object SelfCheckCopy {
     }
 
     fun advice(a: Advice): String = when (a) {
-        // 按厂商点名开发者选项里的那个开关,认不出的机型给通用说法
+        // Name the switch in Developer options by vendor; for unrecognized models give the generic wording
         Advice.KeyInjectDenied -> tr(R.string.selfcheck_advice_key_denied) + " " + tr(ShellGrantHints.hintFor())
         else -> tr(adviceText(a))
     }
@@ -158,9 +159,9 @@ object SelfCheckCopy {
 }
 
 /**
- * 设置 › 恢复与修复 › 兼容性自检:接上真实的自检。离开这一页就取消,取消时虚拟屏、自检页、网页标签当场放掉。
- * 有任务在跑时不让开始(两边会抢同一块主屏的注意)。[status] 是此刻的系统状态。
- * 另有一段手动的熄屏自检:主屏熄屏且锁定后验证任务用的那一套还灵不灵;开始之前先在页面上说明步骤。
+ * Settings › Recovery & repair › Compatibility self-check: wired to the real self-check. Leaving the page cancels it; on cancel the virtual display, self-check page and web tabs are released immediately.
+ * Can't start while a task is running (both would compete for the attention of the same main screen). [status] is the current system status.
+ * There's also a manual screen-off self-check: once the main screen is off and locked, verify that the stack tasks use still works; before it starts, the page explains the steps.
  */
 @Composable
 fun SelfCheckScreen(status: SystemStatus, onBack: () -> Unit) {
@@ -183,7 +184,7 @@ fun SelfCheckScreen(status: SystemStatus, onBack: () -> Unit) {
         onStart = {
             val r = SelfCheckRunner(AndroidSelfCheck(context) { current.value })
             runner = r
-            // 读屏、调助手都是阻塞调用:不放在主线程上跑
+            // Screen reading and calls to the helper are blocking calls: don't run them on the main thread
             job = scope.launch(Dispatchers.Default) { r.run() }
         },
         onCancel = { job?.cancel() },
@@ -245,7 +246,7 @@ private fun copyReport(context: Context, text: String, toast: String) {
     Toast.makeText(context, toast, Toast.LENGTH_LONG).show()
 }
 
-/** 不带状态的自检页,便于测试:顶上一段说明和开始 / 取消,下面每项一行;跑完后给出报告全文和复制、去 GitHub 两个按钮。 */
+/** Stateless self-check page, easy to test: an explanation with Start / Cancel at the top, one row per item below; after the run, the full report text plus two buttons, copy and go to GitHub. */
 @Composable
 fun SelfCheckContent(
     state: SelfCheckState,

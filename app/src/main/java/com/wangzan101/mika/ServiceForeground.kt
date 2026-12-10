@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika
 
 import android.app.Notification
@@ -6,9 +7,9 @@ import android.os.Build
 import android.content.pm.ServiceInfo
 
 /**
- * 服务进前台,成功返回 true。安卓 [typeSince] 起带上前台服务类型 [type](特殊用途类从安卓 14 起要声明,麦克风类从安卓 11 起);
- * 更早的系统不带类型。系统不让进前台(后台启动被拒、缺权限)时返回 false 并交给 [onFailure],不让进程崩。
- * 通知在里面建:建通知出错也算进不了前台。
+ * Puts the service in the foreground, returns true on success. From Android [typeSince] on, the foreground service type [type] is included (the special-use type has to be declared from Android 14, the microphone type from Android 11);
+ * older systems get no type. When the system does not allow entering the foreground (background start refused, missing permission), returns false and hands off to [onFailure] instead of crashing the process.
+ * The notification is built inside: an error building the notification also counts as failing to enter the foreground.
  */
 internal inline fun Service.enterForeground(
     id: Int,

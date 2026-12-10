@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.skills
 
 import com.wangzan101.mika.core.learn.knowledge.ScriptManifest
@@ -24,10 +25,10 @@ import java.io.IOException
 import java.util.UUID
 
 /**
- * 个人技能 `skills/personal/<name>/`、待收下草稿 `skills/pending/<id>/`,各含 `SKILL.md` + `meta.json`,明文
- * (沉淀时已去掉个人信息,便于查看与调试)。SKILL.md 读不出或缺失时照样列出,由技能目录报「坏了」,不静默消失。
- * 导入的别家标准技能整个目录原样存在同一处(SKILL.md 之外还有 scripts/、references/ 等附件),来源写在 meta.json 的 `origin`;
- * 在用和试用的这些技能的文件经 [importedFiles] 同步进沙箱的 `/opt/mika/skills/imported/<name>/`。
+ * Personal skills `skills/personal/<name>/` and drafts waiting to be accepted `skills/pending/<id>/`, each holding `SKILL.md` + `meta.json`, in plain text
+ * (personal info was already removed when they were distilled, so they are easy to view and debug). When SKILL.md can't be read or is missing, the skill is still listed and the skill directory reports it as "broken" instead of it silently disappearing.
+ * Standard skills from elsewhere that were imported are stored in the same place as a whole directory, unchanged (with attachments such as scripts/ and references/ besides SKILL.md); the source is written in `origin` of meta.json;
+ * the files of those skills in use or on trial are synced through [importedFiles] into the sandbox's `/opt/mika/skills/imported/<name>/`.
  */
 class PersonalSkillFiles(dir: File) : PersonalSkills {
     private val personalDir = File(dir, "skills/personal")
@@ -59,9 +60,9 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         val current = get(name) ?: return null
         val next = transform(current) ?: return null
         require(next.name == name) { "update must keep the name" }
-        // 每跑完一次任务都会来记一笔结果(试用转正、停用);只有结果/状态变了不算改技能内容,
-        // 不复制整份技能目录、不写改动日志——否则每次使用都把导入的整份技能(上限 10MB/1000 个文件)归档一遍,
-        // changes.jsonl 也跟着无限增长。
+        // Every finished task comes to record an outcome (trial moved to regular use, disabled); a change of only outcomes/status does not count as changing the skill content,
+        // so the whole skill directory is not copied and no change log is written. Otherwise every use would archive the whole imported skill (up to 10MB/1000 files) once more,
+        // and changes.jsonl would grow without bound as well.
         val sameContent = next.copy(outcomes = current.outcomes, status = current.status) == current
         if (!sameContent) archive(name, "update")
         write(File(personalDir, name), next)
@@ -93,11 +94,11 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         if (!ID.matches(id)) return null
         val draftDir = File(pendingDir, id)
         val draft = read(draftDir, null) ?: return null
-        // 更新草稿收下后覆盖它指向的那份已有技能
+        // When an update draft is accepted, it overwrites the existing skill it points to
         val name = draft.replacesDraftOf?.takeIf { PersonalSkills.NAME.matches(it) } ?: draft.name
         if (draft.replacesDraftOf != null && draft.baseHash != null &&
             get(name)?.markdown?.let { PersonalSkills.fingerprint(it) } != draft.baseHash) return null
-        // 头部名字跟存放的名字走:更新草稿、用户改过的全文都可能对不上;别家标准格式的原样保存,不改头部
+        // The name in the header follows the stored name: update drafts and full text edited by the user may not match; standard-format skills from elsewhere are saved as is, header untouched
         val text = editedMarkdown ?: draft.markdown
         val markdown = if (draft.standardImport) text else PersonalSkills.withName(text, name)
         val skill = draft.copy(name = name, markdown = markdown, status = SkillStatus.trial, replacesDraftOf = null, baseHash = null,
@@ -126,8 +127,8 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
     }
 
     /**
-     * 撤销一次删除或覆盖：只接受本地改动日志中的旧版本，不从外部路径读。
-     * 只列 [restore] 能恢复的行（归档目录还在）；恢复时存下的当前那份也记成一行，所以再恢复一次回到恢复前的那份。
+     * Undo a deletion or overwrite: only accepts old versions in the local change log, never reads from an external path.
+     * Only lists rows that [restore] can restore (archive directory still there); the current copy saved during a restore is also recorded as a row, so restoring once more returns to the copy from before the restore.
      */
     @Synchronized override fun revisions(name: String): List<SkillRevision> {
         if (!PersonalSkills.NAME.matches(name)) return emptyList()
@@ -176,7 +177,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         }
     }
 
-    /** 如果替换未完成(包括进程中途退出),把挪开的版本放回去。 */
+    /** If the replacement didn't finish (including the process exiting midway), put the moved-aside version back. */
     private fun finishRestore(stage: File): Boolean {
         val previous = File(stage, "previous")
         val target = File(personalDir, stage.name)
@@ -204,7 +205,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
             require(ID.matches(pendingId)) { "invalid draft id: $pendingId" }
             File(pendingDir, pendingId)
         }
-        // 整份换掉:上一版多出来的附件不留
+        // Replace it whole: extra attachments from the previous version are not kept
         d.deleteRecursively()
         write(d, if (pendingId == null) s else s.copy(status = SkillStatus.pending))
         writeFiles(d, files)
@@ -217,8 +218,8 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
     private fun changed() { generation++ }
 
     /**
-     * 在用、试用的导入标准技能要放进沙箱的文件:`imported/<name>/<相对路径>`,再加一份按脚本和依赖生成的
-     * `imported/<name>/scripts/manifest.json`(run_bundled_script 认的清单)。按改动代数缓存。
+     * Files of imported standard skills in use or on trial that go into the sandbox: `imported/<name>/<relative path>`, plus a
+     * `imported/<name>/scripts/manifest.json` generated from the scripts and dependencies (the manifest run_bundled_script accepts). Cached by change generation.
      */
     fun importedFiles(): Map<String, ByteArray> {
         val g = generation
@@ -240,7 +241,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         return out
     }
 
-    /** 目录里 SKILL.md、meta.json 之外的普通文件(相对路径 → 内容)。 */
+    /** Regular files in the directory other than SKILL.md and meta.json (relative path -> content). */
     private fun filesOf(d: File): Map<String, ByteArray> {
         if (!d.isDirectory) return emptyMap()
         val base = d.toPath()
@@ -277,15 +278,15 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
     }
 
     /**
-     * 归档的留存上限。导入的标准技能整份可达 10MB/1000 个文件,不裁的话每次改动都留一份、永远不删:
-     * - 每份技能留最近 [KEEP_PER_SKILL] 个能恢复的旧版;
-     * - 拒收的草稿没有恢复入口,只留最近 [KEEP_REJECTED] 份;
-     * - 归档目录总数不超过 [MAX_ARCHIVES],超了先删最旧的,但每份技能最新的那个旧版一定留着(「恢复上一版」靠它);
-     * - 没被改动日志提到的归档目录(复制到一半、或那一行没写上)没有恢复入口,一并清掉;
-     * - 改动日志只留还指向着归档的行——指向已删归档的行 [revisions] 本来就不列、[restore] 也读不到。
+     * Retention limits for archives. An imported standard skill can reach 10MB/1000 files as a whole; without pruning, every change would leave a copy that is never deleted:
+     * - each skill keeps its latest [KEEP_PER_SKILL] restorable old versions;
+     * - rejected drafts have no restore entry point, so only the latest [KEEP_REJECTED] are kept;
+     * - the total number of archive directories stays within [MAX_ARCHIVES]; beyond that the oldest are deleted first, but the newest old version of each skill is always kept ("Restore previous version" depends on it);
+     * - archive directories not mentioned in the change log (copied halfway, or their row was never written) have no restore entry point and are cleared as well;
+     * - the change log keeps only rows that still point to an archive; rows pointing to deleted archives are not listed by [revisions] anyway, and [restore] can't read them either.
      *
-     * 全程尽力而为:日志读不出来就什么都不动;先把日志原子换好再删归档目录,任何一步失败都不影响刚才的写入,
-     * 多出来的目录下次再清。[protect] 是正在读的归档(恢复时),这一份留着不动。
+     * Everything is best effort: if the log can't be read, nothing is touched; the log is swapped atomically before archive directories are deleted, so a failure at any step does not affect the write just made,
+     * and leftover directories are cleared next time. [protect] is the archive being read (during a restore); that one is left alone.
      */
     private fun prune(protect: String? = null) {
         runCatching {
@@ -298,7 +299,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
                 ArchiveRow(i, line, revision, (row["name"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
                     row["hadPrevious"] == JsonPrimitive(true))
             }.toList() } ?: return
-            // 一行都认不出来(日志坏了、或者全指向已删的归档):分不清哪些归档还在被引用,什么都不动
+            // Not a single row is recognized (log broken, or all rows point to deleted archives): can't tell which archives are still referenced, so touch nothing
             if (rows.isEmpty()) return
             val restorable = rows.filter { it.restorable }
             val keep = LinkedHashSet<String>()
@@ -315,13 +316,13 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         }
     }
 
-    /** 改动日志里还指向着归档目录的一行。[at] 是它在日志里的先后(重写日志时保持原顺序)。 */
+    /** A row in the change log that still points to an archive directory. [at] is its position in the log (the original order is kept when the log is rewritten). */
     private class ArchiveRow(val at: Int, val raw: String, val revision: String, val name: String, val restorable: Boolean)
 
     private fun readAll(root: File): List<PersonalSkill> =
         root.listFiles { f -> f.isDirectory }.orEmpty().sortedBy { it.name }.mapNotNull { read(it, null) }
 
-    /** [expectedName] 为 null 时名字取 meta.json(草稿目录名是编号),缺了就用目录名。 */
+    /** When [expectedName] is null, the name is taken from meta.json (a draft directory is named by its ID); if missing, the directory name is used. */
     private fun read(d: File, expectedName: String?): PersonalSkill? {
         if (!d.isDirectory) return null
         val meta = try {
@@ -370,11 +371,11 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         const val SKILL_FILE = "SKILL.md"
         const val META = "meta.json"
         val ID = Regex("[A-Za-z0-9_-]+")
-        /** 每份技能保留几个可恢复的旧版(界面只提供「恢复上一版」,多留几版是为了连着恢复、撤销恢复)。 */
+        /** How many restorable old versions to keep per skill (the UI only offers "Restore previous version"; keeping a few more allows restoring several times in a row and undoing a restore). */
         const val KEEP_PER_SKILL = 5
-        /** 拒收的草稿整份留在归档里,没有恢复入口,只是留个底:最多留几份。 */
+        /** Rejected drafts stay whole in the archive with no restore entry point, kept only as a record: at most this many. */
         const val KEEP_REJECTED = 3
-        /** 归档目录的总数上限:技能多、每份都改过多次时兜个底(每份技能最新的那个旧版一定留着)。 */
+        /** Upper limit on the total number of archive directories: a last-resort cap when there are many skills, each changed many times (the newest old version of each skill is always kept). */
         const val MAX_ARCHIVES = 50
     }
 }

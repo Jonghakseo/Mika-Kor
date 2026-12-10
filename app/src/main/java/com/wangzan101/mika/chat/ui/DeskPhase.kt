@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import androidx.compose.runtime.Composable
@@ -8,7 +9,7 @@ import com.wangzan101.mika.core.frontdesk.DeskTaskPhase
 import com.wangzan101.mika.core.frontdesk.DeskTaskView
 import com.wangzan101.mika.ui.theme.MikaTheme
 
-/** 一个阶段的画法:小胶囊里的字、字色、胶囊底色,列表和小标签里的圆点颜色。 */
+/** How a stage is drawn: the text in the small pill, text color, pill background color, and dot color in lists and small labels. */
 internal data class DeskPhaseStyle(val label: String, val fg: Color, val bg: Color, val dot: Color)
 
 @Composable
@@ -27,6 +28,6 @@ internal fun deskPhaseStyle(view: DeskTaskView): DeskPhaseStyle {
     }
 }
 
-/** 还算「在办」的阶段:在做、排队、要你处理。 */
+/** Stages that still count as "On it": running, queued, needs you. */
 internal val DeskTaskView.inProgress: Boolean
     get() = state == DeskTaskPhase.Running || state == DeskTaskPhase.Queued || state == DeskTaskPhase.NeedsYou

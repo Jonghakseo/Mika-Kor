@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import android.content.Context
@@ -39,8 +40,8 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
 /**
- * 设置 › 记住的操作路线:[routes] 为空表示还没读出来。可以全部清除(先确认)、逐条分享、删除(先确认)、
- * 把自动停用的路线重新启用、导入别人分享的路线(预览确认后经 [onImport] 收下;第二个参数为真表示覆盖本机同一路线)。
+ * Settings › Saved routes: an empty [routes] means not read yet. You can clear all (after confirmation), share or delete one by one (delete after confirmation),
+ * re-enable routes that were disabled automatically, and import routes shared by others (accepted via [onImport] after preview and confirmation; a true second argument means replace the same route on this phone).
  */
 @Composable
 fun RoutesScreen(
@@ -128,14 +129,14 @@ fun RoutesScreen(
     }
 }
 
-/** 列表里一条路线的说明:涉及的 App 和步数。 */
+/** The description of a route in the list: the apps involved and the number of steps. */
 internal fun routeSubtitle(context: Context, r: Route): String =
     (r.packages.map { appName(context, it) } + tr(R.string.routes_step_count, r.steps.size)).joinToString(" · ")
 
-/** App 的显示名;没装时就是包名。 */
+/** The app's display name; the package name when not installed. */
 internal fun appName(context: Context, pkg: String): String = ConfirmationNotifier.appLabel(context, pkg)
 
-/** 走系统分享发出去:内容是 [RouteImport.export] 的 JSON 文字,对方粘贴或存成文件都能导入。 */
+/** Sent through the system share sheet: the content is the JSON text from [RouteImport.export], which the recipient can import by pasting or saving as a file. */
 private fun shareRoute(context: Context, r: Route) {
     val name = RouteImport.displayName(r)
     runCatching {

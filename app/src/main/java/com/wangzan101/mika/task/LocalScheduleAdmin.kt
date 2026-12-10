@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import android.content.Context
@@ -22,7 +23,7 @@ class LocalScheduleAdmin internal constructor(
         { thread, id, change -> TriggerRuntime.edit(context, thread, id, change) },
     )
 
-    // 计划按设备全局可见,不按对话过滤:抽屉里手动建的计划各挂在一个新建对话下,按对话过滤会让 AI 在别的对话里 list 不到(#478)
+    // Plans are visible device-wide, not filtered by conversation: plans created manually from the drawer each hang under a newly created conversation, and filtering by conversation would keep the AI from listing them in other conversations (#478)
     override fun list(threadId: String): List<TriggerDefinition> = plans()
 
     private fun owned(threadId: String, id: String): Boolean = list(threadId).any { it.id == id }
@@ -51,7 +52,7 @@ class LocalScheduleAdmin internal constructor(
     }
 
     override fun edit(threadId: String, id: String, change: (TriggerDefinition) -> TriggerDefinition): EditedSchedule? {
-        // 编辑要用计划自己所属的对话(全局后不再拿当前对话的 threadId 去匹配)
+        // Editing must use the conversation the plan itself belongs to (now that plans are global, the current conversation's threadId is no longer used for matching)
         val own = plans().firstOrNull { it.id == id }?.threadId ?: return null
         return editPlan(own, id, change)
     }

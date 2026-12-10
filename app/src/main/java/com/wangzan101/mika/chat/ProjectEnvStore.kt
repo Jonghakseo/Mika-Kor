@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat
 
 import com.wangzan101.mika.cap.sandbox.ProcRunner
@@ -11,9 +12,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 
 /**
- * 项目级环境变量:项目里每个对话、它派出的任务和子任务在沙箱里跑的命令(一次性命令、后台命令、MCP 进程、终端)都带上。
- * 值多半是密钥,整份加密存在 `files/projects/env/<项目>.bin`;只经进程环境进沙箱,不进命令行、不写日志。
- * 名字按 [ProcRunner.isAllowedEnvName] 校验,Mika 自己填的那些(PATH、HOME、代理……)不能改。
+ * Project-level environment variables: added to the commands that each conversation in the project, the tasks it dispatches and their subtasks run in the sandbox (one-off commands, background commands, MCP processes, terminals).
+ * The values are mostly secrets, so the whole set is stored encrypted in `files/projects/env/<project>.bin`; they reach the sandbox only through the process environment, never on the command line or in logs.
+ * Names are validated by [ProcRunner.isAllowedEnvName]; the ones Mika fills in itself (PATH, HOME, proxy ...) cannot be changed.
  */
 class ProjectEnvStore(private val dir: File, private val cipher: KeyCipher) {
     private val cache = HashMap<String, Map<String, String>>()
@@ -31,7 +32,7 @@ class ProjectEnvStore(private val dir: File, private val cipher: KeyCipher) {
         return read
     }
 
-    /** 整份换成 [vars];空表删掉文件。名字或值不合法时整份不存,返回失败(消息里是第一个不合法的名字)。 */
+    /** Replaces the whole set with [vars]; an empty map deletes the file. When a name or value is invalid nothing is stored and a failure is returned (the message is the first invalid name). */
     @Synchronized
     fun set(projectId: String, vars: Map<String, String>): Result<Unit> = runCatching {
         require(ProjectStore.isValidId(projectId)) { "invalid project id" }
@@ -68,8 +69,8 @@ class ProjectEnvStore(private val dir: File, private val cipher: KeyCipher) {
                 ProjectStore.isValidId(relativePath.removePrefix("$DIRECTORY/").removeSuffix(".bin"))
 
         /**
-         * 编辑框里的文字解析成变量:每行 `名字=值`,空行和 `#` 开头的行跳过,名字两边的空白去掉、值原样保留。
-         * 有一行不合法就返回失败,消息是那一行的行号(从 1 起)。
+         * Parses the text in the edit box into variables: one `name=value` per line, blank lines and lines starting with `#` are skipped, whitespace around the name is trimmed and the value is kept as is.
+         * If any line is invalid, returns a failure whose message is that line's number (from 1).
          */
         fun parse(text: String): Result<Map<String, String>> = runCatching {
             val out = LinkedHashMap<String, String>()

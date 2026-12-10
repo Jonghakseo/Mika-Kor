@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import android.content.Context
@@ -20,9 +21,9 @@ import com.wangzan101.mika.ui.theme.appearanceDark
 import com.wangzan101.mika.ui.theme.systemBarsFor
 
 /**
- * 添加小应用（设计稿 §12.2）。三种来路：别的 App 用「打开方式」「分享」给的 `.mikaapp`（只收别的 App 的 content:// 地址，
- * 见 [MiniAppTransfer.acceptsUri]），列表页「导入」选的文件，以及应用内放下的包（对话里的附件、目录下载的，
- * 见 [MiniAppTransfer.handoff]）。都先在导入页给人看，点了添加才装。
+ * Adding a mini app (design doc §12.2). Three ways in: a `.mikaapp` given by another app through "Open with" or "Share" (only content:// URIs from other apps are accepted,
+ * see [MiniAppTransfer.acceptsUri]), a file picked with "Import" on the list page, and a package dropped off inside the app (a chat attachment, a download from the directory,
+ * see [MiniAppTransfer.handoff]). Each is shown on the import page first and installed only after the user taps Add.
  */
 class MiniAppImportActivity : ComponentActivity() {
     private var handoffKey: String? = null
@@ -60,7 +61,7 @@ class MiniAppImportActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    /** 「打开方式」给的 data，或「分享」给的 EXTRA_STREAM。 */
+    /** The data from "Open with", or the EXTRA_STREAM from "Share". */
     private fun incoming(intent: Intent): Uri? = when (intent.action) {
         Intent.ACTION_VIEW -> intent.data
         Intent.ACTION_SEND -> if (Build.VERSION.SDK_INT >= 33) {
@@ -75,12 +76,12 @@ class MiniAppImportActivity : ComponentActivity() {
     companion object {
         private const val EXTRA_HANDOFF = "handoff"
 
-        /** 打开导入页看应用内放下的包（[MiniAppTransfer.handoff] 给的钥匙）。 */
+        /** Opens the import page for a package dropped off inside the app (the key given by [MiniAppTransfer.handoff]). */
         fun openHanded(context: Context, key: String) {
             context.startActivity(Intent(context, MiniAppImportActivity::class.java).putExtra(EXTRA_HANDOFF, key))
         }
 
-        /** 打开导入页看用户选的文件 [uri]（列表页「导入」）。 */
+        /** Opens the import page for the file [uri] picked by the user ("Import" on the list page). */
         fun openUri(context: Context, uri: Uri) {
             context.startActivity(
                 Intent(context, MiniAppImportActivity::class.java).setAction(Intent.ACTION_VIEW).setData(uri)

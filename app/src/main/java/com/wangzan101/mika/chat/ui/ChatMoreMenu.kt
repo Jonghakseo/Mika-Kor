@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import androidx.compose.foundation.clickable
@@ -42,7 +43,7 @@ import com.wangzan101.mika.ui.theme.MikaSize
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 聊天页右上角 ⋯:新对话、通话记录、这个对话里的事、通话设置、导出对话(对话里有消息时才有)。 */
+/** The ⋯ at the top right of the chat screen: New chat, Call history, Tasks in this chat, Call settings, Export conversation (only when the conversation has messages). */
 @Composable
 internal fun ChatMoreMenu(
     backdrop: GlassBackdrop?,
@@ -51,7 +52,7 @@ internal fun ChatMoreMenu(
     onTasks: () -> Unit,
     onCallSettings: () -> Unit,
     onExport: (() -> Unit)? = null,
-    /** 放在顶栏共用的玻璃块里:只画图标,不自带底。 */
+    /** Placed in the shared glass block of the top bar: draws only the icon, with no background of its own. */
     bare: Boolean = false,
 ) {
     val c = MikaTheme.colors
@@ -68,7 +69,7 @@ internal fun ChatMoreMenu(
                 Icon(MikaIcons.More, label, Modifier.size(MikaSize.Icon), tint = c.ink)
             }
         }
-        // 圆角跟着顶栏那几块按钮走(TopBarShape,14dp),不再用卡片那档 16dp
+        // Corner radius follows the top bar buttons (TopBarShape, 14dp), no longer the 16dp card level
         DropdownMenu(open, { open = false }, shape = TopBarShape) {
             MenuRow(R.string.chat_new, MikaIcons.New, "chat-menu-new") { open = false; onNew() }
             MenuRow(R.string.voicecall_records, MikaIcons.Clock, "chat-menu-records") { open = false; onRecords() }
@@ -79,10 +80,10 @@ internal fun ChatMoreMenu(
     }
 }
 
-/** 顶栏三块玻璃的形状:圆角收一点,不做成胶囊。 */
+/** Shape of the three glass blocks in the top bar: slightly smaller corners, not a capsule. */
 internal val TopBarShape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
 
-/** 顶栏玻璃块里的一个图标:没有自己的底,按下只有水波。 */
+/** An icon in a top bar glass block: no background of its own, only a ripple when pressed. */
 @Composable
 internal fun TopBarIcon(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -118,12 +119,12 @@ private fun MenuRow(text: Int, icon: androidx.compose.ui.graphics.vector.ImageVe
     )
 }
 
-/** 前台在这个对话里派过的一件事:[goal] 是交给后台的原话,[view] 是它此刻还在前台名单上时的样子。 */
+/** One thing the front desk dispatched in this conversation: [goal] is the words handed to the background, [view] is how it looks while it is still on the front desk list. */
 internal data class DeskTaskItem(val taskId: String, val goal: String, val view: DeskTaskView?)
 
 /**
- * 这个对话里前台派过的每件事,新派的在上。派单记在每一轮的 [Exchange.deskTasks] 里
- * (汇报那一轮的第一件是被汇报的那件,不算新派);还在前台名单上的补上它此刻的样子。
+ * Everything the front desk dispatched in this conversation, newest first. Dispatches are recorded in each turn's [Exchange.deskTasks]
+ * (the first one in a report turn is the one being reported, not a new dispatch); ones still on the front desk list get how they look at this moment.
  */
 internal fun deskTaskItems(exchanges: List<Exchange>, active: List<DeskTaskView>): List<DeskTaskItem> {
     val goals = LinkedHashMap<String, String>()
@@ -136,7 +137,7 @@ internal fun deskTaskItems(exchanges: List<Exchange>, active: List<DeskTaskView>
     }.asReversed()
 }
 
-/** 「这个对话里的事」:每件一行(名字、原话、还在办的标阶段);点一行进它的运行记录。[titles] 是各件会话起好的标题。 */
+/** "Tasks in this chat": one row each (name, the user's words, stage for ones still in progress); tapping a row opens its run record. [titles] is the titles each conversation came up with. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DeskTasksSheet(items: List<DeskTaskItem>, titles: Map<String, String>, onPick: (DeskTaskItem) -> Unit, onDismiss: () -> Unit) {

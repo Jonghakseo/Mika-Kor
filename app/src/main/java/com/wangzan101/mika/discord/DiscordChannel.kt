@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.discord
 
 import android.util.Log
@@ -20,8 +21,8 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /**
- * Discord 机器人渠道:私信只收主人的;服务器频道里只收 @Mika 的消息,而且要群聊开关让收([DiscordStore.groups])。
- * 收件规则(提问编号、停止、图片收不下来)走共用的 [ChannelInbox],和微信、Telegram 一致。
+ * Discord bot channel: direct messages are only accepted from the owner; in server channels only messages that @Mika are accepted, and only when the group chat toggle allows it ([DiscordStore.groups]).
+ * Inbox rules (question IDs, stop, images that can't be received) go through the shared [ChannelInbox], the same as WeChat and Telegram.
  */
 class DiscordChannel(
     private val api: DiscordApi,
@@ -64,14 +65,14 @@ class DiscordChannel(
                             Log.w(TAG, "Skipping unverified outbound Discord image: ${delivery.uri}")
                             return@withContext SendOutcome.Failed
                         }
-                        // 本地读图出错:肯定没发出去
+                        // Reading the image locally failed: it was certainly not sent
                         val bytes = try { images.read(peer, delivery) } catch (e: CancellationException) { throw e }
                         catch (e: Exception) {
                             Log.w(TAG, "Failed to read outbound Discord image", e)
                             return@withContext SendOutcome.Failed
                         }
                         val fileName = delivery.name.ifBlank { delivery.uri.substringAfterLast('/') }.ifBlank { "image.jpg" }
-                        // 和文字落在同一处:频道里那一轮的图片也引用 @Mika 的那条
+                        // Lands in the same place as the text: images of that turn in a channel also quote the message that @-mentioned Mika
                         api.sendPhoto(account.botToken, targetOf(peer), bytes, fileName, replyToMessageId = replyTo)
                     }
 
@@ -98,12 +99,12 @@ class DiscordChannel(
         return api.sendMessage(account.botToken, targetOf(peer), body, replyTo)
     }
 
-    /** 发到哪个 Discord 频道:群里那一轮回到那个服务器频道,私聊回到私信频道。 */
+    /** Which Discord channel to send to: a group turn goes back to that server channel, a private chat goes back to the DM channel. */
     private fun targetOf(peer: ChannelPeer): String = peer.group ?: peer.threadId
 
     /**
-     * 网关收到的一条消息。没开始接收(还没登记到网关)时不处理,也不标记,留给重连后的补发。
-     * 服务器频道里没 @Mika、或开关不让收的消息直接忽略:不落盘、不确认、不回话。
+     * A message received from the gateway. When receiving has not started (not yet registered with the gateway), it is neither handled nor marked, and is left for redelivery after reconnecting.
+     * Messages in server channels that don't @Mika, or that the toggle doesn't allow, are ignored outright: not written to disk, not acknowledged, not replied to.
      */
     suspend fun handleIncoming(message: DiscordMessage) {
         val input = sink ?: return
@@ -145,7 +146,7 @@ class DiscordChannel(
                 val saved = images.saveIncoming(message, peer, imageDownloadLimit())
                 if (saved.isEmpty()) throw IOException("No Discord image could be saved")
                 if (askId != null && inbox.inputAskId(peer.threadId) != askId) {
-                    // 收图期间提问换了:这条不再是那个提问的回答,只确认收下
+                    // The question changed while receiving the images: this message is no longer the answer to that question; only acknowledge it
                     store.acknowledge(message.id)
                     return
                 }
@@ -164,8 +165,8 @@ class DiscordChannel(
     }
 
     /**
-     * 重连后补收离线期间漏掉的主人消息:取上次收过的那条之后的私信历史,
-     * 走和实时消息同一个入口([handleIncoming]),按消息编号去重。
+     * After reconnecting, catch up on owner messages missed while offline: fetch the DM history after the last received message,
+     * through the same entry point as live messages ([handleIncoming]), deduplicated by message ID.
      */
     suspend fun catchUp() {
         sink ?: return
@@ -174,7 +175,7 @@ class DiscordChannel(
         for (message in api.messagesAfter(account.botToken, account.dmChannelId, after)) handleIncoming(message)
     }
 
-    /** 连上(或续上)网关后,把上次没确认的消息再交一遍。 */
+    /** After connecting to (or resuming) the gateway, hand over the messages not acknowledged last time once more. */
     suspend fun replayPending() {
         val input = sink ?: return
         for (pending in store.pending()) {
@@ -189,7 +190,7 @@ class DiscordChannel(
     private suspend fun dispatch(pending: PendingChannelMessage, input: ChannelInputSink) =
         inbox.dispatch(pending, input, acknowledge = { store.acknowledge(pending.messageId) })
 
-    /** 服务器频道里的 [body] 是去掉 @Mika 之后的那段。 */
+    /** In server channels, [body] is the part after removing @Mika. */
     private fun composePromptText(message: DiscordMessage, body: String = message.content.trim()): String {
         val quoted = message.referencedMessage?.content?.trim()?.takeIf { it.isNotEmpty() } ?: return body
         return if (body.isEmpty()) quoted else "> $quoted\n\n$body"

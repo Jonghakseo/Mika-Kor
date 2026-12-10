@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import android.content.Context
@@ -29,7 +30,7 @@ class DecisionSettings(
     private val dir: File,
     private val cipher: KeyCipher,
     private val usage: UsageSink = UsageSink { _, _ -> },
-    /** 借用 Gemini 服务商密钥池时:现取一把、被拒记账换下一把;没接池的(自己填的 Key)为 null。 */
+    /** When borrowing the Gemini provider's key pool: take a key fresh each time, record a rejection and move to the next; null when no pool is attached (a Key entered by the user). */
     private val geminiKeyRotation: () -> ProviderKeyRotation? = { null },
     private val geminiKeyProvider: () -> String? = { null },
 ) {
@@ -85,7 +86,7 @@ class DecisionSettings(
 
     /**
      * Unsaved synthetic probes use the same client and accounting, without enabling the service.
-     * 两种决策模型都在这里建,外面套 [PageValues.rendering]:小应用页面填进目标的值发出去前包成不可信数据,和 [buildModel] 一样。
+     * Both kinds of decision model are built here, wrapped in [PageValues.rendering]: values a mini app page fills into the goal are wrapped as untrusted data before being sent, same as [buildModel].
      */
     internal fun testModel(config: DecisionConfig, apiKey: String): DecisionModel = PageValues.rendering(adapter(config, apiKey))
 
@@ -100,7 +101,7 @@ class DecisionSettings(
         require(valid(normalized, resolvedKey)) { "Invalid decision model configuration" }
         val endpoint = normalized.endpoint.trim()
         val model = normalized.model.trim()
-        // 自己填的 Key 也可能是逗号/分号连起来的几把:只发其中一把,几把时按池轮换;没自己填就借 Gemini 服务商的密钥池
+        // A Key entered by the user may also be several joined by commas/semicolons: send only one of them, rotating through a pool when there are several; if none was entered, borrow the Gemini provider's key pool
         val explicitKeys = KeyPoolManager.shared.parseKeys(apiKey)
         val key = explicitKeys.firstOrNull() ?: resolvedKey
         val pool = when {
@@ -124,7 +125,7 @@ class DecisionSettings(
         }
     }
 
-    /** 自己填的几把 Key 单独成一个池:现取一把,被拒记账(429 冷却、401/403 耗尽)换下一把。 */
+    /** Several Keys entered by the user form a pool of their own: take one fresh each time; on rejection record it (429 cooldown, 401/403 exhausted) and move to the next. */
     private fun explicitKeyRotation(keys: List<String>): ProviderKeyRotation {
         KeyPoolManager.shared.register(EXPLICIT_KEY_POOL, keys)
         return ProviderKeyRotation(

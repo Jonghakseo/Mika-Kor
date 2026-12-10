@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.frontdesk
 
 import android.app.Notification
@@ -25,7 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-/** 后台任务最近一轮留给汇报那一行的东西,见 [DeskNotifier.taskOutput]。 */
+/** What a background task's latest turn leaves for the report row; see [DeskNotifier.taskOutput]. */
 data class TaskOutput(
     val files: List<SharedFile> = emptyList(),
     val miniapps: List<MiniAppMark> = emptyList(),
@@ -33,18 +34,18 @@ data class TaskOutput(
     val videos: List<GeneratedVideo> = emptyList(),
 )
 
-/** 一条要发出去的前台通知:点开进 [conversationId];[needsYou] 为 true 时走「需要你处理」频道。 */
+/** One front desk notification to post: tapping it opens [conversationId]; when [needsYou] is true it goes to the "Needs you" channel. */
 data class DeskNotice(val conversationId: String, val title: String, val text: String, val needsYou: Boolean)
 
 /**
- * 没有入口在线时前台的兜底:收尾了的汇报作为一行前台回话(`status = desk_report`)写回会话;哪些再发一条通知由
- * [ReportPolicy.notifies] 定(收尾了的、前置条件不满足的发;开始、排队、进度不发;要回答、确认、接管的由任务自己那条
- * 带按钮的通知提醒,这里不再发)。
- * 写哪些行:只写收尾的——办好了写后台给的完整结果原文,没办成写「这件:没办成…」一句。开始、排队、进度、要你处理不写
- * (聊天页的进度条和问题卡看的是任务的实时状态,不靠会话里的行)。写下的行带上那件任务最近一轮导出的文件、存和写过的小应用、生成的图和视频([taskOutput]),
- * 打开会话时下面出文件卡片、小应用卡片、照片和视频,和页面开着时写的一样。前台正跟着的那次运行收尾时任务不再自己发「任务完成」
- * ([DeskRegistry.reportsEnding]),所以一件任务办完只有这一条。
- * 只有这条会话没有入口接着时才会走到这里(用户没在看它),所以不管 Mika 在不在前台都发。
+ * The front desk's catch-all when no entry point is online: a finished report is written back into the conversation as a front desk reply row (`status = desk_report`); which ones also get a notification is
+ * decided by [ReportPolicy.notifies] (finished ones and unmet prerequisites are notified; start, queued and progress are not; those needing an answer, a confirmation or a takeover are reminded by the task's own
+ * notification with buttons, so none is posted here).
+ * Which rows are written: only finished ones. Done writes the full result text from the background task verbatim; didn't get done writes one sentence, "<task>: Didn't work out...". Start, queued, progress and needs-you are not written
+ * (the progress bar and question cards on the chat screen read the task's realtime state, not rows in the conversation). The row written carries the files exported in that task's latest turn, the mini apps saved and written to, and the images and videos generated ([taskOutput]),
+ * so when the conversation is opened, file cards, mini app cards, photos and videos show below it, the same as for rows written while the page is open. When the run the front desk is following finishes, the task no longer posts its own "Task done"
+ * ([DeskRegistry.reportsEnding]), so a finished task produces only this one.
+ * This is reached only when no entry point is attached to this conversation (the user is not looking at it), so it is posted whether or not Mika is in the foreground.
  */
 class DeskNotifier(
     private val conversations: ConversationStore,
@@ -61,22 +62,22 @@ class DeskNotifier(
                 runId = DeskTurn.RUN_PREFIX + UUID.randomUUID(), deskTasks = listOf(event.taskId), miniapps = output.miniapps,
                 photos = output.photos, videos = output.videos), output.files)
         }
-        // 哪些发通知由 ReportPolicy 定
+        // ReportPolicy decides which ones get a notification
         if (!ReportPolicy.notifies(event)) return
         val needsYou = event is DeskEvent.NeedsAnswer || event is DeskEvent.NeedsAction
-        // 通知不渲染 Markdown:正文去掉记号;写回会话的那一行保留原文,聊天页照常渲染
+        // Notifications do not render Markdown: the body has the markup stripped; the row written back to the conversation keeps the original text, and the chat screen renders it as usual
         val text = MarkdownModel.toPlainText(line).ifBlank { line }
         notify(DeskNotice(conversationId, report.title, text, needsYou))
     }
 
     companion object {
-        /** 前台兜底写回会话的那一行的状态。 */
+        /** Status of the row the front desk's catch-all writes back to the conversation. */
         const val STATUS = DeskTurn.REPORT_STATUS
         private const val TAG = "MikaDesk"
 
         /**
-         * 收尾的汇报写回会话的那一行:办好了是完整结果原文(结果为空时退回「这件:办好了」),没办成、取消是「这件:…」一句;
-         * 开始、排队、进度、要你处理不写行,为 null。
+         * The row a finished report writes back to the conversation: done is the full result text verbatim (falling back to "<task>: Done" when the result is empty); didn't get done and cancelled are one sentence, "<task>: ...";
+         * start, queued, progress and needs-you write no row and give null.
          */
         fun rowText(report: DeskReport): String? = when (val event = report.event) {
             is DeskEvent.Succeeded -> event.answer.trim().ifBlank { tr(R.string.desk_report_line, report.title, line(event)) }
@@ -85,15 +86,15 @@ class DeskNotifier(
         }
 
         /**
-         * 后台任务 [taskId](它的子会话)最近一轮留下的、汇报那一行跟着画出来的东西:导出的文件(文件卡片),
-         * 存的小应用和写进小应用的几批(小应用卡片、「已记进…」那一行),生成的图和视频(照片格子、视频卡片)。
-         * 汇报时就记进汇报那一轮,任务之后被续聊也不会变成新一轮的东西。没有、读不到时为空。要读盘,别在主线程调。
+         * What background task [taskId] (its child conversation) left in its latest turn, drawn along with the report row: exported files (file cards),
+         * mini apps saved and batches written into mini apps (mini app cards, the "Recorded in..." row), generated images and videos (photo grid, video cards).
+         * It is recorded into the report turn at report time, so it does not become part of a new turn when the task is continued later. Empty when there is none or it can't be read. Reads from disk; do not call on the main thread.
          */
         fun taskOutput(conversations: ConversationStore, taskId: String): TaskOutput =
             runCatching { conversations.records(taskId).lastOrNull() }.getOrNull()
                 ?.let { (turn, files) -> TaskOutput(files, turn.miniapps, turn.photos, turn.videos) } ?: TaskOutput()
 
-        /** 一件任务这次变化的一句话(不带任务名),按界面语言。 */
+        /** One sentence for this change of a task (without the task name), in the UI language. */
         fun line(event: DeskEvent): String = when (event) {
             is DeskEvent.Started -> tr(R.string.desk_report_started)
             is DeskEvent.Queued -> trPlural(R.plurals.queue_ahead, event.position)
@@ -109,7 +110,7 @@ class DeskNotifier(
             is DeskEvent.Cancelled -> tr(R.string.desk_report_cancelled)
         }
 
-        /** 用任务通知的频道发出去:要你处理的走「需要你处理」,其余走结果频道;点开进那条会话。 */
+        /** Posts it on the task notification channels: needs-you goes to "Needs you", the rest to the result channel; tapping it opens that conversation. */
         fun post(context: Context, notice: DeskNotice) {
             try {
                 TaskService.ensureChannels(context)
@@ -124,7 +125,7 @@ class DeskNotifier(
                         .setAutoCancel(true)
                         .build())
             } catch (e: Exception) {
-                // 发不出通知(没有通知权限等)时汇报已经写回会话,打开会话照样看得到。
+                // When the notification can't be posted (no notification permission, etc.), the report has already been written back to the conversation and is still visible when it is opened.
                 Log.w(TAG, "could not post desk notice", e)
             }
         }

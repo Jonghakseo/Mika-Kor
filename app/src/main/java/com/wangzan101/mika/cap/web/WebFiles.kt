@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web
 
 import android.content.Context
@@ -11,9 +12,9 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * 一个任务在网页上的文件:下载落到 [workspaceDir](本对话工作区)的 downloads/,上传只交这个工作区里的文件。
- * 上传不把工作区文件本身交出去:经关口复制到 App 私有的中转区([UploadStaging]),FileProvider 只开放中转区。
- * 选择框取走后副本留 [keepMs](页面提交表单时才读),之后、或任务结束时删掉;没取走的马上删。
+ * A task's files on web pages: downloads land in downloads/ of [workspaceDir] (this conversation's workspace), and uploads only hand over files in this workspace.
+ * Uploads don't hand over the workspace file itself: it is copied through the gate to the App's private staging area ([UploadStaging]), and FileProvider exposes only the staging area.
+ * After the picker takes it, the copy is kept for [keepMs] (the page reads it only when submitting the form), then deleted, or deleted when the task ends; if not taken it is deleted at once.
  */
 class WebFiles(
     private val context: Context,
@@ -28,7 +29,7 @@ class WebFiles(
 
     sealed interface Upload {
         class Ok(val uris: List<Uri>, val names: List<String>, val staged: UploadStaging.Staged) : Upload
-        /** [error] 为 file_not_found、path_outside_workspace、linked_file 或 file_too_large。 */
+        /** [error] is file_not_found, path_outside_workspace, linked_file or file_too_large. */
         class Refused(val error: String, val path: String) : Upload
     }
 
@@ -47,7 +48,7 @@ class WebFiles(
         return Upload.Ok(uris, staged.files.map { it.name }, staged)
     }
 
-    /** 上传那一下结束:选择框取走了([consumed])就过 [keepMs] 再删,没取走马上删。 */
+    /** The upload is over: if the picker took it ([consumed]), delete after [keepMs]; if not, delete at once. */
     fun release(staged: UploadStaging.Staged, consumed: Boolean) {
         if (!consumed) return drop(staged)
         val job = scope.launch {
@@ -62,14 +63,14 @@ class WebFiles(
         staging.delete(staged)
     }
 
-    /** 任务结束:还留着的副本都删掉。 */
+    /** Task ended: delete all remaining copies. */
     fun close() {
         val all = synchronized(live) { live.keys.toList() }
         all.forEach(::drop)
     }
 
     companion object {
-        /** 启动时清掉上次进程留下的副本。 */
+        /** At startup, clears copies left by the previous process. */
         fun clearStale(context: Context, gate: WorkspaceFileGate) {
             UploadStaging(File(context.cacheDir, UploadStaging.DIR), gate).clear()
         }

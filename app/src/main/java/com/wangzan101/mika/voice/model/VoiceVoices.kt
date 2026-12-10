@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.model
 
 import com.wangzan101.mika.calls.OpenAiCallProtocol
@@ -17,7 +18,7 @@ object VoiceVoices {
             "Alnilam", "Schedar", "Gacrux", "Pulcherrima", "Achird", "Zubenelgenubi", "Vindemiatrix", "Sadachbia",
             "Sadaltager", "Sulafat",
         )
-        // 通义千问 TTS 官方音色表(非实时与实时同一套)
+        // Official Tongyi Qwen TTS voice list (the same set for non-realtime and realtime)
         TtsProtocol.BailianQwenTts -> listOf(
             "Cherry", "Serena", "Ethan", "Chelsie", "Momo", "Vivian", "Moon", "Maia", "Kai", "Nofish", "Bella", "Jennifer",
             "Ryan", "Katerina", "Aiden", "Eldric", "Mia", "Mochi", "Bellona", "Vincent", "Bunny", "Neil", "Elias", "Arthur",

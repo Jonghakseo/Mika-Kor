@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
@@ -60,17 +61,17 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import kotlinx.coroutines.launch
 
-/** 备援链里的一项:[name] 是模型名(等宽显示),[detail] 是它属于哪家/哪个服务;[missing] 为 true 时变淡。 */
+/** One item in the fallback chain: [name] is the model name (shown in monospace), [detail] is which vendor/service it belongs to; when [missing] is true it fades. */
 data class FallbackChainItem(val name: String, val detail: String = "", val missing: Boolean = false)
 
 /**
- * 「主模型 ➔ 备援 1 ➔ 备援 2 …」这张可折叠的卡片:对话模型的备援链和语音的备援链共用。
- * 点一行换模型,右边上移/下移/移除(点按区 48dp),读屏在行上就有这三个动作;移除先确认。
- * 测试标签是 `[tagPrefix]-<位>`、`-up`、`-down`、`-remove`,末尾的「添加」是 `[tagPrefix]-<链长>`。
+ * The collapsible "Main model -> Fallback 1 -> Fallback 2 ..." card: shared by the chat model's fallback chain and the speech fallback chain.
+ * Tap a row to change the model; on the right are move up / move down / remove (48dp touch target), and the screen reader has these three actions on the row itself; remove asks for confirmation first.
+ * Test tags are `[tagPrefix]-<position>`, `-up`, `-down`, `-remove`, and the "Add" at the end is `[tagPrefix]-<chain length>`.
  *
- * @param title 卡片标题(一般是 `model_fallback_chain_title` 套上角色名)。
- * @param removeBody 确认移除的正文,参数是要移除的模型名。
- * @param footer 展开且有备援时卡片下面的说明。
+ * @param title card title (usually `model_fallback_chain_title` filled in with the role name).
+ * @param removeBody body of the remove confirmation; its argument is the name of the model to remove.
+ * @param footer note below the card when it is expanded and has fallbacks.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -229,7 +230,7 @@ fun FallbackChainCard(
                         Modifier
                             .fillMaxWidth()
                             .clickable { onPick(slot) }
-                            // 读屏:在这一行上就能上移、下移、移除,不用逐个找右边的小按钮
+                            // Screen reader: move up, move down and remove are available on the row itself, without hunting for the small buttons on the right one by one
                             .semantics {
                                 customActions = listOfNotNull(
                                     CustomAccessibilityAction(moveUp) { onMove(slot, slot - 1); true }.takeIf { canUp },
@@ -250,7 +251,7 @@ fun FallbackChainCard(
                             Modifier.weight(1f).padding(vertical = 7.dp),
                         )
                         Row {
-                            // 只有一个备援时没有可挪的,不占地方
+                            // With only one fallback there is nothing to move, so take no space
                             if (fallbacks.size > 1) {
                                 ChainIconButton(
                                     MikaIcons.Up, stringResource(R.string.model_fallback_move_up_desc, slot + 1), canUp,
@@ -322,7 +323,7 @@ fun FallbackChainCard(
     }
 }
 
-/** 一行的左半边:序号方块 + 「主模型/备援 #n」+ 模型名 + 来源。 */
+/** Left half of a row: number square + "Primary/Backup #n" + model name + source. */
 @Composable
 private fun ChainRow(number: Int, badge: String, badgeAccent: Boolean, item: FallbackChainItem, modifier: Modifier) {
     val c = MikaTheme.colors
@@ -364,7 +365,7 @@ private fun ChainRow(number: Int, badge: String, badgeAccent: Boolean, item: Fal
     }
 }
 
-/** 备援一行右边的图标按钮:点按区域 48dp,图标 16dp;不能用时变淡、不可点。 */
+/** Icon button on the right of a fallback row: 48dp touch area, 16dp icon; when unavailable it fades and cannot be tapped. */
 @Composable
 private fun ChainIconButton(
     icon: ImageVector,

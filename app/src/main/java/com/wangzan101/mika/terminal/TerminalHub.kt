@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.terminal
 
 import android.content.Context
@@ -23,9 +24,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * 用户终端:进程里一份,按沙箱工作区([WorkspaceKey])管理会话(同项目对话共用同一个项目终端)。
- * 终端不属于任何任务,不经过模型,也不写运行记录;同一工作区只开一个,全局最多 [MAX_SESSIONS] 个。
- * 对话或项目删除、树锁收回、用户关闭都会结束对应会话。
+ * User terminal: one per process, managing sessions by sandbox workspace ([WorkspaceKey]) (conversations of the same project share one project terminal).
+ * The terminal belongs to no task, does not go through the model, and writes no run record; only one is open per workspace, at most [MAX_SESSIONS] globally.
+ * Deleting the conversation or project, the tree lock being revoked, or the user closing it all end the matching session.
  */
 class TerminalHub internal constructor(
     private val conversations: ConversationStore,
@@ -66,7 +67,7 @@ class TerminalHub internal constructor(
     val sessions: StateFlow<Map<String, TerminalSession>> = _sessions.asStateFlow()
 
     init {
-        // 删除事件不重放:立刻订阅上,刚建好就发生的删除也收得到
+        // Deletion events are not replayed: subscribe right away, so a deletion that happens just after creation is still received
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             conversations.deletions.collect { id -> closeWorkspace(WorkspaceKey.Conversation(id)) }
         }
@@ -82,14 +83,14 @@ class TerminalHub internal constructor(
 
     fun sessionForWorkspace(key: WorkspaceKey): TerminalSession? = _sessions.value[key.wire]
 
-    /** 打开或附着这个对话所属工作区的终端;运行环境没准备好时先等它(最多两分钟)。 */
+    /** Open or attach to the terminal of the workspace this conversation belongs to; if the runtime environment is not ready, wait for it first (at most two minutes). */
     suspend fun open(conversationId: String, title: String?, cols: Int = 80, rows: Int = 24): TerminalSession {
         val key = resolveWorkspace(conversationId)
         val displayTitle = if (key is WorkspaceKey.Project) projects?.get(key.id)?.name ?: title else title
         return openWorkspace(key, displayTitle, cols, rows)
     }
 
-    /** 打开或附着指定工作区 [key] 的终端;运行环境没准备好时先等它(最多两分钟)。 */
+    /** Open or attach to the terminal of the given workspace [key]; if the runtime environment is not ready, wait for it first (at most two minutes). */
     suspend fun openWorkspace(key: WorkspaceKey, title: String?, cols: Int = 80, rows: Int = 24): TerminalSession {
         val sessionKey = key.wire
         _sessions.value[sessionKey]?.let {
@@ -101,7 +102,7 @@ class TerminalHub internal constructor(
                 if (it.phase.value == TerminalSession.Phase.Running) return@withLock it
                 closeWorkspace(key)
             }
-            // 退出、被收回、被关掉的会话不再占名额。
+            // Sessions that exited, were revoked or were closed no longer take up a slot.
             _sessions.update { map -> map.filterValues { it.phase.value == TerminalSession.Phase.Running } }
             if (_sessions.value.size >= MAX_SESSIONS) {
                 throw SandboxError("terminal_limit", "Close another terminal first.", recoverable = true)
@@ -129,7 +130,7 @@ class TerminalHub internal constructor(
 
     fun close(conversationId: String) = closeWorkspace(resolveWorkspace(conversationId))
 
-    /** 先关会话再从列表里拿掉:看到它不在列表里的人,看到的一定是已经关掉的会话。 */
+    /** Close the session first, then remove it from the list: anyone who sees it missing from the list is guaranteed to see a session that is already closed. */
     fun closeWorkspace(key: WorkspaceKey) {
         val sessionKey = key.wire
         val session = _sessions.value[sessionKey] ?: return

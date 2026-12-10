@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.cap.sandbox.AttachmentFailure
@@ -76,9 +77,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
 /**
- * 玻璃胶囊输入栏:左边「＋」,右边发送(没内容时灰);任务在跑时多一个停止,补充消息先排在输入栏上方。
- * 聊天走前台:前台在办的事在输入栏上方一条([DeskTray]),输入栏不因为后台任务变忙。
- * 「＋」打开功能面板([onPlus],对话页里是从底部升起的列表)。待发的附件在输入栏上方一排([PendingTray])。
+ * Glass capsule input bar: "+" on the left, send on the right (gray when empty); while a task runs there is also a stop button, and follow-up messages are queued above the input bar.
+ * Chat goes through the front desk: what the front desk is working on is shown in a strip above the input bar ([DeskTray]), and the input bar doesn't become busy because of background tasks.
+ * "+" opens the feature panel ([onPlus]; on the chat screen it's a list rising from the bottom). Attachments waiting to be sent are in a row above the input bar ([PendingTray]).
  */
 @Composable
 internal fun Composer(
@@ -89,17 +90,17 @@ internal fun Composer(
     hasHistory: Boolean,
     onSend: () -> Unit,
     onStop: () -> Unit,
-    /** 前台在回话或它派出的事还在跑:和 [ComposerMode.Busy] 一样,没字时右边是停止。 */
+    /** The front desk is replying or something it dispatched is still running: same as [ComposerMode.Busy], stop is on the right when there is no text. */
     working: Boolean = false,
-    /** 这个对话明确排队、还没开始的下一件。 */
+    /** The next ones explicitly queued in this conversation that haven't started yet. */
     queued: List<com.wangzan101.mika.task.QueuedFollowUp> = emptyList(),
     onQueueActions: (com.wangzan101.mika.task.QueuedFollowUp) -> Unit = {},
     onCancelQueued: (String) -> Unit = {},
     onEditQueued: (String) -> Unit = {},
     onStartQueued: () -> Unit = {},
-    /** 沙箱就绪时就有「＋」;点开是功能面板。 */
+    /** "+" is there once the sandbox is ready; tapping opens the feature panel. */
     onPlus: (() -> Unit)? = null,
-    /** 附件已启用但此刻不能加:「＋」还在,点了只给提示。 */
+    /** Attachments are enabled but can't be added right now: "+" stays, and tapping only shows a notice. */
     attachBlocked: Boolean = false,
     attachments: List<PendingAttachment> = emptyList(),
     importing: Boolean = false,
@@ -107,56 +108,56 @@ internal fun Composer(
     overLimit: Int = 0,
     onRemove: (String) -> Unit = {},
     onDismissRejected: () -> Unit = {},
-    /** 输入框上方的本对话主模型入口。 */
-    /** 要随下一句话发出去的引用;有时输入框上方一张小条,× 去掉。 */
+    /** This conversation's main model entry point above the composer. */
+    /** The quote to send with the next message; when present, a small strip above the composer, removed with x. */
     quote: QuoteMessage.Quote? = null,
     onRemoveQuote: () -> Unit = {},
     /** Active in-place message edit session, if any. */
     editing: EditingMessage? = null,
     onCancelEdit: () -> Unit = {},
-    /** 这个对话单独选了模型时「＋」旁的小标签;用默认模型时不显示。 */
+    /** The small label next to "+" when this conversation has its own model chosen; not shown when using the default model. */
     mainModel: MainModelUi = MainModelUi(),
     onMainModel: () -> Unit = {},
     onResetMainModel: () -> Unit = {},
     editRequest: Int = 0,
-    /** 输入栏后面那层内容的画面;为 null 时输入栏不做模糊、用不透明底。 */
+    /** The image of the content layer behind the input bar; when null the input bar does no blur and uses an opaque background. */
     backdrop: GlassBackdrop? = null,
     reduceMotion: Boolean = false,
-    /** 输入框聚焦状态变化:空对话的星云和示例跟它同步进退,不等收键盘的动画放完。 */
+    /** Composer focus changes: the empty conversation's nebula and examples come and go in sync with it, without waiting for the keyboard-hide animation to finish. */
     onFieldFocusChanged: (Boolean) -> Unit = {},
-    /** 按住说话从这里开会话;null 时输入框只能打字。 */
+    /** Hold to talk starts a session from here; when null the composer is typing only. */
     voice: VoiceSource? = null,
-    /** 说完的字;调用方把它接在已有的字后面,不自动发送。 */
+    /** The spoken text; the caller appends it after the existing text, without sending automatically. */
     onVoiceText: (String) -> Unit = {},
-    /** 松开在「在听」卡片里(「松开 发送」)说完的字:调用方接上已有的字直接发出。没给时没有「松开 发送」。 */
+    /** Text spoken when released inside the "Listening" card ("Let go to send"): the caller appends it to the existing text and sends it directly. When not given, there is no "Let go to send". */
     onVoiceSend: ((String) -> Unit)? = null,
-    /** 「还不能语音输入」里的「去选」:到设置里选转文字。 */
+    /** "Pick one" in "Voice input isn't ready": go to settings to choose speech to text. */
     onPickSpeech: () -> Unit = {},
-    /** 「还不能语音输入」里的「下载离线语音包」:到离线语音包那一页。 */
+    /** "Download an offline voice pack" in "Voice input isn't ready": go to the offline voice packs page. */
     onOpenVoicePacks: () -> Unit = {},
-    /** 听筒按钮:进语音通话;为 null 时不显示。 */
-    /** 任务在跑时说的话交给谁:卡片顶上写「插话给『…』」。 */
+    /** Handset button: starts a voice call; not shown when null. */
+    /** Who gets what is said while a task is running: the top of the card says "Telling "…"". */
     steerTarget: String? = null,
-    /** 按着说话时为 true:对话内容跟着虚化。 */
+    /** True while holding to talk: the conversation content blurs along with it. */
     onVoiceHolding: (Boolean) -> Unit = {},
     sendFromIme: Boolean = false,
     draftKey: String? = null,
-    /** 这条会话前台派过的任务:有在办的就在输入栏上方一条进度条。 */
+    /** Tasks the front desk of this conversation has dispatched: when any is in progress, a progress strip above the input bar. */
     deskTasks: List<com.wangzan101.mika.core.frontdesk.DeskTaskView> = emptyList(),
-    /** 进度条里一件的「停止」。 */
+    /** "Stop" for one item in the progress strip. */
     onStopTask: (String) -> Unit = {},
-    /** 进度条里一件的「查看详细过程」。 */
+    /** "See the full process" for one item in the progress strip. */
     onTaskDetail: (String) -> Unit = {},
-    /** 进度条里等手机座位的那一行:跳到占着手机的对话。 */
+    /** The row in the progress strip waiting for a phone seat: jumps to the conversation holding the phone. */
     onTaskJump: (String) -> Unit = {},
 ) {
     val c = MikaTheme.colors
     var fieldFocused by remember { mutableStateOf(false) }
-    // 底部从页面底色淡出到透明,输入栏是浮在上面的玻璃
+    // The bottom fades from the page background to transparent; the input bar is glass floating on top
     val fade = remember(c) { Brush.verticalGradient(0f to c.bg.copy(alpha = 0f), 0.25f to c.bg, 1f to c.bg) }
     val busy = mode == ComposerMode.Busy
     val context = LocalContext.current
-    // 附件功能开着就保留「＋」;此刻不能加时只提示,不展开面板
+    // Keep "+" while the attachment feature is on; when nothing can be added right now, only show a notice and don't open the panel
     val showAttach = (onPlus != null || attachBlocked) && editing == null
     val density = LocalDensity.current
     val focus = LocalFocusManager.current
@@ -164,7 +165,7 @@ internal fun Composer(
     val field = remember { FocusRequester() }
     val ime = WindowInsets.ime
     val nav = WindowInsets.navigationBars
-    // 「松开 发送」和发送键一样直接发出
+    // "Let go to send" sends directly, the same as the send button
     val vh = androidx.compose.runtime.key(draftKey) { rememberVoiceHold(voice, onVoiceText, onVoiceSend?.let { send -> { text -> send(text) } }) }
     val vState = voiceState(vh)
     val voiceHolding = vh?.holding == true
@@ -175,13 +176,13 @@ internal fun Composer(
             keyboard?.show()
         }
     }
-    // 输入框聚焦时长按留给系统的选字、粘贴(悬浮、分体、实体键盘也一样);没聚焦时输入框上盖一层按住说话的手势
+    // While the composer is focused, long press is left to the system for text selection and paste (the same for floating, split and physical keyboards); when not focused, a hold-to-talk gesture layer covers the composer
     val voiceGesture = vh != null && (!fieldFocused || voiceHolding)
-    // 键盘从弹着到收起(返回键、键盘自己的收起键):输入框跟着失焦,又能按住说话。只看键盘的变化,实体键盘(从不弹出)不受影响
+    // Keyboard going from shown to hidden (back key, the keyboard's own hide key): the composer loses focus with it and hold to talk works again. Only keyboard changes are watched, so physical keyboards (never shown) are unaffected
     LaunchedEffect(ime, density, vh != null) {
         if (vh == null) return@LaunchedEffect
         var wasUp = false
-        // 有的输入法在动画、切候选栏时会短暂报 0 高度：马上失焦会把正在打的字框收掉，收起要持续一会儿才算
+        // Some input methods briefly report 0 height during animations or when switching the candidate bar: losing focus immediately would close the text box being typed in, so hiding only counts after it lasts a while
         snapshotFlow { ime.getBottom(density) > 0 }.collectLatest { up ->
             val dropped = wasUp && !up
             wasUp = up
@@ -191,7 +192,7 @@ internal fun Composer(
             }
         }
     }
-    // 输入框外面的字一变(说完填进来、点了示例),光标放到末尾,接着说或接着打都在后面
+    // When the text changes from outside the composer (filled in after speaking, an example tapped), the cursor goes to the end, so continuing to speak or type adds after it
     var fieldValue by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
     val shownValue = if (fieldValue.text == text) fieldValue else TextFieldValue(text, TextRange(text.length))
     Box(
@@ -213,7 +214,7 @@ internal fun Composer(
                 Column(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (importing) Text(AttachCopy.IMPORTING, style = MikaType.Caption, color = c.ink3)
                     if (rejected.isNotEmpty() || overLimit > 0) {
-                        // 超限提示写当前档位,不再硬编码 200 MiB
+                        // The over-limit notice states the current level, no longer hard-coding 200 MiB
                         val ctx = LocalContext.current
                         val attachmentLimitLabel = remember(ctx) {
                             trPlural(R.plurals.settings_attachment_file_limit_mb_n, com.wangzan101.mika.settings.FeatureFlags.get(ctx).attachmentMaxMb())
@@ -242,13 +243,13 @@ internal fun Composer(
                 VoiceFloat(vh, vState, title, backdrop, reduceMotion)
             }
             Box(Modifier.fillMaxWidth()) {
-            // 实底卡片:半透明玻璃在两行身后衬的底不一致会显出两个色,输入栏不走高斯模糊
+            // Solid card: with translucent glass, the backgrounds behind the two rows differ and show two colors, so the input bar doesn't use Gaussian blur
             GlassBar(Modifier.fillMaxWidth().keepsKeyboard()) {
                 val canSend = if (editing != null) EditableMessageParts.canSave(editing.originalGoal, text)
                 else AttachTray.canSend(text, attachments, importing)
-                // 两行:第一行纯输入,第二行按钮;字再多按钮排布也不动
+                // Two rows: the first is input only, the second holds buttons; however much text there is, the button layout doesn't move
                 Column(Modifier.weight(1f)) {
-                    // start 14dp:文字左缘对齐＋图标可视左缘(40dp 按钮内 20dp 图标居中,字形自身再内缩约 4dp)
+                    // start 14dp: the text's left edge aligns with the visible left edge of the + icon (20dp icon centered in a 40dp button, the glyph itself inset about 4dp more)
                     Box(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 4.dp)) {
                         val converting = vState is HoldToTalk.State.Converting
                         if (text.isEmpty() && !converting) {
@@ -271,7 +272,7 @@ internal fun Composer(
                                 if (ready) onSend()
                             }) else KeyboardActions.Default,
                         )
-                        // 服务商松开后在转:输入框里转圈,转好的字填进来
+                        // The provider is converting after release: a spinner in the composer, and the converted text is filled in
                         if (converting) VoiceConverting(Modifier.align(Alignment.CenterStart))
                         if (voiceGesture && vh != null) {
                             Box(Modifier.matchParentSize().holdToTalk(vh) { field.requestFocus(); keyboard?.show() })
@@ -295,7 +296,7 @@ internal fun Composer(
                         }
                         MainModelChip(mainModel, onClick = onMainModel, onReset = onResetMainModel, Modifier.padding(start = 2.dp))
                         Spacer(Modifier.weight(1f))
-                        // 话筒常驻:按住才听,点一下提示按住(引擎不可用则直接弹说明页);键盘出来以后长按输入框留给系统选字
+                        // The mic is always there: it only listens while held, a tap shows a hint to hold (if the engine is unavailable the explanation page opens directly); once the keyboard is up, long-pressing the composer is left to the system for text selection
                         if (vh != null) {
                             val hint = stringResource(R.string.voice_hold_to_talk)
                             Box(
@@ -305,7 +306,7 @@ internal fun Composer(
                                 Icon(MikaIcons.Mic, hint, Modifier.size(MikaSize.Icon), tint = c.ink)
                             }
                         }
-                        // 在干活时(任务在跑、Mika 在回话或派出的事在跑)没字就停止;写了字停止让位给发送,发出去的话交给 Mika
+                        // While working (a task running, Mika replying, or something dispatched running) stop shows when there is no text; once text is written, stop gives way to send, and the sent message goes to Mika
                         if ((busy || working) && !canSend) {
                             Box(
                                 Modifier.size(MikaSize.IconButton).clip(CircleShape)
@@ -316,7 +317,7 @@ internal fun Composer(
                             }
                         }
                         if (!(busy || working) || canSend) {
-                            // 可发时黑底白箭头(主操作);空输入灰底灰箭头——发送是主行动,空态也有圆底和＋/话筒拉开层级,但灰箭头表明还不可用。全用 token,深色主题自动反转
+                            // When sendable, a white arrow on black (primary action); with empty input, a gray arrow on gray: send is the primary action, so even when empty it has a round background and stands apart from +/mic, but the gray arrow shows it isn't available yet. All tokens, so the dark theme inverts automatically
                             Box(
                                 Modifier.size(MikaSize.IconButton)
                                     .clip(CircleShape)
@@ -337,5 +338,5 @@ internal fun Composer(
     }
 }
 
-/** 键盘高度报 0 之后要持续这么久才当作用户真的收起了键盘。 */
+/** After the keyboard height reports 0, it has to last this long before it counts as the user really hiding the keyboard. */
 private const val IME_HIDE_SETTLE_MS = 450L

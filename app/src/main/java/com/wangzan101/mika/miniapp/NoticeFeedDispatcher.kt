@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import android.app.Notification
@@ -40,17 +41,17 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 /**
- * 通知数据来源的分发（设计稿 §9.2）：通知监听收到一条，交到这里，在后台一条一条地办——
- * 按包名和正则挑出开着的通知类数据来源 → 取参数（命名组；写了 ai、还有列没取到时用轻量模型抽一次，选填的也补）→ 经 then 动作写入，
- * 来源记 `feed:<数据来源 id>`，不许 ask_mika。
+ * Dispatch for notification data sources (design doc §9.2): the notification listener hands each notification it receives to this class, and they are handled one by one in the background:
+ * pick the notification data sources that are on by package name and regex → get the parameters (named groups; when ai is set and some columns are still missing, the light model extracts once, filling optional ones too) → write through the then action,
+ * with the source recorded as `feed:<data source id>`; ask_mika is not allowed.
  *
- * - [apps]：(小应用 id, 当前清单, 登记)；退出了、没有开着的通知类数据来源时给空。只看 [FeedState.enabled] 的数据来源。
- * - [paused]：「暂停 Mika」期间不写，也不去问模型；这一条不记成办过，恢复后同一条再来照写。
- * - 同一条通知（同一个 key 加同样的正文）只办一次；记最近 [SEEN_MAX] 条，只在内存里。
- * - 通知正文是别的 App 写的：先截到 [MAX_TEXT] 个字；正则按条限时 [matchBudgetMs]（清单里的正则可能灾难性回溯，见 [match]），
- *   超时当没命中；问模型限时 [extractTimeoutMs]，超时、没回、回的不是 JSON 都当没取到：必填的不全这一条不写，齐了照写。
+ * - [apps]: (mini app id, current manifest, registry entry); empty after quitting or when no notification data source is on. Only data sources with [FeedState.enabled] are considered.
+ * - [paused]: during "Pause Mika" nothing is written and the model isn't asked; the notification isn't recorded as handled, so the same one arriving after resuming is written as usual.
+ * - The same notification (the same key plus the same body) is handled only once; the latest [SEEN_MAX] are remembered, in memory only.
+ * - Notification bodies are written by other apps: they are first cut to [MAX_TEXT] characters; each regex is time-limited to [matchBudgetMs] (regexes in the manifest may backtrack catastrophically, see [match]),
+ *   and a timeout counts as no match; asking the model is limited to [extractTimeoutMs], and a timeout, no reply or a non-JSON reply all count as nothing extracted: if required parameters are incomplete the notification is not written; if they are complete it is written anyway.
  *
- * [onPosted] 只把通知放进队列就返回，不挡通知监听的线程；队满时丢最早的（一下子来太多时宁可漏几条，不攒内存）。
+ * [onPosted] only puts the notification in the queue and returns, without blocking the listener's thread; when the queue is full the oldest is dropped (when too many come at once, better to miss a few than to pile up memory).
  */
 class NoticeFeedDispatcher(
     private val apps: () -> List<Triple<String, MiniAppManifest, MiniAppEntry>>,
@@ -58,27 +59,27 @@ class NoticeFeedDispatcher(
     private val extract: suspend (String) -> String?,
     private val paused: () -> Boolean,
     private val scope: CoroutineScope,
-    /** Mika 自己的包名：自己发的通知不算。 */
+    /** Mika's own package name: notifications Mika posts itself don't count. */
     private val ownPackage: String? = null,
     private val log: (String) -> Unit = {},
     private val matchBudgetMs: Long = MATCH_BUDGET_MS,
     private val extractTimeoutMs: Long = EXTRACT_TIMEOUT_MS,
-    /** 要人看见的（正则被停用）；默认同 [log]。 */
+    /** What a person needs to see (a regex being disabled); same as [log] by default. */
     private val warn: (String) -> Unit = log,
-    /** 跑正则的线程池；测试换成能等它跑完的。 */
+    /** Thread pool that runs the regexes; tests swap in one they can wait on to finish. */
     private val matchers: Executor = MATCHERS,
 ) {
     private class Pending(val pkg: String, val key: String, val text: () -> String?)
 
     private val queue = Channel<Pending>(QUEUE_MAX, BufferOverflow.DROP_OLDEST)
 
-    /** 办过的通知（key + 正文摘要），按先后；只在 [queue] 的那一个协程里读写。 */
+    /** Notifications already handled (key + body digest), in order; read and written only in the one coroutine of [queue]. */
     private val seen = LinkedHashSet<String>()
 
     /**
-     * 以下三样按（小应用 id、数据来源 id、正则）记，只在队列协程里读写：
-     * [stray] 超时被扔下、可能还在跑的那次匹配；[overruns] 接连超时的次数（按时跑完一次清零）；
-     * [tooSlow] 接连超时 [OVERRUNS_MAX] 次的，这个进程里不再匹配。
+     * The following three are keyed by (mini app id, data source id, regex) and read and written only in the queue coroutine:
+     * [stray] the match abandoned on timeout that may still be running; [overruns] the number of consecutive timeouts (reset by one run that finishes in time);
+     * [tooSlow] those that timed out [OVERRUNS_MAX] times in a row, which are no longer matched in this process.
      */
     private val stray = HashMap<String, FutureTask<*>>()
     private val overruns = HashMap<String, Int>()
@@ -92,14 +93,14 @@ class NoticeFeedDispatcher(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    // 一条办坏了不挡后面的
+                    // One notification failing doesn't block the ones after it
                     log("notice feed failed: ${e.javaClass.simpleName}")
                 }
             }
         }
     }
 
-    /** 一条通知：[text] 是标题加换行加正文。 */
+    /** One notification: [text] is the title, a newline, then the body. */
     fun onPosted(pkg: String, key: String, text: String) = enqueue(Pending(pkg, key) { text })
 
     private fun enqueue(p: Pending) {
@@ -121,14 +122,14 @@ class NoticeFeedDispatcher(
             for (pair in feeds) {
                 val h = match(id, pair, p.pkg, text, manifest) ?: continue
                 val (feed, state) = pair
-                // 前一个来源可能等过模型，发这次通知正文前先确认这个来源还是原配置。
+                // An earlier data source may have waited on the model; before sending this notification body, make sure this source still has its original configuration.
                 if (apps().none { (appId, current, enabled) ->
                         appId == id && enabled.version == entry.version && enabled.feeds[feed.id] == state && feed in current.feeds
                     }
                 ) continue
                 hit = true
-                // 问模型要时间，回来时可能已经暂停了。已经有数据来源写过的，这一条记成办过：
-                // 恢复后同一条再来不再写一遍（没轮到的那几条就漏了，宁漏不重）
+                // Asking the model takes time, so Mika may be paused by the time it returns. If some data source has already written, record this notification as handled:
+                // the same one arriving after resuming won't be written again (the remaining data sources that didn't get their turn miss it; better missed than duplicated)
                 val full = complete(h, manifest, text) ?: continue
                 if (paused()) {
                     if (wrote) remember(mark)
@@ -139,16 +140,16 @@ class NoticeFeedDispatcher(
                 if (result != null) wrote = true
             }
         }
-        // 暂停中途返回、一条也没写的不记：恢复后同一条再来照写。没有一条数据来源命中的也不记，免得占位
+        // If we returned midway because of a pause and nothing was written, don't record it: the same one arriving after resuming is written as usual. If no data source matched, don't record it either, so it doesn't take up a slot
         if (hit) remember(mark)
     }
 
     /**
-     * 一条数据来源对这条通知：正则在 [MATCHERS] 的线程上跑，从那条线程开跑算起最多等 [matchBudgetMs]；超时当没命中。
-     * 安卓的正则在原生代码里跑，打断不了，超时的那次只能扔下不等，所以：
-     * - 同一个正则上回扔下的那次还在跑，这回就不再开一条（每个正则最多一条扔下没跑完的线程），当没命中；
-     * - 接连超时 [OVERRUNS_MAX] 次才在这个进程里停用它（报 warn），偶尔一次慢（手机忙、通知特别长）不算；按时跑完一次就清零。
-     * 改了正则（存了新版本）的另起一份记录，照常匹配。
+     * One data source against this notification: the regex runs on a [MATCHERS] thread, waiting at most [matchBudgetMs] from when that thread starts running; a timeout counts as no match.
+     * Android regexes run in native code and can't be interrupted, so a timed-out run can only be abandoned, not waited for. Therefore:
+     * - if the run abandoned last time for the same regex is still going, no new one is started this time (each regex has at most one abandoned, unfinished thread), and it counts as no match;
+     * - it is disabled in this process (reported via warn) only after [OVERRUNS_MAX] consecutive timeouts; an occasional slow run (busy phone, very long notification) doesn't count; one run finishing in time resets the count.
+     * A changed regex (a new version saved) gets a separate record and is matched as usual.
      */
     private fun match(appId: String, pair: Pair<FeedDecl, FeedState>, pkg: String, text: String, manifest: MiniAppManifest): NoticeHit? {
         val name = "notice feed ${pair.first.id} of $appId"
@@ -168,11 +169,11 @@ class NoticeFeedDispatcher(
         }
         matchers.execute(task)
         return try {
-            // 线程起来之前的排队不算进时限
+            // Queueing before the thread starts doesn't count toward the time limit
             started.await(START_WAIT_MS, TimeUnit.MILLISECONDS)
             task.get(matchBudgetMs, TimeUnit.MILLISECONDS).also { overruns.remove(slow) }
         } catch (_: TimeoutException) {
-            // 不 cancel：cancel 了 isDone 就成真，看不出那条线程还在不在跑（反正也打断不了原生的正则）
+            // No cancel: after cancel, isDone becomes true and we can't tell whether that thread is still running (and the native regex can't be interrupted anyway)
             stray[slow] = task
             val n = (overruns[slow] ?: 0) + 1
             if (n >= OVERRUNS_MAX) {
@@ -191,8 +192,8 @@ class NoticeFeedDispatcher(
     }
 
     /**
-     * 要写的参数：写了 ai、还有列没取到（必填、选填都算，[NoticeHit.missing]）时问模型补一次；没写 ai 的不问。
-     * 必填的不全为 null（这一条不写）；必填齐了、只是选填的没补上（模型没回、回的不是 JSON）照样写，选填的空着。
+     * The parameters to write: when ai is set and some columns are still missing (required and optional both count, [NoticeHit.missing]), ask the model once to fill them; without ai, don't ask.
+     * Null when required ones are incomplete (this notification is not written); when the required ones are complete and only optional ones weren't filled (the model didn't reply, the reply wasn't JSON), it is written anyway with the optional ones empty.
      */
     private suspend fun complete(hit: NoticeHit, manifest: MiniAppManifest, text: String): NoticeHit? {
         val asIs = hit.takeIf { it.complete }
@@ -217,25 +218,25 @@ class NoticeFeedDispatcher(
     }
 
     companion object {
-        /** 通知正文最多看这么多字。 */
+        /** At most this many characters of a notification body are looked at. */
         const val MAX_TEXT = 2_000
-        /** 一条数据来源的正则对一条通知最多跑多久（从跑正则的线程起来算）。正常的正则对两千字是毫秒级，放宽些免得手机忙时误伤。 */
+        /** The longest one data source's regex may run against one notification (counted from when the regex thread starts). A normal regex takes milliseconds on two thousand characters; this is generous to avoid false hits when the phone is busy. */
         const val MATCH_BUDGET_MS = 1_000L
-        /** 接连超时这么多次才停用一个正则。 */
+        /** A regex is disabled only after this many consecutive timeouts. */
         const val OVERRUNS_MAX = 3
-        /** 等跑正则的线程起来最多等多久；过了就连同排队一起算进时限。 */
+        /** The longest to wait for the regex thread to start; past that, the queueing counts toward the time limit too. */
         private const val START_WAIT_MS = 5_000L
-        /** 问轻量模型补参数最多等多久。 */
+        /** The longest to wait for the light model to fill in parameters. */
         const val EXTRACT_TIMEOUT_MS = 30_000L
-        /** 记住办过的通知条数。 */
+        /** Number of handled notifications to remember. */
         const val SEEN_MAX = 500
-        /** 排队等着办的通知最多这么多条。 */
+        /** At most this many notifications wait in the queue. */
         private const val QUEUE_MAX = 64
         private const val TAG = "MiniAppNotice"
 
         /**
-         * 跑正则的线程：要多少开多少、闲了回收；守护线程，超时被扔下的那条不拦着进程退出。
-         * 普通优先级：最低优先级在手机忙时排不上，正常的正则也会被算成超时。
+         * Threads that run the regexes: as many as needed, reclaimed when idle; daemon threads, so one abandoned on timeout doesn't keep the process from exiting.
+         * Normal priority: at the lowest priority they can't get scheduled when the phone is busy, and normal regexes would also be counted as timeouts.
          */
         private val MATCHERS = ThreadPoolExecutor(0, Int.MAX_VALUE, 30L, TimeUnit.SECONDS, SynchronousQueue()) { r ->
             Thread(r, "miniapp-notice-match").apply {
@@ -246,9 +247,9 @@ class NoticeFeedDispatcher(
         @Volatile private var instance: NoticeFeedDispatcher? = null
 
         /**
-         * 进程里的那一个。建它不读盘（小应用运行时的构造只是摆好对象），读登记、清单、问模型都在后台办的时候才做。
-         * 总开关关着、完全退出期间、没有开着的通知类数据来源时 [apps] 给空（设计稿：关掉时通知分发不写）；
-         * 只列有开着的数据来源的小应用，别的不读清单。
+         * The single instance in the process. Creating it doesn't read disk (constructing the mini app runtime only sets up objects); reading the registry and manifests and asking the model happen only when the work is done in the background.
+         * [apps] is empty when the master switch is off, while fully quit, or when no notification data source is on (design doc: when turned off, notification dispatch doesn't write);
+         * only mini apps with a data source that is on are listed; the others' manifests aren't read.
          */
         fun get(context: Context): NoticeFeedDispatcher = instance ?: synchronized(this) {
             instance ?: run {
@@ -267,7 +268,7 @@ class NoticeFeedDispatcher(
         }
 
         /**
-         * 通知监听转来的一条：自己的通知不看；标题、正文到后台再读。在监听的线程上调，这里只入队，什么错都不往外抛。
+         * One notification forwarded by the notification listener: Mika's own notifications are ignored; the title and body are read later in the background. Called on the listener's thread; this only enqueues and never throws.
          */
         fun post(context: Context, sbn: StatusBarNotification) {
             val pkg = sbn.packageName ?: return
@@ -276,7 +277,7 @@ class NoticeFeedDispatcher(
             get(context).enqueue(Pending(pkg, sbn.key ?: return) { noticeText(extras) })
         }
 
-        /** 标题 + 换行 + 正文（长文优先）；都没有为 null。 */
+        /** Title + newline + body (long text preferred); null when there is none. */
         internal fun noticeText(title: CharSequence?, big: CharSequence?, text: CharSequence?): String? {
             val body = big?.takeIf { it.isNotBlank() } ?: text
             return listOfNotNull(title, body).map { it.toString().trim() }.filter { it.isNotEmpty() }
@@ -295,20 +296,20 @@ class NoticeFeedDispatcher(
             feedApps({ NoticeFeedListener.keepBound(app) }, { MiniApps.get(app).store.list() }, { MiniApps.get(app).store.manifest(it) })
 
         /**
-         * 通知分发要看的小应用：[on]（没退出、有开着的通知类数据来源）不成立就给空，也不读登记；
-         * 否则列出有开着的数据来源的小应用和清单。
+         * The mini apps notification dispatch must look at: empty when [on] (not quit, some notification data source on) doesn't hold, and then the registry isn't read either;
+         * otherwise lists the mini apps with a data source that is on, with their manifests.
          */
         internal fun feedApps(on: () -> Boolean, entries: () -> List<MiniAppEntry>,
             manifest: (String) -> MiniAppManifest): List<Triple<String, MiniAppManifest, MiniAppEntry>> {
-            // 先看记在内存里的「有没有开着的通知类数据来源」（含退出）：没有就不为每条通知读一遍登记
+            // First check the in-memory "is any notification data source on" (quitting included): if not, don't read the registry for every notification
             if (!on()) return emptyList()
             return entries().filter { e -> e.feeds.values.any { it.enabled } }.mapNotNull { e ->
-                // 一个小应用的清单读不出来不挡别的
+                // One mini app's unreadable manifest doesn't block the others
                 runCatching { Triple(e.id, manifest(e.id), e) }.getOrNull()
             }
         }
 
-        /** 用轻量模型（没配用主模型）抽一次；提示里已经把通知包好了，整段当一条消息发。没配模型为 null。 */
+        /** Extracts once with the light model (the main model if none is set); the prompt already wraps the notification, so the whole thing is sent as one message. Null when no model is configured. */
         private suspend fun extractWithLightModel(app: Context, prompt: String): String? {
             val providers = ProviderStore.get(app)
             val model = providers.modelFor(ModelRole.Light) ?: providers.modelFor(ModelRole.Main) ?: return null

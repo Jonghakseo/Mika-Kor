@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.device.DeviceProfiles
@@ -7,7 +8,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Main-thread policy only. Runtime binds the lease to a single Call and its InCallService. */
 internal class TelecomMuteLease private constructor(
     private val originalMuted: Boolean,
-    /** 本机静音会连注入上行一起静掉(见 [com.wangzan101.mika.core.device.VendorFamily.callMuteSilencesInjectedUplink]):不去静音手机麦克风,也不要求 Telecom 确认静音。 */
+    /** Muting on this phone also silences the injected uplink (see [com.wangzan101.mika.core.device.VendorFamily.callMuteSilencesInjectedUplink]): do not mute the phone microphone, and do not ask Telecom to confirm the mute. */
     private val keepMicOpen: Boolean = false,
 ) {
     enum class Release {
@@ -108,7 +109,7 @@ internal fun shellAudioStopDiagnostic(reason: String?): CallText? = when (val co
     }
 }
 
-/** 电话音频路由的数值摘要:后端、收音(rx)/发音(tx)设备类型码(AudioDeviceInfo.TYPE_*,-1 未知)、系统采集格式。 */
+/** Numeric summary of the phone audio route: backend, receive (rx) / transmit (tx) device type codes (AudioDeviceInfo.TYPE_*, -1 unknown), system capture format. */
 internal fun shellAudioRoute(mode: Int, rxDevice: Int, txDevice: Int, deviceRate: Int, deviceChannels: Int): String {
     val backend = when (mode) { 1 -> "direct"; 2 -> "redirect"; else -> "mode $mode" }
     val capture = if (deviceRate > 0) ", capture ${deviceRate}Hz/${deviceChannels}ch" else ""

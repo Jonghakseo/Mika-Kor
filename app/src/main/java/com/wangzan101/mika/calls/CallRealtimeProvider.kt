@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import kotlinx.coroutines.flow.Flow
@@ -8,7 +9,7 @@ interface CallRealtimeSession : AutoCloseable {
     val playbackTruncation: CallPlaybackTruncation? get() = null
     val inputSampleRate: Int get() = VolcRealtimeClient.INPUT_SAMPLE_RATE
     val outputSampleRate: Int get() = VolcRealtimeClient.OUTPUT_SAMPLE_RATE
-    /** 待播音频上限;按实时生成的协议 20 秒够用,比实时快的(OpenAI)要放宽。 */
+    /** Cap on audio waiting to play; 20 seconds is enough for protocols that generate in realtime, ones faster than realtime (OpenAI) need more. */
     val playbackBufferBytes: Int get() = CallPlaybackQueue.MAX_PENDING_BYTES
     val inputChunkBytes: Int get() = VolcRealtimeClient.INPUT_CHUNK_BYTES
     fun sendPcm16(bytes: ByteArray, byteCount: Int = bytes.size): Boolean
@@ -16,29 +17,29 @@ interface CallRealtimeSession : AutoCloseable {
     fun setMuted(muted: Boolean): Boolean
     fun sendToolResult(callId: String, result: JsonObject): Boolean = false
     /**
-     * 后台任务来了消息:等手上这句说完、用户也没在说话时再说,不打断;说不了返回 false(调用方改走别的路)。
-     * 收下的消息最后一定回一次 [ended]:说完了为 true;被插话打断、或没轮到说通话就断了为 false。
+     * A message came from a background task: say it after the current sentence is done and the user is not talking, without interrupting; returns false when it can't be said (the caller takes another path).
+     * An accepted message always gets exactly one [ended] call at the end: true when it was said; false when interrupted by a steer, or the call ended before its turn came.
      */
     fun sendNotice(text: String, ended: (spoken: Boolean) -> Unit = {}): Boolean = false
     /**
-     * 交给模型的一条提示(不是对方说的话,也不原样念):模型读了以后用自己的话接着说。排队、[ended] 的约定同 [sendNotice]。
-     * 协议没有能让模型接着回话的文字输入时返回 false,调用方改走别的路。
+     * A hint for the model (not something the other party said, and not read verbatim): after reading it the model continues in its own words. Queueing and the [ended] contract are as in [sendNotice].
+     * Returns false when the protocol has no text input that lets the model reply, and the caller takes another path.
      */
     fun sendCue(text: String, ended: (spoken: Boolean) -> Unit = {}): Boolean = false
 
-    /** 只给模型当背景的一条提示:加进上下文,不让它为此开口;协议没有这种输入时返回 false。 */
+    /** A hint for the model as background only: added to the context without making it speak; returns false when the protocol has no such input. */
     fun sendContext(text: String): Boolean = false
 
-    /** 会话要不要播放端回报真实播放进度([playbackPending]);按实时生成、不自己估播放进度的协议不要。 */
+    /** Whether the session wants the playback side to report real playback progress ([playbackPending]); protocols that generate in realtime and don't estimate playback progress themselves don't. */
     val tracksPlayback: Boolean get() = false
 
-    /** 播放端回报:最近一次清空之后送出的声音,还有 [ms] 毫秒没真正播出去(排在桥接队列、管道或播放轨里)。 */
+    /** Playback side report: of the audio sent since the last flush, [ms] milliseconds have not actually played yet (queued in the bridge queue, pipe or playback track). */
     fun playbackPending(ms: Long) {}
 
-    /** 接下来要说的这句话可以先准备(先合成好,说的时候不再等);协议自己生成声音的什么也不做。 */
+    /** The next sentence to say can be prepared in advance (synthesized first, so there is no wait when saying it); protocols that generate their own audio do nothing. */
     fun prepareSpeech(text: String) {}
 
-    /** 用户打字说的话,当成一句话来回;不支持返回 false。 */
+    /** What the user typed, treated as one spoken exchange; returns false when not supported. */
     fun sendUserText(text: String): Boolean = false
     override fun close()
 }
@@ -52,7 +53,7 @@ interface CallRealtimeProvider {
         credentials: VolcRealtimeCredentials,
         systemPrompt: String,
         enablePhoneDtmf: Boolean = false,
-        /** 电话工具说明用的语言,跟 [systemPrompt] 同一种;null 按中文。 */
+        /** Language of the call tool descriptions, the same as [systemPrompt]; null means Chinese. */
         languageTag: String? = null,
     ): CallRealtimeSession
 }

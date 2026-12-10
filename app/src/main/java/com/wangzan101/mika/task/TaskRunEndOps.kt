@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.diag.MikaLog
@@ -35,10 +36,10 @@ import com.wangzan101.mika.task.TaskService.Companion.TAG
 import com.wangzan101.mika.task.TaskService.Companion.cancel
 import com.wangzan101.mika.task.TaskService.Companion.answer
 
-// 任务服务:运行结束收尾、留着的页面与对话记录
+// Task service: end-of-run finish, kept pages and conversation records
 /**
- * 停止之后写交代,记成这一轮的回答(结局照旧是取消)。用进程级作用域在后台写:不挡着收尾、下一件事和再点停止,服务退出也写完。
- * 写好或写不成都从「正在整理」里拿掉。
+ * After stopping, write the wrap-up note and record it as this turn's answer (the outcome is still cancelled). Written in the background with the process-wide scope: it doesn't block the finish, the next thing, or tapping stop again, and finishes even if the service exits.
+ * Whether it gets written or not, remove it from "Wrapping up".
  */
 internal fun TaskService.summarizeStop(run: TaskRun, runId: String, draft: String?, store: ConversationStore) {
     MemoryRuntime.of(this).scope.launch(store.meter(run.conversationId)) {
@@ -54,7 +55,7 @@ internal fun TaskService.summarizeStop(run: TaskRun, runId: String, draft: Strin
     }
 }
 
-/** 失败通知仍只给短原因;对话里补上已确认的进度,下一次「继续」不会把它当成没做过。 */
+/** The failure notification still gives only the short reason; the conversation gets the confirmed progress, so the next "Continue" doesn't treat it as not done. */
 internal fun TaskService.summarizeFailure(run: TaskRun, runId: String, reason: String, store: ConversationStore) {
     MemoryRuntime.of(this).scope.launch {
         val text = runCatching { run.checkpointSummary() }
@@ -66,25 +67,25 @@ internal fun TaskService.summarizeFailure(run: TaskRun, runId: String, reason: S
     }
 }
 
-/** 任务收尾之后:都结束了就退出前台;还有别的任务就把前台交给它们,并放出排队的任务。 */
+/** After a task's finish: if all have ended, leave the foreground; if other tasks remain, hand the foreground to them and release queued tasks. */
 internal fun TaskService.onRunEnded(run: TaskRun, store: ConversationStore) {
     val wasShown = taskState.shownRun === run
     val started = center.onEnded(run)
-    // 收尾时替接班的拿着的屏幕锁交给第一个放出来的;没有放出来的(排着的被取消、同一对话还有任务在跑)就放开
+    // The screen wake lock held for the successor at the finish is handed to the first released task; if none was released (queued ones cancelled, the same conversation still has a running task), release it
     run.wakeHandoff?.let { lease ->
         run.wakeHandoff = null
         started.firstOrNull()?.let { it.wakeHandoff = lease } ?: lease.release()
     }
     publishRuns()
     if (wasShown) started.firstOrNull { it.conversationId == run.conversationId }?.show()
-    // 对话空出来就开始留给它的下一件,不等别的对话的任务
+    // When the conversation becomes idle, start the next one kept for it, without waiting for other conversations' tasks
     val ready = center.takeReady(run.conversationId)
     if (center.runs().isEmpty()) {
         if (ready.isNotEmpty()) {
             ready.forEach(::startFollowUp)
             return
         }
-        // 还留着一页在后台运行:前台通知换成它的,服务不退(进程靠它撑着);关掉时由 [onKeptPage] 退出
+        // A page is still kept running in the background: switch the foreground notification to its own, and the service doesn't exit (the process relies on it); when it is closed, [onKeptPage] exits
         val kept = keeper.page.value
         if (kept != null) {
             synchronized(notifyLock) {
@@ -102,18 +103,18 @@ internal fun TaskService.onRunEnded(run: TaskRun, store: ConversationStore) {
             return
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
-        // 先取编号再放开:放开之后才到的新任务会带来更新的编号,这里的 stopSelf 就不会把它停掉
+        // Take the ID first, then release: a new task that arrives after the release brings a newer ID, so the stopSelf here won't stop it
         val id = lastStartId
         taskState._busy.value = false
         stopSelf(id)
-        // 定时任务跑完、没别的任务、Mika 界面也不在前台:用户开了「跑完后退出」就退(闹钟照排,#962);条件检查派出了动作的等动作跑完
+        // A scheduled task finished, there are no other tasks, and the Mika UI isn't in the foreground either: if the user turned on "Quit Mika after scheduled tasks finish", quit (alarms stay scheduled, #962); when a condition check dispatched an action, wait for the action to finish
         val app = application as com.wangzan101.mika.MikaApp
         val flags = com.wangzan101.mika.settings.FeatureFlags.get(app)
         if (exitsAfterScheduledRun(run.provenance.origin, run.conditionCheck, flags.exitAfterScheduled(), flags.quitRequested(),
                 app.foreground.visible.value) { windowState(app, run.triggerWindowKey) }) com.wangzan101.mika.MikaQuit.exitAfterSchedule(app)
         return
     }
-    // 先换成「正在准备」:放出来的任务可能正好接过前台,通知不能还写着排队
+    // Switch to "Preparing" first: a released task may take over the foreground, and the notification must not still say queued
     started.forEach { it.dequeue() }
     if (foreground === run) center.running().firstOrNull()?.let { next ->
         foreground = next
@@ -130,9 +131,9 @@ internal fun TaskService.onRunEnded(run: TaskRun, store: ConversationStore) {
 }
 
 /**
- * 定时任务跑完后是否自动退出(#962)。条件检查办完、刚派出动作时(它那一次记成 [TriggerWindowState.ActionDispatched])不退:
- * 动作的启动请求可能还没到服务,这时退出会把动作拦掉;等动作那一轮跑完再按这里判断。条件不满足、检查出错的照常退。
- * [windowState] 只在条件检查、且前面几项都允许退出时才读(要读定时账本)。
+ * Whether to quit automatically after a scheduled task finishes (#962). Not when a condition check just finished and dispatched an action (that occurrence is recorded as [TriggerWindowState.ActionDispatched]):
+ * the action's start request may not have reached the service yet, and quitting now would block the action; once the action's turn finishes, judge again here. Unmet conditions and check errors quit as usual.
+ * [windowState] is only read for condition checks, and only when the preceding items all allow quitting (it has to read the schedule ledger).
  */
 internal fun exitsAfterScheduledRun(origin: RunOrigin, conditionCheck: Boolean, exitAfterScheduled: Boolean, quitRequested: Boolean,
     visible: Boolean, windowState: () -> TriggerWindowState?): Boolean =
@@ -143,8 +144,8 @@ private fun windowState(app: com.wangzan101.mika.MikaApp, key: String?): Trigger
     key?.let { k -> TriggerRuntime.snapshot(app).windows.firstOrNull { it.key == k }?.state }
 
 /**
- * 留着的那一页变了:还留着就发(或换)它的常驻通知——没有任务在跑时它就是前台通知;关掉了就撤掉通知,
- * 这时没有任务就退出前台、停掉服务。
+ * The kept page changed: if it is still kept, post (or replace) its persistent notification (when no task is running, it is the foreground notification); if it was closed, remove the notification,
+ * and if there is no task then, leave the foreground and stop the service.
  */
 internal fun TaskService.onKeptPage(page: com.wangzan101.mika.cap.web.KeptPage?) {
     val nm = getSystemService(NotificationManager::class.java)
@@ -161,7 +162,7 @@ internal fun TaskService.onKeptPage(page: com.wangzan101.mika.cap.web.KeptPage?)
     }
 }
 
-/** 留在后台的那一页的常驻通知:站点、离自动关还剩多久(倒计时),按钮「关闭网页」「打开对话」。 */
+/** The persistent notification of the page kept in the background: the site, the time left before it closes automatically (countdown), and the buttons "Close page" and "Open chat". */
 internal fun TaskService.keptNotification(page: com.wangzan101.mika.cap.web.KeptPage): Notification {
     val close = PendingIntent.getService(
         this, REQUEST_CLOSE_KEPT, Intent(this, TaskService::class.java).setAction(ACTION_CLOSE_KEPT_PAGE),
@@ -173,7 +174,7 @@ internal fun TaskService.keptNotification(page: com.wangzan101.mika.cap.web.Kept
         .setContentText(page.host)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
-        // 时间那里倒计时到自动关的那一刻(通知文字不会过时)
+        // The time field counts down to the moment it closes automatically (so the notification text never goes stale)
         .setWhen(page.closesAt).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
         .setContentIntent(openApp(page.conversationId))
         .addAction(Notification.Action.Builder(null, tr(R.string.kept_close), close).build())
@@ -182,12 +183,12 @@ internal fun TaskService.keptNotification(page: com.wangzan101.mika.cap.web.Kept
 }
 
 /**
- * 给模型的上文里,留页那一轮的页面此刻是不是还开着:记着「留着」却已经不在了(Mika 中途退出过)的,按已关算。
+ * In the context given to the model, whether the page of a turn that kept a page is still open right now: one recorded as "kept" but no longer there (Mika exited in between) counts as closed.
  */
 internal fun TaskService.withKeptState(t: Turn): Turn =
     if (t.keptPage != null && t.keptPageClosed == null && keeper.page.value?.runId != t.runId) t.copy(keptPageClosed = KeptPageClose.AppExit.wire) else t
 
-/** 任务结束时记一轮,后续消息可带上它作参考。写盘失败不影响任务结果。 */
+/** Record a turn when the task ends, so later messages can bring it along as reference. A disk write failure doesn't affect the task result. */
 internal fun TaskService.recordTurn(store: ConversationStore, run: TaskRun, end: TaskState, runId: String?, files: List<SharedFile> = emptyList(),
     audios: List<com.wangzan101.mika.core.agent.GeneratedAudio> = emptyList(),
     photos: List<com.wangzan101.mika.core.agent.GeneratedPhoto> = emptyList(),
@@ -196,7 +197,7 @@ internal fun TaskService.recordTurn(store: ConversationStore, run: TaskRun, end:
     finished: List<String> = emptyList()) {
     val goal = run.shownGoal
     val turn = when (end) {
-        // 没核对过的(聊天、回答里没有可核对的值)和核实过的一样记成 succeeded;核对过却没能核实的才记 unverified
+        // Unchecked ones (chat, or no checkable value in the answer) are recorded as succeeded, the same as verified ones; only those checked but not verifiable are recorded as unverified
         is TaskState.Succeeded -> if (end.doubtful) Turn(goal, end.answer, "unverified", end.note, unconfirmed = end.unconfirmed, verified = false)
             else Turn(goal, end.answer, "succeeded", verified = end.verified.takeIf { end.reviewed })
         is TaskState.Failed -> Turn(goal, end.reason, "failed")
@@ -204,9 +205,9 @@ internal fun TaskService.recordTurn(store: ConversationStore, run: TaskRun, end:
         else -> return
     }.copy(runId = runId, remoteTaskId = run.mcpExternalId, steers = steers, groups = groups, interruptedReplies = interrupted, finishedReplies = finished,
         audios = audios, photos = photos, videos = videos, miniapps = run.miniapps.value)
-        // 这一轮留下了一页:记下站点(已经关了的连同原因),对话页那一轮下面据此显示
+        // This turn kept a page: record the site (with the reason if it is already closed), which the chat screen shows under that turn
         .let { t -> keeper.recordFor(runId)?.let { (host, closed) -> t.copy(keptPage = host, keptPageClosed = closed) } ?: t }
-    // 带上创建时的对话代次:对话在收尾前被删了的话,这一轮写不回去(不会把已删的对话写回来)
+    // Carry the conversation generation from creation: if the conversation was deleted before the finish, this turn can't be written back (a deleted conversation won't be written back)
     runCatching { store.append(run.conversationId, turn, files, runEpoch = run.conversationEpoch) }
         .onFailure { MikaLog.w(TAG, "could not save conversation turn", it) }
 }

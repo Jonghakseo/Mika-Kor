@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.frontdesk
 
 import com.wangzan101.mika.core.learn.memory.MemoryIndex
@@ -7,18 +8,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** 放进前台上下文的相关记忆总共最多这么多字。 */
+/** At most this many characters in total of relevant memories go into the front desk context. */
 const val DESK_MEMORY_MAX_CHARS = 1_500
 
-/** 每句话最多取这么多条相关记忆。 */
+/** At most this many relevant memories are taken per message. */
 private const val DESK_MEMORY_ITEMS = 5
 
-/** 查一次记忆最多等这么久;读记忆文件卡住时只少这一段,前台照常说话。 */
+/** How long one memory lookup may wait at most; when reading the memory file hangs, only this part is missing and the front desk talks as usual. */
 const val DESK_MEMORY_TIMEOUT_MS = 3_000L
 
 /**
- * 前台每句用户原话的相关记忆:记忆总开关([enabled])开着时按这句话检索,一条一行,总长不超过 [DESK_MEMORY_MAX_CHARS];
- * 开关关着、没检索到、或超过 [timeoutMs] 还没读出来时为 null。只读本机记忆,不联网。
+ * Relevant memories for each of the user's own words at the front desk: when the memory master switch ([enabled]) is on, search by this message, one per line, total length within [DESK_MEMORY_MAX_CHARS];
+ * null when the switch is off, nothing was found, or nothing was read within [timeoutMs]. Only reads local memory, no network.
  */
 class AppDeskMemory(
     private val enabled: () -> Boolean,
@@ -38,7 +39,7 @@ class AppDeskMemory(
             val line = "- " + item.content
             val next = if (out.isEmpty()) line else "\n$line"
             if (out.length + next.length > DESK_MEMORY_MAX_CHARS) {
-                // 第一条就超长时截短放进去,别的放不下就不放了。
+                // When the first one is already too long, it is truncated and put in; others that don't fit are left out.
                 if (out.isEmpty()) out.append(line.takeWhole(DESK_MEMORY_MAX_CHARS))
                 break
             }

@@ -7,11 +7,11 @@ import com.wangzan101.mika.settings.ui.SettingsDestination.ModelRoute
 import com.wangzan101.mika.settings.ui.SettingsDestination.Page
 
 /**
- * 设置搜索能找到的页面和页内条目。顺序就是同分时的先后,按设置首页从上到下、再到各级子页排。
+ * The pages and in-page items settings search can find. The order is the tie-break order: from top to bottom of the settings home page, then through each level of sub-pages.
  *
- * 加了新的设置子页([SettingsPage]),在这里登记一条,或者在 [unindexedPages] 写明为什么不登记;
- * `SettingsSearchIndexTest` 会核对两边。条目的标题、所在位置和同义选项都用设置里本来的字符串资源,
- * 所以 13 种界面语言自动跟上,不另写关键词。
+ * When adding a new settings sub-page ([SettingsPage]), register an entry here, or state in [unindexedPages] why it isn't registered;
+ * `SettingsSearchIndexTest` checks both sides. Entry titles, locations and synonyms all use the existing string resources from settings,
+ * so all 13 UI languages follow automatically, without separate keywords.
  */
 internal object SettingsSearchIndex {
     private val MODEL = R.string.settings_model
@@ -161,17 +161,17 @@ internal object SettingsSearchIndex {
         SettingsSearchEntry("about", SettingsDestination.About, R.string.settings_about),
     )
 
-    /** 设置里有、但不进搜索的子页,和不登记的原因。 */
+    /** Sub-pages that exist in settings but are not in search, with the reason they aren't registered. */
     val unindexedPages: Map<SettingsPage, String> = mapOf(
         SettingsPage.Home to "设置首页本身,搜索框就在这一页",
         SettingsPage.Calls to "设置首页已没有这一行,通话设置从「实时语音」进入;搜索不另开一条到不了的旧路",
     )
 
-    /** 在 [have] 这些能力下设置里看得到的条目。 */
+    /** The entries visible in settings given the capabilities in [have]. */
     fun available(have: Set<SettingsRequirement>): List<SettingsSearchEntry> =
         entries.filter { e -> e.requires.let { it == null || it in have } }
 
-    /** 按当前界面语言取字([text] 由字符串资源编号取字)。 */
+    /** Fetches text in the current UI language ([text] fetches text by string resource ID). */
     fun resolve(entries: List<SettingsSearchEntry>, text: (Int) -> String): List<SettingsSearchItem> =
         entries.map { e ->
             SettingsSearchItem(e, text(e.title), e.path.joinToString(PATH_SEPARATOR) { text(it) }, e.aliases.map(text))

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.model
 
 import com.wangzan101.mika.calls.CallVoiceProtocol
@@ -73,7 +74,7 @@ class LegacyVoiceMigration(
                 models = models.values.toList(),
                 selections = VoiceSelections(
                     stt = legacySpeech.selection.toSttSelection(),
-                    // 全新安装(没有旧朗读选择)默认落在内置系统 TTS;已有的云端选择原样保留。
+                    // A fresh install (no old read-aloud selection) defaults to the built-in system TTS; an existing cloud selection is kept unchanged.
                     tts = legacyTts.choice?.ref() ?: TtsSelectionController.SYSTEM_TTS_REF,
                     realtime = legacyRealtime.profiles.firstOrNull {
                         it.profile.id == legacyRealtime.activeProfileId

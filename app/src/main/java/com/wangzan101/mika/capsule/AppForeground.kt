@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import android.app.Activity
@@ -8,12 +9,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Mika 自己的界面(对话页、网页接管页等任一 Activity)此刻是否看得见:数已经 onStart、还没 onStop 的 Activity。
- * 转屏这类重建时旧的先停、新的再起,中间不算离开前台。由 App 在启动时登记,只在主线程回调。
+ * Whether Mika's own UI (any Activity, such as the chat screen or the web takeover page) is visible at this moment: counts Activities that are past onStart and not yet onStop.
+ * On a recreation like rotation the old one stops before the new one starts, and that gap does not count as leaving the foreground. Registered by the app at startup; callbacks only on the main thread.
  */
 class AppForeground : Application.ActivityLifecycleCallbacks {
     private var started = 0
-    /** 因为重建而停下、新实例还没起来的个数。 */
+    /** How many stopped for a recreation whose new instance has not started yet. */
     private var recreating = 0
     private val _visible = MutableStateFlow(false)
     val visible: StateFlow<Boolean> = _visible.asStateFlow()

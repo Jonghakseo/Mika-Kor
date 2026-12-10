@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.export
 
 import android.app.Activity
@@ -10,9 +11,9 @@ import android.print.PrintDocumentAdapter
 import android.print.PrintManager
 
 /**
- * 导出 PDF:把这次的 HTML 导出(附件和截图都在暂存目录里)放进一个不显示的 WebView,排版好后交给系统打印,
- * 用户在系统打印界面选「另存为 PDF」。系统打印和「另存为 PDF」是安卓自带的,所有手机都有,不用另带 PDF 库。
- * 打印界面关掉(存了或取消)后释放 WebView 和暂存目录。
+ * Export PDF: put this HTML export (attachments and screenshots are all in the staging directory) into a hidden WebView, lay it out and hand it to system printing,
+ * where the user picks "Save as PDF" in the system print UI. System printing and "Save as PDF" come with Android and exist on every phone, so no separate PDF library is needed.
+ * After the print UI closes (saved or cancelled), the WebView and staging directory are released.
  */
 internal object ExportPdf {
     fun print(activity: Activity, preview: ExportPreview.Html, jobName: String) {

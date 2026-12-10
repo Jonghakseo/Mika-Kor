@@ -1,13 +1,14 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 /**
  * Accepts only an unambiguous closing from a caller's or assistant's final utterance. No transcript is retained.
  *
- * 中文和其他语言分两条路径各判各的,任一条认下就算:中文路径的规则和切分与原来逐字相同(只多认繁体字形),
- * 其他语言的词表、否定和转述规则都不影响中文。
+ * Chinese and other languages are judged on two separate paths, and either one accepting counts: the rules and splitting of the Chinese path are exactly the same as before (only also recognizing traditional characters),
+ * and the word lists, negation and reported-speech rules of other languages do not affect Chinese.
  */
 internal object CallFarewellPolicy {
-    // --- 中文(简体、繁体) ---
+    // --- Chinese (simplified, traditional) ---
     private const val ZH_THANKS = "[谢謝]{2}(?:你|您)?(?:啊|了)?|多[谢謝]|辛苦了"
     private const val ZH_COURTESY = "好(?:的|吧|啊)?|行(?:吧|啊)?|嗯{1,3}|那(?:好吧?)?|$ZH_THANKS"
     private const val ZH_CLOSING_CONTEXT = "(?:那)?就(?:先)?[这這][样樣]吧|(?:我[这這][边邊]|我)?[没沒](?:有)?[别別]的事了|不打[扰擾]了|(?:改天|回[头頭])再聊"
@@ -66,7 +67,7 @@ internal object CallFarewellPolicy {
             "tạm\\s+biệt|chào\\s+tạm\\s+biệt|hẹn\\s+gặp\\s+lại|" +
             "ลาก่อน|บ๊ายบาย|tot\\s+ziens|doei|do\\s+widzenia"
 
-    // 挂断只认自述(我要挂了)或请对方挂(你可以挂了);光一个动词「colgar」「hang up」可能是在问、在转述,不算
+    // Hanging up is only accepted as a self-statement (I'm hanging up) or asking the other party to hang up (you can hang up now); a bare verb like "colgar" or "hang up" may be a question or reported speech and does not count
     private const val MULTI_HANGUP =
         "(?:i(?:'m|\\s+am)\\s+)?hanging\\s+up(?:\\s+now)?|" +
             "(?:i(?:'ll|\\s+will)|i(?:'m|\\s+am)\\s+going\\s+to|i(?:'m|\\s+am)\\s+gonna|let\\s+me|you\\s+can|you\\s+may|please|go\\s+ahead\\s+and)\\s+" +
@@ -90,7 +91,7 @@ internal object CallFarewellPolicy {
     private val zhBefore = Regex("(?:$ZH_COURTESY)|(?:$ZH_CLOSING_CONTEXT)")
     private val zhAfter = Regex(ZH_THANKS)
     private val zhQuoteOrQuestion = "?？\"'“”‘’「」『』《》〈〉＂＇"
-    // 「就说到这里」是收尾(见 zhSettledEnding),不算教对方怎么说
+    // "就说到这里" (let's leave it there) is a closing (see zhSettledEnding), not teaching the other party what to say
     private val zhReportedSpeech = Regex(
         "例如|比如|[举舉]例|示例|假如|假[设設]|假[设設][说說]|引用|原[话話]|(?:的|[这這])句(?:[话話])?|" +
             "(?:可以|可|建[议議]|不妨|就|[应應][该該]|[请請]|要|[试試][着著]|用[来來])(?:先|直接|跟\\S{1,8}|[对對]\\S{1,8}|[这這][么麼]|[这這][样樣])?(?:[说說](?!到[这這][里裡])|回答|回[复覆復]|念)|" +
@@ -99,12 +100,12 @@ internal object CallFarewellPolicy {
     private val zhSettledEnding = Regex(
         "(?:那|好|行)?(?:我[们們])?(?:就(?:先)?[这這][样樣]|先[这這][样樣]|(?:就|先)(?:到[这這][里裡]|聊到[这這][里裡]|[说說]到[这這][里裡]))(?:吧|了)?|" +
             "(?:那)?(?:我)?(?:就)?(?:先)?不打[扰擾](?:您|你)?了|祝您(?:[顺順]利|生活愉快)|" +
-            // 约好时间后的「那周五见」「到时候见」,以及句末单独一句「再见」,也是收尾
+            // After agreeing on a time, "那周五见" (see you Friday) and "到时候见" (see you then), and a standalone "再见" (goodbye) at the end, are also closings
             "(?:那|好|好的|好呀|行)?(?:咱[们們]|我[们們])?(?:就)?(?:$ZH_SEE_WHEN)[见見](?:啦|了|哈|呀)?|" +
             "(?:那|好|好的|好呀|行)?(?:$ZH_GOODBYE){1,2}",
     )
 
-    // --- 其他语言:按小写、保留单词间空格匹配 ---
+    // --- Other languages: matched lowercased, keeping the spaces between words ---
     private val multiSplitClause = Regex("[,，、。.!！；;।،·~～…]+")
     private val boundaryQuote = Regex("(?:^|[\\s:：,，(（])['’]|['’](?:$|[\\s,，.。!！)）])")
     private val alwaysQuoteOrQuestion = "?？¿؟\"“”「」『』《》〈〉＂"
@@ -177,7 +178,7 @@ internal object CallFarewellPolicy {
     private fun hasDisqualifyingQuoteOrQuestion(text: String): Boolean =
         text.any { it in alwaysQuoteOrQuestion } || boundaryQuote.containsMatchIn(text)
 
-    // 「¡」只标出感叹句的开头,先去掉;不当分句符,前面还有话的「se dice ¡adiós!」就不会只剩道别
+    // "¡" only marks the start of an exclamation, so it is removed first; it is not a clause separator, so "se dice ¡adiós!" with words before it does not end up as just a goodbye
     private fun multiClauses(text: String): List<String> =
         text.replace("¡", "").split(multiSplitClause).map { it.replace(spaces, " ").trim().lowercase() }.filter(String::isNotEmpty)
 

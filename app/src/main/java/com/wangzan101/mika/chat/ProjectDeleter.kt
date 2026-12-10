@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat
 
 import kotlinx.coroutines.CancellationException
@@ -9,14 +10,14 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.CoroutineContext
 
 /**
- * 删掉一个项目会连带什么:有多少条对话、多少个运行中或排队中的任务、绑在这些对话上的定时任务数(定时计划保留),
- * 以及项目外、由这些对话派活开的子对话数(保留,删完回到对话列表里)。
+ * What deleting a project takes with it: how many conversations, how many running or queued tasks, the number of scheduled tasks bound to these conversations (the schedules are kept),
+ * and the number of child conversations outside the project dispatched by these conversations (kept; after the deletion they go back to the conversation list).
  */
 data class ProjectDeleteImpact(val conversations: Int, val runningTasks: Int, val schedules: Int, val keptChildren: Int = 0)
 
 /**
- * 删掉一个项目:停掉项目内所有对话在跑或排队的任务并等它们收尾,删除项目内对话历史和项目定义,
- * 然后删除项目共享工作区(`p-<projectId>`)并清理对应导入记录。定时计划保留。
+ * Deletes a project: stops the running or queued tasks of all conversations in the project and waits for them to finish, deletes the project's conversation history and the project definition,
+ * then deletes the project's shared workspace (`p-<projectId>`) and clears the related import records. Schedules are kept.
  */
 class ProjectDeleter(
     private val projects: ProjectStore,
@@ -48,7 +49,7 @@ class ProjectDeleter(
             withTimeoutOrNull(stopWaitMs) { active.first { current -> current.none { it in memberSet } } }
         }
         val deletedIds = withContext(io) {
-            // 停完任务后重新收集一次成员(期间可能有新落盘的旁文件)，然后删记录与项目定义
+            // After the tasks have stopped, collect the members once more (new side files may have been written to disk in the meantime), then delete the records and the project definition
             val allMembers = (memberIds + memberConversationIds(projectId)).distinct()
             for (id in allMembers) {
                 forgetRemoteTasks(id)
@@ -62,9 +63,9 @@ class ProjectDeleter(
     }
 
     /**
-     * 项目里的对话:存下了首轮、旁文件指向这个项目的,加上任务在跑或排队、首轮还没存下的。
-     * 新对话发出首句时先写 `.project` 旁文件,首轮等任务收尾才写进对话文件,[ConversationStore.list] 里还没有它;
-     * 漏掉它,删项目时它的任务不停,收尾时又把对话写回来。
+     * The conversations in a project: those whose first turn is stored and whose side file points at this project, plus those with a running or queued task whose first turn is not stored yet.
+     * When a new conversation sends its first message, the `.project` side file is written first; the first turn is written into the conversation file only when the task finishes, so [ConversationStore.list] does not have it yet;
+     * if it is missed, deleting the project does not stop its task, and when the task finishes it writes the conversation back.
      */
     fun memberConversationIds(projectId: String): List<String> =
         (conversations.list(includeArchived = true).filter { it.projectId == projectId }.map { it.id } +

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls.ui
 
 import androidx.compose.foundation.layout.Arrangement
@@ -71,7 +72,7 @@ import com.wangzan101.mika.voice.ui.tryChoice
 import com.wangzan101.mika.voice.ui.voiceOptions
 
 /**
- * 「电话用的听和说」: phone calls follow the voice settings by default, or get their own call mode and models
+ * "Listen and speak for phone calls": phone calls follow the voice settings by default, or get their own call mode and models
  * (an 8 kHz phone recognizer, a calmer voice). Device recognition only hears the microphone, so it is never offered
  * for listening on a call.
  */
@@ -91,7 +92,7 @@ internal fun CallVoiceScreen(runtime: CallRuntime, onBack: () -> Unit, onOpenSer
     val s = snapshot.selections
     val follows = s.callEngine == null && s.callStt == null && s.callTts == null && s.callRealtime == null
     val engine = s.resolvedCallEngine
-    // 通话只用云端听写:语音输入选的是手机自带识别或本机语音包时,通话没有可沿用的
+    // Calls only use cloud listening: when voice input uses the phone's built-in recognition or an on-device voice pack, there is nothing for calls to reuse
     val sharedListen = (s.stt as? SttSelection.Model)?.ref?.takeIf { it.usableForCalls() }
 
     fun run(action: suspend () -> CallActionResult) {
@@ -265,7 +266,7 @@ internal fun callVoiceSummary(runtime: CallRuntime): String {
 }
 
 /**
- * 「手机通话音频」: how call audio reaches Mika on this phone, and the user's confirmation that both directions work.
+ * "Phone call audio": how call audio reaches Mika on this phone, and the user's confirmation that both directions work.
  * Auto-answer stays blocked until that confirmation, for the route in use.
  */
 @Composable

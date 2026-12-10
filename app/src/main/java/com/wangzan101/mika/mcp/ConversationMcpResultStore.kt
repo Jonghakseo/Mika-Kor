@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.mcp
 
 import com.wangzan101.mika.cap.sandbox.SandboxDirs
@@ -7,8 +8,8 @@ import com.wangzan101.mika.core.workspace.SandboxPaths
 import java.util.UUID
 
 /**
- * 外部 MCP 工具的长结果和结果里的二进制(图片、音频、文件)写进当前任务工作区,模型可以用 read_file 等工具读。
- * 只写 `mcp-results/`,文件名里的 server/tool 只保留安全字符。
+ * Long results of external MCP tools and binaries in results (images, audio, files) are written to the current task workspace, where the model can read them with read_file and other tools.
+ * Writes only to `mcp-results/`; the server/tool in file names keeps only safe characters.
  */
 class ConversationMcpResultStore(
     private val dirs: SandboxDirs,
@@ -42,7 +43,7 @@ class ConversationMcpResultStore(
             "text/plain" to "txt", "text/csv" to "csv", "text/html" to "html",
         )
 
-        /** 按 mime 给扩展名,让 read_file / 看图 / 播放这些工具认得出类型;不认识的用 bin。 */
+        /** Gives an extension by mime type so tools such as read_file / view image / playback recognize the type; unknown ones get bin. */
         internal fun extension(mimeType: String): String =
             EXTENSIONS[mimeType.substringBefore(';').trim().lowercase()] ?: "bin"
     }

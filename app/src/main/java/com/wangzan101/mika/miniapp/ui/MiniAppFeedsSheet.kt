@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp.ui
 
 import android.app.NotificationManager
@@ -52,25 +53,25 @@ import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 
-/** 一条数据来源行尾放什么：开关，或者（通知类、关着、没有通知使用权时）「去开通知使用权」。 */
+/** What goes at the end of a data source row: the switch, or (for a notification source that is off, without notification access) "Turn on notification access". */
 enum class FeedControl { Switch, GrantAccess }
 
-/** 没有通知使用权时开不了通知类数据来源，按钮换成去开使用权；已经开着的照样给开关，能关掉。 */
+/** Without notification access a notification data source can't be turned on, so the button becomes one to grant access; one that is already on still gets a switch, so it can be turned off. */
 internal fun feedControl(notification: Boolean, enabled: Boolean, authorized: Boolean): FeedControl =
     if (notification && !enabled && !authorized) FeedControl.GrantAccess else FeedControl.Switch
 
-/** 通知类数据来源此刻认哪些应用：用户绑定的优先，没绑时用清单写的（和通知分发的规则一样）；空表示所有应用。别的种类为空。 */
+/** Which apps a notification data source recognizes at this moment: those bound by the user first, otherwise those in the manifest (the same rule as notification dispatch); empty means any app. Empty for other kinds. */
 internal fun shownApps(state: FeedState?, feed: FeedDecl): List<String> {
     val on = feed.on.notification ?: return emptyList()
     return state?.apps.orEmpty().ifEmpty { on.apps }
 }
 
-/** 面板里要的：当前版本的数据来源、各自的开关状态、通知使用权、用到的应用名字。 */
+/** What the sheet needs: the current version's data sources, the switch state of each, notification access, and the names of the apps involved. */
 private class FeedsView(val feeds: List<FeedDecl>, val states: Map<String, FeedState>, val authorized: Boolean, val labels: Map<String, String>)
 
 /**
- * 「数据来源」面板（设计稿 §9）：每条一行，标题、种类和什么时候、开关。通知类点这一行选记哪些应用的通知；
- * 没有通知使用权时开不了，行尾换成「去开通知使用权」（回到页面时重新看一次）。开关在后台办（排计划、改登记），办的时候都点不了。
+ * The "Data sources" sheet (design doc §9): one row each with title, kind and timing, and a switch. Tapping a notification row picks which apps' notifications to record;
+ * without notification access it can't be turned on, and the end of the row becomes "Turn on notification access" (checked again on returning to the page). Switching happens in the background (scheduling plans, updating the registry), and nothing can be tapped meanwhile.
  */
 @Composable
 fun MiniAppFeedsSheet(appId: String, onDismiss: () -> Unit) {
@@ -99,7 +100,7 @@ fun MiniAppFeedsSheet(appId: String, onDismiss: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf<FeedDecl?>(null) }
 
-    /** 开关、换应用都在后台办；办完重读。 */
+    /** Switching and changing apps both happen in the background; reread afterwards. */
     fun change(block: () -> Boolean) {
         if (busy) return
         busy = true
@@ -163,7 +164,7 @@ fun MiniAppFeedsSheet(appId: String, onDismiss: () -> Unit) {
             onDone = { apps ->
                 picking = null
                 change {
-                    // 开着时重开一次（通知类只改登记）；关着时只记下来，下次开时用
+                    // If it is on, turn it on again (notification sources only update the registry); if it is off, just record it for the next time it is turned on
                     if (state?.enabled == true) MiniAppFeeds.enable(context, appId, f.id, apps).isSuccess
                     else true.also {
                         mini.store.update(appId) { e -> e.copy(feeds = e.feeds + (f.id to (e.feeds[f.id] ?: FeedState()).copy(apps = apps))) }
@@ -174,7 +175,7 @@ fun MiniAppFeedsSheet(appId: String, onDismiss: () -> Unit) {
     }
 }
 
-/** 种类和什么时候：「定时 · 每天 09:00」「网页条件 · 每 60 分钟检查一次」「通知 · 来自 微信」。 */
+/** Kind and timing: "Scheduled · daily at 09:00", "Web check · checks every 60 min", "Notifications · from WeChat". */
 @Composable
 internal fun describe(f: FeedDecl, appLabels: List<String>): String {
     val kind: String
@@ -203,13 +204,13 @@ internal fun describe(f: FeedDecl, appLabels: List<String>): String {
     return "$kind · $detail"
 }
 
-/** 星期几（1..7 为周一到周日）按界面语言的简称。 */
+/** Days of the week (1..7 for Monday to Sunday) as short names in the UI language. */
 private fun days(weekdays: List<Int>): String = weekdays.filter { it in 1..7 }.distinct().sorted()
     .joinToString(", ") { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, uiLocale()) }
 
 /**
- * Mika 有没有通知使用权。直接问通知服务（和 ProactiveRuntime.authorized 同一个判断），
- * 不经 `MikaApp.proactive`：那会把主动能力的运行时建起来，只是看一眼面板不该有这个副作用。
+ * Whether Mika has notification access. Asks the notification service directly (the same check as ProactiveRuntime.authorized),
+ * not through `MikaApp.proactive`: that would build the Proactive runtime, and just glancing at a sheet shouldn't have that side effect.
  */
 private fun listenerAccess(context: Context): Boolean = runCatching {
     context.getSystemService(NotificationManager::class.java)
@@ -217,8 +218,8 @@ private fun listenerAccess(context: Context): Boolean = runCatching {
 }.getOrDefault(false)
 
 /**
- * 去系统的通知使用权页。先启用监听组件：它默认是停用的，主动能力没开过时那一页里没有 Mika。启用只是一次组件状态的改动，
- * 不读盘，在点按钮的线程上做。
+ * Goes to the system's notification access page. Enables the listener component first: it is disabled by default, and if Proactive was never turned on, Mika isn't listed on that page. Enabling is just one component state change,
+ * doesn't read disk, and is done on the thread of the button tap.
  */
 private fun openListenerSettings(context: Context) {
     ListenerComponent.enable(context)
@@ -227,12 +228,12 @@ private fun openListenerSettings(context: Context) {
     }
 }
 
-/** 选应用面板里的一项。 */
+/** One item in the app picker sheet. */
 private class PickApp(val pkg: String, val label: String)
 
 /**
- * 选记哪些应用的通知：手机上能打开的应用（加上已经选了的），按名字排，可搜索，点一下勾上或去掉；
- * 「所有应用」清掉选择（清单写了应用时回到清单写的）。点「完成」才生效。应用列表在后台读。
+ * Picks which apps' notifications to record: apps that can be opened on the phone (plus those already picked), sorted by name, searchable; tap one to check or uncheck it;
+ * "Any app" clears the selection (back to the manifest's apps when the manifest names some). Takes effect only on "Done". The app list is read in the background.
  */
 @Composable
 private fun AppPickerSheet(chosen: List<String>, onDismiss: () -> Unit, onDone: (List<String>) -> Unit) {
@@ -270,7 +271,7 @@ private fun AppPickerSheet(chosen: List<String>, onDismiss: () -> Unit, onDone: 
     }
 }
 
-/** 桌面上能打开的应用（不含 Mika 自己）加上 [chosen] 里的，按名字排。 */
+/** Apps that can be opened from the home screen (excluding Mika itself) plus those in [chosen], sorted by name. */
 private fun launcherApps(context: Context, chosen: List<String>): List<PickApp> {
     val pm = context.packageManager
     val launchable = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)

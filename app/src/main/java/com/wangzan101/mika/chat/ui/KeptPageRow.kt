@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import androidx.compose.foundation.background
@@ -37,15 +38,15 @@ import kotlinx.coroutines.delay
 
 private val RowShape = MikaShapes.Button
 
-/** 一轮下面留页的那一行该怎么显示:还开着(绿色那一行,能关)、已经关了(一句灰字)、或这一轮没留页。 */
+/** How the kept-page row under a turn shows: still open (the green row, can be closed), already closed (a line of gray text), or this turn kept no page. */
 sealed interface KeptRow {
     data class Live(val page: KeptPage) : KeptRow
     data class Closed(val reason: String?) : KeptRow
 
     companion object {
         /**
-         * [ex] 那一轮下面显示什么:此刻留着的 [live] 就是这一轮留的,是 [Live];这一轮记着留过页、而它已经不在了,是 [Closed]
-         * (没记下原因的按 Mika 退出了说);别的为 null。
+         * What shows under turn [ex]: when the currently kept [live] is the one this turn kept, it is [Live]; when this turn recorded keeping a page and that page is gone, it is [Closed]
+         * (with no recorded reason, it is said as Mika quit); otherwise null.
          */
         fun of(ex: Exchange, live: KeptPage?): KeptRow? = when {
             live != null && ex.runId != null && live.runId == ex.runId -> Live(live)
@@ -55,7 +56,7 @@ sealed interface KeptRow {
     }
 }
 
-/** 一轮下面留页的那一行(见 [KeptRow])。 */
+/** The kept-page row under a turn (see [KeptRow]). */
 internal fun LazyListScope.keptPageRow(index: Int, ex: Exchange, live: KeptPage?, onClose: () -> Unit) {
     val row = KeptRow.of(ex, live) ?: return
     item("k$index") {
@@ -69,7 +70,7 @@ internal fun LazyListScope.keptPageRow(index: Int, ex: Exchange, live: KeptPage?
     }
 }
 
-/** 绿色那一行:「这一页保持在后台运行」,下面「站点 · 还剩多久后自动关」,右边「关闭」。剩下的时间每分钟走一次。 */
+/** The green row: "This page keeps running in the background", below it "site · closes in how long", on the right "Close". The remaining time ticks once a minute. */
 @Composable
 fun KeptLine(page: KeptPage, onClose: () -> Unit) {
     val c = MikaTheme.colors

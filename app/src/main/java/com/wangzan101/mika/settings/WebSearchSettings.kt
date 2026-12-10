@@ -17,7 +17,7 @@ import com.wangzan101.mika.core.search.WebSearchProvider
 import com.wangzan101.mika.core.search.YouSearch
 import java.util.Base64
 
-/** 一家搜索服务自己的设置:地址(只有要填地址的那几家用)和密钥。 */
+/** One search service's own settings: the address (used only by the few that need one) and the key. */
 data class WebSearchEntry(val endpoint: String = "", val apiKey: String = "")
 
 /** Whether Google Search grounding is available for the current main model. */
@@ -27,8 +27,8 @@ data class GroundingStatus(
 )
 
 /**
- * 网页搜索设置。默认关闭;只有用户明确选好服务商、填好它要的东西并启用后才创建服务。
- * 各家的地址和密钥分开存([entries]),切换服务商不会把一家的密钥发给另一家。
+ * Web search settings. Off by default; the service is created only after the user explicitly picks a provider, fills in what it needs and enables it.
+ * Each provider's address and key are stored separately ([entries]), so switching providers never sends one provider's key to another.
  */
 data class WebSearchConfig(
     val enabled: Boolean = false,
@@ -39,8 +39,8 @@ data class WebSearchConfig(
     val current: WebSearchEntry get() = entries[provider] ?: WebSearchEntry()
 
     /**
-     * 选中的那一家此刻的问题;能保存为 null。必须有密钥的那几家没填密钥一律不让保存(开没开都一样);
-     * 地址只在启用时才查。
+     * The current problem with the selected provider; null when it can be saved. Providers that require a key can never be saved without one (on or off alike);
+     * the address is checked only when enabled.
      */
     val problem: WebSearchProvider.Problem? get() = when {
         provider.keyRequired && current.apiKey.isBlank() -> WebSearchProvider.Problem.Key
@@ -73,9 +73,9 @@ class WebSearchSettings(
         if (savedWire != null) {
             return WebSearchConfig(false, if (grounding.available) WebSearchProvider.Google else WebSearchProvider.You, stored, grounding)
         }
-        // 升级前的设置:那时只有一个「搜索端点网址 + 可选密钥」。网址是 Exa、Jina 的官方接口时归到那一家、密钥跟过去
-        // (原来的请求方式它们不认,这样升级后直接能用)。别的网址没有对应的服务商:归到 You.com 但先关掉、旧密钥不要,
-        // 免得用户不知道就把搜索词改发给另一家、把给别家的密钥发出去。下次保存时写成新的样子,旧的两个键随之删掉。
+        // Settings from before the upgrade: back then there was only one "search endpoint URL + optional key". When the URL is the official API of Exa or Jina, it goes to that provider and the key moves with it
+        // (they don't accept the old request format, so this way it works right after the upgrade). Other URLs have no matching provider: they go to You.com but switched off, without the old key,
+        // so the user doesn't unknowingly have search queries sent to another provider, or a key meant for someone else sent out. The next save writes the new format and the two old keys are deleted.
         val legacyEndpoint = prefs.getString(LEGACY_ENDPOINT, null).orEmpty()
         val official = legacyOfficial(legacyEndpoint)
         return when {
@@ -123,7 +123,7 @@ class WebSearchSettings(
         check(edit.commit()) { "Cannot save web search settings" }
     }
 
-    /** 每次任务重读设置;关闭、没填好或配置损坏时返回 null,任务只会走浏览器。 */
+    /** Settings are re-read for every task; returns null when off, incomplete or the config is corrupt, and the task then only uses the browser. */
     fun service(): WebSearch? {
         val config = get()
         if (!config.enabled || config.problem != null) return null
@@ -140,8 +140,8 @@ class WebSearchSettings(
     }
 
     /**
-     * web_fetch 用的读网页:一直能直接取;网页搜索开着且选的是 Ollama 时,先经 Ollama(同一个密钥)取,没取到再直接取。
-     * 每次任务重读设置。
+     * Web page reading for web_fetch: direct fetching always works; when web search is on and Ollama is selected, fetch through Ollama first (same key), and fetch directly if that fails.
+     * Settings are re-read for every task.
      */
     fun fetch(): WebFetch {
         val config = get()
@@ -150,7 +150,7 @@ class WebSearchSettings(
         return FallbackFetch(OllamaFetch(config.current.apiKey), direct)
     }
 
-    /** 升级前填的网址是不是 Exa、Jina 的官方接口。 */
+    /** Whether the URL filled in before the upgrade is the official API of Exa or Jina. */
     private fun legacyOfficial(endpoint: String): WebSearchProvider? = when (WebSearch.parseEndpoint(endpoint)?.host) {
         "api.exa.ai" -> WebSearchProvider.Exa
         "s.jina.ai" -> WebSearchProvider.Jina
@@ -165,7 +165,7 @@ class WebSearchSettings(
         private const val PREFS = "web_search"
         private const val ENABLED = "enabled"
         private const val PROVIDER = "provider"
-        // 升级前只有一个端点网址和一个密钥;只在迁移时读,保存时删掉
+        // Before the upgrade there was only one endpoint URL and one key; read only during migration, deleted on save
         private const val LEGACY_ENDPOINT = "endpoint"
         private const val LEGACY_API_KEY = "api_key_encrypted"
         /** 한국향 포크: 원본에는 있었고 이 포크에서 뺀 검색 제공자의 저장 이름. */

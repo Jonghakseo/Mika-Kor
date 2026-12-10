@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.telegram
 
 import com.wangzan101.mika.channel.ChannelGroups
@@ -51,7 +52,7 @@ class TelegramStore(
     private val credentials = File(dir, "account.enc")
     private val stateFile = File(dir, "state.json")
     @Volatile private var account: TelegramAccount? = readAccount()
-    /** 群里 @Mika 的开关;主人是绑定的那个 Telegram 用户。 */
+    /** The switch for @Mika in groups; the owner is the bound Telegram user. */
     val groups = ChannelGroups(File(dir, "group_policy.json")) { account?.ownerUserId?.toString() }
     private var state = readState()
     private val _allowUnlock = MutableStateFlow(readUnlockAllowed())

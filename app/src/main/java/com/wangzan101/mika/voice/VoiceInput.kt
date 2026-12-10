@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice
 
 import android.Manifest
@@ -23,15 +24,15 @@ import com.wangzan101.mika.voice.ondevice.OnDeviceAuto
 import com.wangzan101.mika.voice.ondevice.OnDeviceCatalog
 import kotlinx.coroutines.CancellationException
 
-/** 界面(输入栏、悬浮胶囊)拿语音会话的地方;App 里是 [VoiceInput],界面测试换成假的。 */
+/** Where the UI (input bar, floating capsule) gets speech sessions; in the App it's [VoiceInput], UI tests swap in a fake. */
 interface VoiceSource {
     fun spec(): SpeechEngineSpec
     fun start(language: String? = null): SpeechSession
 }
 
 /**
- * 语音输入的入口:对话页输入框和悬浮胶囊只经这里拿会话。
- * 迁移前沿用旧选择;迁移后由同一目录解析显式模型,不再按服务商或模型名选择实现。
+ * Entry point for voice input: the chat screen composer and the floating capsule get sessions only through here.
+ * Before migration the old choice is kept; after migration the same catalog resolves the explicit model, and the implementation is no longer chosen by provider or model name.
  */
 class VoiceInput(
     context: Context,
@@ -43,14 +44,14 @@ class VoiceInput(
         SystemSpeech.capability(context, settings.systemSilent.value)
     },
     private val systemCompatibility: () -> Boolean = { SystemSpeech.serviceCompatibility() },
-    /** 「自动」在手机自带识别不能用时退到哪个已安装的语音包(按识别语言挑);没有为 null。 */
+    /** Which installed voice pack "Automatic" falls back to when the phone's built-in recognition can't be used (picked by recognition language); null if none. */
     private val autoPack: (speechTag: String?) -> String? = { tag -> OnDeviceAuto.installedPack(voiceModels, tag) },
-    /** 没指定识别语言时用的语言:跟 App 界面语言。 */
+    /** Language used when no recognition language is specified: follows the App's UI language. */
     private val appSpeechTag: () -> String = { SystemSpeech.speechTag(AppLanguage.current(context)) },
 ) : VoiceSource {
     private val context = context.applicationContext
 
-    /** 界面先问一下能不能用、用的是哪个(卡片顶上那个小标签)。 */
+    /** The UI first asks whether it can be used and which one is used (the small tag at the top of the card). */
     override fun spec(): SpeechEngineSpec {
         if (!voiceModels.stt.migrated) return legacySpec()
         return try {
@@ -61,8 +62,8 @@ class VoiceInput(
     }
 
     /**
-     * 本机语音包用不了时界面该说的原因:没装是「需要下载」(下好后不用重新选),设备跑不了照实说;
-     * 别的错误返回 null,照原来的处理。
+     * The reason the UI should give when a local voice pack can't be used: not installed is "Needs download" (no need to choose again after downloading); if the device can't run it, say so plainly;
+     * other errors return null and are handled as before.
      */
     private fun onDeviceWhy(error: Throwable): SpeechEngineSpec.Why? = when {
         error is VoiceModelError.PackMissing -> SpeechEngineSpec.Why.VoicePackMissing
@@ -74,7 +75,7 @@ class VoiceInput(
     private fun legacySpec(): SpeechEngineSpec =
         SpeechResolver.resolve(settings.choice.value, systemCapability(), providers.providers.value)
 
-    /** [speechTag] 只在「自动」要挑语音包时才取(取界面语言要碰系统)。 */
+    /** [speechTag] is only fetched when "Automatic" needs to pick a voice pack (getting the UI language touches the system). */
     private fun migratedSpec(speechTag: () -> String?): SpeechEngineSpec {
         if (voiceModels.stt.catalog.state.value.error != null) {
             throw VoiceModelError.IncompleteConfig("Voice catalog is not readable")
@@ -82,7 +83,7 @@ class VoiceInput(
         return when (val selection = voiceModels.stt.current()) {
             SttSelection.Auto -> {
                 val system = systemCapability()
-                // 自带识别能用时不去看语音包:不让「自动」悄悄换成离线模型
+                // When the built-in recognition works, don't look at voice packs: don't let "Automatic" quietly switch to an offline model
                 val pack = if (system.usable) null else autoPack(speechTag())
                 SpeechResolver.resolve(SpeechChoice.Auto, system, emptyList(), pack)
             }
@@ -96,8 +97,8 @@ class VoiceInput(
     }
 
     /**
-     * 开一次会话,按下时调(要在主线程)。[language] 是识别语言(BCP-47);null 跟 App 界面语言(自建流式识别不看它,用服务自己设的语言)。
-     * 没有录音权限、引擎用不了时,给出只发一个 Failed 的会话,界面按同一套处理。
+     * Opens one session, called on press (must be on the main thread). [language] is the recognition language (BCP-47); null follows the App's UI language (self-hosted streaming recognition ignores it and uses the language set on the service).
+     * Without the record permission or when the engine can't be used, returns a session that sends a single Failed, and the UI handles it the same way.
      */
     override fun start(language: String?): SpeechSession =
         if (voiceModels.stt.migrated) startMigrated(language) else startLegacy(language)
@@ -118,7 +119,7 @@ class VoiceInput(
         }
         val selection = voiceModels.stt.current()
         val ref = when (selection) {
-            // 自动退到语音包时用 spec 挑好的那个(同一个识别语言挑的),否则是手机自带识别
+            // When Automatic falls back to a voice pack, use the one spec picked (picked for the same recognition language); otherwise it's the phone's built-in recognition
             SttSelection.Auto -> (spec as? SpeechEngineSpec.OnDevice)?.let { OnDeviceCatalog.ref(it.packId) }
                 ?: SttSelectionController.SYSTEM_STT_REF
             SttSelection.Off -> return FailedSession(SpeechFailure.Unavailable(SpeechEngineSpec.Why.Off))
@@ -137,7 +138,7 @@ class VoiceInput(
             SttHooks()
         }
         return try {
-            // 自动不用备援链:它自己在自带识别和语音包之间挑
+            // Automatic doesn't use the fallback chain: it picks between built-in recognition and voice packs itself
             val backups = if (selection == SttSelection.Auto) emptyList() else voiceModels.stt.backupsFor(ref)
             voiceModels.stt.start(context, ref, tag, hooks, backups)
         } catch (error: CancellationException) {
@@ -183,8 +184,8 @@ class VoiceInput(
                 ProviderSpeech(PcmRecorder(), { wav ->
                     val provider = providers.provider(spec.provider.id)
                         ?: throw ModelError.BadResponse(tr(R.string.voice_unavailable_provider_gone))
-                    // 服务商存着多把 Key 时只发池里的一把,被拒(429/401/403)记账换下一把;
-                    // 不能把逗号/换行连起来的整串当成一把发出去
+                    // When the provider stores several keys, send only one from the pool; when it is rejected (429/401/403), record it and switch to the next;
+                    // the whole string joined by commas/newlines must not be sent as if it were one key
                     val pool = providers.keyRotation(provider.id)
                     withKeyRotationOnFailure(
                         pool?.nextKey ?: { providers.providerKeys(provider.id).firstOrNull() },

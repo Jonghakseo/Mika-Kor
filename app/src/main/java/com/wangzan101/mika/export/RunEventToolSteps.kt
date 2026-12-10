@@ -1,9 +1,10 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.export
 
 import com.wangzan101.mika.core.export.ToolStep
 import com.wangzan101.mika.core.run.record.RunEvent
 
-/** 把运行事件里实际做过的事聚成导出用的工具步骤;最终回答(tool=null)不算一步。 */
+/** Group what was actually done in the run events into tool steps for export; the final answer (tool=null) does not count as a step. */
 object RunEventToolSteps {
     fun of(events: List<RunEvent>): List<ToolStep> {
         val replies = events.filterIsInstance<RunEvent.ModelReply>()

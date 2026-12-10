@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.workflow.ui
 
 import androidx.activity.compose.BackHandler
@@ -108,7 +109,7 @@ private fun attemptPillTone(phase: AttemptPhase?) = when (phase) {
     null -> PillTone.Neutral
 }
 
-/** 步骤出问题的原因:界面上有对应文案就显示文案,否则原样显示存下来的原因。 */
+/** Why a step had a problem: if the UI has matching text, show that text; otherwise show the stored reason as is. */
 @Composable
 private fun stepProblem(problem: String): String {
     val known = when (problem) {
@@ -136,7 +137,7 @@ private fun workflowError(problem: WorkflowProblem) = stringResource(when (probl
 private fun blankWorkflowTemplate() = WorkflowTemplate(UUID.randomUUID().toString(), 0, "", listOf(
     WorkflowStep(title = "", instruction = ""), WorkflowStep(title = "", instruction = "")))
 
-/** 待删除的条目:执行记录或任务模板。 */
+/** Entry pending deletion: a run record or a task template. */
 private sealed interface DeleteTarget {
     data class Run(val item: WorkflowRun) : DeleteTarget
     data class Template(val item: WorkflowTemplate) : DeleteTarget
@@ -145,7 +146,7 @@ private sealed interface DeleteTarget {
 private fun formatWorkflowTime(at: Long) =
     DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(at))
 
-/** 当前待处理步骤的标题:「完成这一步」和「重试这一步」两个弹窗里都先说明是第几步。 */
+/** Title of the current pending step: both the "Use an existing result" and the "Retry this step" dialogs first say which step it is. */
 private fun WorkflowRun.currentStepTitle() = template.steps.getOrNull(completed)?.let { "${completed + 1}. ${it.title}" }
 
 @Composable
@@ -158,7 +159,7 @@ internal fun WorkflowsScreen(runtime: WorkflowRuntime, onBack: () -> Unit, onOpe
     var editor by rememberSaveable { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<WorkflowProblem?>(null) }
     var starting by remember { mutableStateOf<WorkflowTemplate?>(null) }
-    // 待删除的条目:执行记录或任务模板。两者删法不同,确认框里也各用一句说明
+    // Entry pending deletion: a run record or a task template. The two are deleted differently, and the confirmation dialog explains each with its own sentence
     var deleting by remember { mutableStateOf<DeleteTarget?>(null) }
     var resolving by remember { mutableStateOf<WorkflowRun?>(null) }
     var retrying by remember { mutableStateOf<WorkflowRun?>(null) }
@@ -182,7 +183,7 @@ internal fun WorkflowsScreen(runtime: WorkflowRuntime, onBack: () -> Unit, onOpe
     }
     val template = data.templates.find { it.id == selectedTemplate }
     val run = data.runs.find { it.id == selectedRun }
-    // 返回时顺手清掉上一操作留下的报错,免得它跟着出现在列表页
+    // On going back, also clear the error left by the previous action, so it does not show up on the list page as well
     val back = { error = null; if (run != null) selectedRun = null else if (template != null) selectedTemplate = null else onBack() }
     BackHandler(onBack = back)
     editor?.let { encoded ->
@@ -320,7 +321,7 @@ internal fun WorkflowsScreen(runtime: WorkflowRuntime, onBack: () -> Unit, onOpe
                     modifier = Modifier.testTag("workflow-delete-template"))
             }
         } else if (data.templates.isEmpty() && data.runs.isEmpty()) {
-            // 什么都没有时只有一条居中的引导和主操作,不放列表骨架
+            // When there is nothing at all, show only one centered hint and the primary action, no list skeleton
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp).testTag("workflow-empty"),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -369,7 +370,7 @@ internal fun WorkflowsScreen(runtime: WorkflowRuntime, onBack: () -> Unit, onOpe
             })
     }
     resolving?.let { item ->
-        // 这一步已经不在了(记录刚被别处推进或删掉):收起弹窗,不留着一个永远不显示的状态
+        // This step is no longer there (the record was just advanced or deleted elsewhere): close the dialog instead of keeping a state that will never be shown
         val current = item.current ?: run { LaunchedEffect(item) { resolving = null }; return@let }
         WorkflowTextDialog(stringResource(R.string.workflow_mark_done), item.currentStepTitle(),
             stringResource(R.string.workflow_result_label), current.result, stringResource(R.string.workflow_continue),
@@ -378,7 +379,7 @@ internal fun WorkflowsScreen(runtime: WorkflowRuntime, onBack: () -> Unit, onOpe
             })
     }
     retrying?.let { item ->
-        // 这一步已经不在了(记录刚被别处推进或删掉):收起弹窗,不留着一个永远不显示的状态
+        // This step is no longer there (the record was just advanced or deleted elsewhere): close the dialog instead of keeping a state that will never be shown
         val current = item.current ?: run { LaunchedEffect(item) { retrying = null }; return@let }
         val stepTitle = item.currentStepTitle()
         MikaDialog(onDismissRequest = { if (!busy) retrying = null }, title = { Text(stringResource(R.string.workflow_retry_step)) },
@@ -419,7 +420,7 @@ internal fun WorkflowsScreen(runtime: WorkflowRuntime, onBack: () -> Unit, onOpe
                 }
             },
             confirmButton = { TextButton({
-                // 删完就把选中项清掉,不然详情页会停在一条已经不存在的数据上
+                // Clear the selection once deleted, otherwise the detail page would stay on data that no longer exists
                 when (target) {
                     is DeleteTarget.Run -> perform(onDone = { selectedRun = null }) { runtime.store.deleteRun(target.item.id) }
                     is DeleteTarget.Template -> perform(onDone = { selectedTemplate = null }) { runtime.store.deleteTemplate(target.item.id, target.item.revision) }
@@ -445,7 +446,7 @@ internal fun WorkflowsScreen(runtime: WorkflowRuntime, onBack: () -> Unit, onOpe
     PageScaffold(stringResource(if (initial.revision == 0) R.string.workflow_new else R.string.workflow_edit),
         { if (!busy) onBack() }, Modifier.imePadding()) {
         GroupCard {
-            // 内边距给外层的 Column:输入框的 modifier 只作用在输入框本身,写在它上面标签会贴到卡片边上
+            // Padding goes on the outer Column: the text field's modifier only applies to the field itself, and putting it there would push the label against the card edge
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 MikaTextField(title, { title = it; error = null }, label = { Text(stringResource(R.string.recommendations_title_label)) }, singleLine = true,
                     enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("workflow-title"))
@@ -483,7 +484,7 @@ internal fun WorkflowsScreen(runtime: WorkflowRuntime, onBack: () -> Unit, onOpe
         MikaButton(stringResource(R.string.workflow_add_step), { change(steps + WorkflowStep(title = "", instruction = "")) },
             Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag("workflow-add-step"),
             kind = ButtonKind.Secondary, size = ButtonSize.Medium, enabled = !busy && steps.size < WorkflowStore.MAX_STEPS)
-        // 校验或保存失败时留在本页:草稿不动,只在按钮上方说明原因
+        // When validation or saving fails, stay on this page: the draft is left alone, and the reason is shown just above the button
         error?.let { NoticeBanner(workflowError(it), Modifier.padding(bottom = 12.dp)) }
         MikaButton(stringResource(R.string.save), {
             busy = true

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import android.content.Intent
@@ -21,9 +22,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * 用户自己打开 App 时跳开屏广告:主屏上换到一个新 App(冷启动或从后台回来)就盯 [WATCH_MS],界面一变就查一次,
- * 用和 Mika 屏上一样的定向查找([SplashScan])和规则([SplashAdSkipper.watch]),出了「跳过」就点。
- * [allowed] 说这个包能不能碰(开关关了、用户禁了这个 App、正在填验证码时不碰)。
+ * Skips splash ads when the user opens an app themselves: when a new app comes up on the main screen (cold start or back from the background), watch for [WATCH_MS] and check once whenever the UI changes,
+ * using the same targeted search ([SplashScan]) and rules ([SplashAdSkipper.watch]) as on Mika's screen; tap "跳过" (Skip) once it appears.
+ * [allowed] says whether this package may be touched (not when the switch is off, the user has blocked this app, or a verification code is being filled in).
  */
 internal class MainSplashSkip(private val service: ScreenAccessibility, private val allowed: (String) -> Boolean) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -31,7 +32,7 @@ internal class MainSplashSkip(private val service: ScreenAccessibility, private 
     private var last: String? = null
     private var watch: Job? = null
 
-    /** 换到这些包不算打开了 App:Mika 自己、系统界面、桌面。 */
+    /** Switching to these packages does not count as opening an app: Mika itself, the system UI, the home screen. */
     private val ignored: Set<String> by lazy {
         val home = service.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
             .mapNotNull { it.activityInfo?.packageName }
@@ -72,7 +73,7 @@ internal class MainSplashSkip(private val service: ScreenAccessibility, private 
         }
     }
 
-    /** 主屏上窗口换了(打开了新页面、换了 App);只是个信号,在后台读窗口。 */
+    /** A window changed on the main screen (a new page opened, a different app); only a signal, the windows are read in the background. */
     fun onWindowState() { changed.trySend(Unit) }
 
     fun close() = scope.cancel()
@@ -90,7 +91,7 @@ internal class MainSplashSkip(private val service: ScreenAccessibility, private 
 
     companion object {
         private const val TAG = "MikaSplash"
-        /** 换到一个 App 之后盯多久:冷启动的广告一般三四秒内出,有的等首页出来才弹,主屏上手机忙时要六七秒(和 GKD 一样盯十秒)。 */
+        /** How long to watch after switching to an app: cold-start ads usually show within three or four seconds, some only pop up after the home page appears, and on the main screen with a busy phone it takes six or seven seconds (watch for ten seconds, same as GKD). */
         const val WATCH_MS = 10_000L
         private const val TAP_MS = 50L
         private const val CLICK_PARENTS = 5

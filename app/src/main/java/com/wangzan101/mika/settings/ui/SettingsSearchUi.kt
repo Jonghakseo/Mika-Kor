@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import androidx.compose.foundation.clickable
@@ -32,7 +33,7 @@ import com.wangzan101.mika.ui.theme.MikaSize
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 设置首页顶上的搜索框。 */
+/** The search field at the top of the settings home page. */
 @Composable
 internal fun SettingsSearchBar(query: String, onQuery: (String) -> Unit) {
     SearchField(
@@ -43,8 +44,8 @@ internal fun SettingsSearchBar(query: String, onQuery: (String) -> Unit) {
 }
 
 /**
- * 搜索结果:[available] 是此刻设置里看得到的条目,按当前界面语言取字后匹配 [query]。
- * 每行写标题和它在哪(组 › 上级页),命中的字高亮;点一行交给 [onOpen]。
+ * Search results: [available] is the entries visible in settings at this moment, matched against [query] after fetching text in the current UI language.
+ * Each row shows the title and where it is (group › parent page), with the matched text highlighted; tapping a row hands it to [onOpen].
  */
 @Composable
 internal fun SettingsSearchResults(
@@ -88,7 +89,7 @@ private fun SettingsSearchResultRow(hit: SettingsSearchHit, accent: Color, onCli
     }
 }
 
-/** 把 [ranges] 这几段标成强调色加粗。 */
+/** Marks the [ranges] in the accent colour and bold. */
 internal fun highlighted(text: String, ranges: List<IntRange>, color: Color): AnnotatedString = buildAnnotatedString {
     append(text)
     val style = SpanStyle(color = color, fontWeight = FontWeight.SemiBold)

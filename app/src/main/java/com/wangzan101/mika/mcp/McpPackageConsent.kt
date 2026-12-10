@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.mcp
 
 import com.wangzan101.mika.core.cap.mcp.McpPackageSpec
@@ -7,8 +8,8 @@ import kotlinx.serialization.json.Json
 import java.io.File
 
 /**
- * stdio 包下载确认:同意绑定「包名 + 精确版本 + 来源」(数据类相等,含生态),任何一项变了都要重新确认。
- * 确认是持久的用户决定:传入 [file] 时写盘,重装 App 后仍有效;不传则进程内暂存(测试用)。
+ * Confirmation for stdio package downloads: approval is bound to "package name + exact version + source" (data class equality, including ecosystem); if any of them changes, it must be confirmed again.
+ * Confirmation is a persistent user decision: when [file] is passed it is written to disk and stays valid after the app is reinstalled; otherwise it is kept in the process only (for tests).
  */
 class McpPackageConsent(private val file: File? = null) {
     private val accepted = mutableSetOf<McpPackageSpec>()

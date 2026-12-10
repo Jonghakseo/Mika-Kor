@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voicecall.ui
 
 import com.wangzan101.mika.core.frontdesk.DeskTaskPhase
@@ -109,23 +110,23 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 /**
- * 语音通话页:只放这一通(整条对话在聊天页里,通话里说的一句句也排在那里)。页面栈里的一页,跟随 App 的浅/深色与强调色。
+ * Voice call page: shows only this call (the whole conversation is on the chat screen, and the sentences said in the call are listed there too). One page in the page stack, following the app's light/dark mode and accent color.
  *
- * 顶栏:收起 ⌄ + 小点阵球(形态随状态)+「和 Mika 通话中」与一句状态(在听你说 / 在想 / Mika 在说 /
- * 正在办事 / 已静音;终态是结束或出错文案)。中间是对话流:你说的、Mika 说的实时成气泡(说到一半的半透明),
- * 办事是步骤卡,出错是带「重试」的卡,还没人开口时居中放一颗大球。底部控制台:声波条 + 静音 / 打字 /
- * 挂断(带计时)/ 免提;结束后控制台换成「回到聊天」。通话记录和通话设置从聊天页右上角的 ⋯ 进。
+ * Top bar: collapse ⌄ + small dot ball (shape follows the state) + "On a call with Mika" and a status line (Listening / Thinking / Mika is talking /
+ * Working on it / Muted; in a final state the ended or error text). The middle is the conversation feed: what you say and what Mika says become bubbles in real time (semi-transparent while half-spoken),
+ * work is a step card, an error is a card with "Retry", and before anyone has spoken a big ball sits in the center. Bottom console: level bars + mute / type /
+ * hang up (with timer) / speakerphone; after the end the console is replaced by "Back to chat". Call history and call settings are reached from the ⋯ at the top right of the chat screen.
  *
- * 页面只认 [VoiceCallHolder] 里各路状态流,不依赖前台服务在位(见 [VoiceCallController])。
+ * The page only reads the state flows in [VoiceCallHolder] and does not depend on the foreground service being there (see [VoiceCallController]).
  */
 @Composable
 fun VoiceCallPage(
     call: VoiceCallHolder,
     onCollapse: () -> Unit,
     onOpenTask: (VoiceCallFeedItem.Task) -> Unit = {},
-    /** 这个对话的通话记录,含这一通。 */
+    /** This conversation's call history, including this call. */
     calls: List<ConversationCall> = emptyList(),
-    /** 点了通话记录里的一条(或页顶「上次通话」):到聊天里那一通开头。 */
+    /** An entry in the call history (or "Last call" at the top of the page) was tapped: go to the start of that call in the chat. */
     onOpenRecord: (callId: String) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -183,7 +184,7 @@ fun VoiceCallPage(
                     onWatch = { call.watching = it },
                     lastCall = last?.let { stringResource(R.string.voicecall_last_call, callTime(context, it.startMs)) to { onOpenRecord(it.id) } },
                 )
-                // 还没人开口:中间放一颗大球,别让页面空着
+                // Nobody has spoken yet: put a big ball in the middle so the page is not empty
                 if (items.isEmpty() && state !is VoiceCallState.Failed && state !is VoiceCallState.Ended) {
                     VoiceCallBall(
                         shape, level, Modifier.align(Alignment.Center).size(200.dp).testTag("voicecall-ball-${shape.name}"),
@@ -211,26 +212,26 @@ fun VoiceCallPage(
     }
 }
 
-/** 顶栏那一句:接通后说轮到谁,其余时候就是连接/结束/出错文案。 */
+/** The line in the top bar: once connected it says whose turn it is, otherwise it is the connecting/ended/error text. */
 @Composable
 private fun statusLine(state: VoiceCallState, turn: VoiceCallTurn, muted: Boolean, busy: Boolean): String = when {
     state !is VoiceCallState.Active -> voiceCallStatusText(state)
     muted -> stringResource(R.string.voicecall_status_muted)
     turn == VoiceCallTurn.Speaking -> stringResource(R.string.voicecall_status_speaking)
-    // 在办事时它等的是任务,不是在想:优先说「正在办事 · 可以接着聊」
+    // While working it is waiting for the task, not thinking: prefer "Working on it · keep talking"
     busy -> stringResource(R.string.voicecall_status_working)
     turn == VoiceCallTurn.Thinking -> stringResource(R.string.voicecall_status_thinking)
     else -> stringResource(R.string.voicecall_status_listening)
 }
 
-/** 点阵球的近/远色:强调色系,近处亮、远处融进底色;出错换成错误色。 */
+/** Near/far colors of the dot ball: from the accent palette, bright near and blending into the background far; on error switch to the error color. */
 private fun ballColors(c: MikaColors, failed: Boolean): Pair<Color, Color> {
     val tone = if (failed) c.bad else c.accent
     return if (c.isDark) lerp(tone, Color.White, 0.45f) to lerp(c.bg, tone, 0.35f)
     else tone to lerp(c.bg, tone, 0.22f)
 }
 
-/** 通话计时:接通后走,结束/失败停在最后的值(那是这通的时长)。 */
+/** Call timer: runs after connecting; on end/failure it stops at the last value (that is the call's duration). */
 @Composable
 private fun rememberCallClock(state: VoiceCallState): String {
     val last = remember { mutableStateOf("0:00") }
@@ -245,7 +246,7 @@ private fun rememberCallClock(state: VoiceCallState): String {
     return clock
 }
 
-/** 接通时刻在终态后也留着(对话流顶上那行「已接通 · 时间」不消失)。 */
+/** The connect time is kept after the final state too (the "Connected · time" line at the top of the feed does not disappear). */
 @Composable
 private fun rememberStartedAt(state: VoiceCallState): Long? {
     val kept = remember { mutableStateOf<Long?>(null) }
@@ -253,7 +254,7 @@ private fun rememberStartedAt(state: VoiceCallState): Long? {
     return kept.value
 }
 
-/** 全屏、不可点外部收起的 Dialog;状态栏/导航栏图标跟随深浅色。 */
+/** Full-screen Dialog that cannot be dismissed by tapping outside; status bar/navigation bar icons follow light/dark. */
 @Composable
 private fun CallDialog(content: @Composable () -> Unit) {
     Dialog(
@@ -270,8 +271,8 @@ private fun CallDialog(content: @Composable () -> Unit) {
         val view = LocalView.current
         SideEffect {
             val window = view.dialogWindow() ?: return@SideEffect
-            // 整页不透明,后面不用变暗:去掉变暗标志(只把亮度调 0 不够,系统见到变暗窗口就把状态栏图标强制成白色),
-            // 系统栏刷成页面底色,不再露出一条变暗的旧界面
+            // The whole page is opaque and nothing behind needs dimming: remove the dim flag (setting the dim amount to 0 is not enough; when the system sees a dimming window it forces the status bar icons to white),
+            // and paint the system bars in the page background color so a dimmed strip of the old screen no longer shows
             window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
             @Suppress("DEPRECATION")
@@ -287,7 +288,7 @@ private fun CallDialog(content: @Composable () -> Unit) {
     }
 }
 
-/** 往上找到承载这段 Compose 内容的 Dialog 窗口;中间可能隔着几层容器,不能只看直接父级。 */
+/** Walk up to find the Dialog window that hosts this Compose content; there may be several container layers in between, so looking only at the direct parent is not enough. */
 private fun View.dialogWindow(): Window? {
     var p: ViewParent? = parent
     while (p != null) {
@@ -297,7 +298,7 @@ private fun View.dialogWindow(): Window? {
     return null
 }
 
-/** 页面骨架:App 底色 + 顶栏(收起、[header] 小图、标题、状态句)+ 一道细线,[content] 排在下面。 */
+/** Page skeleton: app background + top bar (collapse, [header] small image, title, status line) + a thin divider, with [content] below. */
 @Composable
 private fun CallPage(
     onCollapse: () -> Unit,
@@ -340,7 +341,7 @@ private fun CallPage(
     }
 }
 
-/** 对话流:接通行 + 气泡 + 步骤卡;出错卡与结束行挂在最后。新内容进来自动滚到底。 */
+/** Conversation feed: connected line + bubbles + step cards; the error card and the end line hang at the end. Scrolls to the bottom automatically when new content arrives. */
 @Composable
 private fun CallFeed(
     items: List<VoiceCallFeedItem>,
@@ -351,7 +352,7 @@ private fun CallFeed(
     screens: Set<String> = emptySet(),
     onOpenTask: (VoiceCallFeedItem.Task) -> Unit = {},
     onWatch: (String) -> Unit = {},
-    /** 页顶那行「上次通话 · 9:20 ›」的字和点了做什么;这个对话没打过别的通话为 null。 */
+    /** The text of the "Last call · 9:20 ›" line at the top of the page and what tapping it does; null if this conversation has had no other call. */
     lastCall: Pair<String, () -> Unit>? = null,
 ) {
     val list = rememberLazyListState()
@@ -369,7 +370,7 @@ private fun CallFeed(
             contentPadding = PaddingValues(horizontal = MikaSpace.Page, vertical = MikaSpace.S12),
             verticalArrangement = Arrangement.spacedBy(MikaSpace.S8),
         ) {
-            // 只这一通:「已接通」那行往下;之前的在聊天页和「通话记录」里
+            // Only this call: from the "Connected" line down; earlier ones are on the chat screen and in "Call history"
             if (lastCall != null) item("last-call") { LastCallLink(lastCall.first, lastCall.second) }
             if (startedAt != null) item("connected") {
                 SystemPill(stringResource(R.string.voicecall_connected_at, DateFormat.getTimeFormat(context).format(startedAt)))
@@ -386,7 +387,7 @@ private fun CallFeed(
     }
 }
 
-/** 页顶一行浅色小字「上次通话 · 9:20 ›」,点了到聊天里那一段。 */
+/** A line of small light text at the top of the page, "Last call · 9:20 ›"; tapping it goes to that part of the chat. */
 @Composable
 private fun LastCallLink(text: String, onClick: () -> Unit) {
     val c = MikaTheme.colors
@@ -411,7 +412,7 @@ private fun SystemPill(text: String) {
     }
 }
 
-/** 一句话的气泡:你说的靠右淡强调色底(同聊天里你的气泡),Mika 说的靠左卡片底;说到一半的半透明。 */
+/** Bubble for one sentence: what you said on the right on a light accent background (same as your bubbles in chat), what Mika said on the left on a card background; semi-transparent while half-spoken. */
 @Composable
 private fun SaidBubble(item: VoiceCallFeedItem.Said, max: androidx.compose.ui.unit.Dp) {
     val c = MikaTheme.colors
@@ -420,14 +421,14 @@ private fun SaidBubble(item: VoiceCallFeedItem.Said, max: androidx.compose.ui.un
         val shape = if (mine) MikaShapes.UserBubble else MikaShapes.AnswerBubble
         val base = Modifier.widthIn(max = max).alpha(if (item.partial) PARTIAL_ALPHA else 1f).animateContentSize()
         if (mine) {
-            // 你说的/打的照原样显示
+            // What you said/typed is shown as is
             Text(
                 if (item.partial) item.text + "…" else item.text,
                 base.background(c.accent.copy(alpha = 0.14f), shape).padding(horizontal = 14.dp, vertical = 10.dp).testTag("voicecall-said-user"),
                 style = MikaType.Body, color = c.ink,
             )
         } else {
-            // Mika 的回答可能带 Markdown(打字请求的结果就是任务的书面答复),和聊天里一样渲染,别露出星号
+            // Mika's answer may contain Markdown (the result of a typed request is the task's written reply); render it as in chat so asterisks do not show
             MarkdownText(
                 item.text, MikaType.Body.copy(color = c.ink),
                 base.background(c.surface, shape).border(1.dp, c.hair, shape).padding(horizontal = 14.dp, vertical = 10.dp).testTag("voicecall-said-mika"),
@@ -438,9 +439,9 @@ private fun SaidBubble(item: VoiceCallFeedItem.Said, max: androidx.compose.ui.un
 }
 
 /**
- * 前台派出的一件任务:标题和此刻的阶段,前面的步骤都打勾,最后一步在办时转圈、办完时打勾。
- * 步骤多了只露最新 [VISIBLE_STEPS] 条,更早的在卡片里往上滑看,有新进展自动滚回最底。
- * 点一下进这件任务的「运行过程」(通话收成小球接着通);在办而且有画面时多一个「看画面」,点了画面出现在通话页上。
+ * One task dispatched by the front desk: title and current phase; earlier steps are ticked, the last step spins while in progress and is ticked when done.
+ * With many steps only the latest [VISIBLE_STEPS] show, older ones are scrolled up inside the card, and new progress scrolls back to the bottom automatically.
+ * One tap opens that task's "How it went" screen (the call shrinks to a small ball and keeps going); while in progress and with a screen there is also "View screen", which shows the screen on the call page.
  */
 @Composable
 private fun TaskCard(item: VoiceCallFeedItem.Task, hasScreen: Boolean, onOpen: () -> Unit, onWatch: () -> Unit) {
@@ -479,7 +480,7 @@ private fun TaskCard(item: VoiceCallFeedItem.Task, hasScreen: Boolean, onOpen: (
     }
 }
 
-/** 卡片里的步骤:超过 [VISIBLE_STEPS] 条时窗口只有最新几条那么高,里面能滑;新进展来了滚到最底。 */
+/** Steps in the card: with more than [VISIBLE_STEPS], the window is only as tall as the latest few and scrolls inside; new progress scrolls to the bottom. */
 @Composable
 private fun TaskSteps(item: VoiceCallFeedItem.Task) {
     val c = MikaTheme.colors
@@ -510,7 +511,7 @@ private fun TaskSteps(item: VoiceCallFeedItem.Task) {
                         }
                     }
                 }
-                // 步骤行可能是任务答复的开头,带 Markdown;一行小字里不排版,去掉符号、并成一行
+                // A step line may be the start of the task's reply, with Markdown; no layout in one line of small text, so strip the symbols and join into one line
                 val plain = remember(step) { MarkdownModel.toPlainText(step).replace(LINE_BREAKS, " ") }
                 Text(
                     plain, Modifier.padding(start = 10.dp), style = MikaType.Body,
@@ -539,8 +540,8 @@ private fun FailedCard(text: String, onRetry: () -> Unit) {
 }
 
 /**
- * 底部控制台:声波条(你说话是强调色,Mika 说话是次级墨色,静音时平躺)、可展开的打字行,
- * 一排按钮:静音、打字、挂断(带计时)、免提。没接通前静音与打字不可用。
+ * Bottom console: level bars (accent color while you speak, secondary ink while Mika speaks, flat when muted), an expandable typing line,
+ * and a row of buttons: mute, type, hang up (with timer), speakerphone. Before connecting, mute and type are disabled.
  */
 @Composable
 private fun CallDock(
@@ -593,7 +594,7 @@ private fun CallDock(
     }
 }
 
-/** 圆形开关按钮:平时淡底墨色图标,打开时反色(墨色底、底色图标)。 */
+/** Round toggle button: normally a light background with an ink icon; when on, inverted (ink background, background-colored icon). */
 @Composable
 private fun RoundToggle(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -615,7 +616,7 @@ private fun RoundToggle(
     }
 }
 
-/** 打字行:打字与说话同路,发出去和说的一样进对话流。 */
+/** Typing line: typing goes the same way as speaking; what is sent enters the conversation feed just like speech. */
 @Composable
 private fun TypeLine(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
     val c = MikaTheme.colors
@@ -646,7 +647,7 @@ private fun TypeLine(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** 声波条:一排竖条,中间高两边低,高度随 [level] 起伏;系统关动画时只随电平变,不自己摆。 */
+/** Level bars: a row of vertical bars, tall in the middle and short at the sides, heights following [level]; when the system turns animations off they change only with the level, no motion of their own. */
 @Composable
 private fun LevelBars(level: Float, color: Color, modifier: Modifier = Modifier) {
     val reduceMotion = MikaTheme.reduceMotion
@@ -695,14 +696,14 @@ private fun PillButton(label: String, modifier: Modifier = Modifier, onClick: ()
 }
 
 /**
- * 进通话前的门:没权限、权限被拒过、没配凭据、配置的协议不支持通话,各占一页;
- * 都在页内给按钮,不自动弹系统框。
+ * The gate before entering a call: no permission, permission denied before, no credentials configured, configured protocol does not support calls, each has its own page;
+ * all offer buttons on the page and do not pop up the system dialog automatically.
  */
 enum class VoiceCallGateStage { NeedPermission, PermissionDenied, NeedCredentials, UnsupportedProtocol, NeedListenSpeak }
 
 /**
- * 门禁页:和通话页同一个骨架(App 底色、同一顶栏),中间一颗安静的球 + 说明 + 主按钮。
- * [stage] 决定文案与主按钮:请求权限 / 去设置 / 去配置。
+ * Gate page: the same skeleton as the call page (app background, same top bar), with a quiet ball + explanation + primary button in the middle.
+ * [stage] decides the text and the primary button: request permission / open settings / set up.
  */
 @Composable
 fun VoiceCallGate(
@@ -771,7 +772,7 @@ fun VoiceCallGate(
     }
 }
 
-/** 任务卡上阶段那几个字。 */
+/** The few words for the phase on a task card. */
 private fun phaseText(phase: DeskTaskPhase): Int = when (phase) {
     DeskTaskPhase.Running, DeskTaskPhase.Queued -> R.string.voicecall_task_running
     DeskTaskPhase.NeedsYou -> R.string.voicecall_see_task_page
@@ -780,21 +781,21 @@ private fun phaseText(phase: DeskTaskPhase): Int = when (phase) {
     DeskTaskPhase.Cancelled -> R.string.voicecall_task_cancelled
 }
 
-/** 打开通话前就有的内容(和说到一半的话)画淡一点,和这通电话里说的分开。 */
+/** Content that existed before the call was opened (and half-spoken sentences) is drawn lighter, to set it apart from what is said in this call. */
 private const val PARTIAL_ALPHA = 0.6f
 
-/** 任务卡上平时露出的步骤条数。 */
+/** Number of steps normally shown on a task card. */
 private const val VISIBLE_STEPS = 2
 
-/** 还没量出最新几步多高时,步骤窗口先按这个高度。 */
+/** Before the height of the latest few steps has been measured, the steps window uses this height. */
 private val STEPS_WINDOW_FALLBACK = 64.dp
 
-/** 看着的那件任务没画面了(办完、屏释放),面板停在最后一帧这么久再收起。 */
+/** When the watched task no longer has frames (done, display released), the panel stays on the last frame this long before collapsing. */
 private const val SCREEN_LINGER_MS = 2_000L
 
 /**
- * 通话页上方的虚拟屏面板:用户在任务卡上点了「看画面」才出现,只看不点;
- * 标题是那件任务,× 关掉。那件任务没画面了,停在最后一帧 [SCREEN_LINGER_MS] 后自己收起。
+ * Virtual display panel at the top of the call page: appears only after the user taps "View screen" on a task card; view only, no tapping;
+ * the title is that task, × closes it. When that task no longer has frames, it stays on the last frame for [SCREEN_LINGER_MS] and then collapses by itself.
  */
 @Composable
 private fun WatchedScreen(call: VoiceCallHolder, items: List<VoiceCallFeedItem>, screens: Set<String>) {
@@ -847,5 +848,5 @@ private fun WatchedScreen(call: VoiceCallHolder, items: List<VoiceCallFeedItem>,
     }
 }
 
-/** 通话页上虚拟屏面板里画面的高度。 */
+/** Height of the frame in the virtual display panel on the call page. */
 private val SCREEN_PANEL_HEIGHT = 260.dp

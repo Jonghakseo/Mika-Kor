@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import com.wangzan101.mika.core.workspace.SandboxError
@@ -12,12 +13,12 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.security.MessageDigest
 
-/** 一行回复;[close] 为 true 时回完就断开连接。 */
+/** One reply line; when [close] is true, the connection is closed after replying. */
 class BridgeReply(val json: String, val close: Boolean = false)
 
 /**
- * 沙箱里 `mika` 命令与 Mika 之间的协议:一行一个 JSON 请求 `{"token","method","params"}`,一行一个 JSON 回复。
- * 手机方法只转给当前任务的动作入口;命令进程不能直接接触虚拟屏。
+ * Protocol between the `mika` command in the sandbox and Mika: one JSON request `{"token","method","params"}` per line, one JSON reply per line.
+ * Phone methods are only forwarded to the current task's action entry point; the command process can't touch the virtual display directly.
  */
 object BridgeProtocol {
     const val MAX_REQUEST = 64 * 1024
@@ -29,7 +30,7 @@ object BridgeProtocol {
         data object End : Line
     }
 
-    /** 读一行(不含换行);超过 [max] 字节就不再读下去。末尾没有换行的半行算结束。 */
+    /** Reads one line (without the newline); stops reading past [max] bytes. A trailing half line without a newline counts as the end. */
     fun readLine(input: InputStream, max: Int = MAX_REQUEST): Line {
         val buf = ByteArrayOutputStream()
         while (true) {
@@ -42,8 +43,8 @@ object BridgeProtocol {
     }
 
     /**
-     * [progress] 返回 false 表示这次被限流丢掉了;[share] 收到沙箱路径与可选的保存名,失败抛 [SandboxError];
-     * [info] 给出 Mika 版本、是否联网等。令牌不对、请求不是 JSON 对象或太大:回一个错误并断开。
+     * [progress] returns false when this one was dropped by rate limiting; [share] receives the sandbox path and an optional saved name, and throws [SandboxError] on failure;
+     * [info] gives the Mika version, whether networked, and so on. Wrong token, request not a JSON object, or too large: reply with an error and disconnect.
      */
     suspend fun handle(
         line: String, token: String,
@@ -51,7 +52,7 @@ object BridgeProtocol {
         share: suspend (String, String?) -> String,
         info: () -> JsonObject,
         phone: (suspend (String, JsonObject) -> JsonObject)? = null,
-        /** 意外的失败交给 Mika 自己记日志;回给沙箱的只有错误码。 */
+        /** Unexpected failures are handed to Mika to log itself; the sandbox only gets the error code back. */
         onError: (Throwable) -> Unit = {},
     ): BridgeReply {
         if (line.toByteArray(Charsets.UTF_8).size > MAX_REQUEST) return error("too_large", close = true)
@@ -99,8 +100,8 @@ object BridgeProtocol {
     }
 
     /**
-     * 任务卡片上的一行字:去掉控制字符、格式字符(零宽字符、改写方向的字符等,能让显示的字和实际的字对不上)
-     * 和行/段分隔符,按码点截到 [MAX_PROGRESS] 个(不劈开代理对)。
+     * One line of text on the task card: removes control characters, format characters (zero-width characters, direction overrides and the like, which can make the displayed text differ from the actual text)
+     * and line/paragraph separators, truncated by code point to [MAX_PROGRESS] (without splitting surrogate pairs).
      */
     internal fun cleanProgress(s: String): String {
         val out = StringBuilder()
@@ -123,7 +124,7 @@ object BridgeProtocol {
     }.toString(), close)
 }
 
-/** 每 [intervalMs] 最多放过一次进度,多余的丢弃。 */
+/** Lets through at most one progress update every [intervalMs]; extra ones are dropped. */
 class ProgressGate(private val intervalMs: Long = 1_000, private val now: () -> Long = System::currentTimeMillis) {
     private var last = Long.MIN_VALUE
 

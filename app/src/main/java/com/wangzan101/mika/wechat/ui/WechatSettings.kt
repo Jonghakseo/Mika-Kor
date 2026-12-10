@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.wechat.ui
 
 import androidx.compose.foundation.layout.Column
@@ -52,7 +53,7 @@ import kotlinx.coroutines.withContext
 import com.wangzan101.mika.ui.QrCodeImage
 import com.wangzan101.mika.ui.encodeQr
 
-/** 设置首页的状态胶囊；未绑定不影响页面的「一切就绪」检查。 */
+/** Status pill on the settings home page; not being bound does not affect the page's "All set" check. */
 @Composable
 internal fun WechatEntryStatus(state: ChannelConnectionState, bound: Boolean) {
     val (text, tone) = when (state) {
@@ -67,7 +68,7 @@ internal fun WechatEntryStatus(state: ChannelConnectionState, bound: Boolean) {
     StatusPill(stringResource(text), tone)
 }
 
-/** 设置 › 微信：绑定只负责扫码，消息监听和任务执行仍由同一个运行时负责。 */
+/** Settings › WeChat: binding only handles the QR scan; message listening and task execution are still handled by the same runtime. */
 @Composable
 fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
     val state by runtime.state.collectAsState()
@@ -103,7 +104,7 @@ fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
         }
     }
 
-    // 服务端确认和本地取消可能同时发生；最终以已经持久化的账号为准。
+    // Server-side confirmation and local cancellation may happen at the same time; the account already persisted is what counts in the end.
     LaunchedEffect(state) { bound = runtime.store.account() != null }
 
     fun cancelLogin() {

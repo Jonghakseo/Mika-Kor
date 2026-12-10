@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.export.html
 
 import com.wangzan101.mika.core.export.AnswerOutcome
@@ -26,7 +27,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** 自包含 HTML：内联样式、严格 CSP、无脚本，资产只使用包内相对地址。 */
+/** Self-contained HTML: inline styles, strict CSP, no scripts; assets only use relative addresses inside the package. */
 class HtmlExportBackend(private val labels: ExportLabels = ExportLabels.English) : ExportBackend {
     override val descriptor = ExportDescriptor(
         id = "app-html",

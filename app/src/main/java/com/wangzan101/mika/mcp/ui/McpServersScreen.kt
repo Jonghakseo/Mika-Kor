@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.mcp.ui
 
 import androidx.activity.compose.BackHandler
@@ -46,7 +47,7 @@ private data class McpDest(
     val customFrom: McpRoute = McpRoute.List,
 )
 
-/** 设置 › MCP 服务器:连接外部 MCP server(outbound),和「连接电脑」的 inbound 设置分开。 */
+/** Settings > MCP servers: connects to external MCP servers (outbound), kept separate from the inbound "Connect a computer" settings. */
 @Composable
 fun McpServersScreen(store: McpServerStore, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -58,7 +59,7 @@ fun McpServersScreen(store: McpServerStore, onBack: () -> Unit) {
     var dest by remember { mutableStateOf(McpDest(McpRoute.List)) }
     val pageStates = rememberPageStates()
 
-    // 系统返回键和顶栏返回按钮走同一条路:逐级回到上一层,到了列表才离开这一页
+    // The system back key and the top bar back button take the same path: up one level at a time, leaving this page only from the list
     val back: () -> Unit = {
         if (dest.route == McpRoute.Connect) connector.cancel()
         val effectiveCustomFrom = if (dest.serverId != null) McpRoute.Manage else dest.customFrom

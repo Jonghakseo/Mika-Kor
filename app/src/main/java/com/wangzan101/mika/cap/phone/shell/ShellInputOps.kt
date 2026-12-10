@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import android.annotation.SuppressLint
@@ -23,11 +24,11 @@ import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.sendPair
 import com.wangzan101.mika.core.device.shell.KeyInjection
 import com.wangzan101.mika.core.screen.uistate.PressKeys
 
-// 助手服务:向指定屏幕注入按键与触摸
+// Helper service: injecting keys and touches into a given display
 internal inline fun ShellService.injectPair(down: InputEvent, up: InputEvent, displayId: Int, fallback: () -> Boolean): Boolean =
     sendPair({ inject(down, displayId) }, { inject(up, displayId) }, fallback)
 
-/** 同 [injectPair],但定向投给 [targetUid] 拥有的焦点窗口,不经过全局输入焦点。 */
+/** Same as [injectPair], but targeted at the focused window owned by [targetUid], bypassing global input focus. */
 internal inline fun ShellService.injectPairTo(down: InputEvent, up: InputEvent, displayId: Int, targetUid: Int, fallback: () -> Boolean): Boolean =
     sendPair({ injectTo(down, displayId, targetUid) }, { injectTo(up, displayId, targetUid) }, fallback)
 
@@ -45,20 +46,20 @@ internal fun ShellService.inject(event: InputEvent, displayId: Int, waitForFinis
     false
 }
 
-/** 按键投递成功:记下,Mika 问起按键为什么失败时据此回答([KeyInjection])。 */
+/** A key was delivered: record it, so it can be used to answer when Mika asks why keys fail ([KeyInjection]). */
 internal fun ShellService.keyInjected(event: InputEvent) {
     if (event is KeyEvent) keyInjectResult = KeyInjection.OK
 }
 
-/** 按键被系统以缺权限拒绝(没有 INJECT_EVENTS,#1107):记下。别的失败(焦点不对、事件无效)不改记录。 */
+/** A key was refused by the system for missing permission (no INJECT_EVENTS, #1107): record it. Other failures (wrong focus, invalid event) don't change the record. */
 internal fun ShellService.keyRefused(event: InputEvent, t: Throwable) {
     if (event is KeyEvent && ShellService.deniedByPermission(t)) keyInjectResult = KeyInjection.DENIED
 }
 
 /**
- * 只投给 [targetUid] 拥有的焦点窗口,等处理完再返回;焦点不在它那里时系统拒绝,事件不会落到别的窗口。
- * 用安卓 13 起的隐藏重载 `injectInputEvent(event, mode, targetUid)`,没有这个重载时不注入。
- * 失败只记异常类型:被拒的原因里不含按键,但这条路径输入的是锁屏凭据,不留多余信息。
+ * Only delivered to the focused window owned by [targetUid], returning after it is handled; when focus is not there the system refuses, and the event never lands in another window.
+ * Uses the hidden overload `injectInputEvent(event, mode, targetUid)` available from Android 13; without this overload nothing is injected.
+ * On failure only the exception type is logged: the refusal reason contains no keys, but this path inputs the screen lock credential, so no extra information is kept.
  */
 @SuppressLint("PrivateApi")
 internal fun ShellService.injectTo(event: InputEvent, displayId: Int, targetUid: Int): Boolean = try {
@@ -74,14 +75,14 @@ internal fun ShellService.injectTo(event: InputEvent, displayId: Int, targetUid:
     false
 }
 
-/** API 34 起注入入口在 InputManagerGlobal,更早在 InputManager。 */
+/** From API 34 the injection entry point is in InputManagerGlobal; earlier it is in InputManager. */
 @SuppressLint("PrivateApi")
 internal fun ShellService.inputManager(): Any = runCatching {
     Class.forName("android.hardware.input.InputManagerGlobal").getMethod("getInstance").invoke(null)
 }.getOrNull() ?: Class.forName("android.hardware.input.InputManager").getMethod("getInstance").invoke(null)!!
 
 internal fun ShellService.sendKey(displayId: Int, keyCode: Int): Boolean {
-    // 与 press_key 同一张白名单:即便调用方出错,也不从这里发出音量、电源、Home 之类的整机按键
+    // The same allowlist as press_key: even if the caller is wrong, device-wide keys such as volume, power and Home are never sent from here
     if (!PressKeys.isAllowed(keyCode)) {
         Log.w(TAG, "refused key $keyCode")
         return false
@@ -89,9 +90,9 @@ internal fun ShellService.sendKey(displayId: Int, keyCode: Int): Boolean {
     val now = SystemClock.uptimeMillis()
     val down = KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, 0, VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD)
     val up = KeyEvent.changeAction(down, KeyEvent.ACTION_UP)
-    // 按键由系统按输入焦点路由,不认 event 上的 displayId:不定向的话会投到主屏焦点,虚拟屏上的 App 收不到返回键。
-    // 解析到虚拟屏顶部任务的 uid 时定向投给它;定向没投出去再退回非定向注入(和旧路径一致),最后才走 shell 命令。
-    // 逐级实际走的通道记进日志,方便在真机上定位 back 注入失效(#622)。
+    // The system routes keys by input focus and ignores the displayId on the event: without targeting, it goes to the main screen's focus, and apps on the virtual display don't get the Back key.
+    // When the uid of the virtual display's top task is resolved, target it; if the targeted delivery fails, fall back to untargeted injection (as on the old path), and only then to the shell command.
+    // The channel actually used at each level is logged, to help locate back-injection failures on real devices (#622).
     val uid = topTaskUid(displayId)
     var channel = if (uid != null) "targeted" else "nontargeted"
     val ok = if (uid != null) {
@@ -114,10 +115,10 @@ internal fun ShellService.sendKey(displayId: Int, keyCode: Int): Boolean {
     return ok
 }
 
-/** 最后一级:`input keyevent` 子进程。它同样要 INJECT_EVENTS,被拒时输出里带 SecurityException。 */
+/** Last level: an `input keyevent` subprocess. It also needs INJECT_EVENTS, and when refused its output contains SecurityException. */
 internal fun ShellService.inputKeyevent(displayId: Int, keyCode: Int): Boolean {
     val (code, output) = sh("input", "-d", "$displayId", "keyevent", "$keyCode")
-    // 有的版本被拒时退出码仍是 0,先看输出
+    // Some versions still exit with code 0 when refused, so check the output first
     if (output.contains("SecurityException") || output.contains("INJECT_EVENTS")) {
         keyInjectResult = KeyInjection.DENIED
         return false
@@ -299,7 +300,7 @@ internal fun ShellService.sendTouchEvent(
         0,
     ) ?: return false
     return try {
-        // 抬手和取消在交还前处理完，移动事件继续异步投递。
+        // Finger-up and cancel are handled before returning; move events keep being delivered asynchronously.
         inject(ev, displayId, waitForFinish = masked == MotionEvent.ACTION_UP || masked == MotionEvent.ACTION_CANCEL)
     } finally {
         ev.recycle()

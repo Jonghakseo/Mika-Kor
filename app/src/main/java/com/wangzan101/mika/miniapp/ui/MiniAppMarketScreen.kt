@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp.ui
 
 import android.text.format.Formatter
@@ -49,8 +50,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 主界面里的小应用页：列表页（[MiniAppsScreen]）加上「导入」（选一个 .mikaapp 文件）和「目录」（[MiniAppMarketScreen]），
- * 两条路都先进导入页给人看。
+ * The mini apps page in the main UI: the list page ([MiniAppsScreen]) plus "Import" (pick a .mikaapp file) and "Directory" ([MiniAppMarketScreen]);
+ * both paths go to the import page first for the user to see.
  */
 @Composable
 fun MiniAppsPage(onBack: () -> Unit, onNew: () -> Unit) {
@@ -68,7 +69,7 @@ fun MiniAppsPage(onBack: () -> Unit, onNew: () -> Unit) {
         onBack = onBack,
         onNew = onNew,
         extraActions = listOf(
-            // 文件管理器给 .mikaapp 的类型五花八门（zip、octet-stream、空），所以不按类型筛
+            // File managers give .mikaapp all sorts of types (zip, octet-stream, empty), so don't filter by type
             MiniAppsAction(stringResource(R.string.miniapp_import), MikaIcons.Download, "miniapps-import") { pick.launch("*/*") },
             MiniAppsAction(stringResource(R.string.miniapp_directory), MikaIcons.Globe, "miniapps-directory") { market = true },
         ),
@@ -76,15 +77,15 @@ fun MiniAppsPage(onBack: () -> Unit, onNew: () -> Unit) {
 }
 
 /**
- * 小应用目录（设计稿 §12.3）：设置里填的公开 GitHub 仓库下 miniapps/index.json 列出的小应用。
- * 「获取」只下载并核对大小和摘要，然后交给导入页，从不直接装。仓库没填时先请人填。
+ * Mini app directory (design doc §12.3): the mini apps listed in miniapps/index.json of the public GitHub repository entered in settings.
+ * "Get" only downloads and checks the size and digest, then hands over to the import page; it never installs directly. If no repository is set, the user is asked to enter one first.
  */
 @Composable
 internal fun MiniAppMarketScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val market = remember { MiniAppMarket() }
-    // null：还没读到设置
+    // null: settings not read yet
     var repo by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { repo = withContext(Dispatchers.IO) { MiniAppMarket.repo(context) } }
     var editing by rememberSaveable { mutableStateOf(false) }
@@ -154,7 +155,7 @@ internal fun MiniAppMarketScreen(onBack: () -> Unit) {
     }
 }
 
-/** 下载、核对后交给导入页；不成时返回给人看的原因。 */
+/** Downloads, checks, then hands over to the import page; on failure returns a reason to show the user. */
 private suspend fun get(context: android.content.Context, market: MiniAppMarket, repo: String, app: MarketApp): String? = try {
     val bytes = withContext(Dispatchers.IO) { market.download(repo, app) }
     MiniAppImportActivity.openHanded(context, MiniAppTransfer.handoff(bytes, AppOrigin.Directory))
@@ -174,12 +175,12 @@ private fun <T> load(fetch: () -> T): Load<T> = produceState(Load<T>()) {
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        // 别人的仓库给什么都有可能（OkHttp、解码抛的各种异常），一律当没读到，不能让它冲出 produceState 闪退
+        // Someone else's repository could serve anything (all kinds of exceptions thrown by OkHttp or decoding); treat them all as not read, and don't let them escape produceState and crash the app
         Load(error = e)
     }
 }.value
 
-/** 设置里的「小应用目录仓库」一行：读写设置都在后台，点开改。 */
+/** The "Directory repository" row in settings: reading and writing the setting happen in the background; tap to edit. */
 @Composable
 fun MiniAppRepoRow() {
     val context = LocalContext.current
@@ -200,7 +201,7 @@ fun MiniAppRepoRow() {
     }
 }
 
-/** 填目录仓库：owner/repository，不合规时存不了；清空就是不用目录。 */
+/** Entering the directory repository: owner/repository; it can't be saved when invalid; clearing it means not using a directory. */
 @Composable
 private fun MiniAppRepoDialog(initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var value by rememberSaveable { mutableStateOf(initial) }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import android.util.Log
@@ -11,11 +12,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 
 /**
- * 给一次任务用的小应用端口：和 [base] 完全一样，另外在存好一个小应用（[SaveOutcome.Saved]）、往小应用里写了一批
- * （[ActionResult.Wrote]）之后回调 [onMark]，对话页在那一轮的回答下面画小应用卡片、「已记进<名字> · 撤销」那一行。
- * 工具结果里 run 不带小应用编号，名字由 [nameOf] 按编号现查（读登记，调用方已在后台线程）；查不到用编号。
- * 回调出错只记日志，不影响工具的结果。
- * 对话绑定的小应用按 [bound] 认（前台对话和它的子对话算同一个对话，见 [MiniApps.boundInDesk]），开局是否展开这一组看它。
+ * The mini app port for one task: exactly like [base], and additionally calls [onMark] after a mini app is saved ([SaveOutcome.Saved]) or a batch is written into a mini app
+ * ([ActionResult.Wrote]); the chat screen then draws the mini app card and the "Recorded in <name> · Undo" line under that turn's answer.
+ * The run in a tool result doesn't carry the mini app ID; [nameOf] looks the name up by ID on demand (reads the registry; the caller is already on a background thread); the ID is used if it isn't found.
+ * Callback errors are only logged and don't affect the tool result.
+ * The conversation's bound mini app is resolved by [bound] (a front desk conversation and its child conversations count as one conversation, see [MiniApps.boundInDesk]); whether this group is opened at the start of a run depends on it.
  */
 class MiniAppTaskPort(
     private val base: MiniAppPort,

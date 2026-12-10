@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.frontdesk
 
 import com.wangzan101.mika.chat.ConversationStore
@@ -20,37 +21,37 @@ import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** 前台补给后台的说明最长这么多字,超出截断(说明只是补充,不该比用户原话还长出一大截)。 */
+/** The note the front desk adds for the background is at most this many characters, truncated beyond that (the note is only a supplement and should not run much longer than the user's own words). */
 const val DESK_NOTE_MAX_CHARS = 1_000
 
-/** 带进子会话的前台附件,在说明里列在这一行下面。 */
+/** Front desk attachments carried into the child conversation are listed under this line in the note. */
 internal const val CARRIED_FILES = "用户之前在对话里发过的文件,已放进工作区:"
 
-/** 派出去的任务这么久还没在任务服务里登记(服务没起来、被挡下),当成没开始。 */
+/** A dispatched task not yet registered in the task service after this long (service not up, blocked) is treated as not started. */
 const val DESK_START_TIMEOUT_MS = 60_000L
 
-/** 端口眼里一件在跑或排队的后台任务;产品里包着 [com.wangzan101.mika.task.TaskRun]。 */
+/** A background task running or queued, as the port sees it; in the product it wraps [com.wangzan101.mika.task.TaskRun]. */
 interface DeskRun {
     val conversationId: String
-    /** 这次运行在任务服务里的编号;同一个子会话里先后开的几次运行各不相同。 */
+    /** This run's ID in the task service; runs started one after another in the same child conversation each have a different one. */
     val key: String
     val state: StateFlow<TaskState>
 
-    /** 补一句用户的话;任务收下了返回 true。 */
+    /** Add a message from the user; returns true when the task accepted it. */
     fun steer(words: String): Boolean
     fun answer(words: String)
     fun cancel()
 }
 
 /**
- * 前台的任务端口:每件活开一个新的子会话(挂在前台会话下),把用户原话和前台说明分开交给任务服务;
- * 任务编号就是子会话编号。新子会话里一定没有任务,服务收到后按新任务开始或排队,说明不会被当成插话丢掉。
+ * The front desk's task port: each job opens a new child conversation (under the front desk conversation) and hands the user's own words and the front desk note separately to the task service;
+ * the task ID is the child conversation ID. A new child conversation never has a task, so the service starts it as a new task or queues it, and the note is not dropped as a steer.
  *
- * 任务服务异步登记任务,所以每件活的状态由这里另持一份:先是 Idle,任务登记后跟着它的状态走,收尾即停;
- * [startTimeoutMs] 内一直没登记就记成没开始。重开会话时接回的子会话,任务还在的跟着它走;任务已不在的按子会话最后一轮
- * 记下的结局给终态,连结局都没记下(进程中途没了)的直接记成中断([interrupted]),不等登记、也不占并行位置。
+ * The task service registers tasks asynchronously, so the state of each job is held separately here: Idle at first, following the task's state once registered, stopping when it finishes;
+ * if it is never registered within [startTimeoutMs], it is recorded as not started. For child conversations picked up again when a conversation is reopened, those whose task is still there follow it; those whose task is gone get a terminal state from the outcome recorded in the child conversation's last turn,
+ * and those without even a recorded outcome (the process died midway) are recorded as interrupted ([interrupted]) right away, without waiting for registration and without taking a parallel slot.
  *
- * [runs]/[current] 是任务服务里此刻在跑和排队的任务(排队的按先后),[start] 交给任务服务,[parallelLimit] 是此刻能同时跑几个(任务总数上限,不是手机座位数)。
+ * [runs]/[current] are the tasks currently running and queued in the task service (queued ones in order), [start] hands to the task service, [parallelLimit] is how many can run at once right now (the total task limit, not the number of phone seats).
  */
 class AppDeskTaskPort(
     private val conversations: ConversationStore,
@@ -62,29 +63,29 @@ class AppDeskTaskPort(
     private val notStarted: () -> String,
     private val interrupted: () -> String,
     private val startTimeoutMs: Long = DESK_START_TIMEOUT_MS,
-    /** 把前台会话工作区里用户发过的文件复制进子会话,返回放好的 (沙箱路径, 字节数)。 */
+    /** Copy the files the user sent in the front desk conversation's workspace into the child conversation; returns the placed (sandbox path, byte count). */
     private val carryFiles: (parent: String, child: String) -> List<Pair<String, Long>> = { _, _ -> emptyList() },
-    /** 前台会话所属的项目(已绑定或草稿里选定的);子会话跟着它进同一个项目、用同一个共享工作区。 */
+    /** The project the front desk conversation belongs to (bound, or chosen in the draft); the child conversation joins the same project and uses the same shared workspace. */
     private val projectOf: (conversation: String) -> String? = conversations::projectId,
 ) : DeskTaskPort {
-    /** [adopted]:不是这里派的,是重开会话时接回的;它在不在服务里只看服务那份,不当成刚派出的占位。 */
+    /** [adopted]: not dispatched here, but picked up again when a conversation was reopened; whether it is in the service depends only on the service's copy, and it is not treated as a just-dispatched placeholder. */
     private class Followed(val state: MutableStateFlow<TaskState>, val queuedAt: Int?, val adopted: Boolean = false) {
-        /** 任务服务里已经看到过它。 */
+        /** Already seen in the task service. */
         @Volatile var seen = false
-        /** 跟着的是哪次运行(任务服务里登记后才有);子会话里之后再开的运行不是它。 */
+        /** Which run is followed (only known after it registers in the task service); runs started later in the child conversation are not it. */
         @Volatile var runKey: String? = null
     }
 
     private val followed = HashMap<String, Followed>()
 
-    /** 前台会话里用户早先发过的文件一并放进子会话,在说明后面列出来,后台任务能直接打开。 */
+    /** Files the user sent earlier in the front desk conversation are also put into the child conversation and listed after the note, so the background task can open them directly. */
     override fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome {
         val child = openChild(parentConversation)
         val files = runCatching { carryFiles(parentConversation, child) }.getOrDefault(emptyList())
         return startIn(child, words, note, files)
     }
 
-    /** 文件放进子会话的工作区期间不占这把锁(复制可能要一会儿),放好了才按此刻的并行情况开始或排队。 */
+    /** While files are being put into the child conversation's workspace this lock is not held (copying may take a while); only once they are in place does it start or queue according to the parallel situation at that moment. */
     override suspend fun dispatchWithFiles(parentConversation: String, prepare: suspend (child: String) -> String?): DispatchOutcome {
         val child = openChild(parentConversation)
         val words = try {
@@ -104,8 +105,8 @@ class AppDeskTaskPort(
     }
 
     /**
-     * 开一个新的子会话,挂在前台会话 [parentConversation] 下。前台会话在项目里时子会话也绑进这个项目(和分支一样),
-     * 任务就在项目的共享工作区里跑,改的文件父会话直接看得到;这时复制附件的两条路源和目标是同一个工作区,只核对不复制。
+     * Open a new child conversation under the front desk conversation [parentConversation]. When the front desk conversation is in a project, the child is bound to that project too (as with branches),
+     * so the task runs in the project's shared workspace and the parent conversation sees changed files directly; then the two attachment-copy paths have the same source and target workspace, so they only check and don't copy.
      */
     private fun openChild(parentConversation: String): String =
         conversations.newConversation().also { child ->
@@ -113,7 +114,7 @@ class AppDeskTaskPort(
             runCatching { projectOf(parentConversation) }.getOrNull()?.let { conversations.setProject(child, it) }
         }
 
-    /** 在子会话 [child] 里开始(或排上队)这件活;没交给任务服务时删掉子会话。 */
+    /** Start (or queue) this job in child conversation [child]; delete the child conversation if it was not handed to the task service. */
     @Synchronized
     private fun startIn(child: String, words: String, note: String, files: List<Pair<String, Long>> = emptyList()): DispatchOutcome {
         val outcome = predict(child)
@@ -133,7 +134,7 @@ class AppDeskTaskPort(
         return outcome
     }
 
-    /** 按任务服务的规则预判:在跑的(含这里刚派出、还没登记的)不到上限就开始,否则排在已排队的后面。 */
+    /** Predict by the task service's rules: if the running ones (including those just dispatched here and not yet registered) are below the limit, start; otherwise queue after those already queued. */
     private fun predict(child: String): DispatchOutcome {
         val live = current()
         val unseen = followed.values.filter { !it.adopted && !it.seen && it.state.value !is TaskState.Terminal }
@@ -146,7 +147,7 @@ class AppDeskTaskPort(
     @Synchronized
     override fun state(taskId: String): StateFlow<TaskState>? {
         followed[taskId]?.let { return it.state.asStateFlow() }
-        // 不是这里派的:只认挂在某个前台会话下的子会话(重开会话时接回)。
+        // Not dispatched here: only accept child conversations under some front desk conversation (picked up again when a conversation is reopened).
         if (conversations.deskParent(taskId) == null) return null
         val live = current().firstOrNull { it.conversationId == taskId }
         val initial = live?.state?.value ?: ended(taskId) ?: TaskState.Failed(interrupted(), FailKind.Interrupted)
@@ -199,7 +200,7 @@ class AppDeskTaskPort(
         return current().firstOrNull { it.conversationId == taskId && it.key == runKey }
     }
 
-    /** 等任务在服务里登记,然后跟着它的状态走,收尾即停;一直没登记时按子会话记下的结局,没有就记成没开始。 */
+    /** Wait for the task to register in the service, then follow its state, stopping when it finishes; if it never registers, use the outcome recorded in the child conversation, and record it as not started if there is none. */
     private fun mirror(child: String, entry: Followed, adoptedRun: DeskRun? = null) {
         scope.launch {
             val run = adoptedRun ?: withTimeoutOrNull(startTimeoutMs) {
@@ -215,7 +216,7 @@ class AppDeskTaskPort(
         }
     }
 
-    /** 子会话最后一轮记下的结局;还没有记下任何一轮时为 null。轮次里不存失败来源,失败一律记成运行环境。 */
+    /** The outcome recorded in the child conversation's last turn; null when no turn has been recorded yet. Turns don't store the failure source, so failures are always recorded as runtime environment. */
     private fun ended(child: String): TaskState.Terminal? {
         val last: Turn = conversations.turns(child).lastOrNull { it.userText.isNotBlank() } ?: return null
         return when (last.status) {

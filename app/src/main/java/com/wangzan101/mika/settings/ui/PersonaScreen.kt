@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import android.widget.Toast
@@ -61,15 +62,15 @@ import com.wangzan101.mika.ui.theme.MikaType
 import com.wangzan101.mika.settings.ui.models.pick
 
 /**
- * 设置 › 人格。打开就是现在在用的那一套:在页面上随便改,点底部的「保存」才写下去,从下一条消息起对所有对话生效;
- * 有没保存的改动就离开会先问一句。还没有在用的时页面显示全默认,第一次保存才建一套(名称「我的风格」)并设为在用。
- * 多套人格收在页底的「管理人格」里,只用一套的人不用进去。
+ * Settings › Persona. Opens on the set currently in use: edit freely on the page; only tapping "Save" at the bottom writes it, and it takes effect for all conversations from the next message;
+ * leaving with unsaved changes asks first. When none is in use, the page shows all defaults, and the first save creates a set (named "My style") and makes it the one in use.
+ * Multiple personas are kept under "Manage personas" at the bottom of the page; people using only one never need to go there.
  */
 @Composable
 fun PersonaScreen(store: PersonaStore, onBack: () -> Unit) {
     var managing by rememberSaveable { mutableStateOf(false) }
     if (managing) {
-        // 系统返回键和左上角返回一致:回到人格页,不直接退出
+        // The system back key behaves like the back button at the top left: return to the persona page, don't exit directly
         BackHandler { managing = false }
         ManagePersonas(store, onBack = { managing = false })
     } else {
@@ -90,12 +91,12 @@ private fun PersonaPage(store: PersonaStore, onBack: () -> Unit, onManage: () ->
     val myStyle = stringResource(R.string.persona_my_style)
     val saveFailed = stringResource(R.string.persona_save_failed)
 
-    // 这一页改的是草稿,点「保存」才写下去;在用的那一套换了或被别处改了,草稿跟着重取
+    // This page edits a draft; only tapping "Save" writes it; if the set in use is switched or changed elsewhere, the draft is re-taken from it
     var style by remember(active?.id, active?.revision) { mutableStateOf(savedStyle) }
     var prompt by remember(active?.id, active?.revision) { mutableStateOf(savedPrompt) }
     var nickname by remember(active?.id, active?.revision) { mutableStateOf(savedNickname) }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
-    // 有没保存的改动时,离开(返回、去管理人格)先问一句;这里记着问完要去哪
+    // With unsaved changes, leaving (back, going to Manage personas) asks first; this records where to go after asking
     var leaving by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     val dirty = style != savedStyle || prompt.trim() != savedPrompt || nickname.trim() != savedNickname
@@ -105,10 +106,10 @@ private fun PersonaPage(store: PersonaStore, onBack: () -> Unit, onManage: () ->
     BackHandler(enabled = dirty) { leaving = onBack }
 
     PageScaffold(stringResource(R.string.persona_title), onBack = { leave(onBack) }) {
-        // 存了不止一套时说清楚这一页改的是哪一套
+        // When more than one set is stored, make clear which set this page is editing
         if (active != null && personas.size > 1) FooterNote(stringResource(R.string.persona_editing, active.name))
 
-        // 称呼:Mika 的自称,空着就是 Mika;只接受名字里该有的字符,别的当场提示,不悄悄删
+        // Nickname: what Mika calls itself, empty means Mika; only characters that belong in a name are accepted, others are flagged right away rather than silently removed
         GroupCard(
             note = if (nicknameOk) stringResource(R.string.persona_nickname_about)
             else stringResource(R.string.persona_nickname_invalid, PersonaPrompt.MAX_NICKNAME),
@@ -150,7 +151,7 @@ private fun PersonaPage(store: PersonaStore, onBack: () -> Unit, onManage: () ->
         }
 
         GroupLabel(stringResource(R.string.persona_prompt))
-        // 卡片本身就是输入框的外形:里面是不带描边的输入区(同卡片里的输入行),不再套一层直角的框
+        // The card itself has the shape of the input field: inside is an input area without an outline (like the input rows in the same card), not wrapped in another square-cornered box
         val promptNote = listOf(
             if (tooLong) stringResource(R.string.persona_prompt_too_long, PersonaPrompt.MAX_PROMPT_CHARS)
             else stringResource(R.string.persona_counter, prompt.length, TokenEstimate.of(prompt)),
@@ -169,7 +170,7 @@ private fun PersonaPage(store: PersonaStore, onBack: () -> Unit, onManage: () ->
             }
         }
 
-        // 没改过、或指令太长时点不了;保存成功就回上一页
+        // Not tappable when unchanged or when the instructions are too long; after a successful save, go back to the previous page
         MikaButton(
             stringResource(R.string.save),
             {
@@ -222,15 +223,15 @@ private fun PersonaPage(store: PersonaStore, onBack: () -> Unit, onManage: () ->
     }
 }
 
-/** 起名字的对话框在做哪件事:新建一套,还是给已有的一套改名。 */
+/** What the naming dialog is doing: creating a new set, or renaming an existing one. */
 private sealed interface Naming {
     data object New : Naming
     data class Rename(val persona: Persona) : Naming
 }
 
 /**
- * 管理人格:存下来的各套,点一行弹操作面板(用这一套、改名、复制一份、删除),在用的那一套带「在用」。
- * 要改内容得先选用它,再回人格页调整;这里只管「有哪几套、用哪一套」。
+ * Manage personas: the stored sets; tapping a row opens an action sheet (use this set, rename, duplicate, delete), and the set in use is marked "In use".
+ * To change its content, select it first and then adjust it on the persona page; this page only handles "which sets exist and which one is used".
  */
 @Composable
 private fun ManagePersonas(store: PersonaStore, onBack: () -> Unit) {
@@ -239,7 +240,7 @@ private fun ManagePersonas(store: PersonaStore, onBack: () -> Unit) {
     val active = personas.firstOrNull { it.id == activeId }
     val context = LocalContext.current
     val saveFailed = stringResource(R.string.persona_save_failed)
-    // 各语言「副本」的写法和位置不一样:先用占位符拿到格式,复制时再把名称放进去
+    // How and where "copy" is written differs per language: first get the format with a placeholder, then put the name in when duplicating
     val copyName = stringResource(R.string.persona_copy_name, NAME_SLOT)
     var acting by remember { mutableStateOf<Persona?>(null) }
     var deleting by remember { mutableStateOf<Persona?>(null) }
@@ -274,7 +275,7 @@ private fun ManagePersonas(store: PersonaStore, onBack: () -> Unit) {
             }
         }
 
-        // 在用的那一套确实拼出了提示词时,才有「预览完整提示词」;点一下展开,再点收起
+        // "Preview the full prompt" exists only when the set in use actually produces a prompt; tap once to expand, again to collapse
         val layer = active?.let { PersonaPrompt.layer(it.name, it.prompt, it.style, it.assistant) }
         if (layer != null) {
             GroupCard {
@@ -301,7 +302,7 @@ private fun ManagePersonas(store: PersonaStore, onBack: () -> Unit) {
                 if (!full) SheetAction(stringResource(R.string.persona_copy)) {
                     done(store.duplicate(p.id) { name -> copyName.replace(NAME_SLOT, name) })
                 } else null,
-                // 删除先确认:删掉在用的那一套,Mika 就回到默认的说话方式
+                // Deleting asks first: delete the set in use and Mika goes back to its default way of talking
                 SheetAction(stringResource(R.string.confirm_delete), destructive = true) { deleting = p },
             ),
             onDismiss = { acting = null },
@@ -315,7 +316,7 @@ private fun ManagePersonas(store: PersonaStore, onBack: () -> Unit) {
             title = stringResource(if (n is Naming.New) R.string.persona_new else R.string.drawer_rename),
             onSave = { name ->
                 when (n) {
-                    // 新建的一套直接在用,回人格页去调
+                    // A newly created set is in use right away; go back to the persona page to adjust it
                     is Naming.New -> store.create(name).also(::done).onSuccess { onBack() }
                     is Naming.Rename -> done(store.rename(n.persona.id, name))
                 }
@@ -340,7 +341,7 @@ private fun ManagePersonas(store: PersonaStore, onBack: () -> Unit) {
     }
 }
 
-/** 起名字:单行输入框,空或太长时说明原因并禁用保存。 */
+/** Naming: a single-line input field; when empty or too long, explain why and disable Save. */
 @Composable
 private fun NameDialog(initial: String, note: String?, title: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(initial) }
@@ -376,8 +377,8 @@ private fun NameDialog(initial: String, note: String?, title: String, onSave: (S
 }
 
 /**
- * 完整提示词的预览:固定规则用灰色,这一套人格自己的内容([own]:选项的句子和用户写的指令)用正文色,
- * 一眼分得出哪些是改得动的。[own] 在 [layer] 里找不到(不该发生)时整段按灰色显示。
+ * Preview of the full prompt: fixed rules in grey, this persona's own content ([own]: the option sentences and the instructions the user wrote) in body colour,
+ * so it is clear at a glance what can be changed. When [own] can't be found in [layer] (shouldn't happen), the whole text is shown in grey.
  */
 @Composable
 private fun previewText(layer: String, own: String): AnnotatedString {
@@ -396,14 +397,14 @@ private fun previewText(layer: String, own: String): AnnotatedString {
 }
 
 /**
- * 固定规则在提示词文件里是按固定列宽折好行的,原样显示在手机上每行都断在半句。预览时把段内的换行接成空格,
- * 让文字按屏幕宽度自己折;段与段之间的空行、以及 `<persona …>` 这样单独成行的标签不动。
+ * The fixed rules in the prompt file are wrapped at a fixed column width; shown as is on a phone, every line breaks mid-sentence. The preview joins line breaks within a paragraph into spaces,
+ * letting the text wrap to the screen width; blank lines between paragraphs, and tags on their own line such as `<persona …>`, are left alone.
  */
 private fun reflow(fixed: String): String = fixed.split("\n\n").joinToString("\n\n") { para ->
     if (para.trimStart().startsWith("<")) para else para.replace("\n", " ")
 }
 
-/** 列表里一套人格下面那行小字:有简短说明用它(导入的可能带),否则把不是默认的几项拼起来。 */
+/** The small line under a persona in the list: use its short description if there is one (imported ones may have it), otherwise join the items that aren't default. */
 @Composable
 private fun summary(p: Persona): String {
     if (p.description.isNotBlank()) return oneLine(p.description)
@@ -417,7 +418,7 @@ private fun summary(p: Persona): String {
     return oneLine(parts.joinToString(" · "))
 }
 
-/** 设置首页「人格」一行行尾的值:默认 / 存了多套时在用那一套的名称 / 基础风格的叫法 / 已调整。 */
+/** The value at the end of the "Persona" row on the settings home page: Default / the name of the set in use when several are stored / the name of the base style / Adjusted. */
 @Composable
 internal fun personaSummaryValue(store: PersonaStore): String {
     val personas by store.personas.collectAsState()
@@ -431,7 +432,7 @@ internal fun personaSummaryValue(store: PersonaStore): String {
     }
 }
 
-/** 一个三档选项在界面上的样子:标题、(可选)一句说明、三档的叫法、现在选的是第几档,以及选了第 i 档之后的 [PersonaStyle]。 */
+/** How one three-level option looks in the UI: title, (optional) a one-line description, names of the three levels, which level is selected now, and the [PersonaStyle] after choosing level i. */
 private class StyleOption(
     val tag: String,
     val title: Int,
@@ -441,13 +442,13 @@ private class StyleOption(
     val pick: (PersonaStyle, Int) -> PersonaStyle,
 )
 
-/** 三档里「默认」排在中间。 */
+/** Of the three levels, "Default" is in the middle. */
 private const val DEFAULT_LEVEL = 1
 
-/** 取「副本」格式时占名称位置的字符;名称里不会有它(控制字符存不进去)。 */
+/** The character holding the name's place when getting the "copy" format; names never contain it (control characters can't be stored). */
 private const val NAME_SLOT = "\u0001"
 
-/** 三个三档选项:表情符号、回答篇幅、进度说明,放在一张卡片里。 */
+/** The three three-level options: emoji, answer length, progress updates, in one card. */
 private fun levelOptions(style: PersonaStyle): List<StyleOption> {
     val levels = PersonaStyle.Level.entries
     val scale = listOf(R.string.persona_level_less, R.string.persona_level_default, R.string.persona_level_more)
@@ -475,7 +476,7 @@ private fun baseLabel(base: PersonaStyle.Base): Int = when (base) {
     PersonaStyle.Base.Playful -> R.string.persona_base_playful
 }
 
-/** 基础风格每一项下面那句说明,照 style.md 里模型实际收到的那句写的。 */
+/** The one-line description under each base style, written after the sentence the model actually receives in style.md. */
 private fun baseAbout(base: PersonaStyle.Base): Int = when (base) {
     PersonaStyle.Base.Default -> R.string.persona_default_sub
     PersonaStyle.Base.Crisp -> R.string.persona_base_crisp_sub
@@ -483,10 +484,10 @@ private fun baseAbout(base: PersonaStyle.Base): Int = when (base) {
     PersonaStyle.Base.Playful -> R.string.persona_base_playful_sub
 }
 
-/** 列表里只露一行:压成一行,太长截断加省略号,免得一段长指令把整页撑开。 */
+/** Only one line shows in the list: collapse it to one line and truncate with an ellipsis if too long, so a long instruction doesn't stretch the whole page. */
 private fun oneLine(text: String): String = clip(text.replace(Regex("\\s+"), " ").trim(), 60)
 
-/** 按码点截到 [max] 个字,截了就加省略号(不把一个表情劈成两半)。 */
+/** Truncates to [max] characters by code point, adding an ellipsis if truncated (never splitting an emoji in two). */
 private fun clip(text: String, max: Int): String {
     if (text.codePointCount(0, text.length) <= max) return text
     return text.substring(0, text.offsetByCodePoints(0, max)) + "…"

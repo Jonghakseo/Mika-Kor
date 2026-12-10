@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.about.Diagnostics
@@ -10,26 +11,26 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** 最近一次登录失败,只给诊断信息用:时间、原因的类别、服务端的错误代码、一小段说明(已脱敏)。 */
+/** The most recent sign-in failure, for diagnostics only: time, reason category, server error code, a short description (redacted). */
 data class ChatGptSignInFailureRecord(val atMs: Long, val kind: String, val code: String?, val detail: String)
 
-/** 这次登录是哪一家。前台服务和界面重建时靠它认,避免把别家的登录显示成 ChatGPT。 */
+/** Which provider this sign-in is for. The foreground service and a recreated UI identify it by this, so another provider's sign-in isn't shown as ChatGPT. */
 enum class SignInTarget { None, ChatGpt, Xai, OpenRouter }
 
-/** 设备码登录给用户看的用户码、验证页和到什么时候失效。设备码本身不在这里。 */
+/** The user code, verification page and expiry time shown to the user for device-code sign-in. The device code itself isn't here. */
 data class DevicePrompt(val userCode: String, val openUrl: String, val expiresAtMs: Long = 0)
 
 /**
- * 一次账号登录(xAI、OpenRouter)的结果:成功是存下的服务商 id,失败是给用户看的原因。
- * 放在 [ChatGptSignIns] 里而不是界面状态里:登录期间界面可能重建,结果要交给当时在的那一个界面。
+ * Result of one account sign-in (xAI, OpenRouter): on success the saved provider id, on failure the reason shown to the user.
+ * Kept in [ChatGptSignIns] rather than in UI state: the UI may be recreated during sign-in, and the result has to go to whichever UI is there at that time.
  */
 data class AccountOutcome(val target: SignInTarget, val providerId: String? = null, val failure: String? = null)
 
 /**
- * 用账号登录(ChatGPT、xAI、OpenRouter)在进程里的那一份。登录要等用户在外部浏览器里输密码、过两步验证,期间 Mika 在后台:
- * 跑在 App 的作用域 [scope] 里(界面重建、退到后台都不断),开始时调 [keepAlive] 撑住进程(前台服务,
- * 免得进程被冻住、本机回调没人接);它起不来只记一句,登录照常。前台服务看着 [running],变回假就自己停,
- * 所以成功、失败、取消、超时都会停。同一时刻只有一次登录;[cancel] 放弃(通知上的「取消」也走这里)。
+ * The in-process instance of account sign-in (ChatGPT, xAI, OpenRouter). Sign-in waits for the user to enter a password and pass two-step verification in an external browser, while Mika is in the background:
+ * it runs in the App scope [scope] (survives UI recreation and going to the background), and at start calls [keepAlive] to keep the process alive (a foreground service,
+ * so the process isn't frozen and the local callback has someone to receive it); if that can't start, it's only logged and sign-in goes on as usual. The foreground service watches [running] and stops itself when it turns false,
+ * so it stops on success, failure, cancel and timeout alike. Only one sign-in at a time; [cancel] abandons it ("Cancel" on the notification also goes through here).
  */
 class ChatGptSignIns(
     private val scope: CoroutineScope,
@@ -42,19 +43,19 @@ class ChatGptSignIns(
 
     private var job: Job? = null
 
-    /** 最近一次失败(见 [recordFailure]);只在内存里。 */
+    /** The most recent failure (see [recordFailure]); kept in memory only. */
     @Volatile var lastFailure: ChatGptSignInFailureRecord? = null
         private set
 
-    /** 别的账号登录(xAI、OpenRouter)最近一次登录失败;说明同样已脱敏。 */
+    /** The most recent sign-in failure of the other account sign-ins (xAI, OpenRouter); the description is redacted as well. */
     @Volatile var lastAccountFailure: ChatGptSignInFailureRecord? = null
         private set
 
-    /** 正在进行的是哪一家;没有在登录时是 [SignInTarget.None]。 */
+    /** Which provider is in progress; [SignInTarget.None] when no sign-in is running. */
     @Volatile var target: SignInTarget = SignInTarget.None
         private set
 
-    /** 前台通知上的文字;空则用 ChatGPT 的那两句。 */
+    /** Text on the foreground notification; if empty, ChatGPT's two lines are used. */
     @Volatile var noticeTitle: String? = null
         private set
 
@@ -62,7 +63,7 @@ class ChatGptSignIns(
         private set
 
     private val _device = MutableStateFlow<DevicePrompt?>(null)
-    /** 设备码登录正在显示的用户码;登录结束就清掉。界面重建后靠它接着显示。 */
+    /** The user code being shown for device-code sign-in; cleared when sign-in ends. A recreated UI keeps showing it from this. */
     val device: StateFlow<DevicePrompt?> = _device.asStateFlow()
     val devicePrompt: DevicePrompt? get() = _device.value
 
@@ -71,7 +72,7 @@ class ChatGptSignIns(
     }
 
     private val _outcome = MutableStateFlow<AccountOutcome?>(null)
-    /** 最近一次账号登录的结果,界面拿去显示后 [consumeOutcome]。 */
+    /** Result of the most recent account sign-in; the UI calls [consumeOutcome] after showing it. */
     val outcome: StateFlow<AccountOutcome?> = _outcome.asStateFlow()
 
     fun finishAccount(o: AccountOutcome) {
@@ -82,7 +83,7 @@ class ChatGptSignIns(
         _outcome.compareAndSet(o, null)
     }
 
-    /** 开始一次登录,跑 [block];已有一次在跑时不开,返回假。 */
+    /** Start a sign-in and run [block]; if one is already running, don't start and return false. */
     fun start(
         target: SignInTarget = SignInTarget.ChatGpt,
         noticeTitle: String? = null,
@@ -97,7 +98,7 @@ class ChatGptSignIns(
         _outcome.value = null
         _running.value = true
         runCatching(keepAlive).onFailure { log("sign-in keep-alive could not start", it) }
-        // App 的作用域没有异常处理:漏出来的异常只记下,不让进程崩
+        // The App scope has no exception handler: leaked exceptions are only logged, so the process doesn't crash
         val j = scope.launch {
             try {
                 block()
@@ -132,7 +133,7 @@ class ChatGptSignIns(
         lastFailure = ChatGptSignInFailureRecord(now(), e.reason.name, e.code, detail)
     }
 
-    /** 订阅账号登录失败。只记下类别和错误代码,说明再过一遍脱敏。 */
+    /** Subscription account sign-in failed. Only the category and error code are recorded; the description goes through redaction once more. */
     fun recordAccountFailure(provider: String, reason: String, code: String?) {
         val detail = Diagnostics.sanitize(listOfNotNull(reason, code).joinToString(": ")).take(MAX_DETAIL)
         lastAccountFailure = ChatGptSignInFailureRecord(now(), provider, code, detail)

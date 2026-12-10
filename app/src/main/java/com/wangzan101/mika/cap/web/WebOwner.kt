@@ -1,15 +1,16 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web
 
 import android.content.Context
 import com.wangzan101.mika.cap.web.cdp.WebDevtools
 
-/** 网页在进程里的那一份 DevTools 会话入口、站点登记表、标签总数上限与留在后台的那一页:由 App 给出,设置页和各任务共用。 */
+/** The process's single DevTools session entry point for web pages, the site registry, the limit on total tabs and the page kept in the background: provided by App, shared by the settings page and all tasks. */
 interface WebOwner {
     val webDevtools: WebDevtools
     val webSites: SiteRegistry
-    /** 各任务的标签池共用的标签总数上限。 */
+    /** Cap on the total number of tabs, shared by the tab pools of all tasks. */
     val tabBudget: TabBudget
-    /** 任务结束后留在后台接着运行的那一页(全局至多一页)。 */
+    /** The page that keeps running in the background after the task ends (at most one page globally). */
     val pageKeeper: PageKeeper
 
     companion object {

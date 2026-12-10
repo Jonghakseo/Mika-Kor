@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.workspace.AtomicFiles
@@ -13,8 +14,8 @@ import kotlinx.serialization.json.put
 import java.io.File
 
 /**
- * 询问 / 自主(新任务开工时取它),存成一个小 JSON 文件;读不懂按询问。
- * 先写临时文件再改名,写一半断电不会留下坏文件。
+ * Ask / Autonomous (new tasks take it at start), stored as a small JSON file; unreadable means Ask.
+ * Write a temp file first and then rename it, so a power loss mid-write doesn't leave a broken file.
  */
 class ApprovalStore(private val file: File) {
     private val _autonomous: MutableStateFlow<Boolean>
@@ -24,7 +25,7 @@ class ApprovalStore(private val file: File) {
         _autonomous = MutableStateFlow((o?.get("autonomous") as? JsonPrimitive)?.booleanOrNull ?: false)
     }
 
-    /** 自主模式:打开时连付款也不先问你(询问时只有付款先问)。换它请走 [ApprovalControl.setAutonomous],正在跑的任务才会跟着换。 */
+    /** Autonomous mode: when on, not even payment asks you first (in Ask mode only payment asks first). Change it through [ApprovalControl.setAutonomous] so running tasks follow too. */
     val autonomous: StateFlow<Boolean> = _autonomous.asStateFlow()
 
     @Synchronized fun setAutonomous(on: Boolean) {

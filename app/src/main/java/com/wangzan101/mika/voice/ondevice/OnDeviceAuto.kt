@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.ondevice
 
 import com.wangzan101.mika.i18n.AppLanguage
@@ -5,15 +6,15 @@ import com.wangzan101.mika.voice.model.VoiceModelEnvironment
 import java.util.Locale
 
 /**
- * 「自动」在手机自带识别用不了时挑哪个语音包:推荐给这次识别语言的那个装了就用它,
- * 否则用清单里第一个装了的(模型不支持这种语言时由它自己判断),都没装就是 null。
- * 只在手机自带识别不能用时才问这里(见 [com.wangzan101.mika.voice.SpeechResolver])。
+ * Which voice pack "Automatic" picks when the phone's built-in recognition can't be used: the one recommended for this recognition language if installed,
+ * otherwise the first installed one in the manifest (the model itself judges when it doesn't support the language), null if none is installed.
+ * Only asked when the phone's built-in recognition can't be used (see [com.wangzan101.mika.voice.SpeechResolver]).
  */
 object OnDeviceAuto {
 
     /**
-     * [speechTag] 是识别语言(BCP-47),按它换算成界面语言去找推荐;没给时按 [app](跟随系统时按系统语言)。
-     * [installed] 判断一个包能不能直接用。
+     * [speechTag] is the recognition language (BCP-47), converted to a UI language to find the recommendation; when not given, uses [app] (the system language when following the system).
+     * [installed] decides whether a pack can be used directly.
      */
     fun pick(
         speechTag: String?,
@@ -28,8 +29,8 @@ object OnDeviceAuto {
     }
 
     /**
-     * App 里「装了」的意思:文件在(旧版本也算,照样能用)、这台设备跑得了它的引擎、语音目录里登记了它。
-     * 只看目录和文件大小,不算校验和,界面每次取卡片标签都会调。没有语音包环境(测试)或清单读不了时为 null。
+     * What "installed" means in the app: files present (an old version counts, it still works), the device can run its engine, and it is registered in the voice catalog.
+     * Only checks the directory and file sizes, no checksum, since the UI calls this every time it gets a card label. null without a voice pack environment (tests) or when the manifest can't be read.
      */
     fun installedPack(environment: VoiceModelEnvironment, speechTag: String?): String? {
         val store = environment.voicePacks ?: return null

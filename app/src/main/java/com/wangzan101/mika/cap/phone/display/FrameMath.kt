@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.display
 
 import kotlin.math.abs
 
 /**
- * 画面粗判,只用像素读取函数,不依赖安卓类(可在 JVM 上测)。
- * [pixel] 返回 (x, y) 处的 ARGB 颜色值。
+ * Rough frame checks, using only a pixel read function and no Android classes (testable on the JVM).
+ * [pixel] returns the ARGB color at (x, y).
  */
 object FrameMath {
     const val GRID_W = 12
@@ -16,11 +17,11 @@ object FrameMath {
     private const val BLACK_SAMPLES = 24
     private const val BLACK_LEVEL = 8
 
-    /** 点击处那一小块取 5×5 个点,至少 2 个点明显变了才算变了。 */
+    /** Sample 5×5 points in the small patch at the click; it counts as changed only if at least 2 points clearly changed. */
     const val SPOT_SAMPLES = 5
     const val SPOT_MIN_POINTS = 2
 
-    /** 把画面切成 [GRID_W]×[GRID_H] 格,每格取 4×4 个点的平均亮度。 */
+    /** Cut the frame into [GRID_W]×[GRID_H] cells, each the average luminance of 4×4 points. */
     fun lumaGrid(width: Int, height: Int, pixel: (Int, Int) -> Int): IntArray {
         val out = IntArray(GRID_W * GRID_H)
         val cw = width / GRID_W
@@ -36,19 +37,19 @@ object FrameMath {
         return out
     }
 
-    /** 有足够多的格子明显变亮或变暗才算画面变了,光标闪烁这类小变化不算。 */
+    /** The frame counts as changed only when enough cells clearly got brighter or darker; small changes such as a blinking cursor don't count. */
     fun differs(a: IntArray?, b: IntArray?): Boolean {
         if (a == null || b == null || a.size != b.size) return false
         return a.indices.count { abs(a[it] - b[it]) > CELL_DELTA } >= MIN_CELLS
     }
 
-    /** 至少 [PAGE_SHARE] 的格子变了:换了一整页(或整屏在动),不是头像动图、光标、进度圈这类局部变化。 */
+    /** At least [PAGE_SHARE] of the cells changed: a whole new page (or the whole screen is moving), not a local change such as an animated avatar, a cursor or a progress spinner. */
     fun pageChanged(a: IntArray?, b: IntArray?): Boolean {
         if (a == null || b == null || a.size != b.size) return false
         return a.indices.count { abs(a[it] - b[it]) > CELL_DELTA } >= a.size * PAGE_SHARE
     }
 
-    /** 均匀取样的点里至少 99.5% 每个通道都 ≤ [BLACK_LEVEL] 才算全黑。 */
+    /** Counts as all black only when at least 99.5% of evenly sampled points have every channel ≤ [BLACK_LEVEL]. */
     fun isBlack(width: Int, height: Int, pixel: (Int, Int) -> Int): Boolean {
         if (width <= 1 || height <= 1) return false
         var dark = 0
@@ -60,7 +61,7 @@ object FrameMath {
         return dark * 1000 >= total * 995
     }
 
-    /** 以 (x, y) 为中心、边长为画面短边 1/20 的一小块里取 5×5 个点的亮度。 */
+    /** Luminance of 5×5 points in a small patch centered on (x, y), with a side 1/20 of the frame's short side. */
     fun spot(width: Int, height: Int, pixel: (Int, Int) -> Int, x: Int, y: Int): IntArray {
         val half = maxOf(2, minOf(width, height) / 20 / 2)
         val out = IntArray(SPOT_SAMPLES * SPOT_SAMPLES)
@@ -72,13 +73,13 @@ object FrameMath {
         return out
     }
 
-    /** 这一小块里至少 [SPOT_MIN_POINTS] 个点的亮度明显变了才算变了。 */
+    /** The patch counts as changed only when the luminance of at least [SPOT_MIN_POINTS] points clearly changed. */
     fun spotDiffers(a: IntArray?, b: IntArray?): Boolean {
         if (a == null || b == null || a.size != b.size) return false
         return a.indices.count { abs(a[it] - b[it]) > CELL_DELTA } >= SPOT_MIN_POINTS
     }
 
-    /** 动作后两次取样都和动作前不同、两次之间又一样:变化留下来了,不是光标在闪。 */
+    /** Both samples after the action differ from the one before, and the two are the same as each other: the change stayed, it is not a blinking cursor. */
     fun spotSettled(before: IntArray?, first: IntArray?, second: IntArray?): Boolean =
         spotDiffers(before, first) && spotDiffers(before, second) && !spotDiffers(first, second)
 

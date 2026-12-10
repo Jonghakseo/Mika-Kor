@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import android.animation.ValueAnimator
@@ -57,112 +58,112 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 /**
- * 悬浮胶囊的接线:把各任务的状态([TaskCenterState.runs] 和每个 [TaskRun] 的状态、接管阶段、活动)、开关、
- * Mika 界面在不在前台([AppForeground])、屏幕亮没亮([DeviceStateWatcher])、无障碍服务在不在交给 [CapsuleModel],
- * 按它的结果经 [com.wangzan101.mika.cap.phone.a11y.OverlayHost] 加上、挪动或拆掉浮层窗口。
- * 点一颗或胶囊马上沿它停的那条边展开一圈扇形入口(见 [openArc]、[ArcOverlay]:一块浮层窗口,只盖扇形那片;再点胶囊、点扇形里按钮以外的地方或外面收起,
- * 扇形开着时一颗让开);有急事、App 已交到你手上时照旧直接展开卡片([CapsuleLauncher.opensArc]),扇形开着时变成急事就收起。
- * 扇形里的状态入口展开卡片([CapsuleCards] 定内容,只说一件事),点卡片外面、收起按钮或返回收回成一颗(看过的不再展开,模型记着);卡片和胶囊上的按钮都转成任务服务现有的动作。
- * 一颗和卡片各在一个窗口里、各待各的位置(见 [window]):展开时一颗那个窗口显式隐藏,卡片在自己的窗口里从那一颗的方位缩放、淡入,
- * 收起时缩回去,一颗再在边上冒出来([OverlayMotion]:只动图层,不挪窗口,也不逐帧改窗口大小)。
- * 读屏时胶囊上的「发送屏幕」操作([previewScreen])把用户此刻的屏幕截进那张卡片的输入框预览,
- * 不直接发出;用户看过预览、按发送后才和在卡片里发一句话走同一条路。卡片输入框左边的截屏按钮也挂在输入框上面,可以补一句再发。
- * 截的时候浮层先藏起来,截完再出来,一颗上闪一下。
- * 卡片底部的输入框点开时浮层才能接收键盘,发出、收起、点外面、按返回时马上还回去;输入法弹出时胶囊和卡片挪到它上面。
- * 长按一颗或胶囊说话(见 [CapsuleTalk]、[CapsuleVoicePanel]):按着时整屏压暗、胶囊旁边浮出面板和「取消」「改一改」两个落点,
- * 松开直接发给 [expand] 会展开的那张卡片(和发送屏幕同一套找目标),拖到「改一改」打开卡片、字在输入框里,拖到「取消」丢掉;
- * 发出、没听清、用不了时胶囊上闪一句([note])。面板在一颗那个窗口下面的另一个窗口里,不接触摸。
- * 卡片展开时才收那件事的画面(每秒至多 [PREVIEW_FPS] 张,没变不推)。平时是一颗图标,有事要说时展开成胶囊(模型定);
- * 可以拖,松手贴到最近的左边或右边;停的位置按边和高度比例记在 [FeatureFlags],转屏后按比例重新摆。
- * 开了贴边自动隐藏([CapsuleEdge])时缩成贴边半圆:窗口**一直是一颗那么大**,只是整块挪到屏幕外只留 [SLIVER_DP],
- * 换状态时只挪窗口、不改窗口尺寸(系统不会跑窗口缩放过渡)。收起先放收起动效([CapsuleOverlays]),点一下半圆照常
- * 展开,只有**从半圆拖出来**这一下直接到位、从第一帧就跟手。
- * 卡片左右居中(对话卡片固定高,任务卡片按内容高、最多一样高),按着标题栏上下拖,上边的比例另记一份,换卡片时上边不动;
- * 对话卡片的来回从 [ConversationStore] 读(和对话页同一份),
- * 操作过的 App 从那一轮的运行记录([RunStore])里读。
- * 浮层画不出来(服务刚断开、系统不让)时这个服务实例上不再重试,胶囊不出现,通知照旧。全部在主线程。
+ * Wiring of the floating capsule: hands each task's state ([TaskCenterState.runs] and each [TaskRun]'s state, takeover stage, activity), the setting,
+ * whether the Mika UI is in the foreground ([AppForeground]), whether the screen is on ([DeviceStateWatcher]) and whether the accessibility service is present to [CapsuleModel],
+ * and from its result adds, moves or removes the overlay windows via [com.wangzan101.mika.cap.phone.a11y.OverlayHost].
+ * Tapping the ball or the capsule immediately opens an arc of shortcuts along the edge it is docked to (see [openArc], [ArcOverlay]: one overlay window covering only the arc; tapping the capsule again, anywhere in the arc other than a button, or outside closes it,
+ * and the ball steps aside while the arc is open); when something is urgent or an app has been handed to you, the card still opens directly as before ([CapsuleLauncher.opensArc]), and an open arc closes when something becomes urgent.
+ * The status shortcut in the arc expands the card ([CapsuleCards] decides the content, one item only); tapping outside the card, the collapse button or back shrinks it back to the ball (what was seen is not expanded again, the model remembers); buttons on the card and capsule all map to existing task service actions.
+ * The ball and the card each live in their own window at their own position (see [window]): on expand the ball's window is explicitly hidden, and the card scales and fades in within its own window from the ball's direction,
+ * shrinking back on collapse, after which the ball pops out at the edge again ([OverlayMotion]: only the layer moves, the window is not moved, and the window size is not changed per frame).
+ * With a screen reader, the "Send screen" action on the capsule ([previewScreen]) captures the user's current screen into that card's composer preview,
+ * without sending it directly; only after the user has seen the preview and pressed send does it take the same path as sending a message in the card. The screenshot button left of the card's composer also attaches above the composer, so a message can be added before sending.
+ * While capturing, the overlay hides first and comes back afterwards, and the ball flashes once.
+ * The overlay can accept the keyboard only when the composer at the bottom of the card is opened, and gives it back immediately on send, collapse, tap outside or back; when the IME comes up the capsule and card move above it.
+ * Long-press the ball or the capsule to talk (see [CapsuleTalk], [CapsuleVoicePanel]): while holding, the whole screen dims and a panel with two drop targets, "Cancel" and "Edit", floats beside the capsule;
+ * releasing sends directly to the card [expand] would open (same target lookup as Send screen), dragging to "Edit" opens the card with the text in the composer, dragging to "Cancel" discards it;
+ * on send, not heard clearly, or unavailable, a line flashes on the capsule ([note]). The panel is in another window below the ball's window and does not take touches.
+ * Frames of that item are collected only while the card is expanded (at most [PREVIEW_FPS] per second, not pushed when unchanged). Normally it is an icon (the ball), expanding into the capsule when there is something to say (decided by the model);
+ * it can be dragged and snaps to the nearest left or right edge on release; the docked position is stored in [FeatureFlags] as edge and height ratio, and re-placed by ratio after rotation.
+ * With auto-hide at the edge on ([CapsuleEdge]) it shrinks to a half circle at the edge: the window is **always the size of the ball**, it is just moved off screen as a whole, leaving only [SLIVER_DP] visible,
+ * and state changes only move the window without resizing it (so the system runs no window resize transition). Collapsing plays the tuck animation first ([CapsuleOverlays]); tapping the half circle
+ * expands as usual, and only **dragging out of the half circle** jumps to place and follows the finger from the first frame.
+ * The card is centered horizontally (the conversation card has a fixed height, the task card is as tall as its content, at most the same height) and is dragged up and down by its title bar; the ratio of its top edge is stored separately, and the top edge stays put when the card changes;
+ * the conversation card's back-and-forth is read from [ConversationStore] (the same data as the chat screen),
+ * and the apps that were operated are read from that turn's run record ([RunStore]).
+ * When the overlay cannot be drawn (the service just disconnected, the system refuses), it is not retried on this service instance, the capsule does not appear, and notifications work as before. Everything runs on the main thread.
  */
 class CapsuleController(
     internal val context: Context,
     internal val tasks: TaskCenterState,
     internal val foreground: AppForeground,
-    /** 几个任务共用的接管队列:卡片和那一条上的先后从这里读。 */
+    /** Takeover queue shared by several tasks: the order shown on the card and the bar is read from here. */
     internal val takeoverQueue: TakeoverQueue,
 ) {
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     internal val model = CapsuleModel(::reasonLabel)
     internal val flags = FeatureFlags.get(context)
-    /** 任务结束后留在后台运行的那一页(没有任务时胶囊说它,卡片里能看画面、关掉)。 */
+    /** The page kept running in the background after a task ended (with no task the capsule talks about it, and the card can show its frame and close it). */
     internal val keeper get() = (context.applicationContext as MikaApp).pageKeeper
     internal val toolLabels by lazy { ToolLabels() }
     internal val appLabels = HashMap<String, String>()
-    /** 各任务这一问一答此刻的样子,和对话页同一套推法(步骤、要你做的事、结果)。 */
+    /** Current state of each task's question and answer, pushed the same way as in the chat screen (steps, what you need to do, result). */
     internal val exchanges = HashMap<String, Exchange>()
 
     internal var view by mutableStateOf<CapsuleView.Shown?>(null)
     internal var card by mutableStateOf<CardView?>(null)
-    /** 同进程的排队队列;卡片按自己的对话数明确排队的项。 */
+    /** The in-process follow-up queue; the card shows the items explicitly queued for its own conversation. */
     internal var followUps by mutableStateOf<List<com.wangzan101.mika.task.QueuedFollowUp>>(emptyList())
     internal var preview by mutableStateOf<Bitmap?>(null)
     internal var zoomed by mutableStateOf(false)
     internal var dock by mutableStateOf(flags.capsuleDock())
     internal var edgeHidden by mutableStateOf(false)
     internal var inputUi by mutableStateOf(CardInputUi())
-    /** 截到一屏时加一:一颗上闪一下。 */
+    /** Incremented when a screen is captured: the ball flashes once. */
     internal var flash by mutableIntStateOf(0)
-    /** 点开胶囊后的扇形(见 [openArc]):开着没有,此刻的按钮(从上到下),它们在扇形窗口里的位置。 */
+    /** The arc after tapping the capsule (see [openArc]): whether it is open, its current buttons (top to bottom), and their positions in the arc window. */
     internal var arcOpen by mutableStateOf(false)
     internal var arcItems by mutableStateOf<List<ArcItem>>(emptyList())
     internal var arcFrame by mutableStateOf<ArcFrame?>(null)
-    /** 扇形正在收起:按钮缩回胶囊里,胶囊已经回来,放完([arcClosed])才把扇形窗口藏起来;这时扇形里的按钮点了不算。 */
+    /** The arc is closing: the buttons shrink back into the capsule, the capsule is already back, and the arc window is hidden only when the animation is done ([arcClosed]); taps on arc buttons meanwhile do not count. */
     internal var arcClosing by mutableStateOf(false)
-    /** 展开扇形前胶囊那个窗口多大:扇形窗口把这块也盖住(见 [ArcFrame.cover])。 */
+    /** Size of the capsule's window before the arc opened: the arc window also covers this area (see [ArcFrame.cover]). */
     internal var arcFoot: IntSize? = null
-    /** 点了扇形里去卡片的入口、卡片还没出来(见 [launchCard]):胶囊一直让开,点它不算。[launchJob] 是那一下还在等的(读盘)。 */
+    /** An arc shortcut leading to the card was tapped and the card is not out yet (see [launchCard]): the capsule stays out of the way and taps on it do not count. [launchJob] is what that tap is still waiting for (disk read). */
     internal var launching by mutableStateOf(false)
     internal var launchJob: Job? = null
 
-    /** 正在截屏(浮层藏着):这时的点按、再截都不算。 */
+    /** Taking a screenshot (overlay hidden): taps and further captures meanwhile do not count. */
     internal var capturing = false
-    /** 正在进行的框选:胶囊收起、拆掉时随 [hide] 一起关掉(见 [RegionSession])。 */
+    /** Region selection in progress: closed together with [hide] when the capsule collapses or is removed (see [RegionSession]). */
     internal val regionSession = com.wangzan101.mika.capsule.region.RegionSession()
-    /** 在卡片里发了话的那个对话:展开时跟着它的任务,好看到回答。 */
+    /** The conversation a message was sent to from the card: on expand, follow its task so the answer is visible. */
     internal var follow: String? = null
-    /** 空闲卡片接着的最近那段对话(点开空闲图标时读一次)。 */
+    /** The most recent conversation the idle card continues (read once when the idle icon is tapped). */
     internal var idle: CardView.Chat? = null
     /**
-     * 扇形入口指定的聊天卡片(见 [launchTarget]:有任务在进行时是新对话):展开着时卡片就是它,不经 [CapsuleCards.of] 挑。
-     * 收起([resetCard])、在里面开始说了([startIn] 之后卡片跟着 [follow] 看回答)、胶囊变成急事时清掉。
+     * Chat card specified by an arc shortcut (see [launchTarget]: a new chat when a task is in progress): while expanded the card is this one, not picked via [CapsuleCards.of].
+     * Cleared on collapse ([resetCard]), when talking starts in it (after [startIn] the card follows [follow] to see the answer), or when the capsule turns urgent.
      */
     internal var pinned: CardView.Chat? = null
-    /** 卡片里此刻是常用任务的小列表(扇形里点了「常用任务」,见 [SavedCard]);和 [quitConfirm] 一样替掉卡片内容。 */
-    /** 钉在四格里的小应用(编号 → 名字),后台读([refreshMiniApps]);还没读到为 null,那格照留、用「小应用」兜底。 */
+    /** The card currently shows the small list of saved tasks ("Saved tasks" tapped in the arc, see [SavedCard]); replaces the card content like [quitConfirm]. */
+    /** Mini apps pinned in the four slots (ID → name), read in the background ([refreshMiniApps]); null until read, the slot stays and falls back to "Mini app". */
     internal var miniAppNames: Map<String, String>? = null
     internal var savedList by mutableStateOf(false)
-    /** 卡片里此刻在填一条常用任务的空(见 [FillCard]),填好发进 [pinned];和 [savedList] 一样替掉卡片内容、一起清掉。 */
+    /** The card is currently filling in the blanks of a saved task (see [FillCard]), sent into [pinned] when filled; replaces the card content like [savedList] and is cleared with it. */
     internal var savedFill by mutableStateOf<SavedFill?>(null)
-    /** 卡片标题栏的电源按钮点过:卡片里换成「完全退出」的确认,不马上退。 */
+    /** The power button in the card's title bar was tapped: the card shows the "Quit Mika completely" confirmation instead of quitting right away. */
     internal var quitConfirm by mutableStateOf(false)
 
-    /** 长按说话;[talkIdle] 是空闲图标上开始说时去读的最近那段对话(说完发给它)。 */
+    /** Hold to talk; [talkIdle] is the most recent conversation read when talking starts on the idle icon (the speech is sent to it when done). */
     internal val talk = CapsuleTalk(context, { (context.applicationContext as MikaApp).voice }, scope, ::spoken)
     internal var talkIdle: Deferred<CardView.Chat>? = null
-    /** 从扇形「说话」开始的这一段说完发去哪(见 [beginTalk]);长按说话、读屏的「说话」时为 null,照旧按卡片挑。 */
+    /** Where this stretch of speech started from the arc's "Talk" goes when done (see [beginTalk]); null for hold-to-talk and the screen reader's "Talk", which pick by card as before. */
     internal var talkInto by mutableStateOf<CardView.Chat?>(null)
-    /** 胶囊上临时闪的一句(已发出、没听清、用不了);到时自己消失。 */
+    /** A line flashed briefly on the capsule (sent, not heard clearly, unavailable); disappears by itself when its time is up. */
     internal var note by mutableStateOf<CapsuleNote?>(null)
     internal var noteJob: Job? = null
     internal var noteCount = 0
 
     /**
-     * 对话卡片的来回:[threadOf] 那个对话记下的全部轮次([past],后台从 [ConversationStore] 读,和对话页同一份;还没读到为 null),
-     * 排最后 [shownTurns] 轮,接上还没记进去的任务;[thread] 是此刻给界面的。[threadMark] 是上次读时这个对话里有哪些任务、结束没有,
-     * 变了(任务结束、拿掉,那一轮这时才记进对话)就重读。[placesOf] 按运行记录编号记着那一轮操作过的 App 和网站。
+     * Back-and-forth of the conversation card: all recorded turns of conversation [threadOf] ([past], read in the background from [ConversationStore], the same data as the chat screen; null until read),
+     * the last [shownTurns] turns are laid out, followed by tasks not yet recorded; [thread] is what the UI gets right now. [threadMark] is which tasks this conversation had at the last read and whether they had finished;
+     * when it changes (a task finished or was removed, which is when that turn gets recorded in the conversation) it is read again. [placesOf] keeps, by run record ID, the apps and sites that turn operated.
      */
     internal var thread by mutableStateOf<ChatThread?>(null)
     internal var threadOf: String? = null
     internal var past: List<PastTurn>? = null
-    /** 这个对话起好的标题(没有时卡片用第一句话)。 */
+    /** The title generated for this conversation (when absent, the card uses the first message). */
     internal var pastTitle: String? = null
     internal var shownTurns = CapsuleThreads.PAGE
     internal var threadMark: Any? = null
@@ -170,83 +171,83 @@ class CapsuleController(
     internal val placesOf = HashMap<String, List<String>>()
     internal val runStore by lazy { RunStore(context) }
 
-    /** 卡片看得见的最高高度(像素,按屏幕和输入法定);0 是还没摆过。[cardFraction] 是卡片上边的比例,记在 [FeatureFlags]。 */
+    /** Maximum visible height of the card (pixels, set by the screen and IME); 0 means not placed yet. [cardFraction] is the ratio of the card's top edge, stored in [FeatureFlags]. */
     internal var cardHeight by mutableIntStateOf(0)
     internal var cardFraction = flags.capsuleCardFraction()
-    /** 卡片标题栏在窗口里的位置:只有按着它能拖卡片。 */
+    /** Position of the card's title bar in the window: the card can be dragged only by holding it. */
     internal var cardHandle: Rect? = null
-    /** 用户屏幕上输入法的上边;没弹出为 null。胶囊和卡片都让开它。 */
+    /** Top edge of the IME on the user's screen; null when not shown. Both the capsule and the card stay clear of it. */
     internal var imeTop: Int? = null
     /**
-     * 这一轮输入法弹出期间摆卡片用的上边:键盘变高时马上跟,变矮时忽略候选行、工具栏那种一行的高度
-     * (见 [CapsuleDocking.tallestImeTop])。中文输入法打拼音时输入法多一行少一行,卡片不跟着反复变高矮、上下挪。
-     * 输入法收起时清掉,下次弹出重新记。
+     * Top edge used to place the card while the IME is up this time: follow immediately when the keyboard gets taller; when it gets shorter, ignore one-row heights such as the candidate row or toolbar
+     * (see [CapsuleDocking.tallestImeTop]). While typing pinyin in a Chinese IME it gains and loses a row, and the card does not keep growing, shrinking and moving up and down with it.
+     * Cleared when the IME closes, and recorded again the next time it comes up.
      */
     internal var cardImeTop: Int? = null
     internal var imeJob: Job? = null
 
-    /** 胶囊此刻的透明度(不碰它几秒后淡下去);[lastActive] 是上次碰到或状态变了的时刻。 */
+    /** Current alpha of the capsule (fades after a few seconds untouched); [lastActive] is when it was last touched or its state changed. */
     internal var alpha by mutableStateOf(1f)
     internal var lastActive = 0L
     internal var look: CapsuleLook? = null
     internal var lastLook: CapsuleLook? = null
     internal var fadeJob: Job? = null
 
-    /** 卡片展开着;[closing] 是正在缩回胶囊那边(动效做完才真的收起)。 */
+    /** The card is expanded; [closing] means it is shrinking back toward the capsule (it is really collapsed only after the animation). */
     internal var expanded = false
     internal var closing by mutableStateOf(false)
-    /** 卡片真的开始出来了:这时一颗才让开(卡片排版、出来前一颗还在原处,不空着);卡片开始往回缩时一颗就回来。 */
+    /** The card has really started to come out: only now does the ball step aside (while the card lays out and before it appears the ball stays in place, so the spot is not empty); the ball comes back as soon as the card starts shrinking back. */
     internal var cardOut by mutableStateOf(false)
-    /** 展开前那一颗的中心(屏幕纵坐标)和卡片窗口的上边:卡片从那一颗的方位长出来、缩回去。 */
+    /** Center of the ball before expanding (screen y) and the top of the card window: the card grows out of and shrinks back toward the ball's direction. */
     internal var anchorY = 0
     internal var cardTop by mutableIntStateOf(0)
     internal var previewKey: String? = null
     internal var previewJob: Job? = null
 
-    /** 「你来处理」那一条的高度比例(只在这次运行里记着)。 */
+    /** Height ratio of the "Your turn" bar (kept only for this run). */
     internal var barFraction = 0f
     internal var dragging = false
-    /** 这一次是从贴边半圆拖出来的:一颗直接到位(见 [CapsuleOverlay]),不走展开动效,从第一帧就跟手。 */
+    /** This time it was dragged out of the half circle at the edge: the ball jumps to place (see [CapsuleOverlay]) without the expand animation, following the finger from the first frame. */
     internal var revealInstant by mutableStateOf(false)
-    /** 正在放收起动效:这一颗正朝边上缩小淡出,播完([finishTuck])才换成贴边半圆。 */
+    /** The tuck animation is playing: the ball is shrinking and fading toward the edge, and becomes the half circle at the edge only when done ([finishTuck]). */
     internal var tucking by mutableStateOf(false)
-    /** 收起动效放完、窗口已经挪到屏幕外,等下一帧再换成半圆(这一帧画面上什么都没有,不闪)。 */
+    /** The tuck animation is done and the window has moved off screen; wait for the next frame before switching to the half circle (nothing is on screen in this frame, so no flicker). */
     internal var tuckPending by mutableStateOf(false)
     internal var tuckJob: Job? = null
     internal var dragStartX = 0
     internal var dragStartY = 0
     internal var placedY = 0
-    /** 卡片窗口的上边。 */
+    /** Top edge of the card window. */
     internal var cardY = 0
     internal var snap: ValueAnimator? = null
 
     /**
-     * 两个浮层窗口,各自待在自己的位置上,展开、收起时谁都不挪:[window] 放一颗、胶囊和那一条,停在边上;[cardWindow] 放卡片,
-     * 左右居中(收起时显式设为不可见,里面随后空出来,不挡下面的 App)。一个窗口在一颗和卡片的位置间来回挪,系统会把挪动做成滑过去的动画
-     * (安卓原版的窗口移动动画),看上去是一颗从中间滑回边上、卡片从边上滑到中间。
+     * Two overlay windows, each staying at its own position, neither moved on expand or collapse: [window] holds the ball, the capsule and the bar, docked at the edge; [cardWindow] holds the card,
+     * centered horizontally (explicitly set invisible when collapsed, then emptied, so it does not block the app below). If one window moved back and forth between the ball's and the card's positions, the system would animate the move as a slide
+     * (stock Android window move animation), looking like the ball sliding from the middle back to the edge and the card sliding from the edge to the middle.
      */
     internal var window: OverlayWindow? = null
     internal var cardWindow: OverlayWindow? = null
-    /** 扇形那一块窗口,在卡片窗口上面;平时显式设为不可见、里面是空的,不挡下面的 App。 */
+    /** The arc window, above the card window; normally explicitly set invisible and empty, so it does not block the app below. */
     internal var arcWindow: OverlayWindow? = null
-    /** 长按说话时的面板,在一颗那个窗口下面(压暗不盖住胶囊);平时空着没有大小。加不上时不能长按说话。 */
+    /** Panel for hold-to-talk, below the ball's window (the dimming does not cover the capsule); normally empty with no size. If it cannot be added, hold-to-talk is unavailable. */
     internal var panelWindow: OverlayWindow? = null
-    /** 窗口加在哪个服务实例上;服务换了,旧窗口已随旧实例拆掉。 */
+    /** Which service instance the windows were added to; when the service changes, the old windows were already removed with the old instance. */
     internal var windowOn: ScreenAccessibility? = null
-    /** 在这个服务实例上加窗口失败过:不再试,等服务重连。 */
+    /** Adding windows failed on this service instance: do not try again, wait for the service to reconnect. */
     internal var failedOn: ScreenAccessibility? = null
     internal var tick: Job? = null
     internal val ticks = MutableStateFlow(0)
     internal var last: Snapshot? = null
 
     internal val _showing = MutableStateFlow(false)
-    /** 胶囊此刻真的显示在亮着的屏幕上;任务服务据此把「需要你」通知发得安静些。 */
+    /** The capsule is really shown on a lit screen right now; the task service uses this to post "Needs you" notifications more quietly. */
     val showing: StateFlow<Boolean> = _showing.asStateFlow()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun start() {
         val screen = DeviceStateWatcher(context) { -1 }
-        // 用户点了「完全退出」:按开关关着算,直到用户重新打开 Mika([resume] 清掉标记后再亮出来)
+        // The user tapped "Quit Mika completely": treated as the setting being off until the user opens Mika again (shown again after [resume] clears the flag)
         val mode = combine(flags.capsuleModeChanges(), flags.quitChanges()) { m, quit -> if (quit) CapsuleMode.Off else m }
         val fullscreen = combine(flags.capsuleHideFullscreenChanges(), ScreenAccessibility.instance, mode) { enabled, service, m ->
             service.takeIf { enabled && m != CapsuleMode.Off }
@@ -268,28 +269,28 @@ class CapsuleController(
                 }.combine(fullscreen) { s, full -> s.copy(fullscreen = full) },
                 ticks,
                 keeper.page,
-                // 主动能力判为值得提醒、还没看的条数(只要个数)
+                // Number of unread items Proactive judged worth a reminder (only the count)
                 com.wangzan101.mika.proactive.NoticeHintList.unseenCount(context),
             ) { s, _, kept, notices -> s.copy(kept = kept, notices = notices) }
-                // 用户在 Mika 里开着哪个对话:开着办完那件的对话就算看过结果
+                // Which conversation the user has open in Mika: having the conversation of a finished item open counts as having seen the result
                 .combine(ConversationStore.shared(context).current) { s, current -> s.copy(viewing = (current as? CurrentChat.Open)?.id) }
                 .collect(::render)
         }
-        // 「长按胶囊直接说话」开关变了:长按马上按新的来(见 [applyDrag])
+        // The "Hold capsule to talk" setting changed: long press follows the new value right away (see [applyDrag])
         scope.launch { flags.capsuleHoldToTalkChanges().collect { applyDrag() } }
-        // 设置里换了、排了固定四格:扇形开着时按新的四格重拼(正在收起时不动,让它缩完)
+        // The four fixed slots were changed or reordered in settings: if the arc is open, rebuild it with the new slots (leave it alone while closing so it can finish shrinking)
         scope.launch { flags.capsuleSlotsChanges().collect { refreshMiniApps(); if (arcOpen && !arcClosing) layoutArc() } }
-        // 小应用存了新版本(可能改了名)、回退了:钉着的那格跟着换名字
+        // A mini app saved a new version (possibly renamed) or was rolled back: the pinned slot updates its name
         scope.launch { com.wangzan101.mika.miniapp.MiniApps.get(context).changes.collect { refreshMiniApps() } }
-        // 说话面板出来时铺满整屏(压暗背后),收起时显式收掉(见 [syncPanelWindow])
+        // The talk panel covers the whole screen when it comes out (dimming what is behind) and is explicitly removed when it closes (see [syncPanelWindow])
         scope.launch { snapshotFlow { talk.active to talkCancellable() }.collect { syncPanelWindow() } }
-        // 排队条:卡片按自己的对话显示还有几件
+        // Queue strip: the card shows how many items remain for its own conversation
         scope.launch { (context.applicationContext as MikaApp).followUpQueue.changes.collect { followUps = it } }
-        // 停止后的交代写好(或写不成)时那一轮已改进对话:重读记下的轮次
+        // When the wrap-up note after a stop is written (or fails to be), that turn has been changed in the conversation: read the recorded turns again
         scope.launch { tasks.summarizing.collect { threadOf?.let(::loadPast) } }
-        // 对话删掉了:见 [forget]
+        // Conversation deleted: see [forget]
         scope.launch { ConversationStore.shared(context).deletions.collect(::forget) }
-        // 卡片上这个对话的标题变了(用户在侧栏改了名、后台起好了标题):卡片顶上「接着「…」聊」跟着换
+        // The title of the card's conversation changed (the user renamed it in the sidebar, or a title was generated in the background): "Continue "..."" at the top of the card updates
         scope.launch {
             val store = ConversationStore.shared(context)
             store.changes.collect { id ->
@@ -301,12 +302,12 @@ class CapsuleController(
                 }
             }
         }
-        // 转屏:按记下的边和比例重新摆;系统给新尺寸可能稍晚一点,过一会儿再摆一次
+        // Rotation: re-place by the recorded edge and ratio; the system may report the new size a little late, so place again after a short while
         context.registerComponentCallbacks(object : ComponentCallbacks {
             override fun onConfigurationChanged(newConfig: Configuration) {
-                // 扇形按转屏前的位置摆的:直接收起(不放动效),再点一下按新的位置展开
+                // The arc was laid out for the position before rotation: close it directly (no animation), and the next tap opens it at the new position
                 closeArc(instant = true)
-                // 屏幕尺寸换了,上一轮记的输入法位置不再作数;等输入法窗口的下一次变化重新记
+                // The screen size changed, so the IME position recorded last time no longer counts; record again on the IME window's next change
                 cardImeTop = null
                 place()
                 scope.launch {
@@ -320,13 +321,13 @@ class CapsuleController(
         })
     }
 
-    /** 用户点了「完全退出」:马上拆掉浮层。进程可能被无障碍服务重新拉起,届时按退出标记不再画(见 [start])。 */
+    /** The user tapped "Quit Mika completely": remove the overlay immediately. The process may be started again by the accessibility service; it then draws nothing because of the quit flag (see [start]). */
     fun stopNow() {
         quitConfirm = false
         hide(clearLastLook = true)
     }
 
-    /** 用户又打开了 Mika:退出标记已清掉,按此刻的状态重新画(进程没被杀、又回到前台时用得上)。 */
+    /** The user opened Mika again: the quit flag has been cleared, redraw from the current state (used when the process was not killed and comes back to the foreground). */
     fun resume() {
         quitConfirm = false
         refresh()
@@ -342,22 +343,22 @@ class CapsuleController(
     internal data class Snapshot(
         val runs: List<CapsuleRun>, val mode: CapsuleMode, val mikaInForeground: Boolean, val locked: Boolean,
         val service: ScreenAccessibility?,
-        /** 任务结束后留在后台运行的那一页。 */
+        /** The page kept running in the background after a task ended. */
         val kept: KeptPage? = null,
         val opacity: CapsuleIdleOpacity = CapsuleIdleOpacity.DEFAULT,
         val notices: Int = 0,
-        /** 展开卡片的缩放档位,改了当场生效(见 [CardOverlay])。 */
+        /** Scale level of the expanded card; changes take effect immediately (see [CardOverlay]). */
         val cardScale: CapsuleCardScale = CapsuleCardScale.DEFAULT,
         val hideAtEdge: Boolean = false,
         val fullscreen: Boolean = false,
-        /** 用户在 Mika 里此刻开着的对话(见 [CapsuleInputs.viewing])。 */
+        /** The conversation the user has open in Mika right now (see [CapsuleInputs.viewing]). */
         val viewing: String? = null,
     )
 
     /**
-     * 各任务此刻的样子。任务收尾后会从 [TaskCenterState.runs] 里拿掉;拿掉时它的状态已是终态,
-     * 还带着它(到任务列表再变为止),模型才能记下「办好了」并停一会儿,停完以后再列着它模型也不算。
-     * 没到终态就被拿掉的(服务被销毁)直接不算。
+     * Current state of each task. A task is removed from [TaskCenterState.runs] after it finishes; at removal its state is already final,
+     * and it is still carried along (until the task list changes again) so the model can record "Done" and hold it for a while; listing it after that hold does not count for the model.
+     * One removed before reaching a final state (the service was destroyed) simply does not count.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     internal fun runs(): Flow<List<CapsuleRun>> {
@@ -369,8 +370,8 @@ class CapsuleController(
             exchanges.keys.retainAll(all.map { it.key }.toSet())
             if (all.isEmpty()) flowOf(emptyList())
             else combine(all.map { r ->
-                // 此刻在操作画面:有自己的虚拟屏,或正在用内置浏览器(卡片据此选任务卡片还是对话卡片)。
-                // 卡片上写的是给人看的那句([TaskRun.shownGoal]):数据来源、条件检查的 goal 是写给模型的
+                // Currently operating a screen: has its own virtual display, or is using the built-in browser (the card uses this to choose a task card or a conversation card).
+                // The card shows the human-readable line ([TaskRun.shownGoal]): the goal of data sources and condition checks is written for the model
                 combine(r.state, r.takeoverStage, r.activities, r.displayId, r.webOpen) { s, st, acts, display, web ->
                     CapsuleRun(
                         r.key, r.conversationId, s, st, r.shownGoal, exchange(r, s, acts),
@@ -378,7 +379,7 @@ class CapsuleController(
                     )
                 }.combine(r.steers) { c, steers -> c.copy(steers = steers) }
             }) { it.toList() }.combine(takeoverQueue.changes) { list, _ ->
-                // 接管队里的先后:排队变了(前面那件交还了)就重读,下一件马上成为「需要你」
+                // Order in the takeover queue: read again when the queue changes (the item ahead was handed back), and the next one becomes "Needs you" immediately
                 list.map { c ->
                     val owner = all.firstOrNull { it.key == c.key }?.takeover ?: return@map c
                     val ahead = takeoverQueue.ahead(owner)
@@ -393,12 +394,12 @@ class CapsuleController(
         return ChatViewModel.reduce(before.copy(activities = acts), s, ::appLabel, toolLabels::label).also { exchanges[r.key] = it }
     }
 
-    /** 示范开始后收起卡片，免得盖住用户要指的地方。 */
+    /** Collapse the card once a demonstration starts, so it does not cover what the user wants to point at. */
     fun yieldToTeaching() {
         if (expanded) collapse()
     }
 
-    /** 按着标题栏上下拖卡片(左右居中不动);松手记下上边的比例,下次展开、换卡片和转屏后按它摆。 */
+    /** Drag the card up and down by its title bar (horizontal centering stays); on release record the top edge ratio, used to place it on the next expand, card change and after rotation. */
     internal val cardDrag = object : OverlayDrag {
         override fun start() {
             dragging = true
@@ -427,22 +428,22 @@ class CapsuleController(
         }
     }
 
-    /** 拖胶囊(左右上下)或「你来处理」那一条(只上下);卡片见 [cardDrag]。 */
+    /** Drag the capsule (any direction) or the "Your turn" bar (up and down only); for the card see [cardDrag]. */
     internal val drag = object : OverlayDrag {
         override fun start() {
             val w = window ?: return
             val a = area() ?: return
             snap?.cancel()
             val wasHidden = edgeHidden || tuckPending
-            // 刚收起、还差一帧换半圆时抓住它:就当作已经藏起来了
+            // Grabbed right after tucking, one frame before switching to the half circle: treat it as already hidden
             tuckPending = false
-            // 先立起 dragging:紧接着的 wake() 里会 fade,那里看见正在拖就不再 place,窗口不先跳回停靠位。
-            // 从半圆拖出来这一下直接到位(拖动要跟手),点开、自动隐藏仍照常放动效
+            // Set dragging first: the wake() right after calls fade, which sees the drag and does not place, so the window does not jump back to its docked position first.
+            // Dragging out of the half circle jumps to place (dragging must follow the finger); tapping open and auto-hide still play their animations as usual
             dragging = true
             revealInstant = wasHidden
             wake()
-            // 窗口一直是能拖的那颗那么大(藏起来时也一样,见 [CapsuleEdge.tuckedOffset]):
-            // 拖出来只是挪位置、不改窗口尺寸,系统不会跑缩放过渡,从第一帧就跟手
+            // The window is always the size of the draggable ball (also when hidden, see [CapsuleEdge.tuckedOffset]):
+            // dragging out only moves it without resizing the window, so the system runs no resize transition and it follows the finger from the first frame
             dragStartX = if (wasHidden) CapsuleDocking.tuckedX(dock.side, a, w.width)
                 else CapsuleDocking.dockedX(dock.side, a, w.width)
             dragStartY = placedY
@@ -482,7 +483,7 @@ class CapsuleController(
         }
     }
 
-    /** 一颗那个窗口交来的长按:开始说、手指移动算落点、松开按落点收尾。 */
+    /** Long press handed over from the ball's window: start talking, finger movement picks the drop target, release finishes according to the drop target. */
     internal val talkHold = object : OverlayHold {
         override fun start(rawX: Float, rawY: Float) = beginTalk(byTouch = true)
 
@@ -500,7 +501,7 @@ class CapsuleController(
         }
     }
 
-    /** 关了「长按胶囊直接说话」时的长按:截下来什么都不做,不震、不说话,也不当成点了一下。 */
+    /** Long press when "Hold capsule to talk" is off: intercept it and do nothing, no vibration, no talking, and it does not count as a tap either. */
     internal val ignoreHold = object : OverlayHold {
         override fun start(rawX: Float, rawY: Float) = Unit
         override fun move(rawX: Float, rawY: Float) = Unit
@@ -513,7 +514,7 @@ class CapsuleController(
         override fun collapse() = this@CapsuleController.collapse()
         override fun stop(runKey: String) = TaskService.cancel(context, runKey)
         override fun takeOver(runKey: String) {
-            // 和通知上的「我来处理」一样带着这次等待的编号:点在已经换掉的旧等待上不算数
+            // Carries this wait's ID, like "I'll handle it" on the notification: a tap on an old wait that has been replaced does not count
             TaskService.takeOver(context, waitKey = runFor(runKey)?.takeover?.waitKey, runKey = runKey)
             collapse()
         }
@@ -544,7 +545,7 @@ class CapsuleController(
         }
         override fun askQuit() {
             closeInput()
-            // 确认卡片没有自己的标题栏可拖,别拿上一张卡片的位置当把手
+            // The confirmation card has no title bar of its own to drag, so do not use the previous card's position as the handle
             cardHandle = null
             applyDrag()
             quitConfirm = true
@@ -570,7 +571,7 @@ class CapsuleController(
             collapse()
         }
         override fun hideCapsule() {
-            // 和设置 › 悬浮胶囊里选「关闭」同一处:开关一变,render 按 CapsuleModel 收掉胶囊和卡片(hide),任务和通知不受影响
+            // Same place as choosing "Off" in Settings › Floating capsule: once the setting changes, render removes the capsule and card per CapsuleModel (hide); tasks and notifications are not affected
             flags.setCapsuleMode(CapsuleMode.Off)
             android.widget.Toast.makeText(context, CardCopy.hiddenHint(tile = CapsuleTileService.isAvailable(context)), android.widget.Toast.LENGTH_LONG).show()
         }
@@ -580,44 +581,44 @@ class CapsuleController(
 
     internal companion object {
         const val TAG = "MikaCapsule"
-        /** 看得见的胶囊离屏幕左右边、离状态栏和底部。 */
+        /** Distance of the visible capsule from the left and right screen edges, and from the status bar and the bottom. */
         const val EDGE_MARGIN_DP = 12
         const val TOP_GAP_DP = 8
-        /** 胶囊、那一条连同阴影边的窗口高度(按比例摆高度时用)。 */
+        /** Window height of the capsule and the bar including the shadow edge (used when placing by height ratio). */
         const val PILL_DP = 40 + 16
         /**
-         * 一颗(圆形图标)连同四周阴影边的窗口宽高:胶囊窗口平时就是这个大小,**藏起来时也不变小**,
-         * 只是整块挪到屏幕外只留 [SLIVER_DP];出来时窗口尺寸不变,系统不会跑缩放过渡,拖动第一帧就跟手。
+         * Window width and height of the ball (round icon) including the shadow edge on all sides: the capsule window is normally this size, and **does not shrink when hidden**;
+         * it is just moved off screen as a whole, leaving only [SLIVER_DP]; when it comes out the window size stays the same, so the system runs no resize transition and dragging follows the finger from the first frame.
          */
         const val BALL_DP = 40 + 16
-        /** 藏起来时露在屏幕边上的半圆宽度。 */
+        /** Width of the half circle left visible at the screen edge when hidden. */
         const val SLIVER_DP = 20
         const val BAR_DP = 48 + 16
         const val SNAP_MS = 220L
-        /** 收起动效放完后等下一帧才换半圆;超过这么久还没等到帧(浮层帧停了)就直接换。 */
+        /** After the tuck animation, wait for the next frame before switching to the half circle; if no frame arrives within this time (overlay frames stopped), switch directly. */
         const val TUCK_COMMIT_MS = 50L
 
         const val ROTATE_SETTLE_MS = 300L
         /**
-         * 输入法一下矮了这么多(dp)才当作换了面板(表情、手写这类),卡片跟着还原;拼音候选行、工具栏
-         * 多一行少一行远不到这个高度,不跟,免得打字时卡片一直变大小(见 [CapsuleDocking.tallestImeTop])。
+         * Only when the IME suddenly gets this much (dp) shorter is it treated as a panel switch (emoji, handwriting and the like) and the card follows back; the pinyin candidate row or toolbar
+         * gaining or losing a row is far below this height and is not followed, so the card does not keep resizing while typing (see [CapsuleDocking.tallestImeTop]).
          */
         const val IME_SHRINK_JUMP_DP = 120
-        /** 说话时两个落点各自外扩多少算拖到了。 */
+        /** How far each of the two drop targets extends outward to count as dragged onto while talking. */
         const val TARGET_SLOP_DP = 14
-        /** 胶囊上闪的那句停多久:发出了、没听清、出错或用不了。 */
+        /** How long the line flashed on the capsule stays: sent, not heard clearly, error or unavailable. */
         const val NOTE_SENT_MS = 1_500L
         const val NOTE_SHORT_MS = 2_000L
         const val NOTE_LONG_MS = 3_500L
-        /** 截屏前收起卡片里的输入法,最多等它这么久下去。 */
+        /** Before taking a screenshot, close the IME in the card and wait at most this long for it to go away. */
         const val IME_GONE_MS = 700L
         const val IME_POLL_MS = 30L
     }
 }
 
 /**
- * 一颗和卡片两个窗口此刻该不该显示;卡片收尾完成后无论动画停在哪一帧都不能再显示。扇形开着时一颗让开,扇形一开始收起([arcClosing])就回来。
- * [launching]:点了扇形里去卡片的入口,卡片还没出来(在读盘、在排版):一颗一直让开,不先回来再被卡片顶走、看着像没点上。
+ * Whether the ball window and the card window should be shown right now; once the card has finished closing it must never be shown again, whatever frame the animation stopped on. The ball steps aside while the arc is open, and comes back as soon as the arc starts closing ([arcClosing]).
+ * [launching]: an arc shortcut leading to the card was tapped and the card is not out yet (reading from disk, laying out): the ball stays out of the way, rather than coming back first and then being pushed away by the card, which would look like the tap missed.
  */
 internal data class CapsuleWindowVisibility(val capsule: Boolean, val card: Boolean)
 
@@ -626,5 +627,5 @@ internal fun capsuleWindowVisibility(
 ): CapsuleWindowVisibility =
     CapsuleWindowVisibility(capsule = !launching && (!arcOpen || arcClosing) && (!expanded || !cardOut || closing), card = expanded)
 
-/** 胶囊上临时闪的一句:[kind] 定前面的标记(办好了是勾、没办成是叹号);[opensMika] 时点它打开 Mika;[id] 每句不同(胶囊按它重新定宽)。 */
+/** A line flashed briefly on the capsule: [kind] sets the marker in front (a check for done, an exclamation mark for didn't get done); with [opensMika] tapping it opens Mika; [id] differs for each line (the capsule recomputes its width by it). */
 internal data class CapsuleNote(val text: String, val kind: CapsuleKind, val opensMika: Boolean, val id: Int)

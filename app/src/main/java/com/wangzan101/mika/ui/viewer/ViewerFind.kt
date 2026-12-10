@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui.viewer
 
 import androidx.compose.runtime.getValue
@@ -8,8 +9,8 @@ import com.wangzan101.mika.ui.MdBlock
 import com.wangzan101.mika.ui.findRanges
 
 /**
- * 查看页的查找状态:开没开、搜什么、命中多少处、现在第几处。
- * 命中内容由正在显示的视图算好,再用 [report] 回报;输入框和计数条只读这里。
+ * Find state of the viewer page: whether it is open, what is searched, how many matches, and which one is current.
+ * Matches are computed by the view currently shown and reported back through [report]; the input field and the count bar only read from here.
  */
 internal class FindState {
     var active by mutableStateOf(false)
@@ -21,7 +22,7 @@ internal class FindState {
     var index by mutableStateOf(0)
         private set
 
-    /** 命中太多,只数到了前 [FIND_LIMIT] 处。 */
+    /** Too many matches; only the first [FIND_LIMIT] were counted. */
     var more by mutableStateOf(false)
         private set
 
@@ -35,7 +36,7 @@ internal class FindState {
         more = false
     }
 
-    /** 换了搜索词就从第一处看起;计数等视图算好再经 [report] 填进来。 */
+    /** A new search term starts from the first match; the count is filled in through [report] once the view has computed it. */
     fun updateQuery(value: String) {
         if (value == query) return
         query = value
@@ -46,7 +47,7 @@ internal class FindState {
 
     fun prev() { if (count > 0) index = (index + count - 1) % count }
 
-    /** 视图算完这一轮的命中后回报。 */
+    /** Reported by the view after it has computed this round's matches. */
     fun report(hits: Int, more: Boolean) {
         count = hits
         this.more = more
@@ -54,16 +55,16 @@ internal class FindState {
     }
 }
 
-/** 文本类文件里的一处命中:[chunk] 是第几段,range 是这一段里的位置。 */
+/** One match in a text file: [chunk] is the chunk number, range is the position within that chunk. */
 internal data class TextHit(val chunk: Int, val range: IntRange)
 
-/** 文本类文件的全部命中;也记着是不是因为太多被截断了。 */
+/** All matches in a text file; also records whether they were cut off for being too many. */
 internal class TextFinds(val hits: List<TextHit>, val more: Boolean) {
-    /** 每一段里要标的位置,按段分好,列表只给看得见的几段。 */
+    /** Positions to highlight in each chunk, grouped by chunk, so the list hands out only the few visible chunks. */
     val byChunk: Map<Int, List<IntRange>> = hits.groupBy({ it.chunk }, { it.range })
 }
 
-/** 在分段显示的文本里找 [query];位置按段算,跳转时就能直接去那一段。 */
+/** Find [query] in text shown in chunks; positions are computed per chunk, so a jump can go straight to that chunk. */
 internal fun findInChunks(chunks: List<String>, query: String): TextFinds {
     if (query.isEmpty()) return TextFinds(emptyList(), more = false)
     val hits = ArrayList<TextHit>()
@@ -75,16 +76,16 @@ internal fun findInChunks(chunks: List<String>, query: String): TextFinds {
 }
 
 /**
- * Markdown 里的一处命中:[block] 是顶层第几块,[text] 是命中的那段文字本身,
- * [occurrence] 是它在这一段里第几次出现 —— 显示时靠这两个认出「当前这一处」。
- * [piece] 是这段文字在这一块里排第几段:同一块里文字相同的两段(表格里两格都是「是」)也是两处不同的命中。
+ * One match in Markdown: [block] is the top-level block number, [text] is the text piece containing the match itself,
+ * and [occurrence] is which occurrence it is within that piece - these two are how the display recognizes "the current match".
+ * [piece] is the position of this text piece within the block: two pieces with the same text in one block (two table cells both containing "是" (yes)) are still two different matches.
  */
 internal data class BlockHit(val block: Int, val text: CharSequence, val occurrence: Int, val piece: Int)
 
-/** Markdown 的全部命中;也记着是不是因为太多被截断了。 */
+/** All matches in Markdown; also records whether they were cut off for being too many. */
 internal class BlockFinds(val hits: List<BlockHit>, val more: Boolean)
 
-/** 在 Markdown 的各段文字里找 [query];命中记在顶层的块上,跳转时滚到那一块。 */
+/** Find [query] in the text pieces of Markdown; matches are recorded on top-level blocks, and a jump scrolls to that block. */
 internal fun findInBlocks(blocks: List<MdBlock>, query: String): BlockFinds {
     if (query.isEmpty()) return BlockFinds(emptyList(), more = false)
     val hits = ArrayList<BlockHit>()
@@ -102,7 +103,7 @@ internal fun findInBlocks(blocks: List<MdBlock>, query: String): BlockFinds {
     return BlockFinds(hits, more = false)
 }
 
-/** Markdown 按显示顺序排开的各段文字:段落、标题、代码、引用和列表里的块、表格的格。 */
+/** The text pieces of Markdown in display order: paragraphs, headings, code, blocks inside quotes and lists, table cells. */
 internal fun MdBlock.textPieces(out: MutableList<CharSequence>) {
     when (this) {
         is MdBlock.Para -> out += text

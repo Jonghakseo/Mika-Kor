@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.shell;
 
 import android.app.PendingIntent;
@@ -7,177 +8,177 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.view.Surface;
 
-// 运行在 shell 身份(uid 2000)进程里的常驻服务:经无线调试拉起的内置助手。
+// Resident service running in a process with the shell identity (uid 2000): the built-in helper started through Wireless debugging.
 interface IMikaShell {
     int createDisplay(in Surface surface, int width, int height, int dpi) = 1;
     void releaseDisplay(int displayId) = 2;
-    // 0=已启动 1=用户正在主屏使用该 App(不启动,不打扰主屏) 2=没有可启动的入口 3=出错
+    // 0=started 1=the user is using that app on the main screen (not started, the main screen is not disturbed) 2=no launchable entry point 3=error
     int startApp(int displayId, String packageName) = 3;
     int topTaskId(int displayId) = 4;
     boolean moveTask(int taskId, int displayId) = 5;
     boolean injectKey(int displayId, int keyCode) = 6;
     boolean injectTap(int displayId, int x, int y) = 7;
     boolean setAudioMuted(String packageName, boolean muted) = 8;
-    // 冷启动:先结束该 App 的进程再启动;返回值同 startApp,用户正在主屏使用时不结束、返回 1;
-    // App 在 Mika 的屏以外还有任务时不结束,改为普通启动并返回 4
+    // Cold start: kill the app's process first, then start it; return value as startApp; when the user is using it on the main screen it is not killed and 1 is returned;
+    // when the app has tasks outside Mika's displays it is not killed, a normal start is done instead and 4 is returned
     int restartApp(int displayId, String packageName) = 9;
-    // 该包当前的 PLAY_AUDIO 模式(allow/ignore/default…);读不到返回 null
+    // The package's current PLAY_AUDIO mode (allow/ignore/default...); null when it can't be read
     String getAudioMode(String packageName) = 10;
-    // 把 PLAY_AUDIO 设回指定模式;用于 Mika 异常退出后按持久化记录恢复
+    // Set PLAY_AUDIO back to the given mode; used to restore it from the persisted record after Mika exits abnormally
     boolean setAudioMode(String packageName, String mode) = 11;
-    // 任务所在的屏;任务已不存在返回 -1
+    // The display the task is on; -1 when the task no longer exists
     int displayOfTask(int taskId) = 12;
-    // 任务最上面页面所属的包;任务不存在返回 null
+    // The package that the task's topmost page belongs to; null when the task does not exist
     String packageOfTask(int taskId) = 13;
-    // 以 shell 身份把剪贴板设成这段纯文字(不弹系统的「已复制」浮层),供粘贴到只认真实输入的编辑区。
-    // 内容标为敏感(API 33+)。第一次设置前记下原剪贴板;读不到原剪贴板时不动它。返回 0=已设置 1=读不到原剪贴板(未改动) 2=出错
+    // Set the clipboard to this plain text as shell (without the system's "Copied" overlay), for pasting into editors that only accept real input.
+    // The content is marked sensitive (API 33+). Records the original clipboard before the first set; leaves it alone when the original clipboard can't be read. Returns 0=set 1=original clipboard can't be read (unchanged) 2=error
     int setClipText(String text) = 14;
-    // 还原 setClipText 之前的剪贴板(原先为空则清空);已被用户换掉时不动并视为完成,此刻读不到则保留记录、返回 false 待下次再还原
+    // Restore the clipboard from before setClipText (clear it if it was empty); if the user has replaced it, leave it and treat it as done; if it can't be read right now, keep the record and return false to restore next time
     boolean restoreClip() = 15;
-    // 打开链接或安卓设置页(action 为空时按 VIEW 打开 uri;packageName 限定由哪个 App 打开)。
-    // 返回值同 startApp,另有 5=没有 App 能打开 6=链接不允许;解析出的 App 在主屏有任务时不启动、返回 1
+    // Open a link or an Android settings page (with an empty action, opens uri as VIEW; packageName restricts which app opens it).
+    // Return value as startApp, plus 5=no app can open it 6=link not allowed; when the resolved app has a task on the main screen it is not started and 1 is returned
     int startView(int displayId, String action, String uri, String packageName) = 17;
-    // 该包的任务所在的 Mika 虚拟屏(并行任务查冲突用);不在 Mika 的任何一块屏上返回 -1
+    // The Mika virtual display holding this package's task (used to check conflicts between parallel tasks); -1 when it is not on any Mika display
     int displayOfPackage(String packageName) = 18;
-    // setClipText 之前用户剪贴板的文字(原先为空或不是文字时为空串);没有待还原的返回 null。供 Mika 加密留底,进程被杀后还原
+    // Text of the user's clipboard before setClipText (empty string if it was empty or not text); null when nothing is waiting to be restored. Lets Mika keep an encrypted copy and restore it after its process is killed
     String savedClipText() = 19;
-    // 剪贴板仍是 Mika 放进去的 ours 时,换回用户原来的文字 original(空串则清空);已被用户换掉时不动
-    // 已还原、用户已换掉或已不需要还原返回 true;此刻读不到或写入失败返回 false,调用方保留加密留底
+    // When the clipboard still holds ours, which Mika put there, switch back to the user's original text original (clear it for an empty string); leave it if the user has replaced it
+    // Returns true when restored, replaced by the user, or no longer needing a restore; false when it can't be read right now or the write fails, and the caller keeps the encrypted copy
     boolean restoreClipText(String original, String ours) = 20;
-    // 服务所在进程的 [uid, pid];Mika 收下内置助手的 Binder 前据此确认它就在来交接的那个进程里
+    // [uid, pid] of the service's process; before accepting the built-in helper's Binder, Mika uses it to confirm the helper is in the very process that came to hand it over
     int[] identity() = 21;
-    // 撤掉 Mika 这次绑定留下的改动(还原剪贴板、解除静音、释放所有虚拟屏),进程不退出;内置助手解绑时用
+    // Undo the changes this Mika binding left behind (restore the clipboard, unmute, release all virtual displays) without exiting the process; used when the built-in helper is unbound
     void releaseAll() = 22;
-    // 以 shell 身份连 Mika 自己 WebView 的调试套接字(抽象名 webview_devtools_remote_<pid>,pid 须是 Mika 的进程),
-    // 把连好的套接字交回;名字不合规矩或连不上返回 null。Mika 自己直连被系统拦下时用
+    // Connect as shell to the debug socket of Mika's own WebView (abstract name webview_devtools_remote_<pid>, pid must be a Mika process),
+    // and hand the connected socket back; null when the name breaks the rules or it can't connect. Used when the system blocks Mika's own direct connection
     ParcelFileDescriptor openDevtoolsSocket(String name) = 23;
-    // 在本任务已建好的虚拟屏上下文中，以 shell 身份执行命令；返回 exitCode 和 output。
+    // Run a command as shell in the context of the virtual display already built for this task; returns exitCode and output.
     Bundle runSystemCommand(int displayId, String command) = 24;
-    // 当前虚拟屏最上面 Activity 的完整类名；没有任务时返回 null。
+    // Full class name of the topmost Activity on the current virtual display; null when there is no task.
     String topActivity(int displayId) = 25;
-    // 往这块屏发 Ctrl+键(只放行 A 全选、V 粘贴):0=按下未投递 1=完整按键已投递 2=可能只投递了一部分
+    // Send Ctrl+key to this display (only A select-all and V paste are allowed): 0=key down not delivered 1=full key press delivered 2=maybe only partly delivered
     int injectCtrlKey(int displayId, int keyCode) = 26;
-    // `pm list users` 的原样输出;出错为 null
+    // Raw output of `pm list users`; null on error
     String listUsers() = 27;
-    // `pm list packages --user <userId>` 的原样输出;出错为 null
+    // Raw output of `pm list packages --user <userId>`; null on error
     String listPackages(int userId) = 28;
-    // 该包是系统自带的(含更新过的系统 App);查不到返回 false
+    // Whether the package ships with the system (including updated system apps); false when it can't be looked up
     boolean isSystemPackage(String packageName) = 29;
-    // 把一段文字分享给该包(ACTION_SEND text/plain,EXTRA_TEXT),启动到这块屏;返回值同 startApp,另有 5=该包没有收文字分享的页面;
-    // 该包在主屏有任务时不启动、返回 1
+    // Share a piece of text to the package (ACTION_SEND text/plain, EXTRA_TEXT), started on this display; return value as startApp, plus 5=the package has no page that receives text shares;
+    // when the package has a task on the main screen it is not started and 1 is returned
     int startShare(int displayId, String packageName, String text) = 30;
-    // 从现在起盯着主屏 windowMs:这段时间里主屏最上面换了的任务都记下(见 mainArrivals);返回此刻主屏最上面的任务,没有为 -1。
-    // Agent 每个动作之前调:App 不从自己在 Mika 屏上的页面、而是从后台打开另一个 App 时,系统把它放到主屏,Mika 据此认出、挪回来
+    // Watch the main screen for windowMs from now: every task that comes to the top of the main screen during that time is recorded (see mainArrivals); returns the task on top of the main screen right now, -1 if none.
+    // The agent calls it before each action: when an app opens another app from the background rather than from its own page on Mika's display, the system puts it on the main screen, and Mika uses this to recognize it and move it back
     int watchMainScreen(int windowMs) = 31;
-    // sinceUptimeMs(SystemClock.uptimeMillis)之后主屏冒到最上面的任务,先后排;字段见 MainScreenWatch.toBundle。出错为 null
+    // Tasks that came to the top of the main screen after sinceUptimeMs (SystemClock.uptimeMillis), in order; for the fields see MainScreenWatch.toBundle. null on error
     Bundle mainArrivals(long sinceUptimeMs) = 32;
-    // 任务所属的用户(分身、工作资料是别的用户);任务不存在返回 -1
+    // The user the task belongs to (app clones and work profiles are other users); -1 when the task does not exist
     int userOfTask(int taskId) = 33;
-    // 在 Mika 自己的屏上按一根手指的一笔触摸:times[i] 毫秒(相对按下)时手指在 (xs[i], ys[i]);第一个点按下,最后一个点抬起。
-    // 按时间逐个注入,注完才返回(至多约 10 秒);不是 Mika 的屏、参数不对或按下没注入成功返回 false
+    // One single-finger touch stroke on Mika's own display: at times[i] ms (relative to the down) the finger is at (xs[i], ys[i]); the first point is the down, the last point is the up.
+    // Injects them one by one on schedule and returns only when done (at most about 10 seconds); false when it is not Mika's display, the arguments are wrong, or the down was not injected
     boolean injectStroke(int displayId, in int[] xs, in int[] ys, in long[] times) = 34;
-    // 系统动作(设闹钟、计时器、打开闹钟列表、打开预填的新日程,见 SystemIntents;别的 intent 一律不启动),启动到这块屏。
-    // 先以 shell 身份启动;接手的页面要求 Mika 有的权限(如设闹钟)而 shell 没有时,改为发出 Mika 做好的 asMika(以 Mika 的身份启动、
-    // 屏仍是这块)。返回值同 startView:5=没有页面接,6=不在放行之列;接手的 App 在主屏有任务时不启动、返回 1
+    // System actions (set an alarm, a timer, open the alarm list, open a prefilled new calendar event, see SystemIntents; no other intent is ever started), started on this display.
+    // Starts as shell first; when the receiving page requires a permission that Mika has (such as setting alarms) and shell lacks, sends instead the asMika that Mika prepared (started as Mika,
+    // still on this display). Return value as startView: 5=no page receives it, 6=not on the allow list; when the receiving app has a task on the main screen it is not started and 1 is returned
     int startSystemAction(int displayId, in Intent intent, in PendingIntent asMika) = 35;
-    // 以 shell 身份跑一条设置用的命令(授权、无障碍列表等;和经已配对的无线调试跑一样),不限于某块屏;返回 exitCode 和 output。
-    // 助手是电脑经 USB 起的、没配对过无线调试时,Mika 的这类命令只能经这里
+    // Run a setup command as shell (granting permissions, the accessibility service list and so on; the same as running it through paired Wireless debugging), not tied to any display; returns exitCode and output.
+    // When the helper was started by a computer over USB and Wireless debugging was never paired, Mika's commands of this kind can only go through here
     Bundle runCommand(String command) = 36;
-    // Mika 的进程被杀后助手要不要把它拉起来(RestoreWish.flags:1=拉起来 2=拉起来前写回无障碍服务)。
-    // 助手读不到 Mika 的设置,只记最后交来的这一份;Mika 每次交接后和心愿变了时都交一次
+    // Whether the helper should bring Mika back up after Mika's process is killed (RestoreWish.flags: 1=bring it up 2=write the accessibility service back before bringing it up).
+    // The helper can't read Mika's settings and only keeps the last one handed to it; Mika hands it over after every handover and whenever the wish changes
     void setRestoreWish(int flags) = 37;
-    // 能打开里面 App 的那几份别的用户(分身、工作资料一类;规则见 AppCopies):users=int[] 编号,summary=给诊断信息的一行
-    // (编号、标记、类型、资料组,不含名字和装了什么);读不到用户为 null
+    // The other users whose apps can be opened (app clones, work profiles and the like; rules in AppCopies): users=int[] IDs, summary=one line for diagnostics
+    // (ID, flags, type, profile group; no names and nothing about what is installed); null when the users can't be read
     Bundle appCopyUsers() = 38;
-    // 在另一份用户 userId 里打开该包,启动到这块屏;只认 appCopyUsers 列出的那几份,别的返回 8。返回值同 startApp / restartApp。
-    // 主屏、Mika 另一块屏上的占用只看这一份(包名 + 用户):用户在主屏用着本来那份时不挡这一份,反过来也一样。
-    // cold 时只结束这份用户里的进程,另一份不动;userId 是 Mika 自己的用户时等同 startApp / restartApp
+    // Open the package in another user userId, started on this display; only accepts the users listed by appCopyUsers, returns 8 for others. Return value as startApp / restartApp.
+    // Occupancy on the main screen or on Mika's other displays is checked only for this copy (package name + user): the user using the original copy on the main screen does not block this copy, and vice versa.
+    // With cold, only the process in this user is killed and the other copy is left alone; when userId is Mika's own user it is the same as startApp / restartApp
     int startAppInUser(int displayId, String packageName, int userId, boolean cold) = 39;
-    // 该包在 userId 那份用户里的任务所在的 Mika 虚拟屏;不在 Mika 的任何一块屏上返回 -1
+    // The Mika virtual display holding the package's task in user userId; -1 when it is not on any Mika display
     int displayOfPackageInUser(String packageName, int userId) = 40;
 
-    // 主屏设备准备,与虚拟屏按键白名单分开;凭据只经 Binder 传入,不经 shell 命令行。
+    // Main-screen device preparation, kept apart from the virtual display key allow list; credentials are passed only through Binder, never on the shell command line.
     boolean wakeDevice() = 41;
     boolean dismissDeviceKeyguard() = 42;
-    // clear=输入前要回删的已有字符数(空框为 0,避免在部分系统上空框 DEL 关掉密码页)
+    // clear=number of existing characters to delete before typing (0 for an empty field, so that a DEL on an empty field doesn't close the password page on some systems)
     boolean enterDeviceCredential(int kind, in byte[] credential, int clear) = 43;
 
-    // 同 getAudioMode / setAudioMuted / setAudioMode,作用在 userId 那份用户里的那份(分身、工作资料);
-    // userId 是 Mika 自己的用户时等同原来的几个。PLAY_AUDIO 按包 + 用户分开设,两份互不影响
+    // Same as getAudioMode / setAudioMuted / setAudioMode, acting on the copy in user userId (app clone, work profile);
+    // when userId is Mika's own user it is the same as the original ones. PLAY_AUDIO is set per package + user, so the two copies do not affect each other
     String getAudioModeInUser(String packageName, int userId) = 44;
     boolean setAudioMutedInUser(String packageName, int userId, boolean muted) = 45;
     boolean setAudioModeInUser(String packageName, int userId, String mode) = 46;
-    // 该包(userId 那份)在主屏上有看得见的任务,即用户正在主屏用它;看不清主屏时返回 true
+    // The package (the copy in userId) has a visible task on the main screen, i.e. the user is using it on the main screen; true when the main screen can't be read clearly
     boolean visibleOnMainScreen(String packageName, int userId) = 47;
 
-    // 任务结束:按规则处理这块屏上的 App(见 AppsAfterTask),再释放这块屏。留下的挪到主屏、排在最后面(不到用户眼前),
-    // 正在出声的和 close 里的随屏关掉。keep / close 是模型标过的键(包名,另一份为 包名@用户)。
-    // 返回 AppsAfterTask.KEY_* :kept=留下的键,closed=关掉的「键:原因」,note=挪不了时的一句原因(可为空)。不是 Mika 的屏为 null
+    // Task finished: handle the apps on this display by the rules (see AppsAfterTask), then release the display. Apps that are kept move to the main screen at the very back (not in front of the user),
+    // the ones making sound and the ones in close are closed with the display. keep / close are keys marked by the model (package name; for another copy package@user).
+    // Returns AppsAfterTask.KEY_*: kept=keys kept, closed="key:reason" of those closed, note=a one-line reason when they couldn't be moved (may be empty). null when it is not Mika's display
     Bundle finishDisplay(int displayId, in String[] keep, in String[] close) = 48;
-    // 安全锁屏还停在通知/指纹页时,做一次定向给 SystemUI 的通用上滑;不含凭据。
+    // When the secure lock screen is still on the notification/fingerprint page, do one generic swipe up targeted at SystemUI; no credentials involved.
     boolean revealDeviceCredential() = 49;
 
-    // 只在 Mika 的虚拟屏、指定的最前面任务里,把可打印 ASCII 作为键盘事件输入;不发送控制字符
-    // 0=未发送 1=全部事件已投递 2=投递不确定(可能只输入了前缀)
+    // Type printable ASCII as key events, only on Mika's virtual display and in the given topmost task; no control characters are sent
+    // 0=not sent 1=all events delivered 2=delivery uncertain (maybe only a prefix was typed)
     int injectAsciiText(int displayId, int taskId, String packageName, String text) = 50;
 
-    // 对 SystemUI 做一次定向点击,用于生物识别优先锁屏页上「用密码解锁」这类回退按钮;不含凭据。
+    // One targeted tap at SystemUI, for fallback buttons such as "Use password" on biometric-first lock screens; no credentials involved.
     boolean revealDeviceCredentialTap(int x, int y) = 51;
 
-    // 通话音频独立于通话控制。0=自动,1=直连运营商音频,2=Android PSTN 重定向。
+    // Call audio is separate from call control. 0=auto, 1=direct carrier audio, 2=Android PSTN redirect.
     Bundle probeCallAudio(int mode) = 52;
-    // 仅 ACTIVE 运营商通话；owner 每通独立，死亡时停止。下行可读/上行可写的匿名管道均为单声道 PCM16LE。
+    // ACTIVE carrier calls only; owner is separate for each call, and it stops when the owner dies. The anonymous pipes, readable downlink and writable uplink, are both mono PCM16LE.
     Bundle openCallAudio(int mode, IBinder owner) = 53;
     void stopCallAudio(IBinder owner) = 54;
     boolean flushCallAudio(IBinder owner) = 55;
     Bundle callAudioStats(IBinder owner) = 56;
 
-    // 当前用户的 /sdcard 或 /storage/emulated/<user> 绝对路径,按名称排序;首次 afterName=null,limit 为 1..128。
-    // status=ok/not_found/denied/not_directory/invalid/io_error;成功时 names、types
-    // (0=其他或链接 1=普通文件 2=目录)等长,next 非空时传给下一页;目录变化时不保证快照。
+    // Absolute path under the current user's /sdcard or /storage/emulated/<user>, sorted by name; afterName=null the first time, limit is 1..128.
+    // status=ok/not_found/denied/not_directory/invalid/io_error; on success names and types
+    // (0=other or link 1=regular file 2=directory) have equal length, and a non-empty next is passed for the next page; no snapshot is guaranteed when the directory changes.
     Bundle listFiles(String path, String afterName, int limit) = 57;
-    // 只读打开普通文件;结果 status=ok/not_found/denied/not_file/invalid/io_error,
-    // 成功时 fd 为 ParcelFileDescriptor,调用方负责关闭。路径按 shell 的权限访问。
+    // Open a regular file read-only; result status=ok/not_found/denied/not_file/invalid/io_error,
+    // on success fd is a ParcelFileDescriptor that the caller must close. The path is accessed with shell's permissions.
     Bundle openFile(String path) = 58;
-    // 只读、有界搜索；返回 status、paths、visited、truncated 和可选 reason。
+    // Read-only, bounded search; returns status, paths, visited, truncated and an optional reason.
     Bundle searchFiles(String path, String name, String extension, long modifiedAfter, long modifiedBefore, int maxDepth, int maxEntries, int timeoutMs) = 59;
     // Replace the device-file bridge policy. Empty roots deny all access; protocol and revision are separate.
     Bundle setDeviceFilePolicy(int protocol, String session, long revision, in String[] roots, in boolean[] recursive) = 60;
 
-    // 把工作区里的一个文件分享给一个包:ACTION_SEND + EXTRA_STREAM,content URI 已授权可读;只打开分享页,不发出。
+    // Share a file from the workspace to a package: ACTION_SEND + EXTRA_STREAM, with read access granted on the content URI; only opens the share page, does not send.
     int startShareFile(int displayId, String packageName, String uri, String mime, String text) = 61;
 
-    // 原地改变 Mika 虚拟屏尺寸并替换接收画面的 Surface，保留屏上的任务。
+    // Resize a Mika virtual display in place and replace the Surface that receives its frames, keeping the tasks on the display.
     boolean resizeDisplay(int displayId, in Surface surface, int width, int height, int dpi) = 62;
 
-    // 找同一份 App 的任务,优先指定屏、再主屏、再其他屏。返回 [taskId, displayId],无任务为空,读取失败为 null。
+    // Find a task of the same app copy, preferring the given display, then the main screen, then other displays. Returns [taskId, displayId], empty when there is no task, null when reading fails.
     @nullable int[] findTaskForPackage(String packageName, int userId, int displayId) = 63;
 
-    // 以 shell 身份读此刻剪贴板的文字(shell 有后台读剪贴板的权限);空的或读不到为 null
+    // Read the clipboard text right now as shell (shell has the permission to read the clipboard in the background); null when empty or unreadable
     @nullable String readClipText() = 64;
 
-    // 录系统正在放的声音 seconds 秒,WAV 写进返回的管道;info 里放 source(playback_capture / submix)。开不起来为 null。
+    // Record the sound the system is playing for seconds seconds, writing WAV into the returned pipe; info holds source (playback_capture / submix). null when it can't be started.
     @nullable ParcelFileDescriptor recordSystemAudio(int seconds, out Bundle info) = 65;
 
-    // 本服务以 root(uid 0)跑着时(Shizuku 的 root 模式):起一个内置助手,它降成 shell 身份后照无线调试起的那样经 provider 交接;
-    // nonce 经新进程的标准输入交过去,不进命令行。不是 root 或起不来返回 false
+    // When this service runs as root (uid 0) (Shizuku's root mode): start a built-in helper, which drops to the shell identity and hands over through the provider just like one started via Wireless debugging;
+    // nonce is passed through the new process's standard input, never on the command line. false when not root or it can't be started
     boolean startShellHelper(String apkPath, String packageName, int appUid, String certPin, String nonce) = 66;
 
-    // 实时流式注入单指或多指触摸事件，只发到 Mika 自有屏；抬手和取消等待处理完成。
+    // Inject single- or multi-finger touch events as a live stream, only to Mika's own displays; up and cancel wait until they are handled.
     boolean injectTouchEvent(int displayId, int action, long downTime, long eventTime, in int[] pointerIds, in float[] xs, in float[] ys) = 67;
 
-    // 最近一次按键注入(injectKey、injectCtrlKey、injectAsciiText 等)的结果,取值见 core 的 KeyInjection:
-    // 0=还没注入过 1=投递成功 2=被系统以缺 INJECT_EVENTS 拒绝 3=还没注入过、但助手没有 INJECT_EVENTS
+    // Result of the latest key injection (injectKey, injectCtrlKey, injectAsciiText and so on), values as in core's KeyInjection:
+    // 0=not injected yet 1=delivered 2=refused by the system for lacking INJECT_EVENTS 3=not injected yet, but the helper lacks INJECT_EVENTS
     int keyInjectState() = 68;
 
-    // keys(静音的键:本来那份为包名,另一份为 包名@用户)里的 App 和 Mika 的屏 displayId 上的 App 里,此刻真在出声的键:
-    // 在播且没被任何原因静掉(被 PLAY_AUDIO 拦下的不算)。系统不报播放器静音原因(安卓 14 以前)或读不到时为 null
+    // Among the apps in keys (muted keys: package name for the original copy, package@user for another copy) and the apps on Mika's display displayId, the keys really making sound right now:
+    // playing and not silenced for any reason (those blocked by PLAY_AUDIO are not counted). null when the system does not report player mute reasons (before Android 14) or they can't be read
     @nullable String[] audibleApps(int displayId, in String[] keys) = 69;
 
-    // PLAY_AUDIO 拦不住时的第二条路:给这份 App(userId 那份)此刻在播的播放器套静音曲线;套上了至少一个返回 true。
-    // 恢复这份 App 的 PLAY_AUDIO 时一并撤掉
+    // Second path when PLAY_AUDIO can't block it: apply a mute volume curve to the players this app copy (the one in userId) is playing right now; true when applied to at least one.
+    // Removed as well when this app copy's PLAY_AUDIO is restored
     boolean silencePlayers(String packageName, int userId) = 70;
 
-    // 沿用早先定下的销毁事务号;AIDL 要求要么全部方法编号要么都不编号
+    // Keeps the destroy transaction number set earlier; AIDL requires either all methods to be numbered or none
     void destroy() = 16777114;
 }

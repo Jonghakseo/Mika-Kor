@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import android.graphics.Path
@@ -10,7 +11,7 @@ import com.wangzan101.mika.core.cap.phone.GesturePacing
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
-// 底层触摸:无障碍点击、手势,不行时由内置助手注入触摸。都是 [AndroidScreen] 上的扩展,和它同包。
+// Low-level touch: accessibility clicks and gestures, falling back to touch injected by the built-in helper. All are extensions on [AndroidScreen], in the same package.
 
 internal fun AndroidScreen.isClickableTarget(node: AccessibilityNodeInfo): Boolean =
     node.isEnabled && (node.isClickable || node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_CLICK })
@@ -18,7 +19,7 @@ internal fun AndroidScreen.isClickableTarget(node: AccessibilityNodeInfo): Boole
 internal fun AndroidScreen.isLongClickableTarget(node: AccessibilityNodeInfo): Boolean =
     node.isEnabled && (node.isLongClickable || node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_LONG_CLICK })
 
-/** 坐标点击无反应时,反查该点处最小的可点控件改走无障碍点击;命中对外/不可逆按钮或大容器时不补点。 */
+/** When a coordinate click has no effect, look up the smallest clickable control at that point and click it through accessibility instead; no extra click when it hits an outward/irreversible button or a large container. */
 internal fun AndroidScreen.clickNodeAt(x: Int, y: Int, clock: EventClock): Boolean {
     if (!hasDisplay || handedOver() || textInput.imeBounds()?.contains(x, y) == true) return false
     val window = ScreenReader.contentWindows(windows()).firstOrNull {
@@ -53,7 +54,7 @@ internal fun AndroidScreen.clickNodeAt(x: Int, y: Int, clock: EventClock): Boole
     return picked.performAction(AccessibilityNodeInfo.ACTION_CLICK)
 }
 
-/** 优先对节点(或最近的可点祖先)发点击;不行再在其中心做手势,最后注入触摸。 */
+/** Prefer a click action on the node (or its nearest clickable ancestor); failing that, a gesture at its center, and finally injected touch. */
 internal suspend fun AndroidScreen.click(node: AccessibilityNodeInfo): Boolean {
     val target = ancestorOrSelf(node) { isClickableTarget(it) }
     if (target != null && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
@@ -64,13 +65,13 @@ internal suspend fun AndroidScreen.click(node: AccessibilityNodeInfo): Boolean {
 internal suspend fun AndroidScreen.tapAt(x: Int, y: Int): Boolean = touch(pacing.near(x, y))
 
 /**
- * 在这一点上原地按住 [holdMs] 毫秒再抬手(长按):一笔起点、终点相同的按住,按节奏走时只加长不缩短。
- * 有节奏的一笔由助手按时刻注入,注不了时退回无障碍手势,按住时长不变。
+ * Hold at this point for [holdMs] milliseconds, then lift (long press): one stroke with the same start and end point; with pacing it is only lengthened, never shortened.
+ * A paced stroke is injected by the helper on schedule; when it can't inject, fall back to an accessibility gesture with the same hold duration.
  */
 internal suspend fun AndroidScreen.holdAt(at: Pair<Int, Int>, holdMs: Long): Boolean =
     drag(listOf(at, at), holdMs.coerceAtLeast(1), bow = false)
 
-/** 在这一点上点一下:先停一会儿再落指,按住随机的一小会儿。无障碍手势不行时由内置助手注入触摸。 */
+/** Tap once at this point: pause briefly before the finger goes down, hold for a short random time. When the accessibility gesture fails, the built-in helper injects the touch. */
 internal suspend fun AndroidScreen.touch(at: Pair<Int, Int>): Boolean {
     val (x, y) = at
     delay(pacing.approach())
@@ -81,8 +82,8 @@ internal suspend fun AndroidScreen.touch(at: Pair<Int, Int>): Boolean {
 }
 
 /**
- * 一根手指沿 [points] 滑动。有节奏时按 [GesturePacing.stroke] 排好每个点的时刻,由内置助手逐点注入(App 看到先快后慢的真实速度);
- * 助手注不了时退回无障碍手势沿同一条弧线走(系统按路径匀速走,只少了快慢)。不加节奏时和以前一样:无障碍手势按给定时长匀速走折线。
+ * Swipe one finger along [points]. With pacing, [GesturePacing.stroke] schedules a time for every point and the built-in helper injects them point by point (the app sees a real fast-then-slow speed);
+ * when the helper can't inject, fall back to an accessibility gesture along the same arc (the system moves along the path at constant speed, only without the speed changes). Without pacing it is as before: an accessibility gesture moves along the polyline at constant speed over the given duration.
  */
 internal suspend fun AndroidScreen.drag(points: List<Pair<Int, Int>>, durationMs: Long, bow: Boolean): Boolean {
     if (!pacing.paced) return a11y.gesture(displayId, pathOf(points), durationMs)

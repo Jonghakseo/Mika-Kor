@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.mcp.ui
 
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +38,7 @@ import com.wangzan101.mika.ui.openInSystemBrowser
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 
-/** 设置 › MCP 服务器 › 引导式连接:只呈现预设声明的字段,连接/授权/确认包/成功/失败按 [McpConnectorState]。 */
+/** Settings > MCP servers > guided connection: shows only the fields the preset declares; connect/authorize/confirm package/success/failure follow [McpConnectorState]. */
 @Composable
 fun McpConnectScreen(
     connector: McpConnectorState,

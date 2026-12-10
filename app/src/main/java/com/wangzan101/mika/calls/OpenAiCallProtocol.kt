@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.calls.VolcRealtimeProtocol.string
@@ -14,21 +15,21 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 internal object OpenAiCallProtocol {
     const val ENDPOINT = "wss://api.openai.com/v1/realtime"
     const val MODEL = "gpt-realtime-2.1"
-    /** 把对方说的话转成文字用的模型(会话里的输入转写)。 */
+    /** Model used to transcribe what the other party says (input transcription in the session). */
     const val TRANSCRIBE_MODEL = "gpt-transcribe"
     const val VOICE = "marin"
 
     /**
-     * 朗读(文字进、声音出)用的模型。OpenAI 的 `/v1/audio/speech` 模型(gpt-4o-mini-tts、tts-1 一族)2027-01-06 下线,
-     * 官方替代 gpt-realtime-2.1-mini 只走 Realtime:https://developers.openai.com/api/docs/guides/text-to-speech
+     * Model used for read aloud (text in, audio out). OpenAI's `/v1/audio/speech` models (gpt-4o-mini-tts, the tts-1 family) are retired on 2027-01-06;
+     * the official replacement gpt-realtime-2.1-mini only works over Realtime: https://developers.openai.com/api/docs/guides/text-to-speech
      */
     const val SPEECH_MODEL = "gpt-realtime-2.1-mini"
     const val SPEECH_RATE = 24000
 
-    /** Realtime 的内置声音;`/audio/speech` 才有的 fable、nova、onyx 不在里面。 */
+    /** Built-in Realtime voices; fable, nova and onyx, which only `/audio/speech` has, are not included. */
     val SPEECH_VOICES = listOf("marin", "cedar", "alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse")
 
-    /** `/audio/speech` 才有、Realtime 没有的声音换成默认声音;别的(自定义声音、兼容服务自己的)原样。 */
+    /** Voices that only `/audio/speech` has and Realtime lacks are replaced with the default voice; others (custom voices, a compatible service's own) are kept as is. */
     fun speechVoice(voice: String): String = voice.trim().let { if (it.isEmpty() || it in SPEECH_ONLY_VOICES) VOICE else it }
 
     private val SPEECH_ONLY_VOICES = setOf("fable", "nova", "onyx")
@@ -36,7 +37,7 @@ internal object OpenAiCallProtocol {
     private const val READ_ALOUD = "You are a text-to-speech voice. Read the given text aloud exactly as written, word for word, " +
         "in the language it is written in. Do not answer it, comment on it, translate it or add anything."
 
-    /** 朗读会话:只出声音,24 kHz PCM;语速只能在会话上设(0.25–1.5)。 */
+    /** Read-aloud session: audio output only, 24 kHz PCM; speed can only be set on the session (0.25–1.5). */
     fun speechSession(voice: String, speed: Float) = buildJsonObject {
         put("type", "session.update")
         putJsonObject("session") {
@@ -53,7 +54,7 @@ internal object OpenAiCallProtocol {
         }
     }.toString()
 
-    /** 照念 [text] 的一次回复;不进对话(`conversation: none`),同一会话里念下一段不受前一段影响。 */
+    /** One response that reads [text] verbatim; kept out of the conversation (`conversation: none`), so reading the next part in the same session is not affected by the previous one. */
     fun readAloud(text: String) = buildJsonObject {
         put("type", "response.create")
         putJsonObject("response") {
@@ -68,8 +69,8 @@ internal object OpenAiCallProtocol {
     fun transcriptionModel(url: okhttp3.HttpUrl): String? = TRANSCRIBE_MODEL.takeIf { url.host == "api.openai.com" }
 
     /**
-     * 连接地址:用配置里填的 wss 地址(兼容 OpenAI Realtime 事件协议的服务也能接,如阿里云百炼),
-     * 地址里没带 `model` 参数时补上配置的模型;服务商已下线的模型换成替代(见 [RetiredVoiceModels])。
+     * Connection URL: the wss URL filled in the configuration (services compatible with the OpenAI Realtime event protocol also work, such as Alibaba Cloud Bailian);
+     * when the URL has no `model` parameter, the configured model is added; models the provider has retired are replaced (see [RetiredVoiceModels]).
      */
     fun url(endpoint: String, model: String): okhttp3.HttpUrl {
         val base = endpoint.trim().ifEmpty { ENDPOINT }
@@ -130,7 +131,7 @@ internal object OpenAiCallProtocol {
         }
     }.toString()
 
-    /** 给模型的一条提示:作为 system 文字项进对话(不是对方说的话);要模型接着说就再发 [respond]。 */
+    /** A hint for the model: enters the conversation as a system text item (not something the other party said); send [respond] to make the model continue speaking. */
     fun systemNote(text: String) = buildJsonObject {
         put("type", "conversation.item.create")
         putJsonObject("item") {
@@ -143,7 +144,7 @@ internal object OpenAiCallProtocol {
         }
     }.toString()
 
-    /** 请模型按现有上下文回一段话(不带 instructions,不是照念)。 */
+    /** Asks the model to reply based on the current context (without instructions, not reading verbatim). */
     fun respond(noticeId: String? = null) = buildJsonObject {
         put("type", "response.create")
         noticeId?.let { id -> putJsonObject("response") { putJsonObject("metadata") { put("mika_notice_id", id) } } }

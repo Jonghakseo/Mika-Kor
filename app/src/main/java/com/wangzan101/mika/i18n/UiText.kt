@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.i18n
 
 import android.content.res.Resources
@@ -7,15 +8,15 @@ import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 
 /**
- * 界面文字从哪里取。App 里是按 App 语言取的安卓资源([ResourceTexts]);JVM 单测里换成直接读资源文件的实现。
- * Compose 里能用 stringResource 的地方照常用;这里给界面以外算文字的代码(状态文案、通知、服务、悬浮胶囊的数据)用。
+ * Where UI text comes from. In the app it is Android resources in the app language ([ResourceTexts]); in JVM unit tests it is replaced with an implementation that reads the resource files directly.
+ * In Compose, use stringResource as usual where you can; this is for code that computes text outside the UI (status text, notifications, services, floating capsule data).
  */
 interface UiTexts {
     fun string(@StringRes id: Int, args: Array<out Any?>): String
     fun plural(@PluralsRes id: Int, count: Int, args: Array<out Any?>): String
 }
 
-/** 进程里此刻用的 [UiTexts]:App 启动时装上。 */
+/** The [UiTexts] the process uses at this moment: installed at app startup. */
 object UiText {
     @Volatile
     var source: UiTexts? = null
@@ -23,13 +24,13 @@ object UiText {
     internal fun require(): UiTexts = source ?: error("UiText.source is not installed")
 }
 
-/** 取一条界面文字;有 [args] 时按格式填进去(和 Resources.getString 一样)。 */
+/** Gets one UI string; with [args], fills them in by format (same as Resources.getString). */
 fun tr(@StringRes id: Int, vararg args: Any?): String = UiText.require().string(id, args)
 
-/** 取一条随数量变化的界面文字;不给 [args] 时把 [count] 当唯一的参数填进去。 */
+/** Gets a UI string that varies with quantity; without [args], [count] is filled in as the only argument. */
 fun trPlural(@PluralsRes id: Int, count: Int, vararg args: Any?): String = UiText.require().plural(id, count, args)
 
-/** 安卓资源实现;[resources] 每次取,换了语言就跟着换。 */
+/** Android resource implementation; [resources] is fetched each time, so it follows a language change. */
 class ResourceTexts(private val resources: () -> Resources) : UiTexts {
     override fun string(id: Int, args: Array<out Any?>): String =
         if (args.isEmpty()) resources().getString(id) else resources().getString(id, *args)
@@ -38,5 +39,5 @@ class ResourceTexts(private val resources: () -> Resources) : UiTexts {
         resources().getQuantityString(id, count, *(if (args.isEmpty()) arrayOf(count) else args))
 }
 
-/** 界面语言对应的 Locale:星期、月份的名字按它写。 */
+/** The Locale for the UI language: weekday and month names are written in it. */
 fun uiLocale(): Locale = Locale.forLanguageTag(tr(R.string.ui_locale))

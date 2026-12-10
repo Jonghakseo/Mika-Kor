@@ -1,9 +1,10 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.wechat
 
 import com.wangzan101.mika.R
 import com.wangzan101.mika.channel.ChannelKeepAliveService
 
-/** 只保活微信长轮询；任务执行仍由 TaskService 管理。启停规则见 [ChannelKeepAliveService]。 */
+/** Only keeps the WeChat long poll alive; task execution is still managed by TaskService. Start/stop rules: see [ChannelKeepAliveService]. */
 class WechatService : ChannelKeepAliveService() {
     override val channelId = WechatChannel.ID
     override val notificationId = NOTIFICATION_ID
@@ -14,7 +15,7 @@ class WechatService : ChannelKeepAliveService() {
 
     companion object {
         const val ACTION_TURN_OFF = "com.wangzan101.mika.wechat.TURN_OFF"
-        /** 和 [com.wangzan101.mika.mcp.McpService](30_001)、[com.wangzan101.mika.settings.ChatGptSignInService](30_002)的前台通知错开:它们可能同时开着。 */
+        /** Kept apart from the foreground notifications of [com.wangzan101.mika.mcp.McpService] (30_001) and [com.wangzan101.mika.settings.ChatGptSignInService] (30_002): they may be on at the same time. */
         internal const val NOTIFICATION_ID = 30_003
     }
 }

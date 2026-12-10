@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls.templates
 
 import android.content.Context
@@ -13,8 +14,8 @@ import java.util.Base64
 import java.util.UUID
 
 /**
- * 用户存的一个通话模板:常打的那类电话写一份任务,外拨页一键填进目标,Agent 拨号时也能点名套用。
- * [scene] 是 [PhoneCallScene.id](空 = 不分类);[number] 是可选的预存号码,[contact] 是从通讯录选号码时的联系人名。
+ * A call template saved by the user: one task written for a kind of call made often; the outgoing call page fills it into the goal with one tap, and the Agent can also apply it by name when dialing.
+ * [scene] is [PhoneCallScene.id] (empty = uncategorized); [number] is an optional saved number, [contact] is the contact name when the number was picked from contacts.
  */
 @Serializable
 data class CallTemplate(
@@ -37,7 +38,7 @@ internal interface CallTemplateBackend {
     fun write(value: String): Boolean
 }
 
-/** 通话模板。没有内置模板:用户一个都没存时,外拨页和 Agent 提示词里都不出现模板。和通话交代一样加密存在本机。 */
+/** Call templates. No built-in templates: when the user has saved none, no template appears on the outgoing call page or in the Agent prompt. Stored encrypted on this phone, like call instructions. */
 class CallTemplateStore internal constructor(
     private val backend: CallTemplateBackend,
     private val newId: () -> String = { UUID.randomUUID().toString() },
@@ -46,7 +47,7 @@ class CallTemplateStore internal constructor(
     private val mutable = MutableStateFlow<List<CallTemplate>>(emptyList())
     val items = mutable.asStateFlow()
     private val failed = MutableStateFlow(false)
-    /** 存的模板读不出来:不覆盖,界面提示一句。 */
+    /** Saved templates can't be read: do not overwrite them, and the UI shows a note. */
     val loadFailed = failed.asStateFlow()
     private var loaded = false
 
@@ -68,7 +69,7 @@ class CallTemplateStore internal constructor(
         }
     }
 
-    /** 新建或改一个模板;名称和任务去掉首尾空白,超限或为空时抛 [IllegalArgumentException],读不出旧数据时抛 [IllegalStateException]。 */
+    /** Create or edit a template; name and task are trimmed; throws [IllegalArgumentException] when over the limit or empty, [IllegalStateException] when the old data can't be read. */
     @Synchronized fun save(draft: CallTemplate): CallTemplate {
         check(load()) { "Call templates could not be read; not overwriting them." }
         val row = draft.copy(
@@ -89,7 +90,7 @@ class CallTemplateStore internal constructor(
         persist(mutable.value.filterNot { it.id == id })
     }
 
-    /** 给 Agent 拨号工具的说明用;读不出时为空。 */
+    /** For the description of the Agent dial tool; empty when they can't be read. */
     fun forAgent(): List<PhoneCallTemplate> = if (load()) mutable.value.map(CallTemplate::toPort) else emptyList()
 
     private fun persist(next: List<CallTemplate>) {
@@ -100,7 +101,7 @@ class CallTemplateStore internal constructor(
     companion object {
         const val MAX_TEMPLATES = 30
         const val MAX_NAME_CHARS = 40
-        /** 和拨号任务目标的上限一致:套用后整段填进目标。 */
+        /** Same as the limit for the dial task goal: once applied, the whole text goes into the goal. */
         const val MAX_TASK_CHARS = 400
         private const val MAX_STORAGE_CHARS = 100_000
 

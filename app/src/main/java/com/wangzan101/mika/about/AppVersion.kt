@@ -1,9 +1,10 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.about
 
 /**
- * 版本号比较,按「主.次.修订[-预发布][+构建]」的习惯:开头的 v 去掉,数字段逐个比(缺的当 0),
- * 数字一样时正式版比带预发布后缀的新,两个都带后缀时按点分的各段比(数字按大小,文字按字典序,数字段排在文字段前)。
- * 构建后缀(+ 之后)不参与比较。
+ * Version comparison, following the "major.minor.patch[-prerelease][+build]" convention: a leading v is removed, numeric parts are compared one by one (missing ones as 0),
+ * with equal numbers a release is newer than one with a prerelease suffix, and when both have suffixes they are compared by dot-separated parts (numbers by value, text lexicographically, numeric parts before text parts).
+ * The build suffix (after +) is not compared.
  */
 object AppVersion {
     fun normalize(v: String): String = v.trim().removePrefix("v").removePrefix("V").trim()
@@ -23,7 +24,7 @@ object AppVersion {
         }
     }
 
-    /** [candidate] 比 [current] 新。 */
+    /** [candidate] is newer than [current]. */
     fun isNewer(candidate: String, current: String): Boolean = compare(candidate, current) > 0
 
     private fun split(v: String): Pair<List<Int>, String?> {

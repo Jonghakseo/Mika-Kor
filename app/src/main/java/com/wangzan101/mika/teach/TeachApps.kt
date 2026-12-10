@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.teach
 
 import android.content.Context
@@ -7,8 +8,8 @@ import android.net.Uri
 import com.wangzan101.mika.task.ConfirmationNotifier
 
 /**
- * 按系统意图识别桌面和默认浏览器,不认品牌、不写死包名。
- * 任何一步查不到都返回空集/回退包名:折叠因此 fail-open,不误删步骤。
+ * Identify the home screen launcher and default browser by system intents, without recognizing brands or hard-coding package names.
+ * If any step can't be looked up, return an empty set / fallback package name: folding therefore fails open and does not wrongly delete steps.
  */
 internal object TeachApps {
     fun launchers(context: Context): Set<String> = runCatching {

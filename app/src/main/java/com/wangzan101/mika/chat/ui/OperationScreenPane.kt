@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import android.graphics.Bitmap
@@ -29,7 +30,7 @@ import com.wangzan101.mika.ui.theme.MikaType
 
 internal val LocalOperationScreenDocked = staticCompositionLocalOf { false }
 
-/** 实时操作画面与会话列表共用左侧区域；运行中的画面由调用方提供触控与接管按钮。 */
+/** The live operation view and the conversation list share the left area; for a running screen the caller provides touch and the takeover button. */
 @Composable
 internal fun OperationScreenPane(frame: Bitmap?, mode: PipMode, onConversations: () -> Unit, onClose: () -> Unit,
     modifier: Modifier = Modifier, imageModifier: Modifier = Modifier, controls: (@Composable () -> Unit)? = null,

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web.cdp
 
 import android.net.LocalSocket
@@ -14,8 +15,8 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
- * 到本进程 WebView 调试套接字的两种连法。端点就是抽象套接字名。
- * 读写的时限由协议层管(到点关流,阻塞的读写随之返回),这里不设套接字超时。
+ * Two ways to connect to this process's WebView debugging socket. The endpoint is the abstract socket name.
+ * Read/write time limits are managed by the protocol layer (it closes the stream when time is up, and blocked reads/writes return with it); no socket timeout is set here.
  */
 internal class DirectTransport : CdpTransport {
     override fun open(endpoint: String): CdpStream {
@@ -38,7 +39,7 @@ internal class DirectTransport : CdpTransport {
     }
 }
 
-/** 经别人(内置助手,shell 身份)代连:[relay] 连好后把套接字交回来;代连的那一方不在时它抛 IOException。 */
+/** Connected on our behalf by someone else (the built-in helper, with shell identity): [relay] hands the socket back once connected; it throws IOException when the connecting side is not there. */
 internal class RelayTransport(
     private val relay: (String) -> ParcelFileDescriptor?,
 ) : CdpTransport {
@@ -54,7 +55,7 @@ internal class RelayTransport(
     }
 }
 
-/** 交回来的套接字 fd。关闭时先 shutdown,让阻塞在读上的线程返回。 */
+/** The socket fd handed back. On close it is shut down first, so threads blocked on reading return. */
 private class FdStream(private val pfd: ParcelFileDescriptor) : CdpStream {
     override val input: InputStream = FileInputStream(pfd.fileDescriptor)
     override val output: OutputStream = FileOutputStream(pfd.fileDescriptor)

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.R
@@ -24,25 +25,25 @@ import com.wangzan101.mika.core.screen.user.UserScreenMessage
 enum class StepState { Ok, Run, Wait, Dim }
 
 /**
- * 一步里的一个动作:做了什么([label],工具的界面说法,不是工具名)、对什么、结果如何(运行记录里的 effect)。
- * 点开这一步时逐条列出来——一行标题写的是汇总,想看它到底点了什么、打了什么字,看这里。
+ * One action within a step: what was done ([label], the tool's UI wording, not the tool name), to what, and with what result (effect in the run record).
+ * Listed item by item when the step is opened: the row title is a summary; to see what exactly it tapped or typed, look here.
  */
 data class StepAction(val label: String, val target: String?, val effect: String?, val failed: Boolean)
 
 /**
- * 执行过程里的一行,来自实际做过的事(运行事件里的活动):[title] 是做了什么(读取类合并成「看了微信的聊天列表」),
- * [reason] 是模型给那一步写的用意(没写时为空),[subtitle] 是没成功时的说明,平时为空。
+ * A row in the execution process, from what was actually done (activities in run events): [title] is what was done (reads merged into "Viewed the chat list in WeChat"),
+ * [reason] is the intent the model wrote for that step (empty if none), [subtitle] is the explanation when it failed, normally empty.
  */
 data class StepRow(val step: Int, val title: String, val subtitle: String, val state: StepState, val reason: String = "") {
-    /** 这一步在界面上的说法:模型自己的话,没有时用工具的说法。 */
+    /** How this step is worded in the UI: the model's own words, or the tool's wording when there are none. */
     val text: String get() = if (shouldHideRawReason(reason)) title else reason.ifEmpty { title }
 
     companion object {
         /**
-         * 当界面语言为非中文环境（如当前语言为英文），而模型未遵循指令输出了包含中文字符的用意时，
-         * 避免在界面上展示突兀的生硬中文，回退为已本地化的动作标题（如 Tap · WeChat）。
-         * 「像中文」要求含汉字且不含假名:日语书面语几乎必混假名(助词/活用),只有假名能把日语从汉字里分出来,
-         * 否则日语界面下模型按语言指令写的日语用意会被整条隐藏。
+         * When the UI language is not Chinese (e.g. the current language is English) and the model ignored the instructions and wrote an intent containing Chinese characters,
+         * avoid showing jarring, stiff Chinese in the UI and fall back to the localized action title (e.g. Tap · WeChat).
+         * "Looks Chinese" requires Han characters and no kana: written Japanese almost always mixes in kana (particles/inflections), and only kana can separate Japanese from Han characters;
+         * otherwise, in a Japanese UI, the Japanese intent the model wrote per the language instruction would be hidden entirely.
          */
         internal fun shouldHideRawReason(reason: String, isChineseLocale: Boolean = uiLocale().language == "zh"): Boolean {
             if (reason.isEmpty()) return false
@@ -55,25 +56,25 @@ data class StepRow(val step: Int, val title: String, val subtitle: String, val s
 sealed interface ExchangeStatus {
     data object Working : ExchangeStatus
     data object WaitingUnlock : ExchangeStatus
-    /** 付款接管时 [item]/[amount]/[address] 单独列在卡片上。 */
+    /** For a payment takeover, [item]/[amount]/[address] are listed separately on the card. */
     data class NeedsTakeover(
         val reason: String, val message: String,
         val item: String? = null, val amount: String? = null, val address: String? = null,
     ) : ExchangeStatus
     data class NeedsInput(val prompt: String, val options: List<String>?) : ExchangeStatus
     /**
-     * 等用户同意一次要花钱的操作(只能同意这一次);[title]「要你同意:<动作>」,[body] 一行一个字段(App、对象、完整内容、金额)。
-     * [key] 是这次申报的编号,按钮带着它,点在旧卡片上不算数。
+     * Waiting for the user to approve a money-spending operation once (only this one time can be approved); [title] "Needs your OK: <action>", [body] one field per line (app, target, full content, amount).
+     * [key] is the ID of this request; the buttons carry it, so taps on an old card don't count.
      */
-    /** [taskWide] 时卡片多给「这次任务内同类都允许」。 */
+    /** With [taskWide], the card also offers "Allow for this task" for the same kind. */
     data class NeedsConfirmation(val title: String, val body: String, val key: Int, val taskWide: Boolean = false) : ExchangeStatus
-    /** 停下来等;[resumable] 时点「继续」接着做,否则条件满足后自动继续(卡片上不给「继续」)。 */
+    /** Stopped and waiting; with [resumable], tapping "Continue" goes on, otherwise it continues automatically once the condition is met (the card offers no "Continue"). */
     data class Paused(val why: String, val resumable: Boolean = true) : ExchangeStatus
-    /** 还没开始,排在开始队列里;轮到时自动开始,只能取消。 */
+    /** Not started yet, in the start queue; starts automatically when its turn comes, can only be cancelled. */
     data class Queued(val why: String) : ExchangeStatus
     /**
-     * [verified] 为 false 表示办完了但没能核实,[note] 是原因;这时不打绿勾。[unconfirmed] 是回答里核对后仍没找到出处的几处,
-     * 卡片上逐条列出。[reviewed] 为 false 是什么也没核对(聊天、回答里没有可核对的值):不打任何标。[evidence] 只有旧记录里模型自己写的「依据:」段才有;新的回答来源从运行记录里取(见 [evidenceSource])。
+     * [verified] false means done but couldn't verify, [note] is the reason; no green check then. [unconfirmed] is the places in the answer whose source still wasn't found after checking,
+     * listed one by one on the card. [reviewed] false means nothing was checked (chat, or the answer has no checkable value): no mark at all. [evidence] only exists for the "依据:" (Basis:) section the model wrote itself in old records; new answers take the source from the run record (see [evidenceSource]).
      */
     data class Done(
         val answer: String, val evidence: String?, val verified: Boolean = true, val note: String? = null,
@@ -87,15 +88,15 @@ sealed interface ExchangeStatus {
     }
     data class Failed(val reason: String) : ExchangeStatus
     /**
-     * 用户停止了。[summary] 是停止后补上的交代(做过什么、哪些没做完),当作这一轮的回答;还没写好、没什么可交代时为 null。
-     * [summarizing] 时交代还在写(「正在整理已做的事…」)。
+     * The user stopped it. [summary] is the wrap-up note added after stopping (what was done, what wasn't finished), used as this turn's answer; null when not written yet or nothing to report.
+     * With [summarizing], the wrap-up note is still being written ("Wrapping up what was done…").
      */
     data class Cancelled(val summary: String? = null, val summarizing: Boolean = false) : ExchangeStatus
 }
 
 /**
- * 一问一答:用户的一句话、执行过程、此刻的状态或结果。[live] 表示是这次打开 App 后跑的任务(带步骤)。
- * [runId] 是任务结束后可以查看的运行记录;在跑或没有记录时为 null。
+ * A question and answer: the user's message, the execution process, the current state or result. [live] means a task run since the app was opened this time (with steps).
+ * [runId] is the run record viewable after the task ends; null while running or when there is no record.
  */
 data class Exchange(
     val goal: String,
@@ -103,85 +104,85 @@ data class Exchange(
     val status: ExchangeStatus,
     val live: Boolean,
     val runId: String? = null,
-    /** 模型请求在途时只显示状态，不把等待伪装成一次执行步骤。 */
+    /** While a model request is in flight, only show the status, without disguising the wait as an execution step. */
     val waitingForModel: Boolean = false,
-    /** 模型这次请求已经给出的可见文字；完成前可能成为进度说明或答复。 */
+    /** Visible text the model has produced so far for this request; before completion it may become a progress note or the reply. */
     val draft: String? = null,
-    /** 结果卡片下的记忆提示(记住了 / 更新了 / 忘掉了 / 要我以后都这样做吗)。 */
+    /** Memory notes under the result card (remembered / updated / forgot / should I always do it this way). */
     val memoryNotes: List<MemoryNote> = emptyList(),
-    /** 这次用到的记忆条目编号(代码记录的,不是模型自述)。 */
+    /** IDs of the memory items used this time (recorded by the code, not the model's own account). */
     val usedMemory: List<String> = emptyList(),
-    /** 结果卡片下的技能提示(学会了 / 最近不灵先停用了)。 */
+    /** Skill notes under the result card (learned / not working lately, paused). */
     val skillNotes: List<SkillNote> = emptyList(),
-    /** 这一轮导出到「下载/Mika」的文件,显示成文件卡片。 */
+    /** Files this turn exported to "Download/Mika", shown as file cards. */
     val files: List<SharedFile> = emptyList(),
-    /** 这一轮 Mika 生成并留在工作区里的音频,显示成音频卡片。 */
+    /** Audio Mika generated this turn and left in the workspace, shown as audio cards. */
     val audios: List<com.wangzan101.mika.core.agent.GeneratedAudio> = emptyList(),
-    /** 这一轮 Mika 生成并留在工作区里的图,显示成照片格子。 */
+    /** Images Mika generated this turn and left in the workspace, shown as photo cells. */
     val photos: List<com.wangzan101.mika.core.agent.GeneratedPhoto> = emptyList(),
-    /** 这一轮 Mika 生成并留在工作区里的视频,显示成视频卡片。 */
+    /** Videos Mika generated this turn and left in the workspace, shown as video cards. */
     val videos: List<com.wangzan101.mika.core.agent.GeneratedVideo> = emptyList(),
-    /** 这一轮 Mika 存的小应用、往小应用里写的几批,显示成小应用卡片和「已记进…」那一行。 */
+    /** Mini apps Mika saved this turn and the batches written into mini apps, shown as mini app cards and the "Recorded in…" row. */
     val miniapps: List<com.wangzan101.mika.core.miniapp.MiniAppMark> = emptyList(),
-    /** 这次打开 App 后开始跟的时刻(毫秒);不知道时为 0。 */
+    /** When following started after the app was opened this time (milliseconds); 0 when unknown. */
     val startedAt: Long = 0L,
-    /** 结束时算出的用时;没结束或不知道开始时刻时为 null。 */
+    /** Elapsed time computed at the end; null when not ended or the start time is unknown. */
     val elapsedMs: Long? = null,
-    /** 到此刻实际做过的事(运行事件);[steps] 由它推出。 */
+    /** What has actually been done so far (run events); [steps] is computed from it. */
     val activities: List<RunEvent.Activity> = emptyList(),
-    /** 模型给各步写的话(进度说明或调用用意),按步号。 */
+    /** What the model wrote for each step (progress note or call intent), by step number. */
     val notes: Map<Int, String> = emptyMap(),
-    /** 此刻在做什么:模型这一步的话,或不经模型连做几步时的进度;没有时为空。 */
+    /** What it's doing right now: the model's words for this step, or progress when doing several steps in a row without the model; empty when there is none. */
     val line: String = "",
-    /** 在等手机座位时占着手机的那个对话([line] 写的是等它);点那一行打开它。不在等座位或不知道是谁时为 null。 */
+    /** The conversation holding the phone while waiting for the phone seat ([line] says it is waiting for it); tapping that row opens it. null when not waiting for the seat or it's unknown who it is. */
     val seatHolder: String? = null,
-    /** 任务进行中用户在这里插的话和它们的去向。 */
+    /** Steers the user added here while the task was in progress, and where they went. */
     val steers: List<SteerNote> = emptyList(),
-    /** 这一轮结束后留在后台运行的那一页的站点(见 [Turn.keptPage]);没留为 null。 */
+    /** Site of the page left running in the background after this turn ended (see [Turn.keptPage]); null if none was kept. */
     val keptPage: String? = null,
-    /** 那一页后来关掉的原因([Turn.keptPageClosed]);还开着或不知道为 null。 */
+    /** The reason that page was later closed ([Turn.keptPageClosed]); null while still open or unknown. */
     val keptPageClosed: String? = null,
     val edited: Boolean = false,
     val editHistory: List<String> = emptyList(),
-    /** 每一步实际做的动作(按步号):标题是汇总,点开一步时看这里的明细。 */
+    /** Actions actually done in each step (by step number): the title is a summary; the details here are shown when a step is opened. */
     val stepActions: Map<Int, List<StepAction>> = emptyMap(),
     val goals: GoalChecklist? = null,
     /**
-     * 前台这一轮的回话(聊天走前台时):不为 null 表示这一行是前台的一问一答,画成前台气泡,不画任务卡片;
-     * 空串是还在想(画三个点)。办好了但前台一句话没说(只派了单)时不画空气泡。
+     * The front desk's reply this turn (when chat goes through the front desk): non-null means this row is a front desk question and answer, drawn as a front desk bubble, without a task card;
+     * an empty string means still thinking (draws three dots). When done but the front desk said nothing (only dispatched), no empty bubble is drawn.
      */
     val deskReply: String? = null,
-    /** 前台这一轮派出(或汇报所指)的任务编号,按先后;每件在这一问一答下面画一张任务卡片。 */
+    /** IDs of the tasks the front desk dispatched this turn (or that the report refers to), in order; each gets a task card under this question and answer. */
     val deskTasks: List<String> = emptyList(),
-    /** 前台这一轮给已有任务补话、回话或取消时的一枚小标签(只在这次打开时显示,不落盘)。 */
+    /** A small tag for when the front desk added to, replied to or cancelled an existing task this turn (shown only while open this time, not persisted to disk). */
     val deskTool: String? = null,
-    /** 这一轮是哪一通语音通话里说的([com.wangzan101.mika.core.agent.Turn.callId]);打字聊的为 null。 */
+    /** Which voice call this turn was said in ([com.wangzan101.mika.core.agent.Turn.callId]); null for typed chat. */
     val callId: String? = null,
-    /** 存下这一轮的时刻;还没存的(正在进行的)为 null。没说话的通话按它排进对话里。 */
+    /** When this turn was saved; null for unsaved (in progress) turns. Calls without speech are ordered into the conversation by it. */
     val atMs: Long? = null,
 )
 
 /**
- * 有运行记录可看的那次运行。通知提醒那一轮([NoticeTurn])是 Mika 直接写进对话的,没跑过任务,它的编号只是用来认它的:
- * 界面上「查看过程」、来源、重新开始都按这个给,那一轮就都没有(不然点进去只会说「记录已过期」)。
- * 认轮次、和存下的那份对上([ChatViewModel] 里按 [Exchange.runId])照旧用原来的编号。
+ * The run that has a run record to view. A notification reminder turn ([NoticeTurn]) is written into the conversation directly by Mika and never ran a task; its ID only identifies it:
+ * "See how it went", the source and start again in the UI are all based on this, so that turn has none of them (otherwise tapping in would only say "This record has expired").
+ * Identifying turns and matching the saved copy ([Exchange.runId] in [ChatViewModel]) still use the original ID.
  */
 val Exchange.recordedRun: String? get() = runId?.takeUnless { it.startsWith(NoticeTurn.RUN_PREFIX) || it.startsWith(DeskChatOps.RUN_PREFIX) }
 
 /**
- * 这一轮新派出去的任务。前台汇报那一行(没有用户的话)的第一件是被汇报的那件([deskRef]),不算新派;
- * 汇报那一轮前台顺手又派的排在后面,算新派。「这个对话里的事」按它列。
+ * Tasks newly dispatched this turn. In a front desk report row (no user words) the first is the one being reported ([deskRef]), not a new dispatch;
+ * ones the front desk also dispatched in the report turn come after and count as new. "Tasks in this chat" lists by this.
  */
 val Exchange.deskCards: List<String> get() = if (goal.isEmpty()) deskTasks.drop(1) else deskTasks
 
-/** 前台汇报那一行汇报的是哪件;不是汇报为 null。 */
+/** Which task the front desk report row reports on; null when it is not a report. */
 val Exchange.deskRef: String? get() = if (goal.isEmpty()) deskTasks.firstOrNull() else null
 
-/** 前台这一行画不画字:还在想(三个点)、说了话、或没回成都画;办好了却一句没说(只派了单)不画空气泡。 */
+/** Whether the front desk row draws text: drawn while still thinking (three dots), when it said something, or when the reply failed; when done but it said nothing (only dispatched), no empty bubble. */
 internal fun deskReplyShown(ex: Exchange): Boolean =
     ex.deskReply != null && (ex.status == ExchangeStatus.Working || ex.deskReply.isNotBlank() || ex.status is ExchangeStatus.Failed)
 
-/** 在跑时的一行进展:等你时说等什么;模型请求在途时只给中性状态;否则是这一步的话,没有就是最近做的事。 */
+/** One line of progress while running: when waiting for you, say what for; while a model request is in flight, only a neutral status; otherwise this step's words, or if none, the most recent thing done. */
 fun liveLine(ex: Exchange): String? {
     when (ex.status) {
         is ExchangeStatus.NeedsTakeover -> return tr(R.string.takeover_title)
@@ -194,7 +195,7 @@ fun liveLine(ex: Exchange): String? {
     return ex.line.ifEmpty { null } ?: ex.steps.lastOrNull()?.text
 }
 
-/** 插话下面那行小字;还没有去向时不写。[paused] 时任务正等着用户处理,说明这句要等继续后才生效。 */
+/** The small line under a steer message; not written while it has no destination yet. With [paused] the task is waiting for the user, so it says the message takes effect only after the task continues. */
 fun steerLabel(state: SteerState, paused: Boolean = false): String? = when (state) {
     SteerState.Pending, SteerState.Withdrawn -> null
     SteerState.Received -> tr(if (paused) R.string.steer_received_paused else R.string.steer_received)
@@ -204,14 +205,14 @@ fun steerLabel(state: SteerState, paused: Boolean = false): String? = when (stat
 }
 
 /**
- * 插话能不能取回编辑。悬浮胶囊插的带着屏幕、浏览器页上选了字插的带着页面说明,取回来时输入框开头是
- * `[[screen:…]]` 那一行或几行页面说明原文,删掉就丢了屏幕和页面,改坏就认不出页面,这两种不给编辑。
+ * Whether a steer message can be taken back for editing. One sent from the floating capsule carries the screen, and one sent after selecting text on a browser page carries a page note; when taken back, the composer starts with
+ * the `[[screen:…]]` line or the lines of page note text. Deleting them loses the screen or page, and editing them breaks page recognition, so these two kinds cannot be edited.
  */
 internal fun editableSteer(text: String): Boolean = !UserScreenMessage.has(text) && AttachedPage.parse(text).page == null
 
 /**
- * 选好、等着随下一句话发出去的附件:内容地址([uri])、名字和大小;发送时才复制进对话工作区。
- * [photo] 的在输入框上方是缩略图,其余是文件小卡片。
+ * An attachment that is picked and waits to go out with the next message: content address ([uri]), name and size; it is copied into the conversation workspace only when sent.
+ * [photo] ones show as thumbnails above the composer, the rest as small file cards.
  */
 data class PendingAttachment(
     val uri: String,
@@ -225,9 +226,9 @@ data class PendingAttachment(
 enum class PipMode { Running, NeedsYou, Done }
 
 /**
- * 画中画只放画面:状态只靠边框光(绿色在干活、橙色呼吸要你处理),要你做的事在对话卡片里。
- * [closed]:用户把这个任务的小画面关掉了,只剩右下角一个小按钮(点它再打开;要你处理时它变橙色)。
- * 关掉只管这一个任务,下一个任务照常出小画面。
+ * The picture-in-picture view shows only the frame: state comes only from the border glow (green while working, pulsing orange when it needs you); what you need to do is in the chat card.
+ * [closed]: the user closed the small view of this task, leaving only a small button in the bottom right corner (tap it to reopen; it turns orange when it needs you).
+ * Closing applies only to this one task; the next task shows the small view as usual.
  */
 data class PipUi(
     val visible: Boolean = false,
@@ -237,53 +238,53 @@ data class PipUi(
 )
 
 enum class ComposerMode {
-    /** 没有任务,发出去就是新任务。 */
+    /** No task; what is sent starts a new task. */
     Idle,
-    /** 这个对话里直接开的任务在跑(带附件开的,或旧对话里的):没打字时给停止按钮;打的字照样交给前台。 */
+    /** A task started directly in this conversation is running (started with attachments, or from an old conversation): with nothing typed there is a stop button; typed text still goes to the front desk. */
     Busy,
-    /** Agent 在等回答,发出去就是回答。 */
+    /** The agent is waiting for an answer; what is sent is the answer. */
     Answer,
 }
 
-/** 悬浮胶囊里任务进行中发补充消息时,这句话交给谁:当前任务(下一步带上),还是这个对话的下一件任务(聊天页走前台,不再用它)。 */
+/** While a task is running and a follow-up is sent from the floating capsule, who gets it: the current task (taken along in its next step), or the next task in this conversation (the chat screen goes through the front desk and no longer uses this). */
 enum class FollowUpMode { Steer, Queue }
 
 data class ChatUi(
     val conversationId: String? = null,
     val exchanges: List<Exchange> = emptyList(),
-    /** 所属项目分组 id;新对话还没发第一句话时只保存在草稿/界面状态,发送首条消息时写入旁文件。 */
+    /** ID of the project group it belongs to; before a new conversation sends its first message it is kept only in the draft/UI state, and written to the side file when the first message is sent. */
     val projectId: String? = null,
-    /** 这个对话下一次任务使用的主模型;未发首句时选择只留在界面进程内。 */
+    /** The main model for the next task in this conversation; before the first message is sent, the choice stays only in the UI process. */
     val mainModel: MainModelUi = MainModelUi(),
-    /** 上次发送被拦下时缺的条件;为空表示没被拦。 */
+    /** The conditions that were missing when the last send was blocked; empty means it was not blocked. */
     val blocked: List<Problem>? = null,
     val pip: PipUi = PipUi(),
     val composer: ComposerMode = ComposerMode.Idle,
-    /** 这个对话明确排队、还没开始的下一件(按先后);开始或取消后从这里拿掉。 */
+    /** The next tasks explicitly queued in this conversation that have not started yet (in order); removed from here once started or cancelled. */
     val queued: List<QueuedFollowUp> = emptyList(),
-    /** 这条会话前台派过的任务和各自阶段(按派单先后);在办的显示在输入框上方的「在办」条里,每件对应对话里的一张卡片。 */
+    /** Tasks the front desk of this conversation has dispatched and the stage of each (in dispatch order); the ones in progress show in the "On it" bar above the composer, each matching one card in the conversation. */
     val deskTasks: List<com.wangzan101.mika.core.frontdesk.DeskTaskView> = emptyList(),
     val takeoverStage: Takeover.Stage = Takeover.Stage.None,
-    /** 沙箱就绪时输入框旁才有附件按钮。 */
+    /** The attachment button next to the composer appears only when the sandbox is ready. */
     val attachEnabled: Boolean = false,
     val input: String = "",
     val attachments: List<PendingAttachment> = emptyList(),
-    /** 正在把附件复制进工作区(发送时)。 */
+    /** Attachments are being copied into the workspace (when sending). */
     val importing: Boolean = false,
-    /** 没收下的附件(太大或读不了);为空不提示。 */
+    /** Attachments that were not accepted (too large or unreadable); no notice when empty. */
     val rejectedAttachments: List<AttachmentFailure> = emptyList(),
-    /** 超过一次能带的个数([AttachTray.LIMIT])没加上的个数;为 0 不提示。 */
+    /** How many were not added because they went over the number allowed at once ([AttachTray.LIMIT]); no notice when 0. */
     val overLimit: Int = 0,
-    /** 系统分享刚预填到新对话的内容;只供输入框展示,不会触发任务。 */
+    /** Content a system share just prefilled into a new conversation; only shown in the composer, never starts a task. */
     val sharedDraft: SharedDraft? = null,
-    /** 当前会话已有草稿时,后台收到的系统分享先挂在这里,等用户确认替换或取消。 */
+    /** When the current conversation already has a draft, a system share received in the background waits here until the user confirms replacing it or cancels. */
     val pendingSharedDraft: SharedDraft? = null,
-    /** 输入框上方要随下一句话发出去的引用(长按消息选「引用」);没有为 null。随会话草稿保留。 */
+    /** The quote above the composer that goes out with the next message (long-press a message and pick "Quote"); null when there is none. Kept with the conversation draft. */
     val quote: QuoteMessage.Quote? = null,
     /** Active in-place edit session for a previously sent user message (`u<turn>`). */
     val editing: EditingMessage? = null,
 ) {
-    /** 任务此刻正在后台的虚拟屏上操作(输入框上方那行提示):开过屏、在干活,不在等你或等解锁。 */
+    /** The task is operating on the background virtual display right now (the hint line above the composer): the display was opened, it is working, and it is not waiting for you or for an unlock. */
     val operatingPhone: Boolean
         get() = pip.visible && pip.mode == PipMode.Running && exchanges.lastOrNull()?.status == ExchangeStatus.Working
 }
@@ -318,9 +319,9 @@ data class EditingMessage(
 )
 
 /**
- * 换对话时统一重建界面:任务和输入内容属于各自对话,附件按钮能力属于设备,不随对话重建丢掉。
- * 每条切换路径都从这里走,再恢复目标对话自己的草稿。系统分享可以显式填入它自己的文字和附件。
- * 原地编辑也属于原对话:切换时结束编辑,编辑前的草稿已由 [ChatSession.keepDraft] 留在原对话。
+ * Rebuild the UI in one place when switching conversations: the task and the input belong to each conversation, while the attachment button capability belongs to the device and is not lost on rebuild.
+ * Every switch path goes through here, then restores the target conversation's own draft. A system share can explicitly fill in its own text and attachments.
+ * An in-place edit also belongs to the original conversation: switching ends the edit, and the draft from before the edit is already kept in the original conversation by [ChatSession.keepDraft].
  */
 internal fun ChatUi.rebuildForConversation(
     conversationId: String?,

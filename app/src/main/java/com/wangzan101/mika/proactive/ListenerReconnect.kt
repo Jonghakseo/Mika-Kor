@@ -1,28 +1,29 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.proactive
 
 /**
- * 请系统重绑之后,监听还是没连上时再做什么。纯逻辑,[ProactiveRuntime] 照着做。
+ * What to do when the listener still isn't connected after asking the system to rebind. Pure logic; [ProactiveRuntime] follows it.
  *
- * 「请系统重绑」只对系统记着「暂停」的监听有效,也就是 Mika 自己请它解绑过的(锁屏、完全退出)。
- * 系统自己没绑上的,这个请求没有任何效果:有的系统在 App 没在运行、又不允许它自启动时拒绝绑定监听,而且不再重试
- * (开机、进程被强行停止之后都是这样);之后用户打开 Mika,监听已授权、没连着,也不在「暂停」里,怎么请都连不上。
- * 这时先按组件名请系统解绑一次——它就进了「暂停」——再请重绑,系统才会真的去绑;Mika 此刻在运行,绑得上。
+ * "Asking the system to rebind" only works for a listener the system has marked as "paused", that is, one Mika itself asked to unbind (screen locked, fully exited).
+ * For one the system failed to bind on its own, the request has no effect at all: some systems refuse to bind a listener when the app isn't running and isn't allowed to auto-start, and never retry
+ * (this happens after boot and after a force stop); later the user opens Mika, the listener is authorized, not connected and not "paused", and no request will connect it.
+ * In that case first ask the system to unbind it by component name, which puts it in "paused", and then ask to rebind; only then does the system really bind, and since Mika is running right now, the bind succeeds.
  *
- * 只在这几样都成立时做:在看守、没锁屏(锁着本来就不该连着)、没连上、通知使用权还在;
- * 并且系统有按组件名解绑的接口([SDK_BY_NAME] 起)。更早的系统上没有办法,照旧等系统自己绑。
- * 系统只是绑得慢时多做这一次也无妨:它正在绑的那一次照常完成;已经绑上、只是连上的回调来得晚的,
- * 会多断开再连上一次,补收时重复的由去重挡掉。
+ * Only done when all of these hold: watching, screen not locked (while locked it shouldn't be connected anyway), not connected, and notification access still granted;
+ * and the system has the unbind-by-component-name API (from [SDK_BY_NAME]). On older systems there is no way, so keep waiting for the system to bind on its own.
+ * Doing it once more when the system is just slow to bind does no harm: the bind in progress completes as usual; if it is already bound and only the connected callback is late,
+ * it disconnects and reconnects one extra time, and duplicates from the catch-up are stopped by deduplication.
  */
 object ListenerReconnect {
-    /** 请重绑之后等这么久再看;正常连上用不了一秒。 */
+    /** How long to wait after asking to rebind before looking again; a normal connection takes under a second. */
     const val WAIT_MS = 3_000L
-    /** 按组件名解绑的接口从这个系统版本开始有。 */
+    /** The unbind-by-component-name API exists from this system version on. */
     const val SDK_BY_NAME = 34
 
     enum class Step {
-        /** 什么都不做。 */
+        /** Do nothing. */
         None,
-        /** 按组件名请系统解绑,再请重绑。 */
+        /** Ask the system to unbind by component name, then ask to rebind. */
         Reregister,
     }
 

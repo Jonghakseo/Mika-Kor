@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import androidx.compose.foundation.Canvas
@@ -14,7 +15,7 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 
-/** 本机生成的二维码矩阵，包含四周静区。 */
+/** QR code matrix generated on this phone, including the quiet zone around it. */
 internal data class QrMatrix(val size: Int, private val cells: BooleanArray) {
     operator fun get(x: Int, y: Int): Boolean = cells[y * size + x]
 }
@@ -35,7 +36,7 @@ internal fun encodeQr(content: String): QrMatrix {
     })
 }
 
-/** 按设备像素对齐模块边缘，避免缩放后在模块之间出现灰线。 */
+/** Align module edges to device pixels, so that no grey lines appear between modules after scaling. */
 @Composable
 internal fun QrCodeImage(content: String, description: String, modifier: Modifier = Modifier) {
     val matrix = remember(content) { encodeQr(content) }

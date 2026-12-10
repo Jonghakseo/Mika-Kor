@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -29,7 +30,7 @@ import com.wangzan101.mika.ui.theme.MikaShapes
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 输入栏上方排着的补充消息(打断后留下的);没任务时可从第一件开始。聊天走前台后不再有「引导」箭头。 */
+/** Follow-up messages queued above the input bar (left over after an interruption); with no task running, it can start from the first one. Since chat goes through the front desk there is no "steer" arrow anymore. */
 @Composable
 fun FollowUpTray(
     items: List<QueuedFollowUp>,

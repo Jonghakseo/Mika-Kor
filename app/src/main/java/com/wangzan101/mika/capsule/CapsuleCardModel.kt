@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import com.wangzan101.mika.R
@@ -12,8 +13,8 @@ import com.wangzan101.mika.chat.ui.ExchangeStatus
 import com.wangzan101.mika.settings.ui.StatusCopy
 
 /**
- * 卡片里的一件事:[kind]/[line] 和胶囊上那件事的说法一致;[startedAt] 在跑、等条件时有(显示用时);
- * [ahead]/[behind] 是接管队里排在它前面、后面还有几件(主屏一次只交一个 App)。
+ * One item in the card: [kind]/[line] match how the capsule describes that item; [startedAt] is set while running or waiting for a condition (to show elapsed time);
+ * [ahead]/[behind] are how many items are queued before and after it for takeover (the main screen hands over one app at a time).
  */
 data class CardRun(
     val run: CapsuleRun,
@@ -25,17 +26,17 @@ data class CardRun(
 )
 
 /**
- * 卡片此刻显示什么:卡片只说一件事,不是列表(怎么挑见 [CapsuleCards.of])。那件此刻在操作 App 或网页就是任务卡片([Detail]),
- * 否则是那个对话的对话卡片([Chat]);没有任务(开关是「一直显示」)时也是对话卡片,不带任务。
+ * What the card shows right now: the card shows one item, not a list (how it is picked: see [CapsuleCards.of]). If that item is currently operating an app or web page it is the task card ([Detail]),
+ * otherwise the conversation card of its conversation ([Chat]); with no task (the setting is "Always") it is also a conversation card, without a task.
  */
 sealed interface CardView {
-    /** 任务卡片:小画面、步骤、要你做的事和按钮。 */
+    /** Task card: small view, steps, what you need to do and buttons. */
     data class Detail(val run: CardRun, val content: CardContent) : CardView
 
     /**
-     * 对话卡片:[conversationId] 那个对话的来回(见 [ChatThread])。带着 [run] 时是那件事所在的对话,[content] 是它此刻的样子
-     * (要你回答、同意时按钮固定在对话下面)。不带任务时是空闲卡片:接着用户此刻在的那个对话([current]),没有记录时接着最近的
-     * 那个([title] 是它的标题);[fresh] 时是新对话;没有任何对话时 [conversationId] 为 null,只能开新对话。
+     * Conversation card: the back-and-forth of conversation [conversationId] (see [ChatThread]). With a [run] it is the conversation that item belongs to, and [content] is its current state
+     * (when you need to answer or approve, the buttons are fixed below the conversation). Without a task it is the idle card: it continues the conversation the user is in right now ([current]), or, with no record of that, the most recent
+     * one ([title] is its title); with [fresh] it is a new chat; with no conversation at all [conversationId] is null and only a new chat can be started.
      */
     data class Chat(
         val conversationId: String?,
@@ -44,71 +45,71 @@ sealed interface CardView {
         val title: String? = null,
         val fresh: Boolean = false,
         /**
-         * 用户此刻在 App 里就在这个对话(见 [CapsuleIdle]):别的对话里已结束、还挂着的那件不把卡片抢过去。
-         * 兜底那张「接着最近对话」是 false。
+         * The user is in this conversation in the app right now (see [CapsuleIdle]): a finished item still lingering in another conversation does not take the card over.
+         * The catch-all "continue the most recent conversation" card has false.
          */
         val current: Boolean = false,
     ) : CardView {
-        /** 卡片里列哪个对话、发出去的话进哪个对话:空闲卡片的新对话时为 null(由调用方新开一个)。 */
+        /** Which conversation the card lists and which conversation sent messages go to: null for a new chat on the idle card (the caller opens a new one). */
         val target: String? get() = if (fresh) null else conversationId
     }
 
-    /** 留在后台运行的那一页:实时画面、还剩多久自动关、来自哪个对话,「打开对话」「关闭网页」。没有输入框。 */
+    /** The page kept running in the background: live view, how long until it closes automatically, which conversation it came from, "Open chat" and "Close page". No composer. */
     data class Kept(val page: KeptPage) : CardView
 }
 
-/** 卡片底部输入框里的话交给谁:插话给在跑的任务、回答 Mika 的提问、同一个对话接着说、空闲时开始说。 */
+/** Who receives the text in the composer at the bottom of the card: steer the running task, answer Mika's question, continue in the same conversation, start talking when idle. */
 enum class CardInputKind { Steer, Answer, Continue, Start }
 
 data class CardInput(val hint: String, val kind: CardInputKind)
 
-/** 详情里按状态放的内容;按钮都转成任务服务现有的动作。 */
+/** Content placed in the details by state; every button maps to an existing action of the task service. */
 sealed interface CardContent {
-    /** 干活中:做过的步骤(最多 [CapsuleCards.STEPS] 步),最后一步是此刻在做的;停止在输入框右边。 */
+    /** Working: the steps done so far (at most [CapsuleCards.STEPS]), the last one is what is being done now; stop sits right of the composer. */
     data class Working(val steps: List<String>) : CardContent
 
     /**
-     * 要你接管:[need] 是那一句「需要你:…」,[body] 是为什么(模型写的话,付款时加上商品、金额、地址);
-     * 排在别的接管后面时 [canTakeOver] 为 false,[queueLine] 写明先后。
+     * Needs you to take over: [need] is the "Needs you: ..." line, [body] is why (the model's words, plus item, amount and address for a payment);
+     * when queued behind another takeover [canTakeOver] is false and [queueLine] states the order.
      */
     data class Takeover(val need: String, val body: String, val queueLine: String?, val canTakeOver: Boolean) : CardContent
 
-    /** 要你同意一次花钱的操作(只能同意这一次):和对话页的确认卡片同一套字和编号 [key]。 */
-    /** [taskWide] 时多给「这次任务内同类都允许」。 */
+    /** Needs your approval for an action that spends money (can only be approved this once): same wording and ID [key] as the confirmation card in the chat screen. */
+    /** With [taskWide] it also offers "allow the same kind for this task". */
     data class Confirm(val title: String, val body: String, val key: Int, val taskWide: Boolean = false) : CardContent
 
-    /** Mika 问你:给了 [options] 就列成按钮;没有选项的回答在 Mika 里打字(卡片里的输入下一步再做)。 */
+    /** Mika asks you: given [options] they are listed as buttons; an answer without options is typed in Mika (input in the card comes in a later step). */
     data class Question(val prompt: String, val options: List<String>) : CardContent
 
-    /** 等条件:为什么停;[resumable] 时给「继续」。 */
+    /** Waiting for a condition: why it stopped; with [resumable] it offers "Continue". */
     data class Held(val why: String, val resumable: Boolean) : CardContent
 
-    /** 办好了 / 没办成 / 已停止:回答在对话卡片的来回里。 */
+    /** Done / Didn't get done / Stopped: the answer is in the conversation card's back-and-forth. */
     data class Result(val kind: CapsuleKind) : CardContent
 }
 
-/** 卡片内容的纯逻辑:挑哪一件、任务卡片还是对话卡片,每种状态放什么,步骤取哪几条。 */
+/** Pure logic of the card content: which item to pick, task card or conversation card, what each state shows, which steps to take. */
 object CapsuleCards {
-    /** 干活中最多带几步(只为限住内存):卡片里那段和小画面一样高,放不下的旧步骤往上滚着看。 */
+    /** Maximum number of steps kept while working (only to bound memory): that part of the card is as tall as the small view, and older steps that do not fit scroll up. */
     const val STEPS = 50
 
     val QUEUED_AHEAD: String get() = tr(R.string.card_queued_ahead)
 
     /**
-     * 展开时显示哪一件(只一件,没有列表,也不在卡片里切换;同时有别的事,到 Mika 的对话页看):
-     * 先是刚在卡片里发了话的那个对话([follow])的任务(进行中的优先),好让用户在卡片里看到回答;
-     * 否则按 [runs] 的先后取第一件——[CapsuleModel.cardRuns] 已排成要你处理(接管、同意、回答)在前,再是进行中的,
-     * 最后是刚结束、还没消失的;一件都没有时,任务结束后留下的那一页还在后台运行([kept])就是它的卡片,
-     * 再没有是 [idle](为 null 就收起)。选出的那件是任务卡片还是对话卡片见 [taskCard]。
+     * Which item to show when expanded (just one, no list, and no switching inside the card; if other things are happening at the same time, look at Mika's chat screen):
+     * first the task of the conversation that a message was just sent to from the card ([follow]) (in-progress ones first), so the user sees the answer in the card;
+     * otherwise the first in the order of [runs]: [CapsuleModel.cardRuns] already puts the ones that need you (takeover, approve, answer) first, then in-progress ones,
+     * and last the ones that just finished and have not disappeared yet; if there are none and the page left behind after a task is still running in the background ([kept]), that is the card,
+     * and if not that either, [idle] (null means collapse). Whether the picked item gets a task card or a conversation card: see [taskCard].
      *
-     * [idle] 是用户此刻在的那个对话([CardView.Chat.current])时,别的对话里已结束、还挂着的结果不把卡片抢过去:
-     * 否则在对话页新开一个对话,点开胶囊看到的还是上一个对话的结果卡片。跟着的对话([follow])里已结束的那件不在此列,照旧显示它的结果。
+     * When [idle] is the conversation the user is in right now ([CardView.Chat.current]), a finished, still lingering result in another conversation does not take the card over:
+     * otherwise, after starting a new chat in the chat screen, opening the capsule would still show the previous conversation's result card. A finished item in the followed conversation ([follow]) is not covered by this and still shows its result as before.
      */
     fun of(runs: List<CardRun>, follow: String? = null, idle: CardView.Chat? = null, kept: KeptPage? = null): CardView? {
         val pick = follow?.let { f ->
             runs.firstOrNull { it.run.conversationId == f && it.kind.active } ?: runs.firstOrNull { it.run.conversationId == f }
         } ?: runs.firstOrNull()
-        // 只顶掉「别的对话里已结束、还挂着」的那件(跟着的对话除外);一件都没有时留下来那页照旧是它的卡片(见 kept 一路)
+        // Only pushes out "a finished item still lingering in another conversation" (except the followed conversation); with no item at all, the page left behind is still its card as before (see the kept path)
         val elsewhere = idle?.current == true && pick != null && !pick.kind.active && pick.run.conversationId != idle.conversationId &&
             pick.run.conversationId != follow
         if (elsewhere) return idle
@@ -118,8 +119,8 @@ object CapsuleCards {
     }
 
     /**
-     * 按此刻的状态,不按经过:还没结束、此刻在操作 App 或网页([CapsuleRun.onScreen])的是任务卡片;
-     * 别的(纯聊天、已经结束的,包括操作过 App、办完回了话的)都是对话卡片。
+     * By the current state, not the history: an item not yet finished that is currently operating an app or web page ([CapsuleRun.onScreen]) gets a task card;
+     * everything else (plain chat, finished ones, including those that operated an app and replied when done) gets a conversation card.
      */
     fun taskCard(r: CardRun): Boolean = r.kind.active && r.run.onScreen
 
@@ -128,7 +129,7 @@ object CapsuleCards {
     val HINT_CONTINUE: String get() = tr(R.string.card_hint_continue)
     val HINT_START: String get() = tr(R.string.chat_empty_prompt)
 
-    /** 卡片底部有没有输入框、交给谁:要你接管、要你同意时没有(先处理那件事);空闲卡片是开始说。 */
+    /** Whether the card has a composer at the bottom and who receives it: none when you need to take over or approve (deal with that first); on the idle card it starts talking. */
     fun input(card: CardView): CardInput? = when (card) {
         is CardView.Chat -> card.content?.let(::inputFor) ?: CardInput(HINT_START, CardInputKind.Start).takeIf { card.run == null }
         is CardView.Detail -> inputFor(card.content)
@@ -143,8 +144,8 @@ object CapsuleCards {
     }
 
     /**
-     * 卡片输入框里的话(连同截下的屏幕)进哪个对话:任务卡片、带着任务的对话卡片是那件事所在的对话;空闲卡片是它接着的对话,
-     * 选了新对话或还没有任何对话时为 null(由调用方新开一个)。
+     * Which conversation the text in the card's composer (with any captured screen) goes to: for a task card or a conversation card with a task, the conversation that item belongs to; for the idle card, the conversation it continues;
+     * null when a new chat was chosen or there is no conversation yet (the caller opens a new one).
      */
     fun conversationOf(card: CardView): String? = when (card) {
         is CardView.Detail -> card.run.run.conversationId
@@ -152,7 +153,7 @@ object CapsuleCards {
         is CardView.Kept -> card.page.conversationId
     }
 
-    /** 任务还在进行(干活中、Mika 问你、等条件)时输入框右边的停止键停哪件;别的时候为 null。 */
+    /** Which item the stop key right of the composer stops while the task is still in progress (working, Mika asking you, waiting for a condition); null otherwise. */
     fun stopKey(card: CardView): String? {
         val (run, content) = when (card) {
             is CardView.Detail -> card.run to card.content
@@ -178,7 +179,7 @@ object CapsuleCards {
             )
             is TaskState.WaitingConfirmation -> (ex?.status as? ExchangeStatus.NeedsConfirmation)
                 ?.let { CardContent.Confirm(it.title, it.body, it.key, it.taskWide) }
-                // 还没推出这一问一答时(刚开始跟)用包名代替 App 名
+                // Before this question and answer has been worked out (following has just started), use the package name instead of the app name
                 ?: CardContent.Confirm(
                     ConfirmationCopy.title(s.request), ConfirmationCopy.detail(s.request, s.request.app),
                     ConfirmationNotifier.requestKey(s), s.taskWide,
@@ -192,14 +193,14 @@ object CapsuleCards {
         }
     }
 
-    /** 最近 [STEPS] 步(旧的在前):实际做过的事(和对话页的步骤同一套说法),此刻在做的那句和最后一步不同时接在后面。 */
+    /** The latest [STEPS] steps (oldest first): what was actually done (same wording as the steps in the chat screen), with the current activity line appended when it differs from the last step. */
     fun steps(ex: Exchange?, line: String): List<String> {
         val done = ex?.steps.orEmpty().map { it.text }
         val all = if (line.isNotBlank() && done.lastOrNull() != line) done + line else done
         return all.takeLast(STEPS)
     }
 
-    /** 卡片顶上的小字说这件事在什么状态。 */
+    /** Small text at the top of the card saying what state this item is in. */
     fun status(kind: CapsuleKind): String = when (kind) {
         CapsuleKind.HandedOver -> tr(R.string.capsule_handed_over)
         CapsuleKind.NeedTakeover -> tr(R.string.takeover_title)
@@ -216,7 +217,7 @@ object CapsuleCards {
         CapsuleKind.Idle -> "Mika"
     }
 
-    /** 这种内容旁边放不放虚拟屏小画面(还要那件事真有画面):干活中、要你接管、等条件时放。 */
+    /** Whether this content gets the virtual display small view beside it (the item also needs to actually have a frame): yes while working, needing you to take over, or waiting for a condition. */
     fun showsScreen(content: CardContent): Boolean =
         content is CardContent.Working || content is CardContent.Takeover || content is CardContent.Held
 }

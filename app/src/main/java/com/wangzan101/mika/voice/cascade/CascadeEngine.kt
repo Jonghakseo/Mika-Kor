@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.cascade
 
 import android.content.Context
@@ -48,8 +49,8 @@ class CascadeEngine(private val context: Context, private val environment: Voice
     }
 
     /**
-     * 通话听写用哪个模型。手机自带识别听不到通话的声音;本机语音包只用一次出整句的([OnDeviceCatalog.callCapable]),
-     * Whisper 这类逐字生成的太慢(5 秒语音要 4 秒左右),只有它们时得到 [StandardBlocker.NoListenModel]。
+     * Which model listens during a call. The phone's built-in recognition cannot hear call audio; of the voice packs only those that output a whole sentence at once are used ([OnDeviceCatalog.callCapable]);
+     * token-by-token models like Whisper are too slow (about 4 seconds for 5 seconds of speech); when only those exist the result is [StandardBlocker.NoListenModel].
      */
     fun listenRef(use: CallUse): VoiceModelRef? {
         val shared = (selections.stt as? SttSelection.Model)?.ref
@@ -58,7 +59,7 @@ class CascadeEngine(private val context: Context, private val environment: Voice
             CallUse.InApp -> shared
             CallUse.Phone -> when (val own = selections.callStt) {
                 null -> shared
-                // AI 电话自己选的是通话用不了的语音包:照实说没有可用的,不悄悄改用语音输入那一个
+                // AI calls picked its own voice pack that cannot be used in calls: say plainly that none is available, do not silently switch to the voice input one
                 else -> own.takeIf(::listenableInCall)
             }
         }
@@ -67,8 +68,8 @@ class CascadeEngine(private val context: Context, private val environment: Voice
     private fun listenableInCall(ref: VoiceModelRef) = !OnDeviceCatalog.isOnDevice(ref) || OnDeviceCatalog.callCapable(ref)
 
     /**
-     * 通话听写的备援链:照语音输入那条链,通话用不了的语音包不进链。链头是本机语音包时,语音输入选的云端模型接在后面,
-     * 本机加载失败、一句超时(见 [SttSelectionController.CALL_ON_DEVICE_BUDGET_MS])或包被删了,这句改走云端,电话不断。
+     * Fallback chain for listening in calls: follows the voice input chain, voice packs that cannot be used in calls stay out. When the chain head is a voice pack, the cloud models picked for voice input follow it;
+     * if local loading fails, a sentence times out (see [SttSelectionController.CALL_ON_DEVICE_BUDGET_MS]) or the pack was deleted, that sentence goes to the cloud and the call keeps going.
      */
     private fun listenBackups(listen: VoiceModelRef): List<VoiceModelRef> {
         val chain = environment.stt.backupsFor(listen).filter(::listenableInCall)
@@ -88,7 +89,7 @@ class CascadeEngine(private val context: Context, private val environment: Voice
         selections.callTtsVoice.takeIf { use == CallUse.Phone && selections.callTts != null && it.isNotBlank() }
             ?: VoiceSettings.get(context).state.value.voice.takeIf { it.isNotBlank() && !(use == CallUse.Phone && selections.callTts != null) }
 
-    /** 和前台用同一个思考模型(见 [deskModel])。 */
+    /** Uses the same thinking model as the front desk (see [deskModel]). */
     private fun thinkModel(): ChatModel? = deskModel(context)
 
     /** The first thing missing, or null when a standard call can start. Reads no secrets. */
@@ -126,17 +127,17 @@ class CascadeEngine(private val context: Context, private val environment: Voice
         blocker(use)?.let { throw VoiceModelError.IncompleteConfig("Standard call is not ready: $it") }
         val listen = listenRef(use)!!
         val speakRef = speakRef(use)!!
-        // AI 电话对方在线上等着:思考档位压到 low(沿用「通话方式 › 想」选的模型,见 phoneEffortCap)
+        // In AI calls the other party is waiting on the line: thinking level capped at low (keeps the model picked under "Call mode › Think", see phoneEffortCap)
         val think = (if (use == CallUse.Phone) deskModel(context, effortCap = phoneEffortCap) else thinkModel())
             ?: throw VoiceModelError.IncompleteConfig("No chat model")
-        // 选的就是朗读/语音输入那一个时带上它的备援链(见 backupsFor),AI 电话自己另选的不带
+        // When the pick is the read-aloud / voice input one, bring its fallback chain (see backupsFor); a model AI calls picked separately gets none
         val tts = environment.tts.createSpeaker(context, speakRef, TtsCapabilities())
         val listenBackups = listenBackups(listen)
-        // 本机语音包现在就在后台加载模型(约 2 秒),不压在对方第一句话上
+        // Voice packs load the model in the background right now (about 2 seconds), so it does not delay the other party's first sentence
         environment.stt.prewarm(listen)
         val voice = voice(use)
         val speed = VoiceSettings.get(context).state.value.speed.takeIf { it > 0f && it != 1f }
-        // 口语说明只放一次:前台的口语提示词自己已经带着。
+        // The spoken-style instructions go in only once: the front desk's spoken prompt already includes them.
         val system = if (instructions.startsWith(LlmBrain.SPOKEN_STYLE)) instructions else LlmBrain.SPOKEN_STYLE + "\n\n" + instructions
         val brain = LlmBrain(think, system, tools, background = background, log = { Log.w(TAG, it) }, recordRequest = use == CallUse.InApp)
         brain.seed(prior)
@@ -150,14 +151,14 @@ class CascadeEngine(private val context: Context, private val environment: Voice
                     ?: throw VoiceModelError.Protocol(VoiceErrorCategory.UNSUPPORTED, "Speech is not WAV audio")
                 CascadeVoiceSession.PcmAudioOut(Pcm16.toBytes(wav.samples), wav.sampleRate)
             },
-            // 电话里边合成边播(朗读服务支持流式 PCM、语速是默认时),第一块声音一到就开始说
+            // In phone calls synthesise and play at the same time (when the read-aloud service supports streaming PCM and speed is default), start speaking as soon as the first chunk arrives
             speakStream = if (use == CallUse.Phone) streamSpeaker(speakRef, voice, speed) else null,
-            // 设置里的静音时长是给 App 里语音通话的;电话对方说完 0.7 秒就算一句,用户设得更短时照用户的
+            // The silence length in settings is for in-app voice calls; on a phone call 0.7 seconds after the other party stops counts as a sentence, and a shorter user setting is used as is
             silenceMs = (if (use == CallUse.Phone) minOf(s.silenceMs, PHONE_SILENCE_MS) else s.silenceMs)
                 .coerceIn(VoiceSelections.MIN_SILENCE_MS, VoiceSelections.MAX_SILENCE_MS),
             bargeIn = s.bargeIn,
-            // 运营商电话会把 Mika 自己的声音晚一点传回来:真正播完(播放端回报进度)后这段时间内的声音仍按 Mika 在说判断,
-            // 再过 [PHONE_STRICT_TAIL_MS] 只认更响、更长的声音(开口门槛放低后,迟到的回声更容易被当成对方开口)
+            // Carrier calls send Mika's own voice back a little late: for this long after playback really ends (reported by the player), sound is still judged as Mika speaking,
+            // then for [PHONE_STRICT_TAIL_MS] only louder, longer sound counts (with the lower start threshold, a late echo is more easily taken as the other party speaking)
             echoTailMs = if (use == CallUse.Phone) PHONE_ECHO_TAIL_MS else 0L,
             strictTailMs = if (use == CallUse.Phone) PHONE_STRICT_TAIL_MS else 0L,
             listenLevels = if (use == CallUse.Phone) PHONE_LEVELS else null,
@@ -166,8 +167,8 @@ class CascadeEngine(private val context: Context, private val environment: Voice
     }
 
     /**
-     * 能边合成边出声的朗读(服务回 PCM 分块,见 [StreamingTtsModel]);不支持流式、或语速不是默认时为 null,照旧整句合成。
-     * 流式请求被拒时 [StreamingTtsModel.streamAudio] 自己退回整句合成,交一份完整音频。
+     * Read-aloud that can play while synthesising (the service returns PCM chunks, see [StreamingTtsModel]); null when streaming is not supported or speed is not default, then whole sentences are synthesised as before.
+     * When the streaming request is refused, [StreamingTtsModel.streamAudio] falls back to whole-sentence synthesis itself and hands over one complete audio.
      */
     private fun streamSpeaker(ref: VoiceModelRef, voice: String?, speed: Float?): ((String) -> Flow<CascadeVoiceSession.PcmAudioOut>)? {
         if (speed != null) return null
@@ -192,25 +193,25 @@ class CascadeEngine(private val context: Context, private val environment: Voice
     internal companion object {
         const val TAG = "MikaCascade"
         /**
-         * 线路回声晚到的量。播放进度到的是本机播放轨,声音还要经基带编码、网络到对方(对方话机或网络里的二四线转换处反射)再回来:
-         * 移动网络单程口到耳延迟常在 150–250ms(ITU-T G.114 建议单程不超过 150ms),往返 300–500ms,
-         * 再加下行录音缓冲和进度回报的间隔(约 100ms),取 600ms。对方在 Mika 说完 600ms 后开口不受影响。
+         * How late line echo arrives. Playback progress refers to the local playback track; the sound still goes through baseband encoding and the network to the other party (reflected at their handset or a 2-to-4-wire hybrid in the network) and back:
+         * one-way mouth-to-ear delay on mobile networks is often 150–250ms (ITU-T G.114 recommends no more than 150ms one way), 300–500ms round trip,
+         * plus the downlink recording buffer and the progress report interval (about 100ms), so 600ms. The other party speaking 600ms after Mika finishes is not affected.
          */
         const val PHONE_ECHO_TAIL_MS = 600L
         /**
-         * 电话下行录音(VOICE_DOWNLINK / 重定向)比手机麦克风小得多,实测对方说话常在 0.004–0.02,默认 0.012 会漏掉小声的对方。
-         * 下行是线路上的数字信号,没有房间里的环境噪声;线路底噪高时自适应底噪(floor × 倍数)照旧抬高门槛。保持门槛 / 维持比例与默认一致。
+         * Phone downlink recording (VOICE_DOWNLINK / redirect) is much quieter than the phone mic; measured speech from the other party is often 0.004–0.02, and the default 0.012 misses a quiet speaker.
+         * The downlink is a digital signal on the line with no room noise; when line noise is high the adaptive floor (floor × multiplier) still raises the threshold. Hold threshold / keep ratio stay the same as the default.
          */
         /**
-         * 电话下行录音(VOICE_DOWNLINK / 重定向)比手机麦克风小得多:线路底噪约 3e-5,对方轻声说话只有 0.0015 上下,
-         * 0.004 的开口门槛会把轻声的后半句整句漏掉。开口 0.0008(仍是底噪的 25 倍以上)、保持 0.00056;
-         * 对方那头的电视、马路声由相对门限挡住:说话中低于这句话自己音量的 5% 算静音,不会把一句话一直拖着。
-         * 底噪下限放到 2e-5,自适应底噪才跟得上线路的真实底噪。单测 UtterancePhoneLevelsTest 按实测电平验证。
+         * Phone downlink recording (VOICE_DOWNLINK / redirect) is much quieter than the phone mic: line noise floor is about 3e-5, and the other party speaking softly is only around 0.0015;
+         * a 0.004 start threshold drops the soft second half of a sentence entirely. Start at 0.0008 (still more than 25 times the noise floor), keep at 0.00056;
+         * TV or street noise on the other end is held off by the relative threshold: during speech, below 5% of this sentence's own volume counts as silence, so a sentence is not dragged on forever.
+         * The noise floor minimum is set to 2e-5 so the adaptive floor can follow the line's real noise floor. The unit test UtterancePhoneLevelsTest checks this against measured levels.
          */
         val PHONE_LEVELS = UtteranceDetector.Levels(start = 0.0008f, keep = 0.00056f, relativeKeep = 0.05f, minFloor = 0.00002f)
-        /** 电话断句:对方说完这么久就算一句。 */
+        /** Phone segmentation: this long after the other party stops counts as one sentence. */
         const val PHONE_SILENCE_MS = 700
-        /** 回声尾巴之后再这么久,只认更响、更长的声音(UtteranceDetector 的 strict 门槛)。 */
+        /** For this long after the echo tail, only louder, longer sound counts (the strict threshold of UtteranceDetector). */
         const val PHONE_STRICT_TAIL_MS = 1_500L
     }
 }

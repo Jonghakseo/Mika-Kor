@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import androidx.compose.foundation.clickable
@@ -94,7 +95,7 @@ private sealed interface EnvVarEditorMode {
     data class Edit(val originalName: String, val originalValue: String) : EnvVarEditorMode
 }
 
-/** 设置 › 环境变量:插件脚本(如 translate)读的名字=值键值对;增删改,空值即删除。 */
+/** Settings › Environment variables: name=value pairs read by plugin scripts (such as translate); add, delete, edit; an empty value means delete. */
 @Composable
 fun EnvVarSettingsScreen(store: EnvVarStore, onBack: () -> Unit) {
     remember(store) { store.all() }

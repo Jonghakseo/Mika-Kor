@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.assistant
 
 import android.content.Context
@@ -45,20 +46,20 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** 面板里此刻的样子(Compose 状态,只在主线程改)。 */
+/** What the panel looks like right now (Compose state, changed only on the main thread). */
 internal class AssistantUi {
-    /** 这一屏截下来、整理好了;没截(前台是 Mika、认不出 App)为 null。 */
+    /** This screen, captured and processed; null when not captured (foreground is Mika, app not recognized). */
     class Screen(val shot: CapturedScreen, val thumb: ImageBitmap?)
 
     var draft by mutableStateOf("")
-    /** 还在等系统交来界面结构和截图、或在整理。 */
+    /** Still waiting for the system to hand over the UI structure and screenshot, or still processing them. */
     var collecting by mutableStateOf(false)
     var screen by mutableStateOf<Screen?>(null)
-    /** 用户点了「不附这一屏」。 */
+    /** The user tapped "Don't send" for this screen. */
     var attach by mutableStateOf(true)
-    /** 这一屏的 App 在禁止名单里:包名和名字,等用户在面板上放行。 */
+    /** This screen's app is on the blocklist: package name and name, waiting for the user to allow it on the panel. */
     var shareBlocked by mutableStateOf<Pair<String, String>?>(null)
-    /** 面板上的一句提示(没听清、语音用不了……);[noteOpensMika] 时点它打开 Mika。 */
+    /** A one-line hint on the panel (didn't catch that, voice unavailable...); with [noteOpensMika], tapping it opens Mika. */
     var note by mutableStateOf<String?>(null)
     var noteOpensMika by mutableStateOf(false)
 
@@ -74,10 +75,10 @@ internal class AssistantUi {
 }
 
 /**
- * Mika 是默认数字助理时,用户长按电源键 / 主屏幕键、从屏幕底角上滑叫出来的那一次:在系统给助手的窗口里画一个小面板
- * (不要「显示在其他应用上层」,也不靠悬浮胶囊),收下系统交来的前台界面结构和截图整理成「这一屏」([AssistScreen]),
- * 用户说一句(按住说话、点一下听写,和胶囊同一套 [CapsuleTalk])或打字,发给 Mika:和双击胶囊发屏幕走同一条路([handIn])。
- * 发出后面板收起,回答在胶囊卡片和对话里看。
+ * One call-up when Mika is the default digital assistant and the user long-presses the power / home button or swipes up from a bottom corner: draws a small panel in the window the system gives the assistant
+ * (no "Display over other apps" needed, no reliance on the floating capsule), turns the foreground UI structure and screenshot the system hands over into "this screen" ([AssistScreen]),
+ * and sends what the user says (hold to talk, or tap to dictate, the same [CapsuleTalk] as the capsule) or types to Mika: the same path as sending the screen by double-tapping the capsule ([handIn]).
+ * After sending, the panel closes; the answer shows in the capsule card and the conversation.
  */
 class AssistantSession(context: Context) : VoiceInteractionSession(context) {
     private val app get() = context.applicationContext as MikaApp
@@ -85,10 +86,10 @@ class AssistantSession(context: Context) : VoiceInteractionSession(context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     internal val ui = AssistantUi()
     internal val talk by lazy { CapsuleTalk(context, { app.voice }, scope, ::spoken) }
-    /** 这次是点一下开始听写的(说完字进输入框);按住说的松开直接发出。 */
+    /** This time dictation started with a tap (the text goes into the input field when done); hold-to-talk sends directly on release. */
     private var tapMode = false
 
-    /** 这一次叫出来时系统交来的东西;[round] 每次叫出来加一,迟到的上一次的结果不算。 */
+    /** What the system handed over for this call-up; [round] increments with each call-up, and late results from the previous one don't count. */
     private var round = 0
     private val states = ArrayList<AssistState>()
     private var expected = -1
@@ -102,7 +103,7 @@ class AssistantSession(context: Context) : VoiceInteractionSession(context) {
     override fun onCreate() {
         super.onCreate()
         owners.start()
-        // 内容自己按系统栏和输入法让位(见面板的 imePadding)
+        // The content itself makes room for the system bars and the keyboard (see the panel's imePadding)
         window?.window?.let {
             WindowCompat.setDecorFitsSystemWindows(it, false)
             it.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
@@ -141,7 +142,7 @@ class AssistantSession(context: Context) : VoiceInteractionSession(context) {
         wantsScreenshot = showFlags and SHOW_WITH_SCREENSHOT != 0
         ui.reset(collecting = wantsAssist || wantsScreenshot)
         waiting?.cancel()
-        // 系统没把东西交全(用户在系统里关了「使用屏幕上的文字」等)也不一直等
+        // Don't wait forever even when the system doesn't hand everything over (the user turned off "Use text from screen" in the system, etc.)
         if (ui.collecting) waiting = scope.launch {
             delay(WAIT_MS)
             build()
@@ -166,7 +167,7 @@ class AssistantSession(context: Context) : VoiceInteractionSession(context) {
         if (assistDone && shotDone) build()
     }
 
-    /** 交来的东西整理成这一屏(在后台),好了放进面板。只整理一次。 */
+    /** Turns what was handed over into this screen (in the background) and puts it in the panel when ready. Processed only once. */
     private fun build() {
         if (building != null || !ui.collecting) return
         waiting?.cancel()
@@ -188,15 +189,15 @@ class AssistantSession(context: Context) : VoiceInteractionSession(context) {
         }
     }
 
-    /** 面板上「仅允许分享屏幕」「移出禁止名单」:和胶囊截屏时弹的那一问同一套选择。 */
+    /** "Allow screen sharing only" and "Remove from blocked" on the panel: the same choices as the question shown during a capsule screenshot. */
     private fun allowShare(choice: Int) {
         val (pkg, _) = ui.shareBlocked ?: return
         if (runCatching { applyShareChoice(choice, pkg, app.appAccess) }.getOrDefault(false)) ui.shareBlocked = null
     }
 
     /**
-     * 发出:等这一屏整理好(还在等系统时先用已经到了的),放行了才附上;没字也没屏不发。
-     * 暂停 Mika、教学中面板留着(提示由 [handIn] 给)。
+     * Send: waits until this screen is processed (while still waiting for the system, uses what has already arrived), and attaches it only if allowed; nothing is sent with neither text nor screen.
+     * When Mika is paused or a teaching session is in progress, the panel stays (the hint comes from [handIn]).
      */
     private fun send(spoken: String?) {
         val words = (spoken ?: ui.draft).trim()
@@ -235,7 +236,7 @@ class AssistantSession(context: Context) : VoiceInteractionSession(context) {
         }
     }
 
-    /** 说完了:点一下听写的字接进输入框,按住说的直接发出;没听清、出错时面板上说一句(说法和胶囊一样)。 */
+    /** Done speaking: text dictated by a tap goes into the input field, hold-to-talk sends directly; when nothing was caught or on error, the panel says so (same wording as the capsule). */
     private fun spoken(drop: CapsuleVoice.Drop, state: HoldToTalk.State) {
         val tapped = tapMode
         tapMode = false
@@ -260,7 +261,7 @@ class AssistantSession(context: Context) : VoiceInteractionSession(context) {
         ui.noteOpensMika = opensMika
     }
 
-    /** 打开 Mika(录音权限、语音设置在那里处理),面板收起。 */
+    /** Opens Mika (record audio permission and voice settings are handled there) and closes the panel. */
     private fun openMika() {
         context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
             runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -283,7 +284,7 @@ class AssistantSession(context: Context) : VoiceInteractionSession(context) {
 
     private companion object {
         const val TAG = "MikaAssistant"
-        /** 等系统交来界面结构和截图最多这么久。 */
+        /** Longest wait for the system to hand over the UI structure and screenshot. */
         const val WAIT_MS = 2_500L
     }
 }

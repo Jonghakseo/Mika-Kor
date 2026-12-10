@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import androidx.compose.foundation.layout.Box
@@ -24,9 +25,9 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.animationsOff
 import kotlinx.coroutines.delay
 
-// 胶囊:卡片、语音面板与胶囊本体的界面
-/** 卡片窗口里:展开时是卡片,收起时窗口先显式隐藏、内容随后清空。标题栏的电源按钮点过时换成退出的确认,扇形里点了「常用任务」时是那个小列表,点了要先填的那条时是填写框。
- * 非标准档时整张卡换 [Density.zoomed] 的密度渲染:宽、字、间距等比缩放;高度上限仍按真实屏幕高换算(在 Provider 里 toDp)。 */
+// Capsule: UI of the card, the voice panel and the capsule itself
+/** In the card window: the card when expanded; when collapsing, the window is first explicitly hidden and its content cleared afterwards. After the title bar's power button is tapped it becomes the quit confirmation; after "Saved tasks" is tapped in the arc it is that small list; after tapping one that needs filling in first, it is the fill-in form.
+ * At a non-standard level the whole card renders with the density of [Density.zoomed]: width, text and spacing scale proportionally; the height limit is still converted from the real screen height (toDp in the Provider). */
 @Composable
 internal fun CapsuleController.CardOverlay() {
     val c = card ?: return
@@ -39,7 +40,7 @@ internal fun CapsuleController.CardOverlay() {
             val height = if (cardHeight > 0) with(LocalDensity.current) { cardHeight.toDp() } else Dp.Unspecified
             OverlayMotion(open = !closing, origin = ::cardOrigin, onClosed = ::closed, onOpened = {
                 cardOut = true
-                // 从扇形入口来的:卡片出来了,胶囊不用再特意让开(卡片开着时本来就让开)
+                // Came from an arc shortcut: the card is out, so the capsule no longer needs to step aside specially (it already does while the card is open)
                 launching = false
                 syncWindowVisibility()
             }) {
@@ -72,7 +73,7 @@ internal fun CapsuleController.CardOverlay() {
     }
 }
 
-/** 面板窗口里:按着说话时整屏的那一层,贴着一颗此刻的位置;平时什么都没有。 */
+/** In the panel window: the full-screen layer while holding to talk, attached to the ball's current position; nothing otherwise. */
 @Composable
 internal fun CapsuleController.VoicePanelOverlay() {
     if (!talk.active) return
@@ -87,22 +88,22 @@ internal fun CapsuleController.VoicePanelOverlay() {
     }
 }
 
-/** 边上那个窗口里:一颗、胶囊或那一条;卡片出来后、扇形开着(还没开始收起)时是空的,卡片往回缩时一颗同时从边上冒出来。胶囊上闪着一句时显示那句。 */
+/** In the window at the edge: the ball, the capsule or the bar; empty once the card is out and while the arc is open (before it starts collapsing); as the card shrinks back, the ball pops out from the edge at the same time. When a sentence is flashing on the capsule, that sentence is shown. */
 @Composable
 internal fun CapsuleController.CapsuleOverlay() {
     val shown = view ?: return
     if (card != null && cardOut && !closing) return
-    // 扇形开着:一颗让开(窗口同时显式隐藏),扇形一开始收起就从边上冒出来,按钮缩回它那里
+    // Arc open: the ball steps aside (the window is also explicitly hidden); as soon as the arc starts collapsing it pops out from the edge and the buttons shrink back into it
     if (arcOpen && !arcClosing) return
-    // 点了扇形里去卡片的入口、卡片还没出来:接着让开(窗口同时显式隐藏),不先回来再被卡片顶走
+    // An arc shortcut leading to the card was tapped and the card is not out yet: keep stepping aside (the window is also explicitly hidden) instead of coming back first and then being pushed away by the card
     if (launching) return
     val n = note
     val v = if (n == null || shown.kind == CapsuleKind.HandedOver) shown
         else shown.copy(kind = n.kind, text = n.text, detail = null, count = 0, needCount = 0, pill = true, widthEpoch = -n.id)
     if (edgeHidden) {
         MikaTheme(reduceMotion = animationsOff(context)) {
-            // 窗口和一颗一样大,藏起来时整块挪到屏幕外,只留下贴着实边的那 20dp 半圆:
-            // 换状态时窗口尺寸不变,系统就不会跑窗口缩放过渡(那会让胶囊先钉在边上、过一会儿才跟手)
+            // The window is the same size as the ball; when tucked away, the whole thing moves off screen, leaving only the 20dp half circle against the real edge:
+            // the window size does not change between states, so the system does not run a window resize transition (which would make the capsule stick to the edge first and only follow the finger after a while)
             Box(
                 Modifier.size(CapsuleController.BALL_DP.dp),
                 contentAlignment = if (dock.side == DockSide.Right) Alignment.CenterStart else Alignment.CenterEnd,
@@ -117,8 +118,8 @@ internal fun CapsuleController.CapsuleOverlay() {
     }
     val talking = talk.active && !talk.released
     MikaTheme(reduceMotion = animationsOff(context)) {
-        // 收起时放收起动效,播完才换成贴边半圆([finishTuck]);[tuckPending] 那一帧也别把一颗再放出来。
-        // 从半圆拖出来这一下直接到位(instant)
+        // When tucking, play the tuck animation and only switch to the edge half circle after it finishes ([finishTuck]); during the [tuckPending] frame, do not let the ball out again either.
+        // Dragging out from the half circle goes straight into place (instant)
         OverlayMotion(open = !tucking && !tuckPending, origin = { TransformOrigin(if (dock.side == DockSide.Right) 1f else 0f, 0.5f) },
             onClosed = { finishTuck() }, instant = revealInstant) {
             CapsuleContent(
@@ -140,7 +141,7 @@ internal fun CapsuleController.CapsuleOverlay() {
     }
 }
 
-/** 用时,每秒更新;不显示用时时为 null。 */
+/** Elapsed time, updated every second; null when elapsed time is not shown. */
 @Composable
 internal fun CapsuleController.elapsed(startedAt: Long?): String? {
     if (startedAt == null) return null
@@ -160,6 +161,6 @@ internal fun CapsuleController.reasonLabel(reason: String): String? = when (reas
     "login" -> R.string.takeover_reason_login
     "access_blocked" -> R.string.takeover_reason_access_blocked
     "payment" -> R.string.takeover_reason_payment
-    // 「需要你决定」接在「需要你：」后面重复了,用模型写的话
+    // "Your call" after "Needs you:" would repeat itself, so use the model's text
     else -> null
 }?.let(context::getString)

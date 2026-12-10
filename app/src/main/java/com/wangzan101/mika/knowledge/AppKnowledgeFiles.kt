@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.knowledge
 
 import com.wangzan101.mika.core.learn.knowledge.AppKnowledgeDraft
@@ -12,9 +13,9 @@ import java.io.File
 import java.util.UUID
 
 /**
- * App 知识补充的各个版本与阶段账本;待确认的(草稿)不会被知识库读取。每个 App 至多一份待确认的、只注入一份
- * ([AppKnowledgeTrial.inUse]):收下的修订试用期间顶替旧的那份,转正式才把旧的归档,被归档就换回旧的
- * (改动前的文件都留在 archive 里)。
+ * Versions and stage ledger of app knowledge additions; pending ones (drafts) are not read by the knowledge base. Each app has at most one pending and only one injected
+ * ([AppKnowledgeTrial.inUse]): an accepted revision replaces the old one during its trial, the old one is archived only when it moves to regular use, and if the revision is archived, the old one is switched back
+ * (the files from before each change are all kept in archive).
  */
 class AppKnowledgeFiles(dir: File) : AppKnowledgeDraftStore {
     private val root = File(dir, "knowledge/app-drafts")
@@ -59,7 +60,7 @@ class AppKnowledgeFiles(dir: File) : AppKnowledgeDraftStore {
         return true
     }
 
-    /** 试用的是注入的那份;转正式时它顶替过的旧版本一并归档,归档时旧版本自然换回来。 */
+    /** What is on trial is the injected one; on moving to regular use, the old version it replaced is archived along with it; when it is archived, the old version naturally comes back. */
     @Synchronized override fun recordTrial(appName: String, good: Boolean): AppKnowledgeDraft? {
         val rows = all()
         val old = AppKnowledgeTrial.inUse(rows, appName)?.takeIf { it.stage == AppKnowledgeStage.Trial } ?: return null
@@ -72,20 +73,20 @@ class AppKnowledgeFiles(dir: File) : AppKnowledgeDraftStore {
         return next
     }
 
-    /** 每个 App 注入的那份;旧版本起草的是带头部的整份 APP.md,只取正文。 */
+    /** The injected one for each app; older versions drafted a whole APP.md with a header, so only the body is taken. */
     @Synchronized override fun notes(): Map<String, LearnedNote> {
         val rows = all()
         return rows.map { it.appName }.distinct().mapNotNull { app -> AppKnowledgeTrial.inUse(rows, app) }
             .associate { row -> row.appName to LearnedNote(FrontMatter.parse(row.markdown).second.trim(), trial = row.stage == AppKnowledgeStage.Trial) }
     }
 
-    /** 修订起草时对着的那份已经不是现在注入的了(另一份修订先收下了):收下它会丢掉那一份。 */
+    /** The one the revision was drafted against is no longer the one injected now (another revision was accepted first): accepting it would drop that one. */
     private fun stale(draft: AppKnowledgeDraft, rows: List<AppKnowledgeDraft>) =
         draft.revises != AppKnowledgeTrial.inUse(rows, draft.appName)?.id
 
     /**
-     * 在用的那份变了(收下、归档、试用改了阶段)之后,对着别的那份起草的待确认修订再也收不下:归档,
-     * 免得它一直占着「每个 App 至多一份待确认的」,挡住这个 App 往后的草稿。
+     * After the one in use changes (accepted, archived, trial changed stage), pending revisions drafted against another one can never be accepted: archive them,
+     * so that they don't keep holding the "at most one pending per app" slot and block this app's later drafts.
      */
     private fun archiveStale(appName: String) {
         val rows = all()

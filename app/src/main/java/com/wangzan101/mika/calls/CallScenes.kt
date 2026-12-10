@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import androidx.annotation.StringRes
@@ -5,9 +6,9 @@ import com.wangzan101.mika.R
 import com.wangzan101.mika.core.calls.PhoneCallScene
 
 /**
- * 各类外拨电话里对方常问的事。拨号任务带着类别时(套用了带类别的通话模板)在通话提示词里加一行,
- * Mika 先想好怎么答;机主没给的信息照实说不确定或回头确认,不编。提示词只分中文和英文两份(和 [CallPolicy.prompt] 一样),
- * 界面上的类别名走字符串资源。
+ * Things the other party commonly asks in various kinds of outgoing calls. When a dial task carries a category (a call template with a category was applied), a line is added to the call prompt,
+ * so Mika thinks ahead about how to answer; for information the owner didn't give, say truthfully that it is unsure or will confirm later, never make it up. The prompt has only Chinese and English versions (as in [CallPolicy.prompt]);
+ * category names in the UI come from string resources.
  */
 internal object CallScenes {
     private val zh = mapOf(

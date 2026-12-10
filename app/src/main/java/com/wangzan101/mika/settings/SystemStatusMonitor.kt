@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import android.app.AppOpsManager
@@ -30,8 +31,8 @@ import kotlinx.coroutines.flow.onEach
 import com.wangzan101.mika.a11y.MikaAccessibilityService
 
 /**
- * 实时汇总开始任务需要的系统状态。内置助手、无障碍、开发者开关有回调就跟着变;
- * 通知权限没有回调,界面回到前台时调 [refresh]。
+ * Summarises in real time the system state needed to start a task. The built-in helper, accessibility service and developer switches follow their callbacks;
+ * notification permission has no callback, so [refresh] is called when the UI returns to the foreground.
  */
 private const val OP_RESTRICTED_SETTINGS = "android:access_restricted_settings"
 
@@ -53,7 +54,7 @@ class SystemStatusMonitor(context: Context, private val shell: BuiltinShellContr
             Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), false, a11ySetting,
         )
         ScreenAccessibility.instance.onEach { refresh() }.launchIn(s)
-        // 引导页要实时跟着系统开关走:用户在系统设置里打开后,回来就看到下一步
+        // The onboarding page must follow the system switches in real time: once the user turns one on in system settings, they see the next step on return
         app.contentResolver.registerContentObserver(DeveloperSettings.developerOptionsUri, false, a11ySetting)
         app.contentResolver.registerContentObserver(DeveloperSettings.wirelessDebuggingUri, false, a11ySetting)
         app.contentResolver.registerContentObserver(DeveloperSettings.usbDebuggingUri, false, a11ySetting)
@@ -86,7 +87,7 @@ class SystemStatusMonitor(context: Context, private val shell: BuiltinShellContr
             notificationsAllowed = app.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
             attentionLowered = channelLowered(TaskService.CHANNEL_ATTENTION),
             resultLowered = channelLowered(TaskService.CHANNEL_RESULT),
-            // 先建好频道:配对前就能看出它是不是被关了或调低了,也能直接打开它的设置页
+            // Create the channel first: before pairing we can already tell whether it was turned off or lowered, and can open its settings page directly
             pairingChannel = PairingNotifier.ensureChannel(app).health,
             attentionImportance = channelImportance(TaskService.CHANNEL_ATTENTION),
             resultImportance = channelImportance(TaskService.CHANNEL_RESULT),
@@ -109,13 +110,13 @@ class SystemStatusMonitor(context: Context, private val shell: BuiltinShellContr
     private fun channelImportance(id: String): Int? =
         app.getSystemService(NotificationManager::class.java).getNotificationChannel(id)?.importance
 
-    /** 频道已建好、但重要程度低于「弹出」(用户或系统调低的,App 改不回来)。 */
+    /** The channel exists, but its importance is below "Pops up" (lowered by the user or the system; the app can't change it back). */
     private fun channelLowered(id: String) = app.getSystemService(NotificationManager::class.java).getNotificationChannel(id)
         ?.let { it.importance < NotificationManager.IMPORTANCE_HIGH } ?: false
 
     /**
-     * 系统会不会拦着不让打开无障碍。按能力判断:安卓 13 起有「受限制的设置」这项权限,读得到且已允许就不拦;
-     * 读不到(系统没有这项或不让读)时当作可能会拦,只是多给一个入口。
+     * Whether the system will block turning on the accessibility service. Decided by capability: from Android 13 there is a "restricted settings" permission; if it can be read and is allowed, nothing blocks;
+     * if it can't be read (the system doesn't have it or doesn't allow reading it), assume it may block, which only means one more entry point is offered.
      */
     private fun restrictedSettings(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
@@ -133,7 +134,7 @@ class SystemStatusMonitor(context: Context, private val shell: BuiltinShellContr
         return if (me in enabled) AccessibilityState.EnabledNotRunning else AccessibilityState.Off
     }
 
-    /** 开机后还没解锁过一次:这时无障碍服务绑不上是系统行为,不是故障。 */
+    /** Not unlocked even once since boot: the accessibility service failing to bind at this point is system behaviour, not a fault. */
     private fun userLocked(): Boolean =
         runCatching { app.getSystemService(UserManager::class.java)?.isUserUnlocked }.getOrNull() == false
 }

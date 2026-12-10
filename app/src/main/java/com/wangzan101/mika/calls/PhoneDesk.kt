@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.core.agent.TaskState
@@ -19,35 +20,35 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** 问题送到了哪儿:弹了通知(会话里也有)、只进了会话(通知发不出去)、哪儿都没送到。 */
+/** Where the question was delivered: a notification popped up (also in the conversation), only in the conversation (the notification could not be posted), or nowhere. */
 enum class OwnerReach { Notified, InConversation, Unreachable }
 
-/** 电话里请示主人的通道:写进这通电话所属的会话,同时发一条能直接回复的通知。 */
+/** Channel for asking the owner during a call: written into the conversation this call belongs to, and a notification that can be replied to directly is posted at the same time. */
 interface OwnerAsk {
-    /** 把 [question] 送给主人;主人(在会话里或通知里)回复时用原文调 [onReply],先到的算数。 */
+    /** Sends [question] to the owner; when the owner replies (in the conversation or the notification), [onReply] is called with the text; the first one counts. */
     fun ask(question: String, onReply: (String) -> Unit): OwnerReach
 
-    /** 撤掉还没回的问题和它的通知;之后迟到的回复不再回调。 */
+    /** Withdraws the unanswered question and its notification; late replies no longer call back after this. */
     fun cancel()
 }
 
 /**
- * AI 电话里的前台:电话那头是第三方,所以它只有一个工具 [DeskTools.ASK_OWNER](请示主人),
- * 没有派活、补充、取消,也没有查询类工具;用户那套前台工具名到这里一律 unsupported,绝不走用户前台的执行器。
+ * The front desk inside AI calls: the other end of the call is a third party, so it has only one tool, [DeskTools.ASK_OWNER] (ask the owner),
+ * with no dispatch, supplement or cancel, and no query tools; the user's front desk tool names are always unsupported here, and the user front desk's executor is never used.
  *
- * 主人的回复和所属任务的状态都只交给模型、由它转述,绝不原样念给对方:
- * - 回复用 [cue](一条提示,模型读了接着说);没说出去(被打断)重发一次;两次都没说出去就留着,模型下次请示时作为结果拿到。
- * - 协议收不了提示([canCue] 为 false):回复一律留着,请示结果和提示词都明说回复不会自己到、要再请示一次去取;
- *   再请示时还没回就是 still_waiting(不算忙)。挂断时还没取走的交给 [unrelayed] 记进通话记录。
- * - 状态:标准通话每轮作为尾随附注([Companion.background]);实时通话开场写进提示词,之后变了用 [context] 当背景推,
- *   推不了就只在请示结果里带着。
+ * The owner's replies and the owning task's state are only given to the model to relay, never read verbatim to the other party:
+ * - Replies use [cue] (a hint that the model reads and continues from); if not said (interrupted), resend once; if not said either time, keep it, and the model gets it as the result of its next ask.
+ * - When the protocol can't take hints ([canCue] false): replies are always kept, and both the ask result and the prompt state plainly that replies won't arrive by themselves and another ask is needed to fetch them;
+ *   if still unanswered when asking again it is still_waiting (not busy). Replies not yet fetched at hang-up are handed to [unrelayed] and recorded in the call record.
+ * - State: standard calls get it as a trailing note each turn ([Companion.background]); realtime calls write it into the prompt at the start, and push changes as background via [context] afterwards,
+ *   and when that can't be pushed it is only carried in ask results.
  */
 class PhoneDesk(
     private val ownerTask: () -> StateFlow<TaskState>?,
     private val ask: OwnerAsk,
     private val cue: (text: String, ended: (spoken: Boolean) -> Unit) -> Boolean = { _, _ -> false },
     private val context: (text: String) -> Boolean = { false },
-    /** 这条通话的协议能不能收提示([cue]);不能时回复不会自己到,让模型再请示一次去取。见 [canCue]。 */
+    /** Whether this call's protocol can take hints ([cue]); when it can't, replies won't arrive by themselves, so the model asks again to fetch them. See [canCue]. */
     private val canCue: Boolean = true,
     private val languageTag: String? = null,
     private val unrelayed: (reply: String) -> Unit = {},
@@ -55,7 +56,7 @@ class PhoneDesk(
     private val lock = Any()
     private var pending = false
     private var closed = false
-    /** 主人回了、还没能交给模型的那句。 */
+    /** The owner's reply that has not yet been handed to the model. */
     private var held: String? = null
     private val ended = CompletableDeferred<Unit>()
 
@@ -73,14 +74,14 @@ class PhoneDesk(
                 }
             }
             if (pending) {
-                // 收不了提示时,再请示就是来取回复的:还没回,不算忙
+                // When hints can't be taken, asking again is to fetch the reply: not answered yet, which does not count as busy
                 return if (canCue) result("busy", "Still waiting for the owner. Ask the caller to hold on a moment, or offer to get back to them.")
                 else result("still_waiting", "No answer from the owner yet. Ask the caller to hold on a moment, or offer to get back to them; " +
                     "call ask_owner again a little later to collect the answer.")
             }
             pending = true
         }
-        // 只认这一次提问的回复:回过一次就不再收
+        // Only accept the reply to this one question: once it has replied, take nothing more
         var answered = false
         val reach = ask.ask(question) { reply ->
             val relay = synchronized(lock) {
@@ -102,17 +103,17 @@ class PhoneDesk(
         }
     }
 
-    /** 回复怎么到:能收提示时会作为提示送来;收不了时要模型自己再请示去取。 */
+    /** How the reply arrives: if the call can take hints, it arrives as a hint; if not, the model has to ask again to fetch it. */
     private fun collectHint() = if (canCue) "The owner's answer will reach you as a note; relay it in your own words."
     else "The owner's answer will NOT arrive by itself: call ask_owner again to collect it when the caller is waiting " +
         "or after a short while, then relay it in your own words."
 
-    /** 这通电话所属任务此刻的状态,一句话;没有所属任务时为 null。 */
+    /** The current state of the task this call belongs to, in one sentence; null when there is no owning task. */
     fun ownerTaskLine(): String? = renderOwnerTask(ownerTask()?.value, languageTag)
 
     /**
-     * 实时通话:开场的状态已经写进提示词,之后状态变了(在做 → 做完这一级的变化,不是每一步)就当背景推一句,不让模型为此开口。
-     * 一直等到 [close] 才返回。
+     * Realtime call: the opening state is already in the prompt; after that, when the state changes (a change at the level of working → done, not every step), push one sentence as background, without making the model speak because of it.
+     * Does not return until [close].
      */
     suspend fun pushOwnerTaskChanges() {
         val flow = ownerTask() ?: return
@@ -128,7 +129,7 @@ class PhoneDesk(
         }
     }
 
-    /** 通话结束:撤掉待回的问题和通知,迟到的回复不再转进来;还没交给模型的回复记进通话记录。 */
+    /** Call ended: withdraw the pending question and notification, stop forwarding late replies; replies not yet handed to the model are written to the call record. */
     fun close() {
         val left = synchronized(lock) {
             if (closed) return
@@ -148,7 +149,7 @@ class PhoneDesk(
         if (isClosed()) return unrelayed(reply)
         if (!canCue) return hold(reply)
         val accepted = cue(replyCue(reply, languageTag)) { spoken -> if (!spoken) relay(reply, attemptsLeft - 1) }
-        // 协议没有提示输入:重发也没用,直接留给下一次请示
+        // The protocol has no hint input: resending is useless, keep it for the next ask
         if (!accepted) hold(reply)
     }
 
@@ -172,7 +173,7 @@ class PhoneDesk(
         "The owner can't be reached right now. Don't commit to anything; offer to get back to the caller later.")
 
     companion object {
-        /** 提示的开头:告诉模型这不是对方说的话,也不要照念。 */
+        /** Start of the hint: tells the model this is not what the other party said, and not to read it out verbatim. */
         const val CUE_MARK = "[Mika 给你的提示，不是对方说的话，不要照念] "
         const val CUE_MARK_EN = "[Mika hint for you, not spoken by the other party; do not read verbatim] "
         const val OWNER_TASK_PREFIX = "这通电话所属的任务："
@@ -185,12 +186,12 @@ class PhoneDesk(
         fun cueMarkFor(languageTag: String? = null): String =
             if (isChinese(languageTag)) CUE_MARK else CUE_MARK_EN
 
-        /** 主人回复交给模型的那条提示。 */
+        /** The hint that hands the owner's reply to the model. */
         fun replyCue(reply: String, languageTag: String? = null): String =
             if (isChinese(languageTag)) CUE_MARK + "主人回复了你刚才的请示：「" + reply + "」。用你自己的话简短转告对方。"
             else CUE_MARK_EN + "The owner replied to your question: \"" + reply + "\". Relay this briefly in your own words."
 
-        /** 标准通话的尾随附注:每次调模型前取一次 [owner] 的当前状态,不进 system 提示(保住缓存前缀)。 */
+        /** Trailing note for standard calls: reads the current state of [owner] once before each model call; kept out of the system prompt (to keep the cached prefix). */
         fun background(owner: StateFlow<TaskState>, languageTag: String? = null): DeskBackground =
             DeskBackground { renderOwnerTask(owner.value, languageTag) }
 
@@ -217,8 +218,8 @@ class PhoneDesk(
         }
 
         /**
-         * 电话的系统提示:现有电话提示([phonePrompt],含通话规则和本次任务)在前,前台说明在后。
-         * [openingOwnerTask] 只在实时通话给(开场时的任务状态);标准通话的状态走尾随附注,提示保持字节不变。
+         * System prompt for phone calls: the existing phone prompt ([phonePrompt], with the call rules and this call's task) first, then the front desk instructions.
+         * [openingOwnerTask] is given only for realtime calls (task state at the opening); standard calls get the state through the trailing note, so the prompt stays byte-identical.
          */
         fun systemPrompt(
             phonePrompt: String,
@@ -248,16 +249,16 @@ class PhoneDesk(
         private const val POLICY_EN = "Follow the call rules and authorization boundaries above; if anything conflicts, apply the stricter rule."
 
         /**
-         * 这条通话能不能把提示交给模型、让它接着说:标准通话(记进模型历史的一轮)和能加 system 文字项的实时协议(加一项再请它回话)能;
-         * 双工对话协议能交给模型的文字只有照念的 speech_text_buffer,不能。和各会话的 sendCue 保持一致。
+         * Whether this call can hand a hint to the model and have it carry on speaking: standard calls (recorded as a turn in the model history) and realtime protocols that can add a system text item (add one, then ask it to respond) can;
+         * the duplex dialogue protocol can only hand the model speech_text_buffer, which is read out verbatim, so it cannot. Keep in line with each session's sendCue.
          */
         fun canCue(standard: Boolean, protocol: CallVoiceProtocol): Boolean = standard || protocol == CallVoiceProtocol.OPENAI_REALTIME
 
-        /** 能收提示的通话:回复会自己送到。 */
+        /** Calls that can take hints: the reply arrives by itself. */
         const val RELAY_BY_CUE = "主人的回复会以「[Mika 给你的提示…]」开头的提示送到你这里：用你自己的话转告对方，不要照念提示。"
         const val RELAY_BY_CUE_EN = "The owner's reply will arrive as a hint starting with \"[Mika hint for you...]\"; relay it in your own words without reading the hint verbatim."
 
-        /** 收不了提示的通话:回复不会自己到,要再请示一次去取。 */
+        /** Calls that cannot take hints: the reply does not arrive by itself; ask again to fetch it. */
         const val RELAY_BY_ASKING = "主人的回复不会自己送到你这里：请示之后，对方在等或过一会儿，再调用一次请示主人去取；" +
             "结果是 owner_replied 就用你自己的话转告对方，是 still_waiting 就请对方稍等或说回头答复。"
         const val RELAY_BY_ASKING_EN = "The owner's reply will not arrive automatically: after asking, if the other party is waiting or after a brief pause, call ask_owner again to collect it; if the status is owner_replied, relay it in your own words, and if it is still_waiting, ask them to hold or offer to follow up later."

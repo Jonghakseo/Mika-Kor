@@ -9,9 +9,9 @@ import java.net.URLEncoder
 import java.util.UUID
 
 /**
- * 一个搜索引擎:起始页和地址栏显示名字([displayName]),搜索词换成搜索网址([searchUrl]),
- * 再从网址读回搜索词([queryOf],用来在「最近打开」和地址栏里显示搜的词)。
- * 内置的几个是 [SearchEngine],用户自己加的是 [CustomSearchEngine]。
+ * A search engine: the name shown on the start page and in the address bar ([displayName]), search terms turned into a search URL ([searchUrl]),
+ * and search terms read back from a URL ([queryOf], to show the search terms in "Recently opened" and the address bar).
+ * The built-in ones are [SearchEngine], the user-added ones are [CustomSearchEngine].
  */
 sealed interface SearchEngineSpec {
     val id: String
@@ -19,22 +19,22 @@ sealed interface SearchEngineSpec {
 
     fun searchUrl(query: String): String
 
-    /** 网址是这个引擎的搜索结果页时为搜的词,否则为 null。 */
+    /** The search terms when the URL is this engine's search results page, otherwise null. */
     fun queryOf(url: String): String?
 
     companion object {
-        /** 网址是 [engines] 里哪个引擎的搜索结果页、搜的是什么;都不是为 null。只解码一次。 */
+        /** Which engine in [engines] the URL is a search results page of, and what was searched; null when none. Decodes only once. */
         fun match(url: String, engines: List<SearchEngineSpec>): Pair<SearchEngineSpec, String>? =
             engines.firstNotNullOfOrNull { e -> e.queryOf(url)?.let { e to it } }
 
-        /** 网址是 [engines] 里哪个引擎的搜索结果页;都不是为 null。 */
+        /** Which engine in [engines] the URL is a search results page of; null when none. */
         fun of(url: String, engines: List<SearchEngineSpec>): SearchEngineSpec? = match(url, engines)?.first
     }
 }
 
 /**
- * 内置的搜索引擎。每个只是一个前缀:搜索网址是前缀加编码后的词,反过来从网址认出搜的是什么。
- * 名字按界面语言取:品牌名多数语言照写,简中写「必应」「谷歌」「百度」。
+ * Built-in search engines. Each is just a prefix: the search URL is the prefix plus the encoded terms, and conversely the search terms are recognized from a URL.
+ * Names follow the UI language: most languages write the brand name as is; Simplified Chinese writes "必应" (Bing), "谷歌" (Google), "百度" (Baidu).
  */
 enum class SearchEngine(override val id: String, private val nameRes: Int, private val prefix: String) : SearchEngineSpec {
     // 한국향 포크: 네이버·다음을 더하고 네이버를 맨 앞에 둔다. 저장된 값은 id라서 순서를 바꿔도 기존 선택은 그대로다
@@ -64,9 +64,9 @@ enum class SearchEngine(override val id: String, private val nameRes: Int, priva
 }
 
 /**
- * 用户自己加的搜索引擎:一个网址模板,用 [PLACEHOLDER] 代表搜索词,例如 `https://example.com/search?q=%s`。
- * 模板必须正好一个占位符;生出的网址以模板前半段开头,后面(有的话)是模板后半段。
- * 从网址读回搜索词时,后半段为空就取到 `&` 或 `#` 为止,否则取到后半段出现的位置为止。
+ * A user-added search engine: a URL template, for example `https://example.com/search?q=%s` where [PLACEHOLDER] stands for the search terms.
+ * The template must have exactly one placeholder; generated URLs start with the first half of the template, followed by the second half (if any).
+ * When reading search terms back from a URL: if the second half is empty, take up to `&` or `#`; otherwise take up to where the second half appears.
  */
 @ConsistentCopyVisibility
 data class CustomSearchEngine private constructor(
@@ -93,7 +93,7 @@ data class CustomSearchEngine private constructor(
         return decode(raw)
     }
 
-    /** 模板后半段出现的位置:后面得是结尾、`&` 或 `#`,免得搜索词里正好也有这一段时截错。 */
+    /** Where the template's second half appears: it must be followed by the end, `&` or `#`, so the cut is not wrong when the search terms happen to contain that same text. */
     private fun suffixStart(rest: String): Int? {
         var from = 0
         while (true) {
@@ -108,11 +108,11 @@ data class CustomSearchEngine private constructor(
     companion object {
         const val PLACEHOLDER = "%s"
 
-        /** 按用户输入的名字和网址建一个;名字为空、网址不是 http(s) 或不是正好一个占位符时为 null。 */
+        /** Creates one from the name and URL the user entered; null when the name is empty, the URL is not http(s), or there is not exactly one placeholder. */
         fun create(name: String, template: String): CustomSearchEngine? =
             create("custom:" + UUID.randomUUID(), name, template)
 
-        /** 从存下的内容还原;不合法(旧版本、文件被改坏)时为 null。 */
+        /** Restores from saved content; null when invalid (older version, file corrupted). */
         internal fun create(id: String, name: String, template: String): CustomSearchEngine? {
             val n = name.trim()
             val t = template.trim()

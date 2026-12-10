@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.channel
 
 import android.content.Context
@@ -13,8 +14,8 @@ import kotlinx.coroutines.launch
 import java.security.MessageDigest
 
 /**
- * 各渠道主人最近一次发来消息的时间,只用来挑「不指定渠道时发哪个」:最近活跃的已绑定渠道排第一。
- * 记在 SharedPreferences,丢了也只是默认渠道退回登记顺序。
+ * The time each channel's owner last sent a message, used only to pick "which one to send to when no channel is specified": the most recently active bound channel comes first.
+ * Stored in SharedPreferences; if it is lost, the default channel just falls back to registry order.
  */
 object ChannelActivity {
     private const val PREFS = "channel_activity"
@@ -29,15 +30,15 @@ object ChannelActivity {
             .mapNotNull { (k, v) -> (v as? Long)?.let { k to it } }.toMap()
 }
 
-/** 机主现在能收消息的渠道目标,按 [lastActive] 由近到远排(没记录的按登记顺序排在后面)。 */
+/** Channel targets where the owner can receive messages now, ordered by [lastActive] from most to least recent (those without a record come after them, in registry order). */
 fun RemoteChannels.ownerTargets(lastActive: Map<String, Long>): List<ChannelPeer> =
     all.mapIndexedNotNull { index, entry ->
         runCatching { entry.runtime.ownerDeliveryPeer() }.getOrNull()?.let { Triple(it, lastActive[entry.id] ?: Long.MIN_VALUE, index) }
     }.sortedWith(compareByDescending<Triple<ChannelPeer, Long, Int>> { it.second }.thenBy { it.third }).map { it.first }
 
 /**
- * 机主结果推送的出口:构造时快照可用目标,发送时重读比对——运行中途换绑、停用或线程失效都判
- * 不可用且一次都不发。投递经 [Outbox]:同一运行同一段文本只发一次,结局不明也不自动重发。
+ * Outlet for pushing results to the owner: snapshots the available targets at construction and re-reads and compares them on send. A rebind, a disable or an invalid thread mid-run is judged
+ * unavailable, and nothing is sent at all. Delivery goes through [Outbox]: the same text in the same run is sent only once, and an uncertain outcome is not resent automatically.
  */
 class AndroidChannelOwnerPort internal constructor(
     private val targets: () -> List<ChannelPeer>,
@@ -78,8 +79,8 @@ class AndroidChannelOwnerPort internal constructor(
 }
 
 /**
- * 不经模型的主动推送(定时提醒、通话总结):机主绑定了渠道才发,发到 [preferred](还能发时)或默认渠道;
- * 没绑定什么也不做,本机通知照旧。同一 [key] 只发一次。
+ * Proactive push that does not go through the model (scheduled reminders, call summaries): sent only if the owner has bound a channel, to [preferred] (while it can still be sent to) or to the default channel;
+ * does nothing when nothing is bound, and the notification on this phone works as usual. The same [key] is sent only once.
  */
 fun pushToOwnerChannel(context: Context, key: String, text: String, preferred: ChannelPeer? = null) {
     val app = context.applicationContext as MikaApp

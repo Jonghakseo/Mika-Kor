@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import android.os.ParcelFileDescriptor
@@ -24,7 +25,7 @@ internal class DeviceWorkspaceImports(
     private val imports: DeviceImportStore,
     private val resolveWorkspace: (String) -> WorkspaceKey,
     private val conversationIdFor: (String) -> String,
-    /** 每次导入现取设置里的档位(聊天附件与设备导入共用),改完下一次导入即生效。 */
+    /** Each import reads the level from settings fresh (shared by chat attachments and device imports), so a change takes effect on the next import. */
     private val limits: () -> AttachmentLimits = { AttachmentLimits.DEFAULT },
 ) {
     suspend fun fromFolder(path: String, workspace: String, open: (String) -> InputStream) = locked {
@@ -40,7 +41,7 @@ internal class DeviceWorkspaceImports(
         }
     }
 
-    /** 相册里的一项(MediaStore uri):[name] 是它的显示名。 */
+    /** One item from the gallery (MediaStore uri): [name] is its display name. */
     suspend fun fromMedia(uri: String, name: String, workspace: String, open: () -> InputStream) = locked {
         copy(uri, workspace, open, name = name)
     }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.about.ui
 
 import android.graphics.RenderEffect
@@ -33,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.ui.components.GlassBackdrop
 import com.wangzan101.mika.ui.theme.MikaTheme
 
-/** 由调样台导出的参数。网页像素在安卓布局里按 dp 使用。 */
+/** Parameters exported by the tuning bench. Web pixels are used as dp in Android layouts. */
 internal enum class UpdateGlassMaterial(
     val width: Int,
     val height: Int,
@@ -134,7 +135,7 @@ private fun refractedEffect(
         RenderEffect.createBlurEffect(blur, blur, android.graphics.Shader.TileMode.CLAMP)).asComposeRenderEffect()
 }
 
-// 采样本地聊天绘制层。圆角边缘向内折射，RGB 取不同偏移；中心只做轻微放大。
+// Samples the local chat drawing layer. Refracts inward at the rounded edges, with a different offset for each of R, G and B; the center is only slightly magnified.
 private const val GLASS_SHADER = """
     uniform shader image;
     uniform float2 extent;

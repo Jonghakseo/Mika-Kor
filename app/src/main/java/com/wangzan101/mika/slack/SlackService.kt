@@ -1,9 +1,10 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.slack
 
 import com.wangzan101.mika.R
 import com.wangzan101.mika.channel.ChannelKeepAliveService
 
-/** 只保活 Slack Socket Mode 长连接;任务仍在 TaskService 里跑。启停规则见 [ChannelKeepAliveService]。 */
+/** Only keeps the Slack Socket Mode long connection alive; tasks still run in TaskService. For the start/stop rules see [ChannelKeepAliveService]. */
 class SlackService : ChannelKeepAliveService() {
     override val channelId = SlackChannel.ID
     override val notificationId = NOTIFICATION_ID
@@ -14,7 +15,7 @@ class SlackService : ChannelKeepAliveService() {
 
     companion object {
         const val ACTION_TURN_OFF = "com.wangzan101.mika.slack.TURN_OFF"
-        /** 和 McpService(30_001)、ChatGptSignInService(30_002)、WechatService(30_003)、TelegramService(30_004)、DiscordService(30_005)错开。 */
+        /** Kept apart from McpService (30_001), ChatGptSignInService (30_002), WechatService (30_003), TelegramService (30_004) and DiscordService (30_005). */
         internal const val NOTIFICATION_ID = 30_006
     }
 }

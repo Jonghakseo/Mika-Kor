@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp.ui
 
 import android.text.format.Formatter
@@ -38,9 +39,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
- * 导入页（设计稿 §12.2）：别人给的小应用先在这里给人看全——名字、说明、记哪些数据、能做什么（联网、AI、交给 Mika、
- * 脚本、读通知）、数据来源（一律先关着）、交给 Mika 的目标原文、带不带数据和条数、包多大——用户点「添加」才装。
- * 读包、核对数据都在后台；清单检查不过时列出问题、不能添加。
+ * Import page (design doc §12.2): a mini app from someone else is shown here in full first: name, description, what data it records, what it can do (network, AI, hand off to Mika,
+ * scripts, read notifications), data sources (always off at first), the verbatim goals handed to Mika, whether data is included and how many rows, and the package size. It is installed only after the user taps "Add".
+ * Reading the package and checking the data happen in the background; when the manifest check fails, the issues are listed and it can't be added.
  */
 @Composable
 internal fun MiniAppImportScreen(
@@ -59,7 +60,7 @@ internal fun MiniAppImportScreen(
         } catch (e: Exception) {
             Result.failure(e)
         }
-        // 界面只说原因的大类，英文细节留在日志里
+        // The UI only states the broad category of the reason; the English details stay in the log
         value?.exceptionOrNull()?.let { Log.w(TAG, "package not readable", it) }
     }
     var busy by remember { mutableStateOf(false) }
@@ -153,7 +154,7 @@ private fun Details(p: MiniAppTransfer.Preview, origin: AppOrigin) {
         GroupLabel(stringResource(R.string.miniapp_import_section_feeds))
         GroupCard {
             m.feeds.forEachIndexed { i, f ->
-                // 目标原文照登，不改写：用户看到的就是会交给 Mika 的
+                // The goal text is shown verbatim, not rewritten: what the user sees is exactly what will be handed to Mika
                 ListRow(null, f.title, describe(f, emptyList()), first = i == 0, detail = f.goal ?: f.on.notification?.match)
             }
         }
@@ -176,7 +177,7 @@ private fun Details(p: MiniAppTransfer.Preview, origin: AppOrigin) {
             is DataCheck.Unusable -> stringResource(R.string.miniapp_import_data_unusable, stringResource(dataReason(d.problem)))
         }
         ListRow(null, data, titleColor = if (p.data is DataCheck.Unusable) c.bad else Color.Unspecified)
-        // 对不上的旧值（多半是改过结构留下的）先说清楚：置空几个、跳过几条
+        // Old values that don't fit (most likely left over from a structure change) are spelled out first: how many were set to null, how many rows were skipped
         (p.data as? DataCheck.Usable)?.let { d ->
             if (d.nulled > 0) ListRow(null, stringResource(R.string.miniapp_import_data_nulled, d.nulled), titleColor = c.warn)
             if (d.skipped > 0) ListRow(null, stringResource(R.string.miniapp_import_data_skipped, d.skipped), titleColor = c.warn)
@@ -186,7 +187,7 @@ private fun Details(p: MiniAppTransfer.Preview, origin: AppOrigin) {
 
 private const val TAG = "MiniAppImport"
 
-/** 包读不了时给人看的一句话：按原因的大类说，读文件本身出错（不是包的问题）时说读不了。 */
+/** The sentence shown when a package can't be read: phrased by the broad category of the cause; when reading the file itself fails (not a problem with the package), it says the file couldn't be read. */
 @Composable
 private fun unreadable(e: Throwable?): String {
     val p = (e as? PackageException)?.problem
@@ -201,7 +202,7 @@ private fun unreadable(e: Throwable?): String {
     return stringResource(R.string.miniapp_import_unreadable, stringResource(why))
 }
 
-/** 数据用不了的原因在当地语言里的说法。 */
+/** How the reason the data is unusable is phrased in the local language. */
 private fun dataReason(p: DataProblem): Int = when (p) {
     DataProblem.Unreadable -> R.string.miniapp_import_data_why_unreadable
     DataProblem.Damaged -> R.string.miniapp_import_data_why_damaged

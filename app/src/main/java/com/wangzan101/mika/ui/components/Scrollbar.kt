@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -21,9 +22,9 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import kotlinx.coroutines.delay
 
 /**
- * 给竖向的懒加载列表画一条细滚动条:贴在右边,长短反映看得见的部分占整个列表的多少,位置反映滚到哪。
- * 列表放得下时不画;滚动时和内容刚变化时出现,停下来一会儿后淡出。画在内容上面,不占布局。
- * 总长按已显示那几项的平均高度估算,各项高度差得不大时足够准。
+ * Draws a thin scrollbar for a vertical lazy list: along the right edge, its length showing how much of the whole list is visible and its position showing how far it is scrolled.
+ * Not drawn when the list fits; it appears while scrolling and when the content has just changed, and fades out a while after scrolling stops. Drawn over the content, taking no layout space.
+ * The total length is estimated from the average height of the items shown, which is accurate enough when item heights do not differ much.
  */
 @Composable
 fun Modifier.lazyListScrollbar(

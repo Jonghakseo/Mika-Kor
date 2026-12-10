@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.discord
 
 import android.content.Context
@@ -47,8 +48,8 @@ data class DiscordPairingSession(
 )
 
 /**
- * 单账号、只收主人私信的 Discord 机器人运行时。网关长连接由 [DiscordService] 保活,
- * 任务进 TaskService;路由、收件规则、保活服务、网络切换都用 `channel/` 里和微信、Telegram 共用的那一套。
+ * Discord bot runtime for a single account that only accepts the owner's DMs. The long-lived gateway connection is kept alive by [DiscordService],
+ * tasks go into TaskService; routing, inbox rules, the keep-alive service and network switching all use the set in `channel/` shared with WeChat and Telegram.
  */
 class DiscordRuntime(
     context: Context,
@@ -61,7 +62,7 @@ class DiscordRuntime(
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS),
     )
-    /** 同一份代理设置和连接池;长连接不设读超时,靠 ping 保活。 */
+    /** The same proxy settings and connection pool; the long-lived connection has no read timeout and is kept alive by ping. */
     private val socketHttp = http.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(30, TimeUnit.SECONDS).build()
     private val api = DiscordApi(http)
     private val gateway = DiscordGateway(socketHttp)
@@ -96,20 +97,20 @@ class DiscordRuntime(
 
     fun setUnlockAllowed(allowed: Boolean) = store.setUnlockAllowed(allowed)
 
-    /** 网关续接信息,每次重新开始监听时清空。 */
+    /** Gateway resume info, cleared every time listening starts over. */
     @Volatile private var resume = DiscordGateway.ResumeState()
     override fun onMonitorStart() { resume = DiscordGateway.ResumeState() }
 
     override suspend fun runSession(connected: () -> Unit) {
         val account = store.current()?.takeIf { it.enabled } ?: return
-        // 群聊开关开着才订服务器消息;开关一变就重连(setGroupPolicy),续接状态随之清掉,按新意图重新登录
+        // Subscribe to server messages only when the group chat toggle is on; when the toggle changes, reconnect (setGroupPolicy), the resume state is cleared with it, and sign in again with the new intents
         resume = gateway.runSession(api.getGatewayUrl(account.botToken), account.botToken, resume,
             includeGuilds = groupPolicy.value.allowGroupMentions) { event ->
             when (event) {
                 is DiscordGateway.Event.Connected -> {
                     connected()
                     channel.replayPending()
-                    // 补收离线期间的消息;补不到不挡实时收件
+                    // Catch up on messages from the offline period; failing to catch up does not block live receiving
                     try { channel.catchUp() } catch (e: CancellationException) { throw e }
                     catch (e: Exception) { Log.w(tag, "Discord catch-up failed", e) }
                 }
@@ -134,8 +135,8 @@ class DiscordRuntime(
     }
 
     /**
-     * 等用户在私信里发配对码。网关随时可能让会话正常结束(要求重连、会话失效),那就接着连,
-     * 直到收到配对码;连接出错(token 被拒等)直接抛给调用方,不会一直卡在等待里。
+     * Wait for the user to send the pairing code in a DM. The gateway may end the session normally at any time (asking to reconnect, session invalidated); then keep connecting
+     * until the pairing code arrives; connection errors (token rejected and the like) are thrown straight to the caller, so it never stays stuck waiting.
      */
     suspend fun awaitPairing(
         rawToken: String,

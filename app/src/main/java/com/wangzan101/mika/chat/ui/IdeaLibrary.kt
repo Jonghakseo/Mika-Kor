@@ -7,15 +7,15 @@ import java.util.Locale
 import kotlin.random.Random
 
 /**
- * 空对话的案例库(`assets/chat/empty_ideas.json`)。按界面语言各一套:
- * 中文界面用国内 App 的那套(简体、繁体两种写法),其他语言用海外 App 的那套,文字是该语言的。
- * 每条绑定具体 App 的包名,手机上装了才显示,图标用那个 App 自己的。
+ * Example library of empty conversations (`assets/chat/empty_ideas.json`). One set per UI language:
+ * a Chinese UI uses the set of apps from China (in Simplified and Traditional spellings), other languages use the set of overseas apps, with text in that language.
+ * Each entry is bound to a specific app's package name, shown only when installed on the phone, with that app's own icon.
  * 한국어 화면은 한국 앱 세트(`ko`)를 먼저 쓰고, 이어서 해외 앱 세트의 한국어 문구를 쓴다(유튜브·인스타그램 같은 앱도 많이 쓴다).
  */
 internal object IdeaLibrary {
     private const val ASSET_PATH = "chat/empty_ideas.json"
 
-    /** 一条案例:场景(吃喝、购物……,只用来把同类错开)、能接它的包名(按先后取第一个装了的)、这条话。 */
+    /** An example: scene (food, shopping…, only used to spread out similar ones), package names that can handle it (the first installed one in order is taken), and the text. */
     data class Entry(val scene: String, val packages: List<String>, val text: String)
 
     @Volatile private var cached: JSONObject? = null
@@ -23,12 +23,12 @@ internal object IdeaLibrary {
     private fun root(context: Context): JSONObject =
         cached ?: JSONObject(context.assets.open(ASSET_PATH).use { it.readBytes().toString(Charsets.UTF_8) }).also { cached = it }
 
-    /** 门面示例:能放在问候下面那条的。领金币、签到这类(perk)不上门面,只在点输入框后那一排里出现。 */
+    /** Showcase example: one that can go in the row under the greeting. Ones like collecting coins or checking in (perk) are not showcased and appear only in the row after tapping the composer. */
     fun isHero(entry: Entry): Boolean = entry.scene != "perk"
 
     /**
-     * 星云里只做背景的 App:两套案例库里出现过的,加上 `background` 名单里的常见大众 App。
-     * 只从这份名单里挑,不把手机上装的随便什么 App 都摆出来(银行、医疗这类不该出现在首页)。
+     * Background-only apps in the nebula: those appearing in either example library, plus common popular apps from the `background` list.
+     * Picks only from this list, without showing just any app installed on the phone (banking or medical apps should not appear on the home page).
      */
     fun knownPackages(context: Context): List<String> = runCatching {
         val root = root(context)
@@ -61,7 +61,7 @@ internal object IdeaLibrary {
     internal fun setsFor(locale: Locale): List<Pair<String, String>> =
         if (locale.language == "ko") listOf("ko" to "ko", "intl" to "ko") else listOf(setFor(locale))
 
-    /** 界面语言 → (用哪套, 取哪种文字)。中文看文字体系或地区分简繁;印尼语老写法 in 当 id。 */
+    /** UI language → (which set to use, which text to take). For Chinese, Simplified or Traditional is decided by script or region; the old Indonesian code in is treated as id. */
     internal fun setFor(locale: Locale): Pair<String, String> {
         val lang = locale.language.let { if (it == "in") "id" else it }
         if (lang == "zh") {

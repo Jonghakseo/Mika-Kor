@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.web
 
 import android.content.ContentValues
@@ -6,8 +7,8 @@ import android.os.ParcelFileDescriptor
 import androidx.core.content.FileProvider
 
 /**
- * 把工作区文件交给网页文件选择框用的 content:// 地址。只读:不许写、不许删、不许插入;
- * 只覆盖沙箱的 work/ 目录(见 res/xml/web_files.xml),不对外导出。
+ * content:// URIs that hand workspace files to a web page's file chooser. Read-only: no writes, no deletes, no inserts;
+ * covers only the sandbox's work/ directory (see res/xml/web_files.xml) and is not exported.
  */
 class WebFilesProvider : FileProvider() {
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web
 
 import android.webkit.WebSettings
@@ -30,10 +31,10 @@ import com.wangzan101.mika.cap.web.WebScreen.Companion.NO_POOL
 import com.wangzan101.mika.cap.web.WebScreen.Companion.NAVIGATE_TIMEOUT_MS
 import com.wangzan101.mika.cap.web.WebScreen.Companion.CLEARTEXT
 
-// 网页屏:按标签页提炼正文与后台读取
+// Web screen: extracting the main text per tab and reading in the background
 /**
- * 读第一段([PageRead.lazy] 且 offset 为 0)前先等正文稳定,滚几屏触发懒加载再等一次,读完滚回原处;
- * 之后的段不等不滚。正文怎么拼、怎么折叠、质量怎么判见 [PageDigest]。
+ * Before reading the first section ([PageRead.lazy] and offset 0), wait for the main text to be stable, scroll a few screens to trigger lazy loading and wait again, then scroll back after reading;
+ * later sections neither wait nor scroll. How the main text is assembled, folded and its quality judged: see [PageDigest].
  */
 internal suspend fun WebScreen.digestTab(tab: WebTab, req: PageRead): PageText {
     val s = script(tab)
@@ -64,14 +65,14 @@ internal suspend fun WebScreen.digestTab(tab: WebTab, req: PageRead): PageText {
     }
 }
 
-/** 正文(长度, 摘要)连续几次不变才算稳定,至多 [capMs]。 */
+/** The main text (length, digest) counts as stable only when unchanged several times in a row, at most [capMs]. */
 internal suspend fun WebScreen.contentStable(tab: WebTab, capMs: Long): Boolean = SettlePolicy.contentStable(
     clock, { if (tab.crashed) null else script(tab).contentSample() }, CONTENT_POLL_MS, CONTENT_STABLE_POLLS, CONTENT_EMPTY_POLLS, capMs,
 )
 
 /**
- * 在临时后台标签里打开 [url] 读一段,读完关掉(出错、取消也关)。同时至多 [BACKGROUND_READS] 个(全进程)。
- * 打不开、变成下载、崩溃都如实放在 [PageText.netError] 里。
+ * Opens [url] in a temporary background tab, reads one section and closes it (also on error or cancellation). At most [BACKGROUND_READS] at a time (whole process).
+ * Failure to open, turning into a download, and crashes are all reported truthfully in [PageText.netError].
  */
 internal suspend fun WebScreen.readInBackground(req: PageRead, url: String): PageText {
     val pool = pool ?: throw UnsupportedOperationException(NO_POOL)
@@ -79,8 +80,8 @@ internal suspend fun WebScreen.readInBackground(req: PageRead, url: String): Pag
     return backgroundReads.withPermit {
         val tab = withContext(Dispatchers.Main) {
             pool.openBackground(task, host.width, host.height).also {
-                // 按网址读要的是这一刻的数据:主文档每次加载都先问服务器(WebTab.load),页面脚本另外拉的价格、库存
-                // 也可能拿到没写明有效期的旧副本,数据来源就把旧价当现价写进库。临时标签读完就关,整页不走缓存只多下载一遍
+                // Reading by URL wants the data as of this moment: the main document asks the server first on every load (WebTab.load), but prices and stock the page script fetches separately
+                // may also come from an old copy without a stated expiry, and a data source would then store the old price as the current one. The temporary tab closes after reading, so skipping the cache for the whole page only costs one more download
                 it.view.settings.cacheMode = WebSettings.LOAD_NO_CACHE
             }
         }
@@ -96,7 +97,7 @@ internal suspend fun WebScreen.readInBackground(req: PageRead, url: String): Pag
                 tab.mainFrameError != null -> failed(tab.mainFrameError!!)
                 else -> {
                     if (tab.lastLoadFinished) awaitQuiet(tab, QUIET_MS, CAP_MS)
-                    // 和读当前标签同一道关:页面弹着 JS 对话框时不读(页面脚本此时不回话);临时标签马上就关,如实说
+                    // The same gate as reading the current tab: don't read while the page shows a JS dialog (the page script doesn't reply then); the temporary tab closes right away, say so truthfully
                     try { dialogGuard(tab); digestTab(tab, req) } catch (e: WebTabCrashed) { failed(BACKGROUND_CRASHED) } catch (e: WebDialogOpen) { failed(BACKGROUND_DIALOG) }
                 }
             }

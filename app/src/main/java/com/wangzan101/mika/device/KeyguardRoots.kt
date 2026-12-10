@@ -1,9 +1,10 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.device
 
 /**
- * 锁屏凭据页从哪里读:先用主屏的无障碍窗口列表;里面没有 SystemUI 窗口时(部分系统锁屏时整份列表为空,#307),
- * 依次退到旧版的主屏窗口列表、当前活动窗口的根节点。退路只换「从哪读」,仍只认 SystemUI 的内容,
- * 凭据按键照旧只定向投给 SystemUI。
+ * Where the lock screen credential page is read from: first the main screen's accessibility window list; when it has no SystemUI window (on some systems the whole list is empty while locked, #307),
+ * fall back in turn to the legacy main screen window list and the current active window's root node. The fallbacks only change "where to read from"; still only SystemUI content is accepted,
+ * and credential keys are still delivered only to SystemUI, targeted as before.
  */
 internal object KeyguardRoots {
     enum class Source(val tag: String) { Display("display"), Legacy("legacy"), ActiveRoot("active_root"), None("none") }

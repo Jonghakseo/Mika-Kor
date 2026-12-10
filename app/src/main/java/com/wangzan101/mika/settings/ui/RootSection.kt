@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import androidx.compose.material3.Text
@@ -31,7 +32,7 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.settings.ui.models.refresh
 
-/** 设置 › 高级与其他 › Root。只有高级页检测到 su 才能进入;打开时再刷新一次能力。 */
+/** Settings › Advanced › Root. Only reachable when the Advanced page detects su; capabilities are refreshed once more on open. */
 @Composable
 fun RootScreen(helperRow: Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -43,7 +44,7 @@ fun RootScreen(helperRow: Boolean, onBack: () -> Unit) {
     }
 }
 
-/** 自动启动没有开关;首次或失败后点那一行明确请求。Root 命令开关开启前先展示高风险确认。 */
+/** Auto-start has no switch; on first use or after a failure, tapping that row requests it explicitly. A high-risk confirmation is shown before the root commands switch is turned on. */
 @Composable
 fun RootSection(
     state: RootControl.State,

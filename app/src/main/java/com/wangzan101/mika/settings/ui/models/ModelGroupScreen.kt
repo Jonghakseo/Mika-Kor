@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui.models
 
 import androidx.compose.foundation.background
@@ -76,7 +77,7 @@ import com.wangzan101.mika.ui.theme.MikaType
 import kotlinx.coroutines.launch
 import java.util.UUID
 
-/** 组成员列表要跟着编辑页一起扛过进程重建:每项压成一行,恢复时还原。 */
+/** The group member list must survive process recreation with the editor page: each item is packed into one line and restored from it. */
 private val GroupMembersSaver = listSaver<List<GroupMember>, String>(
     save = { members ->
         members.map { m ->
@@ -101,7 +102,7 @@ private val GroupMembersSaver = listSaver<List<GroupMember>, String>(
     },
 )
 
-/** 模型组列表:名称、成员数、用于哪些用途。点一行编辑。 */
+/** Model group list: name, member count, which roles it is used for. Tap a row to edit. */
 @Composable
 fun ModelGroupsScreen(
     ui: ModelSetupUi, onBack: () -> Unit, onNew: () -> Unit, onEdit: (String) -> Unit,
@@ -149,8 +150,8 @@ fun ModelGroupsScreen(
 }
 
 /**
- * 组编辑页。[groupId] 为 null 是新建。保存失败(成员配置没了、主模型组不满足全员支持工具)时留在页上说明;
- * 删除是另一个确认按钮,删完返回列表。
+ * Group editor page. A null [groupId] means a new group. When saving fails (a member config is gone, or a main-model group doesn't have every member supporting tools), stay on the page and explain;
+ * delete is a separate confirm button, and after deleting it returns to the list.
  */
 @Composable
 fun ModelGroupEditorScreen(
@@ -178,13 +179,13 @@ fun ModelGroupEditorScreen(
         strategy = GroupStrategy.of(strategy),
         members = members.mapIndexed { i, m -> m.copy(priority = i) },
         sticky = sticky,
-        // 编辑页还没有这两项的控件;保存时保留已存的值,不要静默重置
+        // The editor page has no controls for these two yet; keep the stored values when saving, don't reset them silently
         raceReadOnly = existing?.raceReadOnly ?: false,
         limits = existing?.limits ?: GroupLimits(),
     )
     val validMain = group.usableFor(ModelRole.Main) { id -> ui.configOf(id)?.capabilities }
     val validVision = group.usableFor(ModelRole.Vision) { id -> ui.configOf(id)?.capabilities }
-    // 已经用做主模型的组不能失去工具支持;看图/轻量组不受这条限制
+    // A group already used as the main model must not lose tool support; vision/light groups aren't bound by this rule
     val usedForMain = existing != null && ui.roles.resolveGroup(ModelRole.Main) == existing.id
     val canSave = name.isNotBlank() && members.isNotEmpty() && !saving && (!usedForMain || validMain)
 
@@ -204,7 +205,7 @@ fun ModelGroupEditorScreen(
         }
         GroupLabel(ModelsCopy.GROUP_STRATEGY)
         GroupCard {
-            // 费用档位还没有编辑界面,v1 先不露出 cost-first;文件和核心已经能读
+            // Cost levels have no editing UI yet, so v1 doesn't expose cost-first; the file and the core can already read it
             GroupStrategy.entries.filter { it != GroupStrategy.CostFirst }.forEachIndexed { i, s ->
                 RadioRow(ModelsCopy.strategyTitle(s), selected = strategy == s.wire, onClick = { strategy = s.wire }, first = i == 0, subtitle = ModelsCopy.strategyNote(s))
             }
@@ -441,7 +442,7 @@ internal fun availableGroupMemberOptions(
 
 private const val ADD_MEMBER_FILTER_FROM = 8
 
-/** 添加成员:列出还没进组的可用模型,按服务商分块展示;超过一定数量时可搜索。 */
+/** Add member: lists the available models not yet in the group, in blocks by provider; searchable above a certain count. */
 @Composable
 private fun AddMemberDialog(
     ui: ModelSetupUi, existing: List<GroupMember>, onDismiss: () -> Unit, onAdd: (String, String) -> Unit,
@@ -462,7 +463,7 @@ private fun AddMemberDialog(
         text = {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (showFilter) {
-                    // 列表在 MikaDialog 的 surface 上,需要回退到 fill 才看得出搜索框轮廓
+                    // The list sits on the MikaDialog surface, so it must fall back to fill for the search field outline to be visible
                     CompositionLocalProvider(LocalPlainList provides false) {
                         SearchField(
                             filter, { filter = it }, ModelsCopy.FILTER_HINT,

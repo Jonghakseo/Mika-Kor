@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.R
@@ -14,40 +15,40 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * AgentLoop 在每个会改动屏幕的工具之前调用 [pass]。按先后检查:
- * 1. 手机操作助手不可用 → 暂停,等它恢复且用户点「继续」;
- * 2. 任务被挪到主屏(用户在主屏打开了这个 App)→ 暂停,用户点「继续」后才把它挪回虚拟屏;
- *    Mika 不自己判断用户是否用完,避免在用户眼前把 App 抽走。定时任务这类无人在场的运行没有人在等「继续」:
- *    最多等 [resumeTimeoutMs](见 [resumeTimeoutFor]),到点以 [UnattendedPauseException] 收尾;
- * 3. 屏幕熄灭或锁屏 → 定时任务及另行授权的微信任务尝试唤醒/解锁，其他任务等待解锁；亮屏并解锁后自动继续。
- * 这三条只在这一步用的是手机(phone 为 true)时才查:网页、沙箱上的步骤不需要助手,不会被挪到主屏,
- * 也不碰主屏(网页在 App 自己的私有虚拟屏上),熄屏、锁屏时照常开始和继续。
- * 另外,用户在浏览器页上亲手摸了借给任务的页面([onUserOnPage])→ 不论哪种屏都先停下,用户点「继续」再接着做。
- * 不碰界面的步骤(模型推理、读屏)不经过这里,照常进行。
+ * AgentLoop calls [pass] before every tool that changes the screen. Checked in order:
+ * 1. The phone control helper is unavailable -> pause, wait until it recovers and the user taps "Continue";
+ * 2. The task was moved to the main screen (the user opened this app on the main screen) -> pause, and move it back to the virtual display only after the user taps "Continue";
+ *    Mika does not judge by itself whether the user is done, to avoid pulling the app away in front of the user. Unattended runs such as scheduled tasks have nobody waiting to tap "Continue":
+ *    wait at most [resumeTimeoutMs] (see [resumeTimeoutFor]), and when it runs out, finish with [UnattendedPauseException];
+ * 3. Screen off or locked -> scheduled tasks and separately authorized WeChat tasks try to wake/unlock, other tasks wait for unlocking; once the screen is on and unlocked, continue automatically.
+ * These three are only checked when this step uses the phone (phone is true): steps on the web or in the sandbox don't need the helper, can't be moved to the main screen,
+ * and don't touch the main screen (the web runs on the app's own private virtual display), so they start and continue as usual with the screen off or locked.
+ * Also, when the user touches the page lent to the task in the browser page by hand ([onUserOnPage]) -> stop first whatever the screen, and continue after the user taps "Continue".
+ * Steps that don't touch the UI (model reasoning, reading the screen) don't go through here and proceed as usual.
  */
 class TaskGate(
     private val locked: StateFlow<Boolean>,
     private val shellAvailable: StateFlow<Boolean>,
-    /** 写操作前同步重读系统锁屏状态，避免熄屏广播尚未处理时放行。 */
+    /** Re-read the system lock state synchronously before a write action, to avoid letting it through before the screen-off broadcast has been handled. */
     private val refreshLocked: (() -> Unit)? = null,
-    /** 无人值守任务遇到锁屏时调用;返回解锁状态,返回前必须按系统状态刷新 [locked]。 */
+    /** Called when an unattended task hits the lock screen; returns the unlock status, and must refresh [locked] from the system state before returning. */
     private val unattendedUnlock: (suspend () -> String)? = null,
-    /** 解锁失败给用户看的一句;参数是解锁流程的状态码(不含凭据)。 */
+    /** The line shown to the user when unlocking fails; the parameter is the status code of the unlock flow (without credentials). */
     private val unlockFailureMessage: (String) -> String = { tr(R.string.trigger_unlock_failed) },
-    /** 本地授权(本机存着的解锁授权)的任务:解锁失败后允许转为等用户手动解锁,而不是失败收尾。 */
+    /** Tasks with local authorization (unlock authorization stored on this phone): after an unlock failure, may switch to waiting for the user to unlock manually instead of finishing as failed. */
     private val recoverUnlockFailure: () -> Boolean = { false },
-    /** 转为等用户手动解锁时告知一句(带不含凭据的状态码),好发提醒。 */
+    /** Reports once when switching to waiting for the user to unlock manually (with a status code that contains no credentials), so a reminder can be sent. */
     private val onRecoveryFailure: (String) -> Unit = {},
-    /** 等「继续」最多等多久(见 [resumeTimeoutFor]);null 不限。 */
+    /** The longest wait for "Continue" (see [resumeTimeoutFor]); null means no limit. */
     private val resumeTimeoutMs: Long? = null,
     private val moveBack: suspend () -> Boolean,
 ) {
     private val movedAway = MutableStateFlow(false)
     private val userOnPage = MutableStateFlow(false)
     private val resumes = MutableStateFlow(0)
-    /** 任务是否已经至少做过一步(关卡放通过一次):开局那次解锁不算「中途锁屏」。 */
+    /** Whether the task has done at least one step (passed the gate once): the unlock at the start does not count as "locked midway". */
     private var hasPassed = false
-    /** 发现被挪走那一刻的点击计数:之后点的「继续」都算数,哪怕 Agent 还没走到 gate。 */
+    /** The tap count at the moment the move-away was found: any "Continue" tapped after that counts, even if the agent has not reached the gate yet. */
     @Volatile private var resumesAtMove = 0
 
     fun onTaskMovedAway() {
@@ -55,27 +56,27 @@ class TaskGate(
         movedAway.value = true
     }
 
-    /** 已发现被挪走、还没挪回:任务服务据此立即显示暂停,不必等到下一个改动屏幕的工具。 */
+    /** Found moved away and not yet moved back: the task service shows paused right away based on this, without waiting for the next tool that changes the screen. */
     val movedAwayPending: Boolean get() = movedAway.value
 
     /**
-     * 用户在浏览器页上亲手摸了借给任务的页面(他在操作,Mika 不能同时动):下一个会改动屏幕的工具之前停下,
-     * 等用户点「继续」;任务服务据此立即显示暂停。
+     * The user touched, by hand, the page lent to the task in the browser page (they are operating it, so Mika can't act at the same time): stop before the next tool that changes the screen
+     * and wait for the user to tap "Continue"; the task service shows paused right away based on this.
      */
     fun onUserOnPage() { userOnPage.value = true }
 
-    /** 用户在借出的页面上操作、还没点「继续」。 */
+    /** The user is operating on the lent page and has not tapped "Continue" yet. */
     val userOnPagePending: Boolean get() = userOnPage.value
 
-    /** 用户点了「继续」。只对点击之后才开始的、或正在进行的暂停有效;用户在页面上操作的那种暂停当场解除。 */
+    /** The user tapped "Continue". Only applies to pauses that start after the tap or are in progress; the pause for the user operating on the page is lifted right away. */
     fun resume() {
         resumes.update { it + 1 }
         userOnPage.value = false
     }
 
     /**
-     * 返回 true 表示这次等待期间发生过锁屏周期(任务已开始之后):调用方据此作废按旧屏幕准备好的动作,
-     * 先重读现在的屏幕。开局的第一次解锁不算。
+     * Returns true when a screen-lock cycle happened during this wait (after the task started): the caller then discards actions prepared against the old screen
+     * and re-reads the current screen first. The first unlock at the start does not count.
      */
     suspend fun pass(phone: () -> Boolean = { true }, setWaiting: (TaskState?) -> Unit): Boolean {
         var recoveredMidRun = false
@@ -112,9 +113,9 @@ class TaskGate(
                         val status = try { unattendedUnlock.invoke() }
                         catch (e: CancellationException) { throw e }
                         catch (_: Exception) { refreshLocked?.invoke(); "internal_error" }
-                        // 无人值守时不能无限等用户来解锁；只认刷新后的系统状态，不认流程自称成功。
+                        // When unattended it can't wait forever for the user to unlock; only the refreshed system state counts, not the flow claiming success.
                         if (locked.value) {
-                            // 已开始的本地授权任务不杀、也不重复注入凭据:转为等用户手动解锁
+                            // A local-authorization task that has already started is not killed and credentials are not injected again: switch to waiting for the user to unlock manually
                             if (!hasPassed || !recoverUnlockFailure()) throw UnattendedLockException(unlockFailureMessage(status), status)
                             onRecoveryFailure(status)
                             locked.first { !it }
@@ -130,7 +131,7 @@ class TaskGate(
         }
     }
 
-    /** 要用户在手机上亲手处理一步,处理好了点「继续」(界面上算「要你处理」)。 */
+    /** The user has to handle a step on the phone by hand and tap "Continue" when done (counts as "Needs you" in the UI). */
     suspend fun pauseForUser(why: String, setWaiting: (TaskState?) -> Unit) {
         val seen = resumes.value
         setWaiting(TaskState.Held(GateReason("paused", why, resumable = true, needsYou = true)))
@@ -138,8 +139,8 @@ class TaskGate(
     }
 
     /**
-     * [seen]:从这个点击计数之后的「继续」才算;默认取当前值(先记下再显示暂停,显示后立刻点的也算)。
-     * 返回 false 表示等到上限也没人点「继续」(只有设了上限的运行会这样,见 [resumeTimeoutFor])。
+     * [seen]: only a "Continue" after this tap count counts; defaults to the current value (recorded before showing the pause, so a tap right after it shows counts too).
+     * Returns false when nobody tapped "Continue" before the limit (only runs with a limit set do this, see [resumeTimeoutFor]).
      */
     private suspend fun pauseUntilResume(why: String, setWaiting: (TaskState?) -> Unit, seen: Int = resumes.value): Boolean {
         setWaiting(TaskState.Held(paused(why)))
@@ -148,42 +149,42 @@ class TaskGate(
         return withTimeoutOrNull(limit) { continued() } != null
     }
 
-    /** 等到上限的原因,分钟数按这次的上限算(不足一分钟按一分钟)。 */
+    /** The reason when the limit is reached; the minutes are computed from this run's limit (less than a minute counts as one minute). */
     private fun gaveUp() = tr(R.string.gate_moved_away_gave_up, ((resumeTimeoutMs ?: 0L) + 59_999) / 60_000)
 
     companion object {
-        /** 锁屏或熄屏:解锁后自动继续(运行记录里记成 waiting_unlock)。 */
+        /** Screen locked or off: continue automatically after unlocking (recorded as waiting_unlock in the run record). */
         val LOCKED = GateReason("waiting_unlock")
 
-        /** 暂停,用户点「继续」后才接着做(运行记录里记成 paused,带上原因)。 */
+        /** Paused; continues only after the user taps "Continue" (recorded as paused in the run record, with the reason). */
         fun paused(why: String) = GateReason("paused", why, resumable = true)
 
-        /** 等用户在手机上动一下手(比如在系统的选择框里选一个),动完自动继续(运行记录里记成 waiting_user)。 */
+        /** Waiting for the user to do something on the phone (for example pick one in a system chooser); continues automatically when done (recorded as waiting_user in the run record). */
         fun userStep(why: String) = GateReason("waiting_user", why, needsYou = true)
 
-        /** 系统在用户屏上问打开 [app] 的哪一个时请用户选的那句;名字读不到时不说名字。 */
+        /** The line asking the user to pick when the system asks on the user's screen which one to open [app] with; no name is given when it can't be read. */
         fun pickCopy(app: String?) = app?.let { tr(R.string.gate_pick_app, it) } ?: tr(R.string.gate_pick_system)
 
-        /** 选出来的 [app] 要用户亲手处理时的那句。 */
+        /** The line used when the picked [app] needs the user to handle it by hand. */
         fun finishCopy(app: String?) = app?.let { tr(R.string.gate_finish_app, it) } ?: tr(R.string.gate_finish_unknown)
 
         val MOVED_AWAY: String get() = tr(R.string.gate_moved_away)
         val MOVE_BACK_FAILED: String get() = tr(R.string.gate_move_back_failed)
         val SHELL_DOWN: String get() = tr(R.string.gate_shell_down)
-        /** 用户在浏览器页上亲手操作借给任务的页面时暂停的原因(界面据此认出这种暂停)。 */
+        /** The reason for the pause when the user operates by hand on the page lent to the task in the browser page (the UI recognizes this kind of pause by it). */
         val USER_ON_PAGE: String get() = tr(R.string.gate_user_on_page)
 
-        /** 无人在场的运行等用户点「继续」最多这么久。 */
+        /** How long an unattended run waits at most for the user to tap "Continue". */
         const val UNATTENDED_RESUME_TIMEOUT_MS = 10 * 60_000L
 
-        /** 只有无人在场的运行(定时任务、子任务)等「继续」有上限;用户在场、只联系得上的不限。 */
+        /** Only unattended runs (scheduled tasks, subtasks) have a limit on waiting for "Continue"; runs with the user present or only reachable have none. */
         fun resumeTimeoutFor(attendance: Attendance): Long? =
             if (attendance == Attendance.Unattended) UNATTENDED_RESUME_TIMEOUT_MS else null
     }
 }
 
-/** 无人在场的运行停下来等用户,等到上限也没人来;由任务服务转成有结果的失败终态。 */
+/** An unattended run stopped to wait for the user, and nobody came before the limit; the task service turns this into a failed terminal state with a result. */
 internal class UnattendedPauseException(message: String) : Exception(message)
 
-/** 无人值守任务无法通过系统锁屏；保留不含凭据的状态码,由任务服务转成有结果通知的失败终态。 */
+/** An unattended task can't get past the system lock screen; keeps a status code without credentials, which the task service turns into a failed terminal state with a result notification. */
 internal class UnattendedLockException(message: String, val status: String) : Exception("$message [$status]")

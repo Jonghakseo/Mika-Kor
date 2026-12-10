@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.display
 
 import com.wangzan101.mika.core.run.ManualControl
@@ -5,38 +6,38 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * 对话里虚拟屏小窗的输入口:用户在预览画面上点 / 滑 / 流式触摸,换算成虚拟屏逻辑坐标注入。
- * [fx] / [fy] 是相对预览画面的 0..1 坐标(左上角 0,0、右下角 1,1),由实现按虚拟屏当前逻辑宽高换算。
- * 通过 [ManualControl] 与任务自动操作互斥,只在接管进入 [ManualControl.State.Manual] 后注入。
+ * Input port of the virtual display's small window in the chat: the user taps / swipes / streams touches on the preview, converted to virtual display logical coordinates and injected.
+ * [fx] / [fy] are 0..1 coordinates relative to the preview (top left 0,0, bottom right 1,1); the implementation converts them using the virtual display's current logical width and height.
+ * Mutually exclusive with the task's automatic actions through [ManualControl]; injects only after a takeover enters [ManualControl.State.Manual].
  */
 interface PipInput {
-    /** 当前运行的人工控制状态;进入 [ManualControl.State.Manual] 后才放行画面输入。 */
+    /** Manual control state of the current run; frame input is let through only after entering [ManualControl.State.Manual]. */
     val controlState: StateFlow<ManualControl.State>
-    /** 手势开始时记录，交还或修改尺寸后拒绝仍在排队的旧触点。 */
+    /** Recorded when a gesture starts; after a hand-back or resize, old touch points still queued are rejected. */
     val controlVersion: Long
 
-    /** 申请接管虚拟屏控制权(排空当前原子屏幕动作后进入 [ManualControl.State.Manual])。 */
+    /** Request control of the virtual display (enters [ManualControl.State.Manual] after draining the current atomic screen action). */
     suspend fun beginControl(session: ManualControl.Session): Boolean
 
-    /** 用户点击「继续 Mika」，交回控制权并继续任务。 */
+    /** The user tapped "Continue Mika": hand control back and continue the task. */
     fun endControl(): Deferred<Unit>
 
-    /** 取消小窗的接管申请或交还这次取得的控制权，保留任务的待确认步骤。 */
+    /** Cancel the small window's takeover request or hand back the control obtained this time, keeping the task's pending step. */
     fun releaseControl(session: ManualControl.Session)
 
-    /** 在预览画面的 (fx, fy) 点一下。 */
+    /** Tap once at (fx, fy) on the preview. */
     suspend fun tap(version: Long, fx: Float, fy: Float)
 
-    /** 一根手指沿 [points](0..1 坐标)滑一笔,从按下到抬起约 [durationMs] 毫秒;至少两个点。 */
+    /** Swipe one finger along [points] (0..1 coordinates), about [durationMs] milliseconds from down to up; at least two points. */
     suspend fun swipe(version: Long, points: List<Pair<Float, Float>>, durationMs: Long)
 
-    /** 在虚拟屏上按一次返回键。 */
+    /** Press the back key once on the virtual display. */
     suspend fun back(version: Long)
 
     /**
-     * 实时流式注入一次单指或多指触摸事件([action] 为 [android.view.MotionEvent] 动作掩码与指针索引组合,
-     * [normXs]/[normYs] 为相对画面的 0..1 归一化坐标)。
-     * 返回 false 表示底层不支持实时流式注入(例如旧版助手进程)或当前无控制权,调用方自动回退或忽略。
+     * Stream one single- or multi-finger touch event in real time ([action] combines the [android.view.MotionEvent] action mask and pointer index,
+     * [normXs]/[normYs] are 0..1 normalized coordinates relative to the frame).
+     * Returns false when the lower layer doesn't support real-time streamed injection (e.g. an old helper process) or there is no control right now; the caller falls back or ignores it.
      */
     suspend fun injectTouch(
         version: Long,
@@ -48,9 +49,9 @@ interface PipInput {
         normYs: FloatArray,
     ): Boolean
 
-    /** 手势中断时只清理同一次按下留下的触点。 */
+    /** When a gesture is interrupted, clean up only the touch points left by the same press. */
     suspend fun cancelTouch(version: Long, downTime: Long)
 
-    /** 界面进入或退出实时触控状态,供底层动态切换高帧率高清预览(720p@30fps ↔ 后台省电档)。 */
+    /** The UI enters or leaves the real-time touch state, letting the lower layer switch dynamically to the high-frame-rate HD preview (720p@30fps ↔ background power-saving level). */
     fun onInteractiveChanged(interactive: Boolean)
 }

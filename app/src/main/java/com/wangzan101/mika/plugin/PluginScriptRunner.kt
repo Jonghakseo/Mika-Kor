@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.plugin
 
 import com.wangzan101.mika.core.tool.ScriptResult
@@ -9,8 +10,8 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
 /**
- * 在 App 进程内跑插件脚本:`sh <script> <argsFile>`。stdout/stderr 全收,超时用 [destroyForcibly] 杀掉。
- * [shell] 默认 `/system/bin/sh`,测试里注入 `sh`;`MIKA_ARGS_FILE` 与 [envProvider] 的配置(环境变量页)都进进程环境。
+ * Runs plugin scripts in the app process: `sh <script> <argsFile>`. stdout/stderr are fully collected; on timeout the process is killed with [destroyForcibly].
+ * [shell] defaults to `/system/bin/sh`, and tests inject `sh`; `MIKA_ARGS_FILE` and the settings from [envProvider] (the environment variables page) all go into the process environment.
  */
 class PluginScriptRunner(
     private val shell: String = "/system/bin/sh",
@@ -59,10 +60,10 @@ class PluginScriptRunner(
         }
 }
 
-/** 插件脚本输出最多进内存这么多;再多的丢弃(免得一个脚本把内存写爆)。 */
+/** At most this much plugin script output is kept in memory; the rest is discarded (so one script can't blow up memory). */
 private const val MAX_OUTPUT_BYTES = 1_000_000
 
-/** 读 [input] 最多 [maxBytes] 字节,其余读完丢弃后返回。 */
+/** Reads at most [maxBytes] bytes of [input], reads and discards the rest, then returns. */
 internal fun readCapped(input: java.io.InputStream, maxBytes: Int): String {
     val out = java.io.ByteArrayOutputStream()
     val chunk = ByteArray(8192)

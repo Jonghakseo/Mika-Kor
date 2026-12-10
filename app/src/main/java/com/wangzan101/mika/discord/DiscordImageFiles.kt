@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.discord
 
 import android.content.Context
@@ -26,13 +27,13 @@ interface DiscordImages {
 
 typealias SavedDiscordImage = SavedChannelImage
 
-/** 消息带的图;没带图而引用了带图的消息时用被引用消息的图([ChannelImagePolicy.withQuoted])。 */
+/** Images attached to the message; when it has none but quotes a message with images, the quoted message's images are used ([ChannelImagePolicy.withQuoted]). */
 fun DiscordMessage.imageAttachments(): List<DiscordAttachment> =
     ChannelImagePolicy.withQuoted(attachments.filter { it.isImage() }) {
         referencedMessage?.attachments.orEmpty().filter { it.isImage() }
     }
 
-/** Discord 的图按附件 URL 下载,落盘规则走 [StoredRemoteImages]。 */
+/** Discord images are downloaded by attachment URL; writing to disk follows [StoredRemoteImages]. */
 class StoredDiscordImages(private val remote: StoredRemoteImages) : DiscordImages {
     constructor(
         tempDir: File,
@@ -47,7 +48,7 @@ class StoredDiscordImages(private val remote: StoredRemoteImages) : DiscordImage
     ) : this(StoredRemoteImages(tempDir, workspace, gate, tree, download, maxDownloadBytes, room, openExport, prepare))
 
     override suspend fun saveIncoming(message: DiscordMessage, peer: ChannelPeer, maxBytes: Long): List<SavedDiscordImage> {
-        // 消息 ID 只用来区分不同消息:去掉路径分隔符等字符并限长,避免拼进文件名后带路径或超长。
+        // The message ID only tells messages apart: strip path separators and similar characters and limit the length, so it brings no path and is not too long once put into a file name.
         val prefix = "discord_${StoredRemoteImages.safeName(message.id, "unknown").take(32)}_"
         val images = message.imageAttachments().mapIndexed { index, att ->
             val file = StoredRemoteImages.safeName(att.filename, "img_$index.jpg").takeLast(64)

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.setup
 
 import android.content.BroadcastReceiver
@@ -7,9 +8,9 @@ import com.wangzan101.mika.cap.phone.PhoneServices
 import kotlinx.coroutines.launch
 
 /**
- * 开机广播。只有用户打开了「重启后自动恢复」、并且 Mika 还拿着修改系统设置的授权时才动手,
- * 其余情况什么都不做(判断在 [BuiltinShellRecovery.restoreAfterBoot])。
- * App 更新([Intent.ACTION_MY_PACKAGE_REPLACED])会杀掉进程、断掉内置助手,和开机走同一条恢复路径。
+ * Boot broadcast. Acts only when the user turned on "Restore after restart" and Mika still holds the permission to modify system settings;
+ * otherwise does nothing (the check is in [BuiltinShellRecovery.restoreAfterBoot]).
+ * An app update ([Intent.ACTION_MY_PACKAGE_REPLACED]) kills the process and cuts off the built-in helper, so it takes the same recovery path as boot.
  */
 open class BootRestoreHandler : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -26,7 +27,7 @@ open class BootRestoreHandler : BroadcastReceiver() {
     }
 
     companion object {
-        /** 进程刚被系统重新拉起、之前开着的东西都没了:开机,或 App 刚被更新。两者走同一条恢复路径。 */
+        /** The process was just started again by the system and everything that was running is gone: boot, or the app was just updated. Both take the same recovery path. */
         fun isRestart(action: String?): Boolean =
             action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED
     }

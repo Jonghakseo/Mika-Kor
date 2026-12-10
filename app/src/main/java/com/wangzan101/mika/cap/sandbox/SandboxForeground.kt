@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import com.wangzan101.mika.i18n.tr
@@ -21,8 +22,8 @@ import com.wangzan101.mika.sandbox.SandboxService
 import com.wangzan101.mika.settings.FeatureFlags
 
 /**
- * 运行环境准备期间的前台服务(类型 dataSync,安卓要求长时间后台工作有前台服务)。
- * 只显示一条低优先级的「Mika 正在准备」,准备完就撤掉;不发结果通知。准备本身在 [RuntimePreparer] 里。
+ * Foreground service during runtime environment preparation (type dataSync; Android requires a foreground service for long background work).
+ * Only shows a low-priority "Mika is getting ready" and removes it when preparation is done; no result notification. The preparation itself is in [RuntimePreparer].
  */
 open class SandboxForeground : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -37,7 +38,7 @@ open class SandboxForeground : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // startForegroundService 之后必须尽快进入前台
+        // After startForegroundService it must enter the foreground as soon as possible
         startForeground(ID, notification(null), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         if (FeatureFlags.get(this).quitRequested()) {
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -77,7 +78,7 @@ open class SandboxForeground : Service() {
         private const val CHANNEL = "runtime_prepare"
         private const val ID = 20
 
-        /** 进入前台、等 [RuntimePreparer] 当前的准备结束。只由 [RuntimePreparer] 调用。 */
+        /** Enters the foreground and waits for [RuntimePreparer]'s current preparation to end. Only called by [RuntimePreparer]. */
         internal fun start(context: Context) {
             context.startForegroundService(Intent(context, SandboxService::class.java))
         }

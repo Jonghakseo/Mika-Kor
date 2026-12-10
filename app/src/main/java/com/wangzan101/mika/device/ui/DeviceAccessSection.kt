@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.device.ui
 
 import android.app.KeyguardManager
@@ -54,9 +55,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 电脑连接页中的主屏准备设置;[localTasks] 为 true 时变体为「任务运行」页的本机任务开关:
- * 组名/开关行/脚注换本机任务文案,绑定的是独立的 localEnabled 开关;凭据编辑区两个变体整段共用。
- * 新凭据不进可恢复状态,不显示旧凭据;编辑时禁止截屏。
+ * Main screen preparation settings on the computer connection page; when [localTasks] is true, the variant is the on-phone task toggle on the "Task running" page:
+ * group name/toggle row/footnote switch to the on-phone task wording and bind the separate localEnabled toggle; the credential editing area is shared whole by both variants.
+ * New credentials never enter restorable state, old credentials are never shown; screenshots are blocked while editing.
  */
 @Composable
 fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = false) {
@@ -96,9 +97,9 @@ fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = fa
                 Modifier.testTag(if (localTasks) "device-access-local-enabled" else "device-access-enabled"), enabled = !busy)
         }
         val unlockEnabled = if (localTasks) config.localEnabled else config.enabled
-        // 滑动解锁或没有锁屏的手机不用凭据也能解;只有设了安全锁屏(PIN、密码、图案)时才提醒。读不到按设了算。
+        // Phones with swipe unlock or no screen lock can unlock without credentials; remind only when a secure screen lock (PIN, password, pattern) is set. When it can't be read, treat it as set.
         val deviceSecure = runCatching { context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure }.getOrNull() ?: true
-        // 安卓 13 以下设了锁屏密码:锁屏时输不了凭据,如实说明,不让存用不上的凭据(已存的仍可清除)
+        // Below Android 13 with a screen lock password: credentials can't be entered on the lock screen, so say so truthfully and don't allow saving credentials that can't be used (saved ones can still be cleared)
         val unsupported = deviceSecure && !CredentialUnlock.supported()
         val missingRequiredCredential = unlockEnabled && deviceSecure && config.kind == null && !config.blocked && !unsupported
         val subtitle = when {

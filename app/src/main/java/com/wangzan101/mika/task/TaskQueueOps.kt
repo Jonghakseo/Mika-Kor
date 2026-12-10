@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import android.util.Log
@@ -21,7 +22,7 @@ import com.wangzan101.mika.task.TaskService.Companion.nextResultId
 import com.wangzan101.mika.task.TaskService.Companion.notifyDelivery
 import com.wangzan101.mika.task.TaskService.Companion.start
 
-// 任务服务:并发名额、追问排队与渠道回执
+// Task service: concurrency slots, follow-up queueing and channel receipts
 internal fun TaskService.localDeliveryChannel(scheduled: Boolean) = LocalChannel { _, delivery ->
     if (delivery is Delivery.Ask) {
         center.byConversation(delivery.threadId)?.let(::refreshNotifications)
@@ -36,9 +37,9 @@ internal fun TaskService.localDeliveryChannel(scheduled: Boolean) = LocalChannel
 }
 
 /**
- * 任务办完时自己发不发「任务完成」通知:运行 [runKey] 以 [end] 收尾、有前台此刻正跟着它并会把这个结局说出来
- * ([deskReportsEnding])时不发,前台那一条就是唯一的声音;进程没了以后补送的([Delivery.Result.restored])、
- * 找不到是哪次运行的,和其余情况一样照旧自己发。
+ * Whether to post the "Task done" notification itself when a task finishes: not when run [runKey] finishes with [end] and a front desk is following it at this moment and will tell this outcome
+ * ([deskReportsEnding]); then the front desk's message is the only voice. Results redelivered after the process died ([Delivery.Result.restored]),
+ * and runs that can't be identified, post it themselves as before, like every other case.
  */
 internal fun ownResultNotice(
     delivery: Delivery.Result,
@@ -48,37 +49,37 @@ internal fun ownResultNotice(
 ): Boolean = delivery.restored || runKey == null || !deskReportsEnding(runKey, end)
 
 /**
- * 任务总数上限:宽的常量(见 [TaskCapacity]),同时操作手机的任务数由 [seatLimit] 管。
- * 每次决定开始还是排队时发布到 [TaskCenterState.parallelLimit](它一建好就是同一个数),前台按同一个数预判。
+ * Cap on the total number of tasks: a generous constant (see [TaskCapacity]); the number of tasks operating the phone at once is governed by [seatLimit].
+ * Published to [TaskCenterState.parallelLimit] every time it decides between starting and queueing (it holds the same number from creation), so the front desk predicts with the same number.
  */
 internal fun TaskService.limit(): ParallelLimit =
     ParallelLimit(TaskCapacity.max(lowRam), null).also { taskState._parallelLimit.value = it }
 
 /**
- * 手机座位数。在座位和登记处的锁里调用:只读内存里的设置和开服务时记下的 [TaskService.lowRam],
- * 不做阻塞读写、不拿别的锁。
+ * Number of phone seats. Called under the seat and registry locks: it only reads in-memory settings and the [TaskService.lowRam] recorded when the service started,
+ * does no blocking reads or writes, and takes no other locks.
  */
 internal fun TaskService.seatLimit(): ParallelLimit =
     ParallelCapability.detect(Build.VERSION.SDK_INT, lowRam, FeatureFlags.get(this).parallelMax())
 
-/** 登记处里没人用的最小槽位;只在登记处的锁内调用。 */
+/** The smallest unused slot in the registry; only called under the registry lock. */
 internal fun TaskService.freeSlot(): Int {
     val used = center.runs().map { it.slot }.toSet()
     return generateSequence(0) { it + 1 }.first { it !in used }
 }
 
-/** 这个对话空着就当场开始;还有任务就留在持久队列里,它收尾时([onRunEnded])交出来。查与留在同一把锁里。 */
+/** If this conversation is idle, start right away; if it still has a task, keep it in the persistent queue and hand it out when that task finishes ([onRunEnded]). Check and keep happen under the same lock. */
 internal fun TaskService.deferMessage(threadId: String, text: String, messageId: String) {
-    // 暂停时不留给下一件:恢复后不能自己跑起来
+    // While paused, don't keep it for the next one: it must not start by itself after resume
     if (pausedBlocks()) return
     val item = QueuedFollowUp(messageId, threadId, text, System.currentTimeMillis(), QueuedSource.Fallback)
     if (center.deferOrStart(threadId, text, messageId, QueuedSource.Fallback)) startFollowUp(item)
     else keepForeground()
 }
 
-/** 用户明确选了「排队」:这个对话还有任务就写进持久队列;刚好空了就当场开始。 */
+/** The user explicitly chose "Queue": if this conversation still has a task, write it to the persistent queue; if it just became idle, start right away. */
 internal fun TaskService.queueFollowUp(threadId: String, text: String, messageId: String, source: QueuedSource) {
-    // 暂停时不入队:入了队,恢复后就会自己跑起来。调用方写进去的那一项也拿掉
+    // Don't queue while paused: once queued, it would start by itself after resume. Also remove the item the caller wrote
     if (pausedBlocks()) {
         center.followUps.remove(messageId)
         finishPausedStart(com.wangzan101.mika.core.run.RunProvenance(), null, null, null, null, null, followUp = null)
@@ -86,20 +87,20 @@ internal fun TaskService.queueFollowUp(threadId: String, text: String, messageId
     }
     val item = QueuedFollowUp(messageId, threadId, text, System.currentTimeMillis(), source)
     if (center.deferOrStart(threadId, text, messageId, source)) {
-        // 这个对话刚空:不先入队,直接走 startNew;若这中间又来了任务,tryStart 会把它原子放回队列
+        // This conversation just became idle: don't queue first, go straight to startNew; if a task arrives in between, tryStart atomically puts it back in the queue
         startFollowUp(item)
     } else {
         keepForeground()
     }
 }
 
-/** 取这个对话的下一件;只取一件,由 startNew 登记或放回。 */
+/** Take the next one for this conversation; only one, which startNew registers or puts back. */
 internal fun TaskService.drainReady(conversationId: String?) {
     if (pausedBlocks() || teachingBlocks()) return
     center.takeReady(conversationId).forEach(::startFollowUp)
 }
 
-/** 起动一件排队项;先确认已经写盘,起不来就放回队列,别停在 claim 状态。 */
+/** Start a queued item; first make sure it has been written to disk, and if it can't start, put it back in the queue rather than leaving it in the claim state. */
 internal fun TaskService.startFollowUp(item: QueuedFollowUp) {
     if (!center.persistFollowUp(item)) return
     runCatching {
@@ -116,8 +117,8 @@ internal fun TaskService.channelFor(peer: ChannelPeer, scheduled: Boolean = fals
 }
 
 /**
- * 在渠道里建的计划到点时带着建它的渠道;那个渠道现在还认这个主人和对话才发回去,
- * 否则(解绑、换了主人)退回今天的做法:结果留在本机。
+ * A plan created in a channel carries the channel that created it when it comes due; the result goes back only if that channel still recognizes this owner and conversation,
+ * otherwise (unbound, owner changed) fall back to today's behaviour: the result stays on this phone.
  */
 internal fun TaskService.triggerChannelPeer(intent: android.content.Intent): ChannelPeer? {
     val id = intent.getStringExtra(TaskService.EXTRA_CHANNEL_ID) ?: return null
@@ -132,12 +133,12 @@ internal fun TaskService.acknowledgeChannel(peer: ChannelPeer?, messageId: Strin
 }
 
 /**
- * 每个新登记的任务只确认一次，不转发运行阶段。立即进入可靠送达账本并占住发送顺序，
- * 网络发送在后台进行；重复消息不会建任务，因此也不会再确认。
+ * Each newly registered task is acknowledged only once, and run phases are not forwarded. It enters the reliable delivery ledger immediately and takes its place in the send order;
+ * the network send happens in the background; a duplicate message creates no task, so it is not acknowledged again.
  */
 internal fun TaskService.acceptChannel(run: TaskRun) {
     val peer = run.channelPeer ?: return
-    // 定时计划到点发回渠道的任务不是主人刚发的消息,不回「已收到」
+    // A task that a scheduled plan sends back to the channel when due is not a message the owner just sent, so don't reply "Received"
     if (run.provenance.origin == com.wangzan101.mika.core.run.RunOrigin.Trigger) return
     scope.launch(start = CoroutineStart.UNDISPATCHED) {
         outbox.deliver(channelFor(peer), peer,
@@ -145,7 +146,7 @@ internal fun TaskService.acceptChannel(run: TaskRun) {
     }
 }
 
-/** 排队中的任务被取消(已移出队伍):没开跑,直接记为已取消;排在它后面的下一件接着取。 */
+/** A queued task was cancelled (already removed from the queue): it never started, so record it as cancelled directly; the next one behind it is taken next. */
 internal fun TaskService.cancelQueued(run: TaskRun) {
     run.handoffUnconsumed(cancelled = true)
     run.mcpExternalId?.let { (application as com.wangzan101.mika.MikaApp).remoteTasks.ended(it, TaskState.Cancelled, run.steers.value, run.runId.value, run.sharedFiles.value) }
@@ -165,8 +166,8 @@ internal fun TaskService.cancelQueued(run: TaskRun) {
 }
 
 /**
- * 排队中被取消的渠道任务补一条「已停止」:登记时发过「正在思考」占位,占位按任务记、只在结果和提问送达时删,
- * 排队中被取消的不走收尾那一段,不补就一直留着。同登记确认一样尽力发,发不出去就算了;渠道已经删掉也不挡取消。
+ * Send a "Stopped" for a channel task cancelled while queued: a "Thinking" placeholder was sent at registration, placeholders are tracked per task and only deleted when a result or a question is delivered,
+ * and a task cancelled while queued skips the finish, so without this the placeholder would stay forever. Best effort, like the registration acknowledgement; if it can't be sent, let it go; a deleted channel doesn't block the cancel either.
  */
 internal fun TaskService.tellChannelCancelledWhileQueued(run: TaskRun) {
     val peer = run.channelPeer ?: return

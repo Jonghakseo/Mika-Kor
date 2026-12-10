@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.telegram
 
 import android.util.Log
@@ -113,7 +114,7 @@ class TelegramChannel(
         store.pending().forEach { pending ->
             if (!current(account, input)) return@withLock null
             if (!store.accepts(pending.peer, account)) {
-                // 群聊开关关了、这一方现在不收:和 Discord、Slack 一样确认丢弃。留着它,每次轮询都会在这里早退,连私信也收不到
+                // The group chat switch is off and this party currently doesn't receive: acknowledge and drop it, as Discord and Slack do. If kept, every poll would return early here and not even direct messages would be received
                 store.acknowledge(pending.messageId, account)
                 return@forEach
             }
@@ -137,7 +138,7 @@ class TelegramChannel(
                     body = message.userText()
                 }
                 "group", "supergroup" -> {
-                    // 群里只认 @Mika 或回复 Mika 的消息;别的消息不落盘、不回话
+                    // In groups, only messages that @Mika or reply to Mika are accepted; other messages are not persisted and get no reply
                     body = ChannelGroupMentions.extractTelegramGroupText(message.userText(), account.botUsername,
                         isReplyToBot = message.replyToMessage?.from?.id == account.botId) ?: continue
                     if (ChannelGroupMentions.isBareMention(body,
@@ -204,7 +205,7 @@ class TelegramChannel(
         updates
     }
 
-    /** 群里的 [body] 是去掉 @Mika 之后的那段。 */
+    /** In groups, [body] is the part after @Mika is removed. */
     private fun composePromptText(message: TelegramMessage, body: String = message.userText()): String {
         val quoted = message.replyToMessage?.userText()?.takeIf { it.isNotBlank() } ?: return body
         return if (body.isBlank()) quoted else "$body\n\n[Quoted: $quoted]"
@@ -232,7 +233,7 @@ class TelegramChannel(
         return DownloadTelegramImage(doc.fileId, if (ext == "jpeg") "jpg" else ext)
     }
 
-    /** 群里那一轮回到群里,私聊回到主人的私聊。 */
+    /** A turn from a group goes back to the group; a private chat goes back to the owner's private chat. */
     private fun chatOf(peer: ChannelPeer, account: TelegramAccount): Long = peer.group?.toLong() ?: account.ownerChatId
 
     private fun current(account: TelegramAccount, input: ChannelInputSink) =

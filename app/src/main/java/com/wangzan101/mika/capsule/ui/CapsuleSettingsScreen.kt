@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule.ui
 
 import com.wangzan101.mika.assistant.ui.AssistantRoleRow
@@ -39,12 +40,12 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import kotlin.math.roundToInt
 
-/** 设置 › 悬浮胶囊的文字。 */
+/** Text for Settings › Floating capsule. */
 object CapsuleSettingsCopy {
     val TITLE: String get() = tr(R.string.capsule_settings_title)
     val SUBTITLE: String get() = tr(R.string.capsule_settings_sub)
     val FOOTNOTE: String get() = tr(R.string.capsule_settings_foot)
-    /** 系统可能关掉后台的 App,胶囊跟着不见:请用户在系统设置里放行。 */
+    /** The system may kill apps in the background and the capsule disappears with them: ask the user to allow it in the system settings. */
     val BACKGROUND: String get() = tr(R.string.capsule_settings_background)
     val IDLE_OPACITY: String get() = tr(R.string.capsule_idle_opacity)
     val IDLE_OPACITY_DETAIL: String get() = tr(R.string.capsule_idle_opacity_detail)
@@ -71,7 +72,7 @@ object CapsuleSettingsCopy {
     }
 }
 
-/** 设置 › 悬浮胶囊:关闭 / 有任务时显示(默认) / 一直显示,选了当场生效;静置不透明度与展开卡片的大小;点开胶囊后的入口([onOpenEntries] 进那一页)。 */
+/** Settings › Floating capsule: Off / show when there is a task (default) / always show, applied as soon as chosen; idle opacity and the size of the expanded card; capsule shortcuts ([onOpenEntries] opens that page). */
 @Composable
 fun CapsuleScreen(
     mode: CapsuleMode,

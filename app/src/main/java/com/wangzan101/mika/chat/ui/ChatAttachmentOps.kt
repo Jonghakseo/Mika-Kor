@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 import com.wangzan101.mika.chat.SharedDraft
 import com.wangzan101.mika.chat.SharedDraftAttachment
@@ -12,7 +13,7 @@ import com.wangzan101.mika.files.ui.LibraryFileHandle
 import com.wangzan101.mika.files.ui.LibraryMergeResult
 import com.wangzan101.mika.files.ui.LibraryStaged
 
-/** 输入框上方的附件:相机相册文件、设备文件、文件库。 */
+/** Attachments above the composer: camera, photos and files, device files, file library. */
 internal class ChatAttachmentOps(private val vm: ChatViewModel, private val session: ChatSession) {
     private val _ui = session._ui
     private val drafts = session.drafts
@@ -30,13 +31,13 @@ internal class ChatAttachmentOps(private val vm: ChatViewModel, private val sess
     private val describeAttachments = vm.describeAttachments
     private val sharedDrafts = vm.sharedDrafts
 
-    /** 从相机、相册、文件选择器拿到的文件:能加附件时(见 [ChatSession.canAttach])、沙箱就绪时才收;读出名字和大小后挂在输入框上方,随下一句话发出去。 */
+    /** Files obtained from the camera, the photo library or the file picker: accepted only when attachments can be added (see [ChatSession.canAttach]) and the sandbox is ready; after reading the name and size they are attached above the composer and sent with the next message. */
     fun attach(uris: List<String>, conversationId: String? = _ui.value.conversationId) {
         if (uris.isEmpty() || conversationId != _ui.value.conversationId || !session.canAttach(_ui.value)) return
         val id = session.draftConversation()
         val sharedBefore = _ui.value.sharedDraft
         val serialBefore = sharedDraftSerial
-        // 不走前台时(没接前台、子任务的对话)附件随新任务直接开:读文件期间这条会话开始了任务就不收了;走前台时有没有任务在跑都收
+        // When not going through the front desk (front desk not connected, subtask conversations), attachments start a new task directly: if this conversation starts a task while the files are being read, they are no longer accepted; when going through the front desk they are accepted whether or not a task is running
         val wasIdle = vm.deskFor(id) == null && _ui.value.composer == ComposerMode.Idle
         scope.launch {
             val items = try { describeAttachments(uris) } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
@@ -93,10 +94,10 @@ internal class ChatAttachmentOps(private val vm: ChatViewModel, private val sess
         job.invokeOnCompletion { deviceImports.remove(conversationId, job) }
     }
 
-    /** 为当前新会话分配草稿编号；调用方在主线程调用。 */
+    /** Allocates a draft ID for the current new conversation; callers call it on the main thread. */
     fun libraryTargetConversation(): String = session.draftConversation()
 
-    /** 目标草稿此刻能不能收文件库的文件；不能时返回 null。调用方在主线程调用。 */
+    /** Whether the target draft can accept file library files at this moment; returns null when it can't. Callers call it on the main thread. */
     private fun libraryDraft(conversationId: String): ComposerDraft? {
         if (conversationId.isBlank() || conversationId in _deleted.value || conversationId in deleting || !sandboxReady.value)
             return null
@@ -108,8 +109,8 @@ internal class ChatAttachmentOps(private val vm: ChatViewModel, private val sess
     }
 
     /**
-     * 批量加入前的规划:按传入顺序去掉目标草稿里已有的来源,再截到剩余槽位。
-     * 不复制文件；合并时会按当时的目标状态再校验一次。调用方在主线程调用。
+     * Planning before a batch add: in the given order, drop sources already in the target draft, then truncate to the remaining slots.
+     * Does not copy files; merging validates again against the target's state at that time. Callers call it on the main thread.
      */
     fun planLibraryAttachments(conversationId: String, sources: List<LibraryFileHandle>): LibraryAddPlan? {
         val draft = libraryDraft(conversationId) ?: return null
@@ -133,8 +134,8 @@ internal class ChatAttachmentOps(private val vm: ChatViewModel, private val sess
     }
 
     /**
-     * 把已经复制好的一批文件合并到目标草稿；只更新一次草稿。
-     * 收下的副本登记在 [libraryCopies] 里，没收下的当场释放。调用方在主线程调用。
+     * Merges a batch of already copied files into the target draft; the draft is updated only once.
+     * Accepted copies are registered in [libraryCopies]; ones not accepted are released immediately. Callers call it on the main thread.
      */
     fun addLibraryAttachments(conversationId: String, items: List<LibraryStaged>, overLimit: Int = 0): LibraryMergeResult {
         val draft = libraryDraft(conversationId)
@@ -176,7 +177,7 @@ internal class ChatAttachmentOps(private val vm: ChatViewModel, private val sess
         return LibraryMergeResult(added, duplicates, full, unavailable = false)
     }
 
-    /** 合并文件库副本到指定会话的草稿，不切换会话或覆盖已有内容。调用方在主线程调用。 */
+    /** Merges a file library copy into the draft of the given conversation, without switching conversations or overwriting existing content. Callers call it on the main thread. */
     fun addLibraryAttachment(conversationId: String, item: PendingAttachment, source: LibraryFileHandle? = null,
                              release: () -> Unit = {}): LibraryAttachmentResult {
         val draft = libraryDraft(conversationId) ?: return LibraryAttachmentResult.Unavailable
@@ -197,7 +198,7 @@ internal class ChatAttachmentOps(private val vm: ChatViewModel, private val sess
         return LibraryAttachmentResult.Added
     }
 
-    /** 面板里最近的照片点一下:选上或取消;已经满了返回 false。 */
+    /** A tap on a recent photo in the panel: select or deselect; returns false when already full. */
     fun toggleAttachment(item: PendingAttachment): Boolean {
         val ui = _ui.value
         if (!session.canAttach(ui)) return true

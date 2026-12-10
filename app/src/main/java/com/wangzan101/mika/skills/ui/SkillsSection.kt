@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.skills.ui
 
 import com.wangzan101.mika.R
@@ -59,9 +60,9 @@ import com.wangzan101.mika.memory.ui.SkillRow
 import com.wangzan101.mika.memory.ui.SkillsUi
 
 /**
- * 技能相关的两块内容。[pending] 为假是「技能」段:已收下的个人技能(开关即启用/停用)和在用的 App 知识;
- * 为真是「待确认」段里的部分:新技能草稿(看全文、改一改再收下、收下、不要)和 App 知识草稿。
- * 个人技能可以分享全文出去,别人分享来的全文从「导入技能」粘进来,先进「待确认」(#165)。
+ * The two skill-related blocks. When [pending] is false, it is the "Skills" section: accepted personal skills (the switch enables/disables them) and app knowledge in use;
+ * when true, it is part of the "To review" section: new skill drafts (read the full text, edit before accepting, accept, reject) and app knowledge drafts.
+ * Personal skills can be shared out as full text; full text shared by others is pasted in through "Import a skill" and goes to "To review" first (#165).
  */
 @Composable
 internal fun SkillsSection(vm: MemoryViewModel, ui: SkillsUi, pending: Boolean, onMarket: () -> Unit = {}, onImport: (() -> Unit)? = null) {
@@ -142,7 +143,7 @@ internal fun SkillsSection(vm: MemoryViewModel, ui: SkillsUi, pending: Boolean, 
             listOfNotNull(
                 SheetAction(if (viewing == s.id) stringResource(R.string.skills_hide_full) else stringResource(R.string.skills_view_full)) { toggle(s.id) },
                 SheetAction(stringResource(R.string.skills_edit_full)) { editingSkill = s },
-                // 原样导入的技能带着附件,只分享成 zip;Mika 自己的技能两种都行
+                // Skills imported as is carry attachments and are shared only as a zip; Mika's own skills can be shared either way
                 if (!s.standard) SheetAction(stringResource(R.string.skills_share)) {
                     val send = Intent(Intent.ACTION_SEND).setType("text/plain")
                         .putExtra(Intent.EXTRA_SUBJECT, s.display).putExtra(Intent.EXTRA_TEXT, SkillImport.shareable(s.markdown))
@@ -231,7 +232,7 @@ internal fun SkillsSection(vm: MemoryViewModel, ui: SkillsUi, pending: Boolean, 
     }
 }
 
-/** 一条 App 知识:点开看全文;草稿可收下试用,没核实的可归档;被试用中的修订暂时顶替的那份只看不动。 */
+/** One app knowledge item: tap to read the full text; a draft can be accepted for trial, an unverified one can be archived; a copy temporarily replaced by a revision on trial is view-only. */
 @Composable
 private fun AppKnowledgeItem(vm: MemoryViewModel, row: AppKnowledgeRow, first: Boolean, expanded: Boolean, onToggle: () -> Unit) {
     val stage = if (row.replaced) tr(R.string.skills_app_replaced) else when (row.stage) {
@@ -253,7 +254,7 @@ private fun AppKnowledgeItem(vm: MemoryViewModel, row: AppKnowledgeRow, first: B
     }
 }
 
-/** 技能行下面:更新草稿改了哪几行,展开时再加全文(导入的另列来源、附件和导入时的修正)。 */
+/** Below a skill row: which lines an update draft changed, plus the full text when expanded (imported skills also list the source, attachments and fixes made at import). */
 @Composable
 private fun SkillBody(r: SkillRow, expanded: Boolean) = ChangesAndText(r.changedLines, expanded) {
     val body = remember(r.markdown) { if (r.standard) SkillMeta.of(r.markdown).body.ifBlank { r.markdown } else skillPreviewBody(r.markdown) }
@@ -266,7 +267,7 @@ private fun SkillBody(r: SkillRow, expanded: Boolean) = ChangesAndText(r.changed
     SkillReadingView(body)
 }
 
-/** 查上游更新:没变说一声;变了列出改了的行和文件,用户点「更新」才整份换掉(旧版归档,可恢复)。 */
+/** Check upstream for updates: say so if nothing changed; if it changed, list the changed lines and files, and replace it whole only when the user taps "Update" (the old version is archived and restorable). */
 @Composable
 private fun UpdateDialog(vm: MemoryViewModel, row: SkillRow, onDone: () -> Unit) {
     val flow = vm.importFlow ?: return onDone()
@@ -324,7 +325,7 @@ internal fun skillPreviewBody(markdown: String): String {
     return if (metadata["name"] is String && body.isNotBlank()) body else markdown
 }
 
-/** 一行下面:这份草稿改了哪几行([changed]),展开时再加全文。 */
+/** Below a row: which lines this draft changed ([changed]), plus the full text when expanded. */
 @Composable
 private fun ChangesAndText(changed: List<String>, expanded: Boolean, content: @Composable () -> Unit) {
     val c = MikaTheme.colors

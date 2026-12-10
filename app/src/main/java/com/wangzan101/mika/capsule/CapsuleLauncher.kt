@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import androidx.annotation.StringRes
@@ -8,21 +9,21 @@ import com.wangzan101.mika.settings.RecommendedTask
 import com.wangzan101.mika.settings.TaskTemplate
 
 /**
- * 点开胶囊后扇形里能放进固定四格的入口;[Saved] 是某一条常用任务、[MiniApp] 是某一个小应用(编号都在 [LaunchSlot.taskId])。
- * 只往后加:存下的写法按名字认,旧的写法照旧读得回。
+ * Shortcuts that can be put in the four fixed slots of the arc after tapping the capsule; [Saved] is one saved task and [MiniApp] is one mini app (both IDs are in [LaunchSlot.taskId]).
+ * Only append: the stored form is matched by name, so old stored forms still read back.
  */
 enum class LaunchEntry { AskScreen, Talk, Type, Favorites, NewChat, VoiceCall, Teach, OpenMika, Saved, MiniApp;
-    /** 这一格要带编号([LaunchSlot.taskId]):常用任务、小应用。 */
+    /** This slot carries an ID ([LaunchSlot.taskId]): saved task, mini app. */
     val hasId: Boolean get() = this == Saved || this == MiniApp
 }
 
-/** 点了一条常用任务:[Send] 直接发出,[Fill] 先在卡片里填好待填的空再发。 */
+/** A saved task was tapped: [Send] sends it directly, [Fill] first fills in its blanks in the card, then sends. */
 enum class SavedAction { Send, Fill }
 
 /**
- * 卡片里填一条常用任务的空,规则和对话页的 TaskFillDialog 一样:[fields] 是提示词里的待填项,最多
- * [TaskTemplate.MAX_FIELDS] 个([tooMany] 时一项都不让发);[values] 和 [fields] 一一对应。
- * 每一项都填了(只有空格不算)才有 [text],就是填好的提示词,不会带着 `{{…}}` 发出去;否则为 null,发送键点不了。
+ * Filling in a saved task's blanks in the card, same rules as the chat screen's TaskFillDialog: [fields] are the blanks in the prompt, at most
+ * [TaskTemplate.MAX_FIELDS] of them (with [tooMany] none may be sent); [values] corresponds to [fields] one to one.
+ * Only when every field is filled (spaces alone do not count) is there a [text], the filled-in prompt, which never goes out with `{{…}}`; otherwise null and the send key cannot be tapped.
  */
 data class SavedFill(val task: RecommendedTask, val values: List<String> = List(shownFields(task).size) { "" }) {
     val fields: List<String> get() = shownFields(task)
@@ -34,51 +35,51 @@ data class SavedFill(val task: RecommendedTask, val values: List<String> = List(
 
 private fun shownFields(task: RecommendedTask) = TaskTemplate.fields(task.prompt).take(TaskTemplate.MAX_FIELDS)
 
-/** 固定四格里的一格:[entry] 是 [LaunchEntry.Saved] 时 [taskId] 是那条常用任务的编号,是 [LaunchEntry.MiniApp] 时是小应用的编号,其余为 null。 */
+/** One of the four fixed slots: when [entry] is [LaunchEntry.Saved], [taskId] is that saved task's ID; when it is [LaunchEntry.MiniApp], it is the mini app's ID; otherwise null. */
 data class LaunchSlot(val entry: LaunchEntry, val taskId: String? = null)
 
-/** 长按胶囊做什么:[Talk] 按住说话;[Ignore] 什么都不做(关了「长按胶囊直接说话」);[Tap] 照旧当成点了一下(本来就说不了话时)。 */
+/** What holding the capsule does: [Talk] hold to talk; [Ignore] nothing ("Hold capsule to talk" is off); [Tap] treated as a tap as before (when talking is not possible anyway). */
 enum class CapsuleLongPress { Talk, Ignore, Tap }
 
-/** 扇形里的一个按钮,从上到下:状态入口(有事时才有)、还没看的结果、固定四格、隐藏。 */
+/** A button in the arc, from top to bottom: status shortcut (only when something is going on), unseen results, the four fixed slots, hide. */
 sealed interface ArcItem {
-    /** 胶囊此刻说的那件事:[title] 是那件事的标题,[count] 只在 [CapsuleKind.Notice] 时有(还没看的提醒条数)。文字见 [CapsuleLauncher.statusLabel]。 */
+    /** What the capsule is currently about: [title] is that item's title; [count] is only set for [CapsuleKind.Notice] (number of unseen notices). For the text see [CapsuleLauncher.statusLabel]. */
     data class Status(val kind: CapsuleKind, val title: String?, val count: Int = 0) : ArcItem
 
     /**
-     * 办完了、还没看过的那件(见 [CapsuleModel.unseen]):胶囊已经回到别的样子(空闲、在跑新的一件)也还在,
-     * 点了打开 [conversationId] 那个对话的卡片。[kind] 是办好了 / 没办成 / 停了,字和图标同状态入口的「看结果」。
+     * The finished, not-yet-seen one (see [CapsuleModel.unseen]): it stays even after the capsule has gone back to another look (idle, running a new one);
+     * tapping opens the card for conversation [conversationId]. [kind] is done / didn't work out / stopped; text and icon match the status shortcut's "See result".
      */
     data class Result(val kind: CapsuleKind, val title: String?, val conversationId: String) : ArcItem {
         val status: Status get() = Status(kind, title)
     }
 
-    /** 固定四格里的一格;[label] 是按钮旁给人看的字(常用任务用它的标题)。 */
+    /** One of the four fixed slots; [label] is the text shown next to the button (a saved task uses its title). */
     data class Slot(val slot: LaunchSlot, val label: String) : ArcItem
 
-    /** 是不是「问这一屏」这一格:只有这一格长按才进区域截图,别的入口没有。 */
+    /** Whether this is the "Ask about this screen" slot: only holding this slot enters region capture; the other shortcuts do not. */
     fun isAskScreen(): Boolean = this is Slot && slot.entry == LaunchEntry.AskScreen
 
-    /** 收起胶囊。不能换、不能删。 */
+    /** Hide the capsule. Cannot be swapped or removed. */
     data object Hide : ArcItem
 }
 
 /**
- * 扇形入口的纯逻辑:固定四格怎么存、此刻拼出哪些按钮、固定四格发给哪个对话。不读盘。
+ * Pure logic of the arc shortcuts: how the four fixed slots are stored, which buttons are assembled right now, and which conversation the four fixed slots send to. No disk reads.
  */
 object CapsuleLauncher {
-    /** 没设过、读不出时的四格:问这一屏、说话、打字、常用任务。 */
+    /** The four slots when never set or unreadable: Ask about this screen, Talk, Type, Saved tasks. */
     val DEFAULT: List<LaunchSlot> = listOf(LaunchEntry.AskScreen, LaunchEntry.Talk, LaunchEntry.Type, LaunchEntry.Favorites).map { LaunchSlot(it) }
 
     private const val SLOTS = 4
 
-    /** 读回存下的四格(格式见 [format]);读不出、不是四个、有重复时整份回 [DEFAULT],不拼半份。 */
+    /** Read back the stored four slots (format see [format]); if unreadable, not exactly four, or with duplicates, return [DEFAULT] as a whole, never a partial set. */
     fun parse(raw: String?): List<LaunchSlot> {
         val slots = raw?.split(',')?.map { slot(it) ?: return DEFAULT } ?: return DEFAULT
         return if (slots.size == SLOTS && slots.distinct().size == SLOTS) slots else DEFAULT
     }
 
-    /** 存成 `AskScreen,Talk,Type,Saved:<编号>`;小应用那格是 `MiniApp:<编号>`。 */
+    /** Stored as `AskScreen,Talk,Type,Saved:<ID>`; a mini app slot is `MiniApp:<ID>`. */
     fun format(slots: List<LaunchSlot>): String =
         slots.joinToString(",") { if (it.entry.hasId) "${it.entry.name}:${it.taskId}" else it.entry.name }
 
@@ -94,8 +95,8 @@ object CapsuleLauncher {
     }
 
     /**
-     * 读屏念的「点一下胶囊做什么」:胶囊上闪着一句、点它打开 Mika 时是打开 Mika;出扇形的样子([opensArc])是展开入口;
-     * 急事、交到你手上时照旧是展开看这件事。
+     * What the screen reader announces for "tap the capsule": when a sentence is flashing on the capsule and tapping opens Mika, it is Open Mika; in the arc-opening look ([opensArc]) it is Open shortcuts;
+     * for urgent items and when the app is handed to you, it is still expanding to see that item.
      */
     fun tapLabel(kind: CapsuleKind, noteOpensMika: Boolean): String = when {
         noteOpensMika -> tr(R.string.capsule_voice_open)
@@ -103,14 +104,14 @@ object CapsuleLauncher {
         else -> tr(R.string.capsule_expand)
     }
 
-    /** 点胶囊出不出扇形:有急事、App 已交到你手上时照旧直接展开卡片。 */
+    /** Whether tapping the capsule opens the arc: for urgent items, or when the app has been handed to you, it still expands the card directly. */
     fun opensArc(kind: CapsuleKind): Boolean = !kind.needsYou && kind != CapsuleKind.HandedOver
 
     /**
-     * 此刻扇形里的按钮:状态入口([CapsuleKind.Idle] 时没有;[CapsuleKind.Notice] 时带上还没看的条数)+ 还没看的结果([unseen],
-     * 胶囊此刻说的就是那件时不重复)+ 四格([resolve]) + 隐藏。
-     * [canTalk] 为 false(没开语音)时「说话」去掉。
-     * [miniApps] 是此刻有的小应用(编号 → 名字);为 null 表示还没读到,小应用那格照留,用「小应用」兜底。
+     * The buttons in the arc right now: status shortcut (none for [CapsuleKind.Idle]; for [CapsuleKind.Notice] it carries the number of unseen notices) + unseen results ([unseen],
+     * not repeated when the capsule is currently about that one) + the four slots ([resolve]) + hide.
+     * When [canTalk] is false (voice not enabled) "Talk" is removed.
+     * [miniApps] are the mini apps that exist now (ID → name); null means not read yet, in which case the mini app slot stays, labelled "Mini apps" as the default.
      */
     fun items(view: CapsuleView.Shown, statusTitle: String?, slots: List<LaunchSlot>, saved: List<RecommendedTask>, canTalk: Boolean,
               miniApps: Map<String, String>? = null, unseen: List<CardRun> = emptyList()): List<ArcItem> {
@@ -128,14 +129,14 @@ object CapsuleLauncher {
         return listOfNotNull(status) + results + four + ArcItem.Hide
     }
 
-    /** 任务目标压成一行当入口上的标题;空白为 null。 */
+    /** Squash the task goal into one line as the title on the shortcut; null when blank. */
     fun oneLineTitle(goal: String): String? = goal.replace(Regex("\\s+"), " ").trim().takeIf { it.isNotEmpty() }
 
     /**
-     * 四格此刻实际是什么(和 [slots] 一样长):换进来的常用任务已经删了的那格,换成第一个还不在四格里的默认入口([DEFAULT]),
-     * 默认的都在了再用其他入口([EXTRA]),不和别格撞、不少一格;[canTalk] 为 false 时不换成用不了的「说话」。
-     * 设置页那一行写明换成了什么,也按这个算。小应用那格同理:[miniApps] 读到了(不为 null)而里面没有它时算删了;
-     * 还没读到时不动它。
+     * What the four slots actually are right now (same length as [slots]): a slot whose swapped-in saved task has been deleted becomes the first default shortcut not yet in the four slots ([DEFAULT]),
+     * and once all defaults are present, another shortcut ([EXTRA]), so it never collides with another slot and no slot is missing; when [canTalk] is false it does not become the unusable "Talk".
+     * The settings row that says what it was replaced with is computed the same way. The mini app slot likewise: when [miniApps] has been read (not null) and does not contain it, it counts as deleted;
+     * while not read yet, it is left alone.
      */
     fun resolve(slots: List<LaunchSlot>, saved: List<RecommendedTask>, canTalk: Boolean, miniApps: Map<String, String>? = null): List<LaunchSlot> {
         fun gone(slot: LaunchSlot) = when (slot.entry) {
@@ -151,8 +152,8 @@ object CapsuleLauncher {
     }
 
     /**
-     * 删了小应用 [appId] 时存下的四格:钉着它的那格换成 [resolve] 对删了的格子会换成的入口(还不在四格里的默认入口,再用其他入口);
-     * 别的格子不动,没钉着时原样返回。
+     * The stored four slots after mini app [appId] is deleted: the slot pinning it becomes the shortcut [resolve] would put in a deleted slot (a default shortcut not yet in the four slots, then another shortcut);
+     * other slots are untouched; returned as is when it was not pinned.
      */
     fun unpin(slots: List<LaunchSlot>, appId: String, canTalk: Boolean): List<LaunchSlot> {
         val mine = LaunchSlot(LaunchEntry.MiniApp, appId)
@@ -164,7 +165,7 @@ object CapsuleLauncher {
         }
     }
 
-    /** 状态入口旁的字:看进度、看结果(带办好了 / 没办成 / 停了)、看后台网页、看提醒几条。拿不到任务名(空白)时不带那一段。 */
+    /** Text next to the status shortcut: See progress, See result (with done / didn't work out / stopped), See background page, or the number of notices. When the task name is unavailable (blank) that part is left out. */
     fun statusLabel(item: ArcItem.Status): String {
         val title = item.title?.takeIf { it.isNotBlank() }
         fun progress() = if (title == null) tr(R.string.capsule_arc_progress_untitled) else tr(R.string.capsule_arc_progress, title)
@@ -177,63 +178,63 @@ object CapsuleLauncher {
             CapsuleKind.Cancelled -> result(R.string.capsule_stopped)
             CapsuleKind.KeptPage -> tr(R.string.capsule_arc_kept_page)
             CapsuleKind.Notice -> trPlural(R.plurals.capsule_arc_notices, item.count)
-            // 急事、交到你手上时不出扇形([opensArc]),空闲时没有状态入口([items]):走不到这里,按看进度说
+            // Urgent items and handed-to-you do not open the arc ([opensArc]), and idle has no status shortcut ([items]): never reached here, so treat as See progress
             CapsuleKind.HandedOver, CapsuleKind.NeedTakeover, CapsuleKind.NeedConfirm, CapsuleKind.NeedAnswer,
             CapsuleKind.NeedStep, CapsuleKind.Idle -> progress()
         }
     }
 
-    /** 扇形开着时胶囊变成了点它要直接展开卡片的样子(急事、交到你手上):扇形收起,不盖住那件事。 */
+    /** While the arc is open, the capsule changed to a look where tapping expands the card directly (urgent item, handed to you): the arc collapses, so it does not cover that item. */
     fun closesOnChange(open: Boolean, kind: CapsuleKind): Boolean = open && !opensArc(kind)
 
-    /** 固定四格发给哪个对话:有任务还没结束时开新对话,不插进那件事;否则是空闲卡片接着的那个([idle])。 */
+    /** Which conversation the four fixed slots send to: while a task has not ended, open a new conversation instead of cutting into it; otherwise the one the idle card continues ([idle]). */
     fun target(runs: List<CardRun>, idle: CardView.Chat): CardView.Chat = busyTarget(runs) ?: idle
 
-    /** 不用读盘就知道发给谁:有任务还没结束时就是新对话(见 [target]);否则为 null,得先读空闲卡片接着的那个。 */
+    /** Know the target without reading disk: while a task has not ended it is a new conversation (see [target]); otherwise null, and the one the idle card continues must be read first. */
     fun busyTarget(runs: List<CardRun>): CardView.Chat? =
         if (runs.any { it.kind.active }) CardView.Chat(null, fresh = true) else null
 
-    /** 点了入口、等完读盘时这一下还算不算:胶囊没了([kind] 为 null)、变成了急事或交到你手上(不出扇形的样子)就不算了。 */
+    /** Whether a tapped shortcut still counts once the disk read finishes: not when the capsule is gone ([kind] is null) or has become urgent or handed to you (a look that does not open the arc). */
     fun keepsLaunch(kind: CapsuleKind?): Boolean = kind != null && opensArc(kind)
 
-    /** 一条常用任务点了怎么办:标了要填([RecommendedTask.fillIn])、提示词里也真有待填的空才先填,否则直接发(和对话页挑法一样)。 */
+    /** What to do when a saved task is tapped: fill in first only if it is marked for filling ([RecommendedTask.fillIn]) and the prompt really has blanks; otherwise send directly (same choice as the chat screen). */
     fun savedAction(task: RecommendedTask): SavedAction =
         if (task.fillIn && TaskTemplate.fields(task.prompt).isNotEmpty()) SavedAction.Fill else SavedAction.Send
 
-    /** 能换进固定四格、又不在默认四个里的入口(常用任务另算,见 [candidates])。 */
+    /** Shortcuts that can be swapped into the four fixed slots but are not among the default four (saved tasks are counted separately, see [candidates]). */
     private val EXTRA = listOf(LaunchEntry.NewChat, LaunchEntry.VoiceCall, LaunchEntry.Teach, LaunchEntry.OpenMika).map { LaunchSlot(it) }
 
     /**
-     * 设置里点了一格时能换成什么:新对话、语音通话、教 Mika、打开 Mika、每条常用任务([saved])、默认四个里此刻不在四格的。
-     * 已在四格里的(包括点的这一格自己)不列,换上去不会和别格撞。
+     * What a slot tapped in settings can be swapped to: New chat, voice call, Teach Mika, Open Mika, each saved task ([saved]), and those of the default four not currently in the slots.
+     * Those already in the four slots (including the tapped slot itself) are not listed, so a swap never collides with another slot.
      */
     fun candidates(slots: List<LaunchSlot>, saved: List<RecommendedTask>): List<LaunchSlot> =
         (EXTRA + saved.map { LaunchSlot(LaunchEntry.Saved, it.id) } + DEFAULT).filter { it !in slots }.distinct()
 
-    /** 第 [index] 格换成 [slot]。[slot] 已在别格、[index] 不在四格里时原样返回:存下的总是四个不重复的(否则 [parse] 会整份回默认)。 */
+    /** Replace slot [index] with [slot]. Returned as is when [slot] is already in another slot or [index] is not one of the four: what is stored is always four distinct ones (otherwise [parse] would return the whole default). */
     fun replace(slots: List<LaunchSlot>, index: Int, slot: LaunchSlot): List<LaunchSlot> {
         if (index !in slots.indices || slots.withIndex().any { (i, s) -> i != index && s == slot }) return slots
         return slots.toMutableList().also { it[index] = slot }
     }
 
-    /** 一格在设置列表里的编号(拖动排序用),和存下的写法一样,例如 `Type`、`Saved:<编号>`、`MiniApp:<编号>`;四格不重复,编号也不重复。 */
+    /** A slot's key in the settings list (for drag reordering), the same as its stored form, e.g. `Type`, `Saved:<ID>`, `MiniApp:<ID>`; the four slots are distinct, so the keys are too. */
     fun key(slot: LaunchSlot): String = format(listOf(slot))
 
-    /** 按拖完的顺序 [keys](见 [key])重排四格;[keys] 不是这四格的一种排法时原样返回。 */
+    /** Reorder the four slots by the dragged order [keys] (see [key]); returned as is when [keys] is not a permutation of these four slots. */
     fun reorder(slots: List<LaunchSlot>, keys: List<String>): List<LaunchSlot> {
         val byKey = slots.associateBy(::key)
         if (keys.size != slots.size || keys.toSet() != byKey.keys) return slots
         return keys.map(byKey::getValue)
     }
 
-    /** 长按胶囊做什么:说不了话([canTalk] 为 false)时照旧是点按;能说话时看「长按胶囊直接说话」开没开([holdToTalk]),关了什么都不做。 */
+    /** What holding the capsule does: when talking is not possible ([canTalk] is false) it is a tap as before; when it is, it depends on whether "Hold capsule to talk" is on ([holdToTalk]); when off it does nothing. */
     fun longPress(canTalk: Boolean, holdToTalk: Boolean): CapsuleLongPress = when {
         !canTalk -> CapsuleLongPress.Tap
         holdToTalk -> CapsuleLongPress.Talk
         else -> CapsuleLongPress.Ignore
     }
 
-    /** 固定四格里一个入口的名字(设置页、扇形共用);[LaunchEntry.Saved] 要用那条常用任务的标题,这里只给个兜底。 */
+    /** Name of a shortcut in the four fixed slots (shared by settings and the arc); [LaunchEntry.Saved] should use that saved task's title, this only gives a default. */
     fun label(entry: LaunchEntry): String = when (entry) {
         LaunchEntry.AskScreen -> tr(R.string.capsule_arc_ask_screen)
         LaunchEntry.Talk -> tr(R.string.capsule_arc_talk)
@@ -243,9 +244,9 @@ object CapsuleLauncher {
         LaunchEntry.VoiceCall -> tr(R.string.capsule_arc_voice_call)
         LaunchEntry.Teach -> tr(R.string.capsule_arc_teach)
         LaunchEntry.OpenMika -> tr(R.string.capsule_arc_open_mika)
-        // 常用任务那格用任务标题,见 [items];走到这里说明调用方没带标题
+        // A saved task slot uses the task title, see [items]; reaching here means the caller did not pass a title
         LaunchEntry.Saved -> tr(R.string.recommendations_title)
-        // 小应用那格用它的名字,见 [items];名字还没读到时用这个
+        // A mini app slot uses its name, see [items]; this is used while the name has not been read yet
         LaunchEntry.MiniApp -> tr(R.string.miniapp_flag_title)
     }
 }

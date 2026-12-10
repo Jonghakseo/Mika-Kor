@@ -20,7 +20,7 @@ data class CallConfig(
     val credentialsConfigured: Boolean = false,
     /** Explicit consent: a post-call transcript will be sent to the currently selected main model. */
     val summaryEnabled: Boolean = false,
-    /** 本地双向通话录音(#820):默认关,只存在本机。 */
+    /** Local two-way call recording (#820): off by default, stored only on this phone. */
     val recordAudio: Boolean = false,
     val greeting: String = CallPolicy.DEFAULT_GREETING,
     val systemPrompt: String = "",
@@ -54,7 +54,7 @@ internal object CallPolicy {
     const val DEFAULT_SECONDS = 600
     const val MIN_SECONDS = 15
     const val MAX_SECONDS = 600
-    /** 到上限前多久注入道别(毫秒):道别句不长,这点提前量够说完播完。 */
+    /** How long before the limit to inject the goodbye (milliseconds): the goodbye line is short, so this lead is enough to say and play it fully. */
     const val CLOSING_LEAD_MS = 15_000L
     /** Fallback closing line for JVM unit tests without Android Resources. */
     const val CLOSING_LINE = "Our time is almost up, let's wrap up here. Goodbye."
@@ -64,14 +64,14 @@ internal object CallPolicy {
         return runCatching { com.wangzan101.mika.i18n.tr(com.wangzan101.mika.R.string.calls_closing_line) }.getOrElse { fallback }
     }
 
-    /** 到时上限挂断未被确认时的重试次数。 */
+    /** Number of retries when the hang-up at the time limit is not confirmed. */
     const val HANGUP_ATTEMPTS = 3
 
-    /** 0 = 不限时长;正数按 [MIN_SECONDS]..[MAX_SECONDS] 收拢。 */
+    /** 0 = no time limit; positive values are clamped to [MIN_SECONDS]..[MAX_SECONDS]. */
     fun clampCallSeconds(seconds: Int): Int =
         if (seconds <= 0) 0 else seconds.coerceIn(MIN_SECONDS, MAX_SECONDS)
 
-    /** 到点前注入道别的延迟;不限时长( null )或剩余时间连道别都不够时不安排。 */
+    /** Delay for injecting the goodbye before time is up; not scheduled when there is no time limit ( null ) or the remaining time isn't even enough for the goodbye. */
     fun closingDelayMs(remainingMs: Long?): Long? =
         remainingMs?.takeIf { it > CLOSING_LEAD_MS }?.minus(CLOSING_LEAD_MS)
 

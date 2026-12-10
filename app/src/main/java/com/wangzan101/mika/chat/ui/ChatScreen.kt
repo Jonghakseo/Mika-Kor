@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import androidx.compose.foundation.gestures.scrollBy
@@ -107,9 +108,9 @@ import com.wangzan101.mika.voice.ui.voiceDim
 import com.wangzan101.mika.workflow.ui.WorkflowsScreen
 
 /**
- * 对话页:顶栏(左边打开侧栏、中间对话标题和此刻在做什么、右边新对话),对话在顶栏和玻璃输入栏之间滚动。
- * 进行中是一行状态加一条竖线步骤,不套卡片;要你处理时停在当前步,下面一张白卡;完成后过程收成一行,回答直接排在背景上。
- * Agent 的虚拟屏以悬浮小窗([AgentPip])盖在对话上,不占布局。
+ * Chat screen: top bar (open the sidebar on the left, conversation title and what's happening now in the middle, new chat on the right); the conversation scrolls between the top bar and the glass input bar.
+ * In progress it is a status line plus a vertical-line step list, not wrapped in a card; when it needs you it stops at the current step with a white card below; when done the process folds into one line and the answer sits directly on the background.
+ * The agent's virtual display covers the conversation as a floating small window ([AgentPip]), taking no layout space.
  */
 @Composable
 fun ChatScreen(
@@ -117,46 +118,46 @@ fun ChatScreen(
     check: Prerequisites.Check,
     frames: StateFlow<Bitmap?>,
     webOpen: StateFlow<Boolean>,
-    /** 小窗直接操作的入口(点/滑/返回注入到虚拟屏);屏没建好或任务结束时为 null。 */
+    /** Entry point for operating the small window directly (tap/swipe/back injected into the virtual display); null when the display isn't ready or the task has ended. */
     pipInput: StateFlow<com.wangzan101.mika.cap.phone.display.PipInput?> = MutableStateFlow(null),
-    /** 此刻有虚拟屏(或开着网页)的任务所在的会话:前台派出去的事有画面时小窗跟它。 */
+    /** Conversations whose tasks currently have a virtual display (or an open web page): when something the front desk dispatched has a frame, the small window follows it. */
     screens: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
-    /** 小窗目标 App 的声音被用户恢复过:声音按钮显示「静音」,否则「恢复声音」。 */
+    /** The user turned the sound of the small window's target app back on: the sound button shows "Turn sound off", otherwise "Turn sound back on". */
     pipSoundOn: StateFlow<Boolean> = MutableStateFlow(false),
-    /** 用户在设置里开了「允许我在小窗里直接操作」。 */
+    /** The user turned on "Operate the small view directly" in settings. */
     pipOperateEnabled: Boolean = false,
     reduceMotion: Boolean,
-    /** 左上角菜单:打开侧栏。 */
+    /** Top-left menu: open the sidebar. */
     onOpenDrawer: () -> Unit,
-    /** 被拦下的提示里的「去设置」。 */
+    /** "Open Settings" in the blocked notice. */
     openSettings: () -> Unit,
-    /** 用量面板里的「查看 Token 用量」:跳到设置里的 Token 用量页。 */
+    /** "View token usage" in the usage panel: jumps to the token usage page in settings. */
     openUsage: () -> Unit = {},
-    /** 「＋」面板里的「浏览器」:打开内置浏览器。 */
+    /** "Browser" in the "+" panel: opens the built-in browser. */
     onOpenBrowser: () -> Unit = {},
     openRun: (String) -> Unit = {},
-    /** 任务要用手机而手机操作没准备好:在那轮问答下面放一行去设置(配不上具体轮次时挂在最后)。 */
+    /** The task needs the phone but phone control isn't ready: put a go-to-settings row below that question and answer (attached at the end when no specific turn matches). */
     phoneSetupNeed: com.wangzan101.mika.cap.phone.setup.PhoneSetupPrompt.Need? = null,
     openPhoneSetup: () -> Unit = {},
-    /** 输入栏按住说话从这里开会话;null 时只能打字。 */
+    /** Hold to talk in the input bar starts a session from here; when null, only typing is possible. */
     voice: VoiceSource? = null,
-    /** 「还不能语音输入」里的「去选」。 */
+    /** "Pick one" in "Voice input isn't ready". */
     openSpeechModel: () -> Unit = {},
-    /** 「还不能语音输入」里的「下载离线语音包」。 */
+    /** "Download an offline voice pack" in "Voice input isn't ready". */
     openVoicePacks: () -> Unit = {},
-    /** 输入框里还没发出的字，交给「教 Mika」预填，不会自己开始。 */
+    /** Unsent text in the composer, handed to "Teach Mika" as a prefill; it doesn't start by itself. */
     onOpenTeach: (String) -> Unit = {},
-    /** 首页推荐任务。不传时用本机保存的那一份;测试传入单独的存储,避免改到用户的数据。 */
+    /** Recommended tasks on the home page. When not passed, the copy saved on this phone is used; tests pass a separate store to avoid changing the user's data. */
     recommendations: RecommendedTaskStore? = null,
     checklists: SavedChecklistStore? = null,
     workflows: com.wangzan101.mika.workflow.WorkflowRuntime? = null,
-    /** 人格选择器里的「管理人格」:打开设置里的人格页。 */
+    /** "Manage personas" in the persona picker: opens the persona page in settings. */
     onOpenPersonas: () -> Unit = {},
-    /** 输入栏的听筒按钮:进语音通话;为 null 时不显示(正常常驻,不可用时进门禁页引导)。 */
+    /** Handset button in the input bar: starts a voice call; not shown when null (normally always shown; when unavailable it leads to a gate page). */
     onVoiceCall: (() -> Unit)? = null,
-    /** 前台派出的一件的「查看详细过程」:打开它这次运行的过程,找不到运行时打开它的对话(阶段决定认哪次运行)。 */
+    /** "See the full process" for one thing the front desk dispatched: opens the process of this run; if the run can't be found, opens its conversation (the phase decides which run is meant). */
     openDeskRun: (taskId: String, phase: com.wangzan101.mika.core.frontdesk.DeskTaskPhase) -> Unit = { _, _ -> },
-    /** 右上角 ⋯ 里的「通话设置」。 */
+    /** "Call settings" in the ⋯ at the top right. */
     openCallSettings: () -> Unit = {},
 ) {
     val checklistStore = checklists ?: (LocalContext.current.applicationContext as? MikaApp)?.savedChecklists
@@ -186,12 +187,12 @@ fun ChatScreen(
     val calls = remember(ui.exchanges, callLog) { callMarks(ui.exchanges, callLog) }
     val others by vm.otherRunning.collectAsState()
     val keptAny by vm.keptPage.collectAsState()
-    // 只管这个对话留下的那一页
+    // Only handle the page kept by this conversation
     val kept = keptAny?.takeIf { it.conversationId == ui.conversationId }
     val live by frames.collectAsState()
     val webLive by webOpen.collectAsState()
     val pipInputLive by pipInput.collectAsState()
-    // 任务一结束虚拟屏就释放了;完成时小窗还要停留几秒打勾,继续显示最后一帧
+    // The virtual display is released as soon as the task ends; on completion the small window still stays a few seconds to show a check mark, so keep showing the last frame
     var lastFrame by remember { mutableStateOf<Bitmap?>(null) }
     var lastFrameWasWeb by remember { mutableStateOf(false) }
     LaunchedEffect(live, webLive, ui.pip.mode) {
@@ -203,8 +204,8 @@ fun ChatScreen(
     }
     val frame = live ?: lastFrame.takeIf { ui.pip.visible && ui.pip.mode == PipMode.Done }
     val webContent = if (ui.pip.mode == PipMode.Done) lastFrameWasWeb else webLive
-    // 前台接的会话自己没有任务在跑时,小窗跟它派出去的事:在做或要你处理、有画面的几件里,要你处理的优先,再取最近动过的;
-    // 让服务显示它,画面跟着换。放大、关掉记在页面里,按事情分开;不止一件在办时小窗上写是哪件
+    // When the conversation the front desk took has no running task of its own, the small window follows what it dispatched: among those in progress or needing you that have a frame, needing you first, then the most recently active;
+    // make the service show it, and the frame switches with it. Expand and close are remembered on the page, separately per task; when more than one is in progress, the small window says which one
     val screenTasks by screens.collectAsState()
     val deskPip = if (ui.pip.visible) null else ui.deskTasks
         .filter { (it.state == DeskTaskPhase.Running || it.state == DeskTaskPhase.NeedsYou) && it.taskId in screenTasks }
@@ -220,13 +221,13 @@ fun ChatScreen(
         )
     } ?: ui.pip
     val pipLabel = deskPip?.title?.takeIf { trayOrder(ui.deskTasks).size > 1 }
-    // 注册文字的 Android 状态保存;平时由进程内的 ViewModel 管理完整会话草稿。
+    // Register the text for Android state saving; normally the in-process ViewModel manages the full conversation drafts.
     rememberSaveable(vm, saver = androidx.compose.runtime.saveable.listSaver(
         save = { model: ChatViewModel -> model.saveDraftTexts() },
         restore = { saved -> vm.also { it.restoreDraftTexts(saved) } },
     )) { vm }
     val input = ui.input
-    // 推荐任务可以直接填进空输入框;已有内容时先确认,不能因误触把草稿换掉。
+    // A recommended task can be filled straight into an empty composer; when it already has content, confirm first, so a mis-tap can't replace the draft.
     var pendingExample by rememberSaveable(ui.conversationId) { mutableStateOf<String?>(null) }
     var showUsage by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
     var showRecords by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
@@ -236,7 +237,7 @@ fun ChatScreen(
     var checklistIncoming by remember(ui.conversationId) { mutableStateOf<ChecklistSource?>(null) }
     var pendingChecklistDraft by remember(ui.conversationId) { mutableStateOf<String?>(null) }
     var showWorkflows by rememberSaveable { mutableStateOf(false) }
-    // 面板开着时选照片会把首页的草稿提升成对话(id 从 null 变成新值),所以不跟对话 id 绑;换对话时用户本来就会先关掉
+    // Picking a photo while the panel is open promotes the home page draft to a conversation (id goes from null to a new value), so it isn't tied to the conversation id; the user closes it anyway before switching conversations
     var showPlus by rememberSaveable { mutableStateOf(false) }
     var showMainModel by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
     var showThinking by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
@@ -258,14 +259,14 @@ fun ChatScreen(
     var voiceHolding by remember { mutableStateOf(false) }
     var editRequest by remember { mutableIntStateOf(0) }
     var composerHeight by rememberSaveable { mutableIntStateOf(0) }
-    // 输入框有没有焦点:空对话的星云和示例跟它同步进退(收键盘的动画不用等)
+    // Whether the composer has focus: the empty conversation's nebula and examples come and go in sync with it (no waiting for the keyboard-hide animation)
     var composerFocused by remember { mutableStateOf(false) }
     var topHeight by rememberSaveable { mutableIntStateOf(0) }
     val density = LocalDensity.current
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
-    // 从搜索或文件库跳过来时,短暂高亮目标行;新跳转带新 serial,会重新计时。
+    // When jumping here from search or the file library, briefly highlight the target row; a new jump carries a new serial and restarts the timer.
     var jumpHighlight by remember { mutableStateOf<ChatJump?>(null) }
     LaunchedEffect(jumpHighlight) {
         val active = jumpHighlight ?: return@LaunchedEffect
@@ -283,7 +284,7 @@ fun ChatScreen(
         if (cardFlash == active) cardFlash = null
     }
 
-    // 只有原本跟着最新消息时才继续跟随。这个状态与列表位置一起跨页面保存。
+    // Keep following only if it was following the latest message already. This state is saved across pages together with the list position.
     var followingTail by rememberSaveable { mutableStateOf(true) }
     var scrollingToBottom by remember(ui.conversationId) { mutableStateOf(false) }
     var scrollToBottomJob by remember(ui.conversationId) { mutableStateOf<Job?>(null) }
@@ -298,11 +299,11 @@ fun ChatScreen(
         }
     }
 
-    // 返回聊天时同一条内容不重新滚动；新进展仅在跟随末尾时滚动。
-    // 目标行直接由当前 UI 状态计算:layoutInfo 还是上一帧的测量结果,发送后立即读它会滚到旧的末尾。
+    // When returning to the chat, the same content isn't scrolled again; new progress scrolls only when following the end.
+    // The target row is computed directly from the current UI state: layoutInfo is still the previous frame's measurement, and reading it right after sending would scroll to the old end.
     val last = ui.exchanges.lastOrNull()
     val setupRow = phoneSetupRow(phoneSetupNeed, ui.conversationId, ui.exchanges)
-    // 前台派出去、此刻在等你的几件:对话末尾各一张问题卡
+    // Things the front desk dispatched that are waiting for you right now: one question card each at the end of the conversation
     val needs = ui.deskTasks.filter { it.need != null }.map { it.taskId }
     val rowCount = chatItemCount(ui.exchanges, kept, setupRow, hasBlocked = ui.blocked != null, calls, needs)
     val canScrollForward by remember { derivedStateOf { listState.canScrollForward } }
@@ -310,7 +311,7 @@ fun ChatScreen(
     val scrollMarker = "${ui.conversationId}:${ui.exchanges.size}:${last?.steps?.size}:${last?.steers?.size}:${last?.status?.hashCode()}:${ui.blocked?.hashCode()}" +
         ":${callLog.size}:${callLog.lastOrNull()?.endMs}"
     val jump = pendingJump?.takeIf { it.conversationId == ui.conversationId }
-    // 目标行的高亮:只在目标还是当前对话时算。
+    // Highlight of the target row: computed only while the target is still the current conversation.
     val highlightKey = cardFlash?.takeIf { it.conversationId == ui.conversationId }?.key ?: jumpHighlight
         ?.takeIf { it.conversationId == ui.conversationId }
         ?.let { chatTargetKey(ui.exchanges, it.target) }
@@ -318,7 +319,7 @@ fun ChatScreen(
         val view = ui.deskTasks.firstOrNull { it.taskId == id }
         openDeskRun(id, view?.state ?: DeskTaskPhase.Done)
     }
-    // 滚到前台派出的一件任务的问题卡并短暂高亮;它此刻不在等你(没有问题卡)时返回 false
+    // Scroll to the question card of a task the front desk dispatched and briefly highlight it; returns false when it isn't waiting for you right now (no question card)
     val jumpToNeed: (String) -> Boolean = { taskId ->
         val key = needCardKey(taskId)
         val index = chatItemKeys(ui.exchanges, kept, setupRow, hasBlocked = ui.blocked != null, calls, needs).indexOf(key)
@@ -332,7 +333,7 @@ fun ChatScreen(
         }
     }
     LaunchedEffect(scrollMarker, jump) {
-        // 从搜索或文件库过来:先滚到目标消息,期间不要跟末尾;目标不在了就退回原来的逻辑。
+        // Coming from search or the file library: scroll to the target message first, without following the end meanwhile; if the target is gone, fall back to the original logic.
         if (jump != null) {
             val keys = chatItemKeys(ui.exchanges, kept, setupRow, hasBlocked = ui.blocked != null, calls, needs)
             val index = chatTargetKey(ui.exchanges, jump.target)?.let(keys::indexOf) ?: -1
@@ -363,7 +364,7 @@ fun ChatScreen(
             else listState.animateScrollToItem(rowCount - 1)
         }
     }
-    // 流式文字增长时跟住底部；用户主动向上翻看过程时不拉回去。
+    // Stay at the bottom while streaming text grows; don't pull back when the user scrolls up to look at the process.
     LaunchedEffect(last?.draft?.length) {
         if (last?.draft.isNullOrEmpty() || !followingTail || listState.isScrollInProgress) return@LaunchedEffect
         val layout = listState.layoutInfo
@@ -376,8 +377,8 @@ fun ChatScreen(
         listState.scrollToItem(end, offset)
     }
 
-    // 输入栏变高(多半是输入法弹起,也可能是附件、多行输入):原本跟着最新消息时,对话流一起往上顶同样的距离,
-    // 最后一条仍贴着输入栏;用户正往上翻看时不动。变矮时列表到底自己会收回来。
+    // The input bar got taller (usually the keyboard came up, possibly attachments or multi-line input): if it was following the latest message, push the conversation up by the same distance,
+    // so the last item still sits against the input bar; don't move when the user is scrolling up. When it gets shorter, the list at the bottom comes back by itself.
     var lastComposerHeight by remember { mutableIntStateOf(composerHeight) }
     LaunchedEffect(composerHeight) {
         val grown = composerHeight - lastComposerHeight
@@ -389,12 +390,12 @@ fun ChatScreen(
 
     val c = MikaTheme.colors
     val backdrop = rememberGlassBackdrop()
-    /** 长按了的那条消息;菜单开着(收起的动画放完才清掉)。 */
+    /** The long-pressed message; the menu is open (cleared only after the hide animation finishes). */
     var menu by remember { mutableStateOf<MessageTarget?>(null) }
     var queueActions by remember(ui.conversationId) { mutableStateOf<com.wangzan101.mika.task.QueuedFollowUp?>(null) }
-    /** 选了「选择文字」的那条:它换回系统的长按选中;换对话时清掉。 */
+    /** The message where "Select text" was chosen: it switches back to the system's long-press selection; cleared when switching conversations. */
     var selecting by remember(ui.conversationId) { mutableStateOf<String?>(null) }
-    /** 菜单出现的进度:0 是没有,1 是完全出来;关了动画时直接到位。 */
+    /** Progress of the menu appearing: 0 is none, 1 is fully shown; with animations off it jumps straight there. */
     val lift = remember { Animatable(0f) }
     val adaptive = LocalAdaptiveLayout.current
     val screenDocked = LocalOperationScreenDocked.current
@@ -420,7 +421,7 @@ fun ChatScreen(
             }
         }
     }
-    /** 收起菜单:倒着放一遍出现的动画,放完再清掉;[then] 当场做。 */
+    /** Close the menu: play the appear animation in reverse, clear when done; [then] runs immediately. */
     fun closeMenu(then: () -> Unit = {}) {
         then()
         scope.launch {
@@ -430,7 +431,7 @@ fun ChatScreen(
     }
     val menuHost = remember(selecting) { MessageMenuHost(selecting) { menu = it } }
     val menuOpen = menu != null
-    /** 空对话:只有问候和推荐卡片,左右不套消息列表那圈留白,由卡片自己和输入栏对齐。 */
+    /** Empty conversation: only the greeting and recommendation cards, without the side margins of the message list; the cards align with the input bar themselves. */
     val emptyConversation = ui.exchanges.isEmpty() && ui.blocked == null && calls.isEmpty()
     PageBackground {
         CompositionLocalProvider(
@@ -466,7 +467,7 @@ fun ChatScreen(
                             vm.send(context.getString(label, ex.goal), check)
                         },
                     )
-                    // 「去设置」挂在发现手机没就绪的那一轮后面;配不上具体轮次时(下面)照旧挂在最后
+                    // "Open Settings" is attached after the turn that found the phone not ready; when no specific turn matches, (below) it is attached at the end as before
                     if (setupRow == i) item("ps$i") { PhoneSetupLine(openPhoneSetup) }
                 }
                 callMarkRows(calls.tail, highlightKey, reduceMotion)
@@ -486,19 +487,19 @@ fun ChatScreen(
             }
         }
 
-        // 状态栏和顶栏后面从页面底色淡出到透明:往上滚的内容不和时间、电量叠在一起
+        // Behind the status bar and top bar, fade from the page background to transparent: content scrolling up doesn't overlap the time and battery
         val topFade = MikaTheme.colors.bg.let { bg -> remember(bg) { Brush.verticalGradient(0f to bg, 0.4f to bg, 1f to bg.copy(alpha = 0f)) } }
         Column(Modifier.behindMenu(menuOpen) { lift.value }.background(topFade).onSizeChanged { topHeight = it.height }) {
-            // 悬浮玻璃三块:左组(菜单、新对话) / 标题 / 右组(通话、更多),不铺一整条
+            // Three floating glass blocks: left group (menu, new chat) / title / right group (call, more), not one full-width bar
             Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)) {
-                // 标题按整行居中,不跟着两边挤
+                // The title is centered on the whole row, not squeezed by the sides
                 Box(
                     Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                 ) {
-                    // 左右各一块玻璃,组里几个图标共用这一块底:左边菜单 + 新对话,右边通话 + 更多
+                    // One glass block on each side; the icons in a group share that background: menu + new chat on the left, call + more on the right
                     GlassSurface(backdrop = backdrop, modifier = Modifier.align(Alignment.CenterStart), shape = TopBarShape) {
                         Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            // 别的对话里还有任务在跑(并行时):菜单右上角一个小圆点,侧栏「进行中」里能切过去
+                            // A task is still running in another conversation (in parallel): a small dot at the top right of the menu; you can switch to it under "Running" in the sidebar
                             if (!adaptive.hasNavigation || screenDocked) {
                                 TopBarIcon(MikaIcons.Menu, stringResource(R.string.chat_menu), "chat-menu", badge = others.isNotEmpty(), onClick = onOpenDrawer)
                             }
@@ -514,7 +515,7 @@ fun ChatScreen(
                     }
                     GlassSurface(backdrop = backdrop, modifier = Modifier.align(Alignment.CenterEnd), shape = TopBarShape) {
                         Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            // 语音通话是整段对话的事,入口放顶栏,不挤在输入框里
+                            // A voice call concerns the whole conversation, so its entry point is in the top bar, not squeezed into the composer
                             if (onVoiceCall != null) {
                                 TopBarIcon(MikaIcons.Handset, stringResource(R.string.voicecall_menu), "chat-call", onClick = onVoiceCall)
                             }
@@ -573,7 +574,7 @@ fun ChatScreen(
                 keyboardController?.hide()
                 showPlus = true
             }) else null,
-            // 接了前台时随时能加附件;没接前台时附件跟着一件直接开跑的任务走,这条会话自己在跑任务时加不了(见 [ChatSession.canAttach])
+            // With the front desk attached, attachments can be added any time; without it, attachments go with a task that starts directly, and can't be added while this conversation is running its own task (see [ChatSession.canAttach])
             attachBlocked = ui.attachEnabled && !ui.importing && vm.deskFor(ui.conversationId) == null && ui.composer != ComposerMode.Idle,
             attachments = ui.attachments,
             importing = ui.importing,
@@ -591,7 +592,7 @@ fun ChatScreen(
             onMainModel = { showMainModel = true },
             onResetMainModel = { vm.chooseMainModel(null) },
             voice = voice,
-            // 说的话接在已有的字后面;任务在跑时先作为补充消息排队
+            // Spoken words are appended to the existing text; while a task is running, they are queued as an extra message first
             onVoiceText = { vm.input(HoldToTalk.join(vm.ui.value.input, it)) },
             onVoiceSend = { spoken -> vm.submitComposer(check, spoken) { confirmEditSave = true } },
             onPickSpeech = openSpeechModel,
@@ -691,7 +692,7 @@ fun ChatScreen(
             )
         }
 
-        // 面板里的「当前模型」跟着本对话在主模型入口里存的选择走,和这个对话下一次任务用的一致
+        // "Current model" in the panel follows this conversation's choice saved in the main model entry, matching what this conversation's next task uses
         if (showUsage) ConversationUsageSheet(ui.conversationId, onDismiss = { showUsage = false }, onOpenUsage = openUsage,
             mainOverride = ui.mainModel.override)
     if (showExport) {
@@ -724,7 +725,7 @@ fun ChatScreen(
             bottomInset = composerHeight.toFloat(),
             onExpand = { if (deskPip != null) deskPipExpanded = deskPip.taskId else vm.expandPip() },
             onCollapse = { if (deskPip != null) deskPipExpanded = null else vm.collapsePip() },
-            // 关掉小画面:这个任务结束前只剩右下角的小按钮;提示一句还能去哪看
+            // Close the small view: until this task ends only the small button at the bottom right remains; a hint says where else to look
             onClose = {
                 if (deskPip != null) {
                     deskPipClosed = deskPipClosed + deskPip.taskId
@@ -734,8 +735,8 @@ fun ChatScreen(
             },
             onReopen = { if (deskPip != null) deskPipClosed = deskPipClosed - deskPip.taskId else vm.reopenPip() },
             onToggleSound = { if (deskPip != null) vm.togglePipSoundIn(deskPip.taskId) else vm.togglePipSound() },
-            // 要你处理时点小窗:收起,滚到要你处理的那张卡片。Mika 在办的事滚到它的问题卡(没有就打开它的过程记录);
-            // 自己的任务的卡片在最后一问一答里,它后面只可能还有文件卡片和去设置那一行
+            // Tapping the small window when it needs you: collapse it and scroll to the card that needs you. For something Mika is doing, scroll to its question card (if none, open its process record);
+            // for its own task, the card is in the last question and answer, which can only be followed by file cards and the go-to-settings row
             onAttention = {
                 if (deskPip != null) {
                     deskPipExpanded = null
@@ -766,8 +767,8 @@ fun ChatScreen(
             )
         }
 
-        // 长按消息的菜单盖在最上面:复制纯文字;引用放到输入框上方;选择文字让那条换回系统的长按选中;
-        // 已经答完的一轮还能从这里分支
+        // The long-press message menu covers everything: copy plain text; quote puts it above the composer; select text switches that message back to the system's long-press selection;
+        // a turn that has finished answering can also be branched from here
         menu?.let { m ->
             val pending = withdrawableSteer(ui.exchanges, m.key)
             val canEdit = input.isBlank() && ui.quote == null && ui.attachments.isEmpty() && !ui.importing
@@ -1002,7 +1003,7 @@ fun ChatScreen(
     }
 }
 
-/** 发送键与「松开 发送」共用入口。先填入转写，再按提交时的编辑状态处理。 */
+/** The send key and "Let go to send" share this entry point. Fill in the transcript first, then handle it per the editing state at submit time. */
 internal fun ChatViewModel.submitComposer(check: Prerequisites.Check, spoken: String? = null, confirmEdit: () -> Unit) {
     if (spoken != null) input(HoldToTalk.join(ui.value.input, spoken))
     val current = ui.value
@@ -1016,7 +1017,7 @@ internal fun ChatViewModel.submitComposer(check: Prerequisites.Check, spoken: St
     }
 }
 
-/** 最后一项可能是一段很长的答复，仅仅看到它的开头不代表用户正在看末尾。 */
+/** The last item may be a very long reply; seeing only its beginning doesn't mean the user is looking at the end. */
 private fun LazyListState.nearTail(thresholdPx: Int): Boolean {
     val layout = layoutInfo
     val end = layout.totalItemsCount - 1
@@ -1024,7 +1025,7 @@ private fun LazyListState.nearTail(thresholdPx: Int): Boolean {
     return tail.offset + tail.size - layout.viewportEndOffset <= thresholdPx
 }
 
-// ---------- 空对话 ----------
+// ---------- Empty conversation ----------
 
-/** 跳到一张任务卡片后的短暂高亮:哪个对话、哪一行;[at] 让连点同一张也重新计时。 */
+/** Brief highlight after jumping to a task card: which conversation, which row; [at] makes repeated taps on the same card restart the timer. */
 private data class CardFlash(val conversationId: String?, val key: String, val at: Long)

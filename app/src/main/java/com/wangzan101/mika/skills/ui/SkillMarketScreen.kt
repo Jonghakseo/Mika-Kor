@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.skills.ui
 
 import android.content.Context
@@ -18,8 +19,8 @@ import com.wangzan101.mika.ui.components.MikaTextField
 import com.wangzan101.mika.settings.ui.models.edit
 
 /**
- * 技能市场:一个用户自己填的来源(GitHub 仓库 `owner/repo[@tag]`、仓库里的目录链接,或任意 zip 链接),
- * 读取、挑选、预览、加入都走「导入技能」同一条流程;仓库默认分支按 GitHub 给的来,不写死 main。
+ * Skill market: one source the user fills in (a GitHub repository `owner/repo[@tag]`, a link to a directory in a repository, or any zip link);
+ * reading, choosing, previewing and adding all go through the same "Import a skill" flow; the repository's default branch is whatever GitHub reports, main is not hard-coded.
  */
 @Composable
 internal fun SkillMarketScreen(vm: MemoryViewModel, onBack: () -> Unit) {

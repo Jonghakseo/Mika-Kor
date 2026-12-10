@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls.ui
 
 import android.Manifest
@@ -96,14 +97,14 @@ internal fun rememberCallContacts(loadRows: Boolean = true): CallContacts {
     return result
 }
 
-/** 从系统号码选择器选来的一个号码。[number] 按外拨规则规整过,拨不了的号码(短号、紧急号码、带分机)为 null;[raw] 是原样。 */
+/** One number picked from the system number picker. [number] is normalized by the outgoing call rules, null for numbers that can't be dialed (short codes, emergency numbers, numbers with an extension); [raw] is as is. */
 internal data class PickedPhone(val name: String, val raw: String, val number: String?) {
     override fun toString() = "PickedPhone(dialable=${number != null})"
 }
 
 /**
- * 返回「打开系统号码选择器」。选择器只把选中那一条的读权限临时交给 Mika,不需要通讯录权限;
- * 联系人有多个号码时由选择器让用户挑一个。选了回调 [onPicked];取消不回调;手机上没有选择器时回调 null。
+ * Returns "open the system number picker". The picker grants Mika temporary read access to only the selected entry, so no contacts permission is needed;
+ * when a contact has several numbers, the picker lets the user choose one. Calls [onPicked] on selection; no callback on cancel; calls back with null when the phone has no picker.
  */
 @Composable
 internal fun rememberPhoneContactPicker(onPicked: (PickedPhone?) -> Unit): () -> Unit {

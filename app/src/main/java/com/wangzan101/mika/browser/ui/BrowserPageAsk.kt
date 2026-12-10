@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser.ui
 
 import com.wangzan101.mika.R
@@ -123,7 +124,7 @@ import com.wangzan101.mika.settings.ui.models.Page
 import com.wangzan101.mika.settings.ui.models.pick
 import com.wangzan101.mika.ui.ToolLabels
 
-/** 浏览器页上「问 Mika」那一块的固定说法。 */
+/** Fixed wording of the "Ask Mika" block on the browser screen. */
 object PageAskCopy {
     val HINT: String get() = tr(R.string.browser_ask_hint)
     val FROM_PAGE: String get() = tr(R.string.browser_ask_from_page)
@@ -141,15 +142,15 @@ object PageAskCopy {
     fun continuing(title: String): String = tr(R.string.browser_ask_continuing, title)
 }
 
-/** 继续聊时顶上那句里的对话名:去掉网页说明、引用这些,只取第一行,超长时截到 [TITLE_MAX] 个单元,不把一个字符切成两半。 */
+/** The conversation name in the top line when continuing a chat: strip the page note, quotes and such, take only the first line, cut to [TITLE_MAX] units when too long, without splitting a character in two. */
 internal fun pageAskTitle(raw: String?): String = ChatCopy.plainTitle(AttachedPage.words(raw.orEmpty())).takeWhole(TITLE_MAX)
 
 /**
- * 浏览器页上对着这一页问 Mika 的状态:这一页接着哪个对话([conversationId],同一页或同一网站最近问过的,见 [PageConversations];
- * 选了「新对话」时 [fresh])、底部那一块开着没有([open])、输入框里的字和带上的选中文字;那个对话里此刻的任务([run]、[card])
- * 和对话的来回([thread],和悬浮胶囊的对话卡片同一套排法)。
- * 发出去的第一句带上这一页的说明([AttachedPage]),页面借给那个任务([UserBrowser.lend]);任务在跑时说的话是插话(回答提问时是回答),
- * 都走任务服务现有的入口。只在主线程用。
+ * State of asking Mika about this page on the browser screen: which conversation this page continues ([conversationId], the one most recently asked on the same page or the same site, see [PageConversations];
+ * [fresh] when "New chat" was chosen), whether the bottom block is open ([open]), the text in the composer and the attached selected text; the current task in that conversation ([run], [card])
+ * and the back-and-forth of the conversation ([thread], laid out the same way as the floating capsule's conversation card).
+ * The first message sent carries a note about this page ([AttachedPage]), and the page is lent to that task ([UserBrowser.lend]); what is said while the task runs is a steer (an answer when answering a question),
+ * all through the task service's existing entry points. Use only on the main thread.
  */
 @Stable
 class PageChat(private val context: Context, private val browser: UserBrowser, private val scope: CoroutineScope) {
@@ -161,17 +162,17 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
 
     var conversationId by mutableStateOf<String?>(null)
         private set
-    /** 接着的那个对话的标题(给「接着「…」」那一行)。 */
+    /** Title of the conversation being continued (for the "Continuing "…"" line). */
     var title by mutableStateOf<String?>(null)
         private set
-    /** 这一页上已经问过(这个对话是这次在这一页上开始或接上的),不再显示「接着 · 新对话」。 */
+    /** Already asked on this page (this conversation was started or picked up on this page this time); "Continuing · New chat" is no longer shown. */
     var started by mutableStateOf(false)
         private set
     var fresh by mutableStateOf(false)
     var open by mutableStateOf(false)
     var draft by mutableStateOf("")
     var selection by mutableStateOf<String?>(null)
-    /** 点了文字选择菜单里的「问 Mika」:输入框要拿焦点(每次加一)。 */
+    /** "Ask Mika" in the text selection menu was tapped: the composer should take focus (incremented each time). */
     var focusAsk by mutableIntStateOf(0)
         private set
 
@@ -179,7 +180,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         private set
     var thread by mutableStateOf<ChatThread?>(null)
         private set
-    /** 此刻那件事的步骤在哪(「网页」「App」),和 [CardContent.Working] 的步骤一一对应。 */
+    /** Where each step of the current job is ("Web", "App"), matching the steps of [CardContent.Working] one to one. */
     var stepTags by mutableStateOf<List<String?>>(emptyList())
         private set
     private var run: TaskRun? = null
@@ -194,7 +195,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
     val mode: PageAskMode get() = PageAskModel.mode(state?.takeIf { it.isActive() }, open)
     val target: String? get() = if (fresh) null else conversationId
 
-    /** 打开了一页(或换了一页):还没在这一页上问过时,按这一页找接着的对话。 */
+    /** A page was opened (or changed): if nothing has been asked on this page yet, find the conversation to continue for this page. */
     fun onPage(url: String?) {
         if (url == null) {
             reset()
@@ -208,7 +209,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         }
     }
 
-    /** 页面关了:回到什么都没有。 */
+    /** The page closed: back to nothing. */
     private fun reset() {
         started = false
         fresh = false
@@ -217,13 +218,13 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         follow(null, null)
     }
 
-    /** 选中的文字要问 Mika:带上它,输入框拿焦点。 */
+    /** Selected text to ask Mika about: attach it and give the composer focus. */
     fun askAbout(text: String) {
         selection = AttachedPage.clip(text)
         focusAsk++
     }
 
-    /** 发出输入框里的话:那件事在跑时是插话(在问你时是回答),否则在这一页上开始(带上页面说明,借出页面)。 */
+    /** Sends the text in the composer: while the job is running it is a steer (an answer while you are being asked), otherwise it starts on this page (with the page note, lending the page). */
     fun send() {
         val words = draft.trim()
         val sel = selection
@@ -232,7 +233,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
             if (words.isEmpty() && sel == null) return
             if (live.state.value is TaskState.WaitingInput) TaskService.answer(context, words.ifEmpty { sel.orEmpty() }, live.key)
             else {
-                // 插话里带着新选中的字:和开头一样写成页面说明(这一页此刻的样子)
+                // A steer carrying newly selected text: written as a page note like at the start (how this page looks right now)
                 val text = sel?.let { browser.pageInfo()?.let { p -> AttachedPage.compose(p.copy(selection = it), words) } } ?: words
                 TaskService.start(context, text, live.conversationId, messageId = UUID.randomUUID().toString())
             }
@@ -255,7 +256,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         follow(id, title.takeIf { id == conversationId })
     }
 
-    /** 换成跟着对话 [id]:读它记下的轮次,盯着它此刻的任务。 */
+    /** Switches to following conversation [id]: reads its recorded turns and watches its current task. */
     private fun follow(id: String?, title: String?) {
         this.title = title
         if (id == conversationId && watching != null) return
@@ -290,7 +291,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
             val r = pair?.first
             if (r != null) run = r
             val c = pair?.second ?: card?.run?.takeIf { !it.state.isActive() } ?: run?.let { gone ->
-                // 任务已从列表里拿掉:按它最后的状态留着,等这一轮记进对话
+                // The task has been removed from the list: keep it in its last state until this turn is recorded in the conversation
                 CapsuleRun(gone.key, gone.conversationId, gone.state.value, Takeover.Stage.None, gone.shownGoal, exchange, runId = gone.runId.value)
             }
             val next = c?.let(model::cardRunOf)
@@ -309,7 +310,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         return ChatViewModel.reduce(before.copy(activities = acts), s, ::appLabel, toolLabels::label).also { exchange = it }
     }
 
-    // 每一步在哪:那一步的活动对象是「网站 …」的是网页,是包名的是 App
+    // Where each step is: a step whose activity target is `网站 …` (site …) is the web, one that is a package name is an App
     private fun tagsOf(c: CardRun?): List<String?> {
         val ex = c?.run?.exchange ?: return emptyList()
         val content = CapsuleCards.content(c) as? CardContent.Working ?: return emptyList()
@@ -350,7 +351,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
 
     private fun appLabel(pkg: String): String = appLabels.getOrPut(pkg) { ConfirmationNotifier.appLabel(context, pkg) }
 
-    /** 面板、小卡片上的按钮:都走任务服务现有的动作,带着那件事的编号。 */
+    /** Buttons on the panel and small card: all go through the task service's existing actions, carrying the job's ID. */
     val actions = object : CardActions {
         override fun collapse() { open = false }
         override fun stop(runKey: String) = TaskService.cancel(context, runKey)
@@ -379,7 +380,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         override fun dropScreen() = Unit
     }
 
-    /** 界面测试用:不跟任何任务,直接显示 [card] 和 [thread](对话 [id])。 */
+    /** For UI tests: follows no task and directly shows [card] and [thread] (conversation [id]). */
     @androidx.annotation.VisibleForTesting
     internal fun show(id: String?, card: CardRun?, thread: ChatThread?) {
         watching?.cancel()
@@ -391,26 +392,26 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         lastState = card?.run?.state
     }
 
-    /** 交还接手的页面(「处理好了」)。 */
+    /** Hands back the page taken over ("Done"). */
     fun handBack() {
         val r = run ?: return
         TaskService.handBack(context, waitKey = r.takeover?.waitKey, runKey = r.key)
     }
 
-    /** 用户亲手摸了页面。 */
+    /** The user touched the page by hand. */
     fun touched() = browser.userTouched()
 
     private companion object {
         const val TAG = "MikaPageChat"
-        /** 运行记录里网页那一屏的对象写成「网站 <域名>」。 */
+        /** In the run record, the target of a web page screen is written as `网站 <domain>` (site <domain>). */
         const val SITE_PREFIX = "网站 "
     }
 }
 
 /**
- * 网页视图的容器:手指一按下就告诉 [onTouch]。只有经窗口送来的真实触摸会经过这里;Mika 自己的输入(DevTools 的鼠标键盘直接进页面,
- * 原生触摸直接发给网页视图)不经过它,所以不会把自己的动作当成用户在操作。
- * 网页的文字选择菜单里加一项「问 Mika」([onAsk]),点了先读出选中的字,读完调它给的 done 收起菜单。
+ * Container of the web view: tells [onTouch] as soon as a finger goes down. Only real touches delivered through the window pass through here; Mika's own input (DevTools mouse and keyboard go straight into the page,
+ * native touches are sent straight to the web view) does not, so its own actions are not mistaken for the user operating.
+ * Adds an "Ask Mika" item ([onAsk]) to the page's text selection menu; when tapped it first reads the selected text, then calls the done it was given to close the menu.
  */
 class PageFrame(context: Context, private val onTouch: () -> Unit, private val onAsk: (done: () -> Unit) -> Unit) : FrameLayout(context) {
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
@@ -424,12 +425,12 @@ class PageFrame(context: Context, private val onTouch: () -> Unit, private val o
     private inner class AskCallback(private val inner: ActionMode.Callback) : ActionMode.Callback2() {
         override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean = inner.onCreateActionMode(mode, menu).also { if (it) addAsk(menu) }
 
-        // 网页内核准备菜单时会清空重排:排完再加
+        // The web engine clears and rebuilds the menu while preparing it: add after it is done
         override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean = inner.onPrepareActionMode(mode, menu).also { addAsk(menu) }
 
         override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
             if (item.itemId != ASK_ID) return inner.onActionItemClicked(mode, item)
-            // 读出选中的字之后再收起菜单(收起时选中的字可能随之取消)
+            // Close the menu only after reading the selected text (closing it may clear the selection)
             onAsk { mode.finish() }
             return true
         }
@@ -451,8 +452,8 @@ class PageFrame(context: Context, private val onTouch: () -> Unit, private val o
 }
 
 /**
- * 盖在网页上的那几样(放在网页区域的 Box 里):干活时四周的光边;你在页面上动手、Mika 暂停时顶上一条「继续」;
- * 面板开着时下半截的对话面板([PagePanel]),收着、那件事还没结束时底部的小卡片([PageCard])。平时的输入条不在这里(在网页下面)。
+ * The things laid over the web page (placed in the Box of the page area): the glowing border while working; the "Continue" bar on top when you act on the page and Mika pauses;
+ * the conversation panel on the lower half when the panel is open ([PagePanel]), and the small card at the bottom when it is folded and the job is not over yet ([PageCard]). The usual input bar is not here (it is below the page).
  */
 @Composable
 fun BoxScope.PageAskOverlay(chat: PageChat, site: String, pageTitle: String) {
@@ -468,10 +469,10 @@ fun BoxScope.PageAskOverlay(chat: PageChat, site: String, pageTitle: String) {
     }
 }
 
-/** 对话面板占网页区域的高度比例:上面露出来的网页就是 Mika 在操作的那一页。 */
+/** Share of the page area's height taken by the conversation panel: the page showing above it is the page Mika is operating. */
 private const val PANEL_SHARE = 0.58f
 
-/** 页面四周的一圈淡紫光边:Mika 正在这一页上干活。不挡触摸。 */
+/** A light purple glowing border around the page: Mika is working on this page. Does not block touches. */
 @Composable
 fun PageGlow(modifier: Modifier = Modifier) {
     Box(
@@ -490,12 +491,12 @@ fun PageGlow(modifier: Modifier = Modifier) {
 }
 
 private const val GLOW_LAYERS = 4
-/** Mika 在页面上干活时光边的颜色(淡紫,和页面本身的颜色分得开)。 */
+/** Color of the glowing border while Mika works on the page (light purple, distinct from the page's own colors). */
 private val GlowColor = Color(0xFF7B5CFF)
 
 /**
- * 平时浏览器页底部那一条:「✦ 问问 Mika…」输入框;这一页有接着的对话时上面一行「接着「…」 · 新对话」;
- * 选中文字问的时候上面一条「选中的文字」和 ×。
+ * The usual bar at the bottom of the browser screen: the "✦ Ask Mika…" composer; when this page has a conversation to continue, a line above it reads "Continuing "…" · New chat";
+ * when asking about selected text, a "Selected text" strip with × above it.
  */
 @Composable
 fun PageAskBar(chat: PageChat, modifier: Modifier = Modifier) {
@@ -524,13 +525,13 @@ fun PageAskBar(chat: PageChat, modifier: Modifier = Modifier) {
 
 private const val TITLE_MAX = 16
 
-/** 卡片里「新对话」「接着上次聊」的说法(和悬浮胶囊同一套字)。 */
+/** Wording of "New chat" and "Continue last chat" in the card (the same text as the floating capsule). */
 private object CardCopyText {
     val NEW_CHAT: String get() = tr(R.string.chat_new)
     val CONTINUE_LAST: String get() = tr(R.string.card_continue_last)
 }
 
-/** 输入框上面带着的选中文字:淡色一条,右边 × 不带它。 */
+/** The selected text attached above the composer: a pale strip; the × on the right drops it. */
 @Composable
 private fun SelectionChip(text: String, onRemove: () -> Unit) {
     val c = MikaTheme.colors
@@ -551,7 +552,7 @@ private fun SelectionChip(text: String, onRemove: () -> Unit) {
     }
 }
 
-/** 输入框:左边 ✦,写了字(或带着选中的字)右边是发送;有 [stop] 时右边一直有停止键。 */
+/** Composer: ✦ on the left; send on the right once text is written (or selected text is attached); with [stop], the right side always has a stop key. */
 @Composable
 private fun AskField(chat: PageChat, hint: String, stop: (() -> Unit)?) {
     val c = MikaTheme.colors
@@ -590,10 +591,10 @@ private val PanelShape = MikaShapes.SheetTop
 private val CardShape = MikaShapes.Card
 
 /**
- * 半屏对话面板:盖在网页下半截,上面露出来的网页就是 Mika 正在操作的那一页。顶上是网站名、「从这一页开始 · 页面标题」、
- * 「在聊天中打开」和收起;中间是这个对话的来回(和悬浮胶囊的对话卡片同一套排法);干活中下面是步骤,标出那一步在网页还是 App 上;
- * 要你点的按钮(回答的选项、同意、接手、继续)固定在下面;最下面是输入框:在跑时说的话是插话(右边停止键),Mika 问你时是回答,
- * 结束后是在这一页上接着问。页面在你手上(接手中)时是「处理好了」。
+ * Half-screen conversation panel: covers the lower half of the web page; the page showing above it is the page Mika is operating. At the top: the site name, "From this page · page title",
+ * "Open in chat" and Collapse; in the middle, the back-and-forth of this conversation (laid out the same way as the floating capsule's conversation card); while working, the steps below it, marking whether each step is on the web or in an App;
+ * buttons for you to tap (answer options, approve, take over, continue) are pinned at the bottom; at the very bottom the composer: what you say while it runs is a steer (stop key on the right), when Mika asks you it is an answer,
+ * and after it ends it is a follow-up question on this page. When the page is in your hands (taken over) it is "Done".
  */
 @Composable
 fun PagePanel(chat: PageChat, site: String, pageTitle: String, modifier: Modifier = Modifier) {
@@ -634,7 +635,7 @@ fun PagePanel(chat: PageChat, site: String, pageTitle: String, modifier: Modifie
             ) { Icon(MikaIcons.Close, null, Modifier.size(17.dp), tint = c.ink3) }
         }
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.hair))
-        // 步骤紧接在对话来回的最后一条(「网站 · 在干活」那一行)下面,和对话页一样跟着往下长,不压到面板底部
+        // The steps come right below the last item of the conversation (the "site · working" line), growing downward as on the chat screen, without pressing against the bottom of the panel
         val steps: (@Composable () -> Unit)? = if (content is CardContent.Working && content.steps.isNotEmpty()) {
             { Box(Modifier.padding(bottom = 6.dp)) { Steps(content.steps, StepsMax, chat.stepTags) } }
         } else null
@@ -666,7 +667,7 @@ fun PagePanel(chat: PageChat, site: String, pageTitle: String, modifier: Modifie
 private val StepsMax = 132.dp
 
 /**
- * 面板收起时底部的小卡片:那件事此刻在做什么,点一下展开。你在页面上动手而暂停时写「已暂停」和「继续」。
+ * Small card at the bottom when the panel is collapsed: what the job is doing right now; tap to expand. When paused because you acted on the page it says "Paused" and "Continue".
  */
 @Composable
 fun PageCard(chat: PageChat, modifier: Modifier = Modifier) {
@@ -693,7 +694,7 @@ fun PageCard(chat: PageChat, modifier: Modifier = Modifier) {
     }
 }
 
-/** 你在页面上动手、Mika 停下时顶上那一条:「你在操作，Mika 已暂停 · 继续」。 */
+/** The bar on top when you act on the page and Mika stops: "You're using the page, so Mika paused · Continue". */
 @Composable
 fun PausedBanner(onResume: () -> Unit, modifier: Modifier = Modifier) {
     Row(
@@ -712,7 +713,7 @@ fun PausedBanner(onResume: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** 对话页上那句话是在浏览器页上对着一页问的:气泡上面一小块「网页 · 网站」,带着选中的字时下面是那段字。 */
+/** The message on the chat screen was asked about a page on the browser screen: a small "Web · site" block above the bubble, with the selected text below it when there is some. */
 @Composable
 internal fun SentPage(page: AttachedPage.Page, maxWidth: androidx.compose.ui.unit.Dp) {
     val c = MikaTheme.colors

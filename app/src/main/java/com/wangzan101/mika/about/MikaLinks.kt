@@ -3,7 +3,7 @@ package com.wangzan101.mika.about
 
 import java.net.URLEncoder
 
-/** Mika 对外的地址都在这里:仓库、问题、检查更新用的两个来源。换地址只改这一处。 */
+/** All of Mika's external addresses are here: repository, issues, and the two sources for update checks. To change an address, change only this place. */
 object MikaLinks {
     // 포크(Jonghakseo/Mika-Kor) 빌드는 서명이 원본과 달라 원본 릴리스의 APK를 설치할 수 없다.
     // 그래서 저장소·피드백·업데이트 확인은 포크 저장소를 가리킨다.
@@ -17,10 +17,10 @@ object MikaLinks {
     const val UPSTREAM_RELEASES = "$UPSTREAM_REPO/releases"
     const val X = "https://x.com/wangzan101"
     const val X_HANDLE = "@wangzan101"
-    /** 检查更新只问 GitHub 发布页(不登录,每小时有次数限制)。 */
+    /** Update checks only ask GitHub Releases (no sign-in, a limited number of requests per hour). */
     const val LATEST_RELEASE_API = "https://api.github.com/repos/Jonghakseo/Mika-Kor/releases/latest"
 
-    /** 反馈时预先填进问题模板的设备与版本信息。 */
+    /** Device and version info pre-filled into the issue template for feedback. */
     data class Device(
         val manufacturer: String,
         val model: String,
@@ -30,10 +30,10 @@ object MikaLinks {
         val build: String,
     )
 
-    /** 问题模板 .github/ISSUE_TEMPLATE/bug_report.yml;仓库关了空白问题,反馈必须指向模板。 */
+    /** Issue template .github/ISSUE_TEMPLATE/bug_report.yml; the repository has blank issues disabled, so feedback must point to the template. */
     const val BUG_TEMPLATE = "bug_report.yml"
 
-    /** 预先填进问题模板的字段(键是模板里的字段 id):Mika 版本、机型、安卓版本。 */
+    /** Fields pre-filled into the issue template (keys are field ids in the template): Mika version, device model, Android version. */
     fun issueFields(d: Device): Map<String, String> {
         val model = if (d.model.startsWith(d.manufacturer, ignoreCase = true)) d.model else "${d.manufacturer} ${d.model}"
         return linkedMapOf(
@@ -43,7 +43,7 @@ object MikaLinks {
         )
     }
 
-    /** 新建问题的地址:打开问题模板并预填字段;参数按 URL 编码(空格写成 %20)。 */
+    /** New issue URL: opens the issue template with pre-filled fields; parameters are URL-encoded (spaces as %20). */
     fun issueUrl(d: Device): String =
         "$NEW_ISSUE?template=$BUG_TEMPLATE&" + issueFields(d).entries.joinToString("&") { (k, v) -> "$k=${encode(v)}" }
 

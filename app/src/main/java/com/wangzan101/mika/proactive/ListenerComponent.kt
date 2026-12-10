@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.proactive
 
 import android.content.ComponentName
@@ -6,17 +7,17 @@ import android.content.pm.PackageManager
 import android.util.Log
 
 /**
- * 通知监听组件 [NoticeListenerService] 的启用。主动能力和小应用的通知数据来源共用这一个监听（同一个通知使用权），
- * 两边都只经这里启用、谁都不停用：清单里它默认是停用的（没用过这两样的人，系统「通知使用权」列表里没有 Mika），
- * 第一次要用时启用；之后不再停用——真机上（Android 16）组件一停用，系统就把通知使用权收回，
- * 一边关掉就会把另一边的使用权一起带走，再打开还得让用户重新授权。
+ * Enabling the notification listener component [NoticeListenerService]. Proactive and the mini-app notification data source share this one listener (the same notification access),
+ * and both enable it only through here, and neither ever disables it: the manifest has it disabled by default (people who never used either don't see Mika in the system "Notification access" list),
+ * it is enabled the first time it is needed, and never disabled after that. On a real device (Android 16), as soon as the component is disabled the system revokes notification access,
+ * so turning off one side would take the other side's access with it, and turning it back on would make the user grant access again.
  */
 object ListenerComponent {
     private const val TAG = "MikaProactive"
 
     fun of(context: Context): ComponentName = ComponentName(context.applicationContext, NoticeListenerService::class.java)
 
-    /** 还没启用就启用；失败只记日志。 */
+    /** Enable it if not enabled yet; on failure, only log. */
     fun enable(context: Context) {
         val component = of(context)
         val pm = context.applicationContext.packageManager

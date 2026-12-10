@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat
 
 import android.content.Context
@@ -12,9 +13,9 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /**
- * 用户发来的屏幕跟着对话存:放在那个对话的工作区里(`/workspace/screens/<编号>.jpg` 和 `.json`),和附件同一处,
- * 对话的工作区删掉时一起没了;沙箱里的命令也读得到这张图。读写都经工作区的文件闸门(沙箱里的命令换成链接也读写不到别处),
- * 写时拿着树锁的许可(和重置互斥)。
+ * Screens sent by the user are stored with the conversation: in that conversation's workspace (`/workspace/screens/<id>.jpg` and `.json`), the same place as attachments,
+ * and gone when the conversation's workspace is deleted; commands in the sandbox can read the image too. Reads and writes go through the workspace file gate (a command in the sandbox can't reach elsewhere by swapping in a link),
+ * and writes hold the tree lock's permit (mutually exclusive with reset).
  */
 class UserScreenFiles(
     private val dirs: SandboxDirs,
@@ -22,7 +23,7 @@ class UserScreenFiles(
 ) {
     constructor(context: Context) : this(SandboxDirs(context), WorkspaceResolver.resolver(context))
 
-    /** 存进对话 [conversationId],返回带编号的说明。 */
+    /** Stores into conversation [conversationId] and returns the description with its ID. */
     suspend fun save(conversationId: String, shot: CapturedScreen): UserScreen = dirs.tree.shared {
         withContext(Dispatchers.IO) {
             val id = "s" + UUID.randomUUID().toString().replace("-", "").take(12)
@@ -39,7 +40,7 @@ class UserScreenFiles(
 
     suspend fun image(conversationId: String, id: String): ByteArray? = read(conversationId, "$id.jpg")
 
-    /** 这个对话里的屏幕,交给任务按编号取。 */
+    /** The screens in this conversation, handed to the task to fetch by ID. */
     fun source(conversationId: String): UserScreenSource = object : UserScreenSource {
         override suspend fun screen(id: String) = this@UserScreenFiles.screen(conversationId, id)
         override suspend fun image(id: String) = this@UserScreenFiles.image(conversationId, id)

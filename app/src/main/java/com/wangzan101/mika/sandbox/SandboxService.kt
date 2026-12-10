@@ -1,6 +1,7 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.sandbox
 
 import com.wangzan101.mika.cap.sandbox.SandboxForeground
 
-/** 运行环境准备期间的前台服务的入口:清单里登记的是这个全名;实现在沙箱能力里。 */
+/** Entry point of the foreground service while the runtime environment is being prepared: the manifest registers this full name; the implementation lives in the sandbox capability. */
 class SandboxService : SandboxForeground()

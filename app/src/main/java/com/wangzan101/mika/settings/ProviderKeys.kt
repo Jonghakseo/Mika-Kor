@@ -1,15 +1,16 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.model.KeyPoolManager
 
-// 服务商存储:API Key 的增删、轮换与额度连接
-/** 服务商的所有配置密钥 (KeyPool)。 */
+// Provider store: adding and removing API keys, rotation and allowance connection
+/** All configured keys of the provider (KeyPool). */
 fun ProviderStore.providerKeys(providerId: String): List<String> {
     val raw = providerKey(providerId) ?: return emptyList()
     return KeyPoolManager.shared.parseKeys(raw)
 }
 
-/** 向服务商密钥池中追加新密钥。 */
+/** Appends a new key to the provider's key pool. */
 fun ProviderStore.addProviderKey(providerId: String, newKey: String) {
     synchronized(this) {
         val current = providerKeys(providerId)
@@ -19,7 +20,7 @@ fun ProviderStore.addProviderKey(providerId: String, newKey: String) {
     }
 }
 
-/** 从服务商密钥池中移除指定密钥。 */
+/** Removes the given key from the provider's key pool. */
 fun ProviderStore.removeProviderKey(providerId: String, keyToRemove: String) {
     synchronized(this) {
         val current = providerKeys(providerId)
@@ -28,7 +29,7 @@ fun ProviderStore.removeProviderKey(providerId: String, keyToRemove: String) {
     }
 }
 
-/** 服务商当前活跃可用的密钥 (优先从 KeyPool 中自动轮询、避开限流密钥)。 */
+/** The provider's currently active usable key (rotated automatically from the KeyPool first, avoiding rate-limited keys). */
 fun ProviderStore.activeApiKey(providerId: String): String? {
     val raw = providerKey(providerId) ?: return null
     KeyPoolManager.shared.register(providerId, raw)
@@ -36,9 +37,9 @@ fun ProviderStore.activeApiKey(providerId: String): String? {
 }
 
 /**
- * 每次请求现取一把密钥交给池轮换:池里有可用密钥给池里那把,全在冷却/耗尽时落回第一把如实报错。
- * 上游拒了这把(见 [com.wangzan101.mika.core.model.keyRejectionOf])时按状态记账(429 冷却、401/403 耗尽)。没存 Key 时为 null。
- * 对话模型和不走对话的能力(图片、朗读、视频、决策、搜索接地)都经这里取密钥,免得把逗号/换行连起来的整串当成一把发出去。
+ * Fetches a key fresh for each request and lets the pool rotate: if the pool has a usable key, that one is given; when all are in cooldown/exhausted, it falls back to the first and reports the error truthfully.
+ * When the upstream rejects this key (see [com.wangzan101.mika.core.model.keyRejectionOf]), it is booked by status (429 cooldown, 401/403 exhausted). null when no key is stored.
+ * Chat models and capabilities that don't go through chat (images, read aloud, video, decisions, search grounding) all get keys here, to avoid sending a comma/newline-joined string as one key.
  */
 fun ProviderStore.keyRotation(providerId: String): ProviderKeyRotation? {
     if (providerKey(providerId) == null) return null
@@ -48,23 +49,23 @@ fun ProviderStore.keyRotation(providerId: String): ProviderKeyRotation? {
     )
 }
 
-/** 一次请求按密钥池轮换用的两样:现取下一把密钥,和这把被拒时的记账。 */
+/** The two things one request uses for key-pool rotation: fetching the next key fresh, and booking when that key is rejected. */
 class ProviderKeyRotation(
     val nextKey: () -> String?,
     val onKeyRejected: (key: String, retryAfterMs: Long?, status: Int) -> Unit,
 )
 
-/** 这个模型配置所属服务商的 Key。动态优先从 KeyPool 中返回健康的活跃密钥。 */
+/** Key of the provider this model config belongs to. Dynamically returns a healthy active key from the KeyPool first. */
 fun ProviderStore.apiKey(configId: String): String? =
     _configs.value.firstOrNull { it.id == configId }?.let { activeApiKey(it.providerId) }
 
-/** 服务商的 Key 原文。解不开(例如密钥库被系统清掉)时当作没有 Key。 */
+/** The provider's raw key. If it can't be decrypted (for example the keystore was cleared by the system), treated as no key. */
 fun ProviderStore.providerKey(providerId: String): String? {
     val enc = synchronized(this) { keys[providerId] } ?: return null
     return runCatching { String(cipher.decrypt(decode(enc))) }.getOrNull()
 }
 
-/** 只为仍匹配这次额度查询的服务商配置取 Key;存着多把时只取池里的一把,不能把整串当成一把发出去。 */
+/** Gets a key only for a provider config that still matches this allowance query; when several are stored, only one from the pool is taken, never the whole string sent as one key. */
 internal fun ProviderStore.allowanceKey(provider: Provider, revision: Long): String? = synchronized(this) {
     if (matchesAllowanceConnection(provider, revision)) providerKeys(provider.id).firstOrNull() else null }
 
@@ -74,7 +75,7 @@ internal fun ProviderStore.matchesAllowanceConnection(provider: Provider, revisi
         (_providerKeyRevisions.value[provider.id] ?: 0L) == revision
 }
 
-/** 这个服务商存了 Key 没有(本地服务可以不填)。 */
+/** Whether this provider has a stored key (local services may leave it empty). */
 fun ProviderStore.hasKey(providerId: String): Boolean = synchronized(this) { providerId in keys }
 
 internal fun ProviderStore.setKey(providerId: String, apiKey: String) {
@@ -85,7 +86,7 @@ internal fun ProviderStore.setKey(providerId: String, apiKey: String) {
     KeyPoolManager.shared.register(providerId, apiKey)
 }
 
-/** 换掉一个服务商的 Key(它下面的模型都用这一个)。 */
+/** Replaces a provider's key (all its models use this one). */
 fun ProviderStore.updateProviderKey(providerId: String, apiKey: String) {
     synchronized(this) {
         if (provider(providerId) != null) setKey(providerId, apiKey)

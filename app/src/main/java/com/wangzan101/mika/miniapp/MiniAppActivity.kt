@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import android.app.ActivityManager
@@ -87,15 +88,15 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * 一个小应用的界面（设计稿 §8）：外框是 [MiniAppScaffold]，里面一个 WebView 跑当前版本的页面，页面经 [MiniAppBridge] 用数据。
- * 每个小应用在最近任务里各占一格（intent 按 id 区分）；小应用不在了就提示一句关掉。
- * 存了新版本、深浅色或强调色变了、渲染进程没了都换一个新的 WebView；数据变了只通知页面重查。
+ * The UI of one mini app (design doc §8): the frame is [MiniAppScaffold], inside it a WebView runs the current version's page, and the page uses data through [MiniAppBridge].
+ * Each mini app has its own slot in recent tasks (intents are told apart by id); when the mini app is gone, it shows a short notice and closes.
+ * Saving a new version, a change of dark/light or accent color, or the render process dying all swap in a new WebView; a data change only tells the page to query again.
  */
 class MiniAppActivity : ComponentActivity() {
     private val mini by lazy { MiniApps.get(this) }
     private lateinit var appId: String
 
-    /** onResume 时加一：回到前台重读登记（建议可能在后台起草好了）。 */
+    /** Incremented on onResume: on returning to the foreground, the registry is read again (a suggestion may have been drafted in the background). */
     private var resumes by mutableIntStateOf(0)
 
     private var picking: CompletableDeferred<Uri?>? = null
@@ -104,7 +105,7 @@ class MiniAppActivity : ComponentActivity() {
         picking = null
     }
 
-    // 安卓 12 及以前套上 App 里选的语言;13 起系统自己套
+    // On Android 12 and earlier, apply the language chosen in the app; from 13 the system applies it
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }
@@ -119,7 +120,7 @@ class MiniAppActivity : ComponentActivity() {
         }
         appId = entry.id
         setTaskDescription(ActivityManager.TaskDescription(entry.name))
-        // 「最近使用」：打开就算用过（页面里每次取数由端口按分钟节流地刷新）
+        // "Recently used": opening counts as using (each data fetch in the page refreshes it, throttled by the minute, through the port)
         lifecycleScope.launch(Dispatchers.IO) { runCatching { mini.store.update(appId) { it.copy(usedMs = mini.store.clock()) } } }
         setContent {
             val dark = appearanceDark()
@@ -140,7 +141,7 @@ class MiniAppActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    /** 打不开了(桌面快捷方式、胶囊那格还在,小应用已经删了):说这个小应用已经不在了。 */
+    /** Can't open any more (the home screen shortcut or capsule slot is still there, but the mini app has been deleted): say that this mini app no longer exists. */
     private fun gone() {
         Toast.makeText(this, R.string.miniapp_unavailable, Toast.LENGTH_SHORT).show()
         finishAndRemoveTask()
@@ -181,7 +182,7 @@ class MiniAppActivity : ComponentActivity() {
             Manage.Export -> ActionSheet(
                 getString(R.string.miniapp_menu_export),
                 listOf(
-                    // 不带数据在前，是默认
+                    // Without data comes first and is the default
                     SheetAction(getString(R.string.miniapp_export_plain), MikaIcons.Share) { export(withData = false) },
                     SheetAction(getString(R.string.miniapp_export_with_data), MikaIcons.Archive) { askExportData() },
                 ),
@@ -192,13 +193,13 @@ class MiniAppActivity : ComponentActivity() {
         exportRows?.let { ExportDataDialog(it) }
     }
 
-    /** 菜单里打开的管理页（Task 23）；同一时间一个。 */
+    /** Management page opened from the menu (Task 23); one at a time. */
     private enum class Manage { Feeds, Versions, Log, Delete, Export }
 
     private var manage by mutableStateOf<Manage?>(null)
 
     /**
-     * 顶栏菜单：数据来源、版本、变化记录（Task 23），导出（Task 25），放到桌面、钉到胶囊（Task 21），删除（Task 23）放最后。
+     * Top bar menu: data sources, versions, change log (Task 23), export (Task 25), add to home screen, pin to capsule (Task 21), with delete (Task 23) last.
      */
     private fun menuItems(entry: MiniAppEntry): List<MiniAppMenuItem> = listOf(
         MiniAppMenuItem(getString(R.string.miniapp_menu_feeds), MikaIcons.Refresh, "miniapp-menu-feeds") { manage = Manage.Feeds },
@@ -210,9 +211,9 @@ class MiniAppActivity : ComponentActivity() {
         MiniAppMenuItem(getString(R.string.miniapp_menu_delete), MikaIcons.Trash, "miniapp-menu-delete", destructive = true) { manage = Manage.Delete },
     )
 
-    // ---- 删除 ----
+    // ---- Delete ----
 
-    /** 删除前问一句（不能恢复）；删的时候按钮点不了。 */
+    /** Asks before deleting (it can't be undone); the buttons can't be tapped while deleting. */
     @Composable
     private fun DeleteDialog(name: String) {
         var deleting by remember { mutableStateOf(false) }
@@ -231,7 +232,7 @@ class MiniAppActivity : ComponentActivity() {
         )
     }
 
-    /** 用户确认后在后台删（[MiniApps.delete]：计划、桌面快捷方式、胶囊那格、存储），删完关掉这一页和它的最近任务格子。 */
+    /** After the user confirms, deletes in the background ([MiniApps.delete]: plans, home screen shortcut, capsule slot, storage), then closes this page and its recent tasks slot. */
     private fun delete(name: String) {
         lifecycleScope.launch {
             val ok = withContext(Dispatchers.IO) {
@@ -247,14 +248,14 @@ class MiniAppActivity : ComponentActivity() {
         }
     }
 
-    // ---- 导出 ----
+    // ---- Export ----
 
-    /** 带数据导出的确认框里说的总行数；null 时不显示。 */
+    /** Total row count stated in the confirmation dialog for exporting with data; not shown when null. */
     private var exportRows by mutableStateOf<Int?>(null)
 
     private var exporting = false
 
-    /** 带数据导出前先在后台数一数有多少条，再问一句（数据和里面的链接都会给出去）。 */
+    /** Before exporting with data, counts the rows in the background first, then asks (the data and the links in it will all be given out). */
     private fun askExportData() {
         manage = null
         lifecycleScope.launch {
@@ -282,7 +283,7 @@ class MiniAppActivity : ComponentActivity() {
         )
     }
 
-    /** 在后台打包（[MiniAppTransfer.export]），成了交给系统的分享面板；超出上限说清楚。 */
+    /** Packs in the background ([MiniAppTransfer.export]); on success hands it to the system share sheet; when over the limit, says so clearly. */
     private fun export(withData: Boolean) {
         manage = null
         if (exporting) return
@@ -291,7 +292,7 @@ class MiniAppActivity : ComponentActivity() {
             val result = withContext(Dispatchers.IO) { runCatching { MiniAppTransfer.export(this@MiniAppActivity, appId, withData) } }
             exporting = false
             result.onSuccess { uri ->
-                // 分享面板里不列 Mika 自己的「添加小应用」：导出的文件在 Mika 自己的内容提供方里，那边按设计不收（防借刀）
+                // Mika's own "Add mini app" is not listed in the share sheet: the exported file is in Mika's own content provider, which that screen by design does not accept (prevents confused-deputy abuse)
                 val self = listOf(ComponentName(this@MiniAppActivity, MiniAppImportActivity::class.java))
                 FileViewer.share(this@MiniAppActivity, uri, uri.lastPathSegment.orEmpty(), exclude = self)
             }.onFailure { e ->
@@ -302,9 +303,9 @@ class MiniAppActivity : ComponentActivity() {
         }
     }
 
-    // ---- 放到桌面、钉到胶囊 ----
+    // ---- Add to home screen, pin to capsule ----
 
-    /** 「放到桌面」:后台读图标,请桌面加快捷方式;桌面接了请求就记下放过(删小应用时按它停用)。桌面不支持时提示一句。 */
+    /** "Add to home screen": reads the icon in the background and asks the launcher to add a shortcut; once the launcher accepts the request, it is recorded as added (used to disable it when the mini app is deleted). When the launcher doesn't support it, shows a short notice. */
     private fun addToHome(entry: MiniAppEntry) {
         lifecycleScope.launch {
             val icon = withContext(Dispatchers.IO) { MiniAppShortcuts.icon(mini.store, entry.id) }
@@ -316,14 +317,14 @@ class MiniAppActivity : ComponentActivity() {
         }
     }
 
-    /** 「钉到胶囊」选哪一格换掉:四格各一项(名字、图标和设置 › 点开胶囊后的入口里一样)。 */
+    /** Which slot "Pin to capsule" replaces: one item for each of the four slots (name and icon the same as in Settings > shortcuts after opening the capsule). */
     private class CapsulePick(val actions: List<SheetAction>)
 
     private var capsulePick by mutableStateOf<CapsulePick?>(null)
 
     /**
-     * 「钉到胶囊」:已经在四格里就说一句;否则列出四格让用户挑一格换成这个小应用,和设置里换一格同一条路
-     * ([CapsuleLauncher.replace] 后存进 [FeatureFlags.setCapsuleSlots]),胶囊那边跟着变。格子的名字在后台读。
+     * "Pin to capsule": if it is already in the four slots, say so; otherwise list the four slots for the user to pick one to replace with this mini app, the same path as replacing a slot in settings
+     * ([CapsuleLauncher.replace], then stored in [FeatureFlags.setCapsuleSlots]), and the capsule follows. Slot names are read in the background.
      */
     private fun pinToCapsule(entry: MiniAppEntry) {
         val flags = FeatureFlags.get(this)
@@ -338,7 +339,7 @@ class MiniAppActivity : ComponentActivity() {
             capsulePick = CapsulePick(slots.mapIndexed { index, slot ->
                 SheetAction(labels[index], launchIcon(slot.entry)) {
                     val now = flags.capsuleSlots()
-                    // 挑的时候四格可能在设置里改过:按此刻的四格换;已经钉上了就不重复
+                    // The four slots may have been changed in settings while picking: replace based on the four slots at this moment; if it is already pinned, don't pin it twice
                     if (mine !in now) flags.setCapsuleSlots(CapsuleLauncher.replace(now, index, mine))
                     Toast.makeText(this@MiniAppActivity, R.string.miniapp_capsule_pinned, Toast.LENGTH_SHORT).show()
                 }
@@ -346,7 +347,7 @@ class MiniAppActivity : ComponentActivity() {
         }
     }
 
-    /** 四格各自的名字:常用任务用标题、小应用用名字(都读盘,后台调);找不到时用入口的通用名字。 */
+    /** Name of each of the four slots: saved tasks use the title, mini apps their name (both read from disk, call in the background); when not found, the shortcut's generic name. */
     private fun slotLabels(slots: List<LaunchSlot>): List<String> {
         val app = applicationContext as? MikaApp
         val saved = if (slots.none { it.entry == LaunchEntry.Saved }) emptyList()
@@ -365,7 +366,7 @@ class MiniAppActivity : ComponentActivity() {
         }
     }
 
-    /** 当前主题给页面的颜色、圆角、字体（`--mika-*`）与组件里的固定文字（`window.mikaStrings`）。 */
+    /** Colors, corner radii and fonts (`--mika-*`) the current theme gives the page, and the fixed text in components (`window.mikaStrings`). */
     @Composable
     private fun look(): MiniAppWebSetup.Look {
         val c = MikaTheme.colors
@@ -404,8 +405,8 @@ class MiniAppActivity : ComponentActivity() {
     }
 
     /**
-     * 新建一个页面的 WebView。用深色或浅色主题的 context 建：页面里 prefers-color-scheme 跟着 App 的外观设置，
-     * 而不是系统的（组件库的线、图表色按它分深浅）。
+     * Creates the WebView for a new page. It is built with a dark or light theme context, so prefers-color-scheme in the page follows the app's appearance setting,
+     * not the system's (the component library's lines and chart colors pick dark or light by it).
      */
     private fun newPage(manifest: MiniAppManifest, dark: Boolean, look: MiniAppWebSetup.Look, bg: Color, onGone: () -> Unit): PageView {
         val theme = if (dark) android.R.style.Theme_DeviceDefault_NoActionBar else android.R.style.Theme_DeviceDefault_Light_NoActionBar
@@ -423,9 +424,9 @@ class MiniAppActivity : ComponentActivity() {
     }
 
     /**
-     * 小应用页面的 WebView：桥的协程跟着它走，拆掉时一起取消。
-     * 用户真的点这个页面时记进 [touch]（页面发起 ask_mika 要它，见 [PageTouch]）：手指按下、抬起，
-     * 确认键（外接键盘、方向键），无障碍服务（TalkBack 双击）点页面里的元素。页面脚本造不出这几样。
+     * WebView of a mini app page: the bridge's coroutines go with it and are cancelled together when it is torn down.
+     * When the user really taps this page it is recorded in [touch] (needed for the page to start ask_mika, see [PageTouch]): finger down, finger up,
+     * confirm keys (external keyboard, D-pad), the accessibility service (TalkBack double tap) clicking an element in the page. Page scripts can't fake these.
      */
     private class PageView(context: Context) : WebView(context) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -434,7 +435,7 @@ class MiniAppActivity : ComponentActivity() {
         private var a11y: ClickNoting? = null
 
         override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-            // 按下、抬起都算：页面的点击处理在抬起后跑，也有页面在 touchstart、pointerdown 里就调桥
+            // Both down and up count: the page's click handler runs after up, and some pages call the bridge already in touchstart or pointerdown
             if (event.actionMasked == MotionEvent.ACTION_DOWN || event.actionMasked == MotionEvent.ACTION_UP) touch.touched()
             return super.dispatchTouchEvent(event)
         }
@@ -444,14 +445,14 @@ class MiniAppActivity : ComponentActivity() {
             return super.dispatchKeyEvent(event)
         }
 
-        /** 页面里的元素是 WebView 的虚拟节点，无障碍点击不经触摸事件，走这个 provider 的 performAction。 */
+        /** Elements in the page are WebView virtual nodes; accessibility clicks don't go through touch events but through this provider's performAction. */
         override fun getAccessibilityNodeProvider(): AccessibilityNodeProvider? {
             val inner = super.getAccessibilityNodeProvider() ?: return null
             a11y?.takeIf { it.inner === inner }?.let { return it }
             return ClickNoting(inner, touch).also { a11y = it }
         }
 
-        /** 把脚本交回主线程执行；已拆掉就不执行。 */
+        /** Hands the script back to the main thread to run; doesn't run it if already torn down. */
         fun post(script: String) {
             post { if (!released) evaluateJavascript(script, null) }
         }
@@ -465,7 +466,7 @@ class MiniAppActivity : ComponentActivity() {
         }
     }
 
-    /** 原样转给 WebView 自己的 provider，只在无障碍点击时先记一下点按。 */
+    /** Passes everything through to the WebView's own provider unchanged, only noting a tap first on an accessibility click. */
     private class ClickNoting(val inner: AccessibilityNodeProvider, private val touch: PageTouch) : AccessibilityNodeProvider() {
         override fun createAccessibilityNodeInfo(virtualViewId: Int): AccessibilityNodeInfo? = inner.createAccessibilityNodeInfo(virtualViewId)
 
@@ -483,7 +484,7 @@ class MiniAppActivity : ComponentActivity() {
         }
     }
 
-    /** 调试包里把页面的控制台输出记进日志（真机核对用）；正式包不记，页面里可能有用户的数据。 */
+    /** In debug builds the page's console output is logged (for checking on real devices); release builds don't log it, since the page may contain user data. */
     private class ConsoleToLog(private val appId: String) : WebChromeClient() {
         override fun onConsoleMessage(m: ConsoleMessage): Boolean {
             Log.i(TAG, "$appId console ${m.messageLevel()}: ${m.message()} (${m.sourceId()}:${m.lineNumber()})")
@@ -491,16 +492,16 @@ class MiniAppActivity : ComponentActivity() {
         }
     }
 
-    // ---- 顶栏与建议条 ----
+    // ---- Top bar and suggestion bar ----
 
-    /** 「问 Mika」：主界面开一个新对话，输入框预填「关于<名字>：」。 */
+    /** "Ask Mika": opens a new chat in the main UI, with the composer prefilled with "About <name>: ". */
     private fun askMika(name: String) {
         startActivity(
             Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_DRAFT_TEXT, getString(R.string.miniapp_ask_about, name)),
         )
     }
 
-    /** 「改一改」：打开绑定的对话（没有就新开一个并绑上，§11.2）。 */
+    /** "Edit": opens the bound conversation (if there is none, opens a new one and binds it, §11.2). */
     private fun openIteration() {
         lifecycleScope.launch {
             val conversation = withContext(Dispatchers.IO) { mini.conversationFor(appId) } ?: return@launch gone()
@@ -508,7 +509,7 @@ class MiniAppActivity : ComponentActivity() {
         }
     }
 
-    /** 建议的「好的」：在绑定的对话里把建议的目标当用户的话发出去，再打开那个对话；这条建议处理掉了。暂停时不发。 */
+    /** "OK" on a suggestion: sends the suggested goal as the user's message in the bound conversation, then opens that conversation; this suggestion is done with. Not sent while paused. */
     private fun acceptSuggestion(s: Suggestion) {
         if (MikaPause.get(this).paused()) return
         lifecycleScope.launch {
@@ -520,7 +521,7 @@ class MiniAppActivity : ComponentActivity() {
         }
     }
 
-    /** 建议的「不用」：删掉这一条；起草时间（drafted）不动，同样的信号 7 天内不再起草。 */
+    /** "No thanks" on a suggestion: deletes this one; the draft time (drafted) is left as is, so the same signal isn't drafted again within 7 days. */
     private fun dropSuggestion(s: Suggestion, shown: (MiniAppEntry) -> Unit) {
         lifecycleScope.launch {
             val now = withContext(Dispatchers.IO) {
@@ -539,7 +540,7 @@ class MiniAppActivity : ComponentActivity() {
         startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN_CONVERSATION, id))
     }
 
-    // ---- 页面要界面办的事 ----
+    // ---- What the page needs the UI to do ----
 
     private val screen = object : MiniAppBridge.Ui {
         override suspend fun toast(text: String) = withContext(Dispatchers.Main) {
@@ -563,7 +564,7 @@ class MiniAppActivity : ComponentActivity() {
 
         override suspend fun openFile(path: String, asText: Boolean) {
             val file = dataFile(path)
-            // 网页、SVG 这类会跑东西的内容改叫 .txt，查看器只当文字显示，不交给网页视图或别的 App
+            // Content that runs things, such as web pages and SVG, is renamed to .txt, so the viewer shows it only as text and it isn't handed to a web view or another app
             val name = if (asText) "${file.name}.txt" else file.name
             val uri = withContext(Dispatchers.IO) { MiniAppFilesProvider.copy(this@MiniAppActivity, file, name) }
             withContext(Dispatchers.Main) { FileViewer.open(this@MiniAppActivity, uri, name) }
@@ -599,7 +600,7 @@ class MiniAppActivity : ComponentActivity() {
 
     private fun dataFile(path: String): File = mini.store.filesDir(appId).resolve(path)
 
-    /** 用户选的文件复制进 data/files/，名字是时间加原名（只留安全字符）；返回相对路径。太大的不收。 */
+    /** Copies the file the user picked into data/files/, named by time plus the original name (only safe characters kept); returns the relative path. Files that are too large are rejected. */
     private fun keepPicked(uri: Uri): String {
         val display = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) c.getString(0) else null
@@ -638,12 +639,12 @@ class MiniAppActivity : ComponentActivity() {
         private const val MAX_PICK_BYTES = 50L * 1024 * 1024
         private val UNSAFE = Regex("[^A-Za-z0-9_.-]")
 
-        /** 在页面上算「点了一下」的按键：回车、空格、方向键中间键。 */
+        /** Keys that count as "a tap" on the page: Enter, Space, D-pad center. */
         private val CONFIRM_KEYS = setOf(
             KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DPAD_CENTER,
         )
 
-        /** 组件库 FALLBACK 的键 → 字符串资源；页面里是 `window.mikaStrings`。 */
+        /** Component library FALLBACK keys -> string resources; in the page it is `window.mikaStrings`. */
         internal val STRINGS = mapOf(
             "submit" to R.string.miniapp_ui_submit,
             "saved" to R.string.miniapp_ui_saved,
@@ -671,19 +672,19 @@ class MiniAppActivity : ComponentActivity() {
         )
 
         /**
-         * 打开 [appId] 这个小应用；每个小应用一个最近任务格子。系统找已有的文档任务（intoExisting）比的是 data，
-         * 不看 identifier，所以 data 按小应用区分，见 [documentData]。
+         * Opens the mini app [appId]; one recent tasks slot per mini app. When the system looks for an existing document task (intoExisting), it compares data,
+         * not identifier, so data is distinct per mini app; see [documentData].
          */
         fun intent(context: Context, appId: String): Intent =
             Intent(context, MiniAppActivity::class.java).setData(Uri.parse(documentData(appId)))
                 .putExtra(EXTRA_APP, appId).setIdentifier("miniapp:$appId")
 
-        /** 小应用界面 intent 的 data：每个小应用一个、每次一样，系统据此把它放回自己的最近任务格子。 */
+        /** The data of the mini app UI intent: one per mini app and the same every time, so the system uses it to put it back into its own recent tasks slot. */
         internal fun documentData(appId: String): String = "mika-miniapp://app/$appId"
 
         /**
-         * 从入口（列表页、对话卡片、胶囊）打开 [appId]：不是从界面里打开（胶囊在服务里）时另起任务。
-         * 小应用不在了由界面自己提示并关掉。
+         * Opens [appId] from an entry point (list page, conversation card, capsule): starts a new task when not opened from within the UI (the capsule is in a service).
+         * When the mini app is gone, the UI itself shows a notice and closes.
          */
         fun open(context: Context, appId: String) {
             val intent = intent(context, appId)
@@ -691,7 +692,7 @@ class MiniAppActivity : ComponentActivity() {
             runCatching { context.startActivity(intent) }.onFailure { Log.w(TAG, "open $appId", it) }
         }
 
-        /** 颜色写成 CSS 能认的 `#rrggbb` 或 `rgba(…)`。 */
+        /** Writes a color as `#rrggbb` or `rgba(…)` that CSS recognizes. */
         internal fun css(c: Color): String {
             val argb = c.toArgb()
             val r = (argb shr 16) and 0xff

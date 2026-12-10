@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.R
@@ -34,7 +35,7 @@ import java.io.File
 import com.wangzan101.mika.core.assembly.toolDispatcher
 import com.wangzan101.mika.core.cap.web.WEB
 
-// 运行装配:工具分发器
+// Run assembly: the tool dispatcher
 internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: RunPhone, mem: RunMemory, rec: RunRecord, pr: RunPrompt, web: LazyWebPort?): RunTools {
     var smsLogin by a::smsLogin
     var webStack by a::webStack
@@ -61,15 +62,15 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
     val basePrompt = pr.basePrompt
     val personaLabel = pr.personaLabel
     val runSpec = pr.runSpec
-    // 外部 MCP server 只在主任务接;子任务/条件检查/评测不接,避免绕过父任务审批、影响评测可复现
+    // External MCP servers are connected only for the main task; subtasks/condition checks/evaluations don't connect, to avoid bypassing the parent task's approval and to keep evaluations reproducible
     if (!conditionCheck && !guest) {
-        // 连上的当场归 resources:收尾(含取消、失败、连到一半被停)关作用域时一起关,stdio server 的进程和沙箱租约跟着放掉
+        // Once connected, they belong to resources right away: closed together when the scope closes on finishing (including cancellation, failure, being stopped mid-connect), releasing stdio server processes and sandbox leases with them
         mcpConnections = (service.application as MikaApp).mcpServers.connectionsFor(
             resources,
             com.wangzan101.mika.mcp.ConversationMcpResultStore(SandboxDirs(service), workspaceKey),
             workspaceKey.wire,
         )
-        // 连接失败、超过总时限没连上的只在任务卡片上提示一句,不打断任务;详情在设置页的健康状态里
+        // Connections that failed or did not connect within the overall time limit only get one line on the task card and do not interrupt the task; details are in the health status on the settings page
         mcpConnections?.failures?.takeIf { it.isNotEmpty() }?.let { failures ->
             val store = (service.application as MikaApp).mcpServers
             val names = store.servers.value.associate { it.id to it.name }
@@ -78,27 +79,27 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
             }
         }
     }
-    // 各来源能拿到哪些能力统一查 OriginCapabilities;下面只再叠加本次运行的条件
+    // Which capabilities each origin gets is looked up in OriginCapabilities in one place; below, only this run's conditions are layered on top
     val allowed = OriginCapabilities.of(provenance.origin)
-    // 对话里有通知提醒(第三方文字)时和电脑交来的任务一样:不管「自主模式」开没开,付款照样先问
+    // When the conversation has notification notices (third-party text), it is like a task handed over by the computer: whether or not Autonomous mode is on, payments still ask first
     val runApproval = approvalControl.start(alwaysAsk = allowed.alwaysAskPayments || noticeTainted).also { approval = it }
-    // 插件:环境变量、工具规格、提示词钩子共用同一个脚本入口
+    // Plugins: environment variables, tool specs and prompt hooks share the same script entry point
     val pluginRunner = com.wangzan101.mika.plugin.PluginScriptRunner(
         envProvider = { com.wangzan101.mika.settings.EnvVarStore.get(service).all() })
     val pluginTools = (service.application as MikaApp).plugins.toolSpecs()
     val promptHook = com.wangzan101.mika.plugin.PluginPromptHook(
         (service.application as MikaApp).plugins, pluginRunner, { model.name },
         { com.wangzan101.mika.settings.EnvVarStore.get(service).all() })
-    // 一个任务里沙箱命令累计时长上限(设置 › 干活时,默认 30 分钟);主任务和它派的子任务同档,各自独立累计
+    // Limit on the total time of sandbox commands in one task (Settings > Task running, 30 minutes by default); the main task and the subtasks it dispatches have the same level, each counted separately
     val sandboxBudgetMs = FeatureFlags.get(service).sandboxBudgetMinutes() * 60_000L
-    // 小应用(设计稿 §10.1):不是条件检查就装上;存好、写进去之后对话里画卡片(run::addMiniApp)。
-    // 子任务也拿这一份:它的 RunSpec 只读,只剩 miniapp_open、miniapp_query,范围跟着父任务。取不到就当没有,不挡任务
+    // Mini apps (design doc §10.1): installed unless it is a condition check; once stored and written, a card is drawn in the conversation (run::addMiniApp).
+    // Subtasks get this same one: their RunSpec is read-only, leaving only miniapp_open and miniapp_query, with the parent task's scope. If it can't be obtained it is treated as absent and does not block the task
     val miniApps = runCatching {
         val apps = com.wangzan101.mika.miniapp.MiniApps
         if (apps.toolsWanted(conditionCheck)) apps.get(service).taskPort(this::addMiniApp) else null
     }.onFailure { android.util.Log.w(TaskRun.TAG, "mini apps unavailable for this task", it) }.getOrNull()
     val searchSettings = com.wangzan101.mika.settings.WebSearchSettings.get(service)
-    // 子代理(spawn_agent):手机上的对话和电脑交来的任务(MCP)都给;子任务和主任务同一套确认,MCP 里付款照样先问
+    // Subagents (spawn_agent): given to conversations on the phone and to tasks handed over by the computer (MCP); subtasks use the same confirmations as the main task, and in MCP payments still ask first
     val childRunner = if (allowed.childAgents && web != null) ChildAgentRunner(
         create = { childSpec, childResources ->
             val childWeb = if (childSpec.parallelChild) {
@@ -113,12 +114,12 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
                 conversationId = conversationId, inlineScreen = speed.inlineScreen,
                 sandboxBudgetMs = sandboxBudgetMs,
                 adaptiveVision = speed.adaptiveVision,
-                // 子代理也能搜、能不开浏览器读网页:并行查资料时不必都退回浏览器
+                // Subagents can also search and read web pages without opening the browser: when researching in parallel they don't all have to fall back to the browser
                 webSearch = searchSettings.service(), webFetch = searchSettings.fetch(),
                 miniapps = miniApps)
             childTools.manualControl = manualControl
             AgentLoop(model, childTools, basePrompt, maxSteps = childSpec.stepBudget ?: AgentLoop.UNLIMITED_STEPS,
-                // 子任务跟着询问 / 自主;询问时它也过关卡,子任务里花钱的一步一律不做
+                // Subtasks follow Ask / Autonomous; in Ask they also go through the gate, and a step that spends money is never done in a subtask
                 confirmations = runApproval.gate(), approvals = runApproval, autonomous = runApproval.startedAutonomous,
                 promptTransform = { promptHook.transform(it) },
                 reviewFinalAnswer = false, flags = speed, outwardPacing = OutwardPacing.human(), personaLabel = personaLabel)
@@ -126,8 +127,8 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         store = (service.application as MikaApp).childRuns,
         ownerAlive = { job?.isActive == true },
     ).also { children = it } else null
-    // 自身端口:只给手机上、有用户的 UI 主任务;子任务、条件检查、定时、渠道、MCP 都没有。
-    // 状态只读工具一直给;操作类工具等用户打开「允许 Mika 操作自己的界面」。
+    // Self port: only for UI main tasks on the phone with the user present; subtasks, condition checks, scheduled, channel and MCP runs don't have it.
+    // Read-only status tools are always given; operating tools wait for the user to turn on "Let Mika operate its own screens".
     val selfPort = if (allowed.selfPort && !conditionCheck) {
         (service.application as? MikaApp)?.let { app -> com.wangzan101.mika.self.AndroidSelfPort(app, conversationId, key) }
     } else null
@@ -135,10 +136,10 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         provenance.attendance != Attendance.Unattended && !runSpec.readOnly) {
         DeviceWorkspaceImports(SandboxDirs(service), sandbox::freeBytes, DeviceImportStore.get(service),
             resolveWorkspace = { workspaceKey }, conversationIdFor = { conversationId },
-            limits = { FeatureFlags.get(service).attachmentLimits() }) // 每次导入现取档位,与聊天附件同一套
+            limits = { FeatureFlags.get(service).attachmentLimits() }) // The level is read fresh for each import, the same as for chat attachments
     } else null
     val folders = sandbox.folderFiles as? GrantedFolderFiles
-    // 相册里找到的文件复制进工作区:读媒体同一项权限,定时、渠道任务也能用
+    // Files found in the gallery are copied into the workspace: same permission as reading media; scheduled and channel tasks can use it too
     val mediaImports = deviceImports ?: if (!runSpec.readOnly) {
         DeviceWorkspaceImports(SandboxDirs(service), sandbox::freeBytes, DeviceImportStore.get(service),
             resolveWorkspace = { workspaceKey }, conversationIdFor = { conversationId },
@@ -167,7 +168,7 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         phoneCalls = (service.application as MikaApp).callPort.takeIf {
             !conditionCheck && (service.application as MikaApp).calls.settings.state.value.enabled
         },
-        // 设置里允许 Mika 改自己时,才把 settings_list、settings_set 发给模型
+        // settings_list and settings_set are sent to the model only when settings allow Mika to change itself
         selfConfig = if (FeatureFlags.get(service).selfConfig()) {
             com.wangzan101.mika.settings.SelfConfigImpl(FeatureFlags.get(service))
         } else null,
@@ -177,19 +178,19 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         taskMemory = taskMemory,
         utterances = utterances, conversationId = conversationId,
         web = web,
-        // 同一个网站一页一页看:换页前补足停留,不连着秒开
+        // Viewing the same website page after page: make up the dwell time before switching pages, instead of opening them one after another in a second
         webPacing = { PagePacing.human() },
-        // 停留时像人一样把页面轻轻滚几下
+        // While dwelling, scroll the page gently a few times, like a person
         webIdleScroll = { IdleScroll(Random.Default) },
-        // 在 App 里一步一步操作:动作之间停一会儿,限制浏览快慢的 App 停得更久、屏数有上限
-        // (全局档位 + 设置里的按应用覆盖)
+        // Operating step by step in an app: pause a moment between actions; apps that limit browsing speed get longer pauses and a cap on the number of screens
+        // (global level + per-app overrides in settings)
         appPacing = { pace.appPacing() },
         appTempo = { pace.of(it).tempo },
         appCapped = { pace.capped(it) },
         appIdleScroll = { IdleScroll(Random.Default) },
-        // 上传只认当前工作区里的普通文件(与沙箱同一套路径规则);技能目录、工作区外一律越界
+        // Uploads only accept regular files in the current workspace (the same path rules as the sandbox); the skills directory and anything outside the workspace are always out of bounds
         workspacePath = web?.let { { p: String -> sandbox.uploadCheck(workspaceKey, p) } },
-        // 同项目对话共用 p:<projectId>,其余按对话隔离
+        // Conversations in the same project share p:<projectId>; the rest are isolated per conversation
         sandbox = sandbox, workspace = { workspaceKey.wire },
         sandboxBudgetMs = sandboxBudgetMs,
         deviceFiles = if (deviceImports != null && FeatureFlags.get(service).deviceFiles()) {
@@ -219,7 +220,7 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         onSandboxScript = { phoneRuntime.sandboxNote(StatusCopy.sandboxScript(phoneRuntime.sandboxOnline())) },
         imageOps = BitmapImageOps, runSpec = runSpec,
         userScreens = userScreens,
-        // 定时计划:手机上和消息渠道里都能建;渠道里建的记下渠道,到点结果发回那里
+        // Scheduled plans: can be created on the phone and in messaging channels; ones created in a channel record the channel, and results are sent back there when due
         scheduleTrigger = when {
             !allowed.schedule -> null
             provenance.origin != RunOrigin.Channel -> { trigger -> TriggerRuntime.schedule(service, trigger) }
@@ -227,29 +228,29 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         },
         scheduleAdmin = if (allowed.scheduleAdmin) LocalScheduleAdmin(service) else null,
         childHost = childRunner,
-        // 用户要求时写下或改写个人技能(和自学收下的放在同一处,设置里立刻能看到)
+        // Write or rewrite personal skills when the user asks (kept in the same place as those accepted from self-learning, visible in settings right away)
         personalSkills = memoryRuntime.skills(),
-        // 用户在对话里给链接时导入别人的技能(进待确认)
+        // Import someone else's skill when the user gives a link in the conversation (goes to To review)
         skillFetch = com.wangzan101.mika.skills.SkillSources.fetch,
-        // 这个对话之前几轮的运行记录(只读;history_read 只认 runSpec 里这个对话的轮次)
+        // Run records of earlier turns in this conversation (read-only; history_read only accepts this conversation's turns in runSpec)
         runRecords = RunStore(service).reader(),
-        // 这两天的通知原文和存着的各天、各周、各月的归纳(主动能力攒下的):只给用户在手机上发起的任务;主动能力没开时不去碰它
+        // Notification text from the last two days and the stored daily, weekly and monthly digests (collected by Proactive): only for tasks the user started on the phone; when Proactive is off it is not touched
         notices = if (allowed.notices && !conditionCheck && FeatureFlags.get(service).proactive()) {
             (service.application as MikaApp).proactive.noticeSource()
         } else null,
-        // 机主结果推送:只给用户明说「发我微信 / Telegram / Discord / Slack」的手机 UI 主任务;绑定快照、复查与同文幂等都在发送器一侧
+        // Result push to the owner: only for phone UI main tasks where the user explicitly says "send it to my WeChat / Telegram / Discord / Slack"; the binding snapshot, re-check and same-text idempotence are all on the sender side
         channelOwner = if (allowed.channelOwner && !conditionCheck && explicitOwnerChannelRequest(goal)) {
             AndroidChannelOwnerPort(service.application as MikaApp, key)
         } else null,
         mcpServers = mcpEndpoints(),
-        // 仅用户明确配置并启用时提供通用搜索;否则继续用浏览器搜索。
+        // General search is offered only when the user explicitly configured and enabled it; otherwise browser search is still used.
         webSearch = searchSettings.service(),
-        // 不开浏览器读网页:一直给(直接取);网页搜索选了 Ollama 时先经 Ollama 取
+        // Reading web pages without opening the browser: always given (fetched directly); when Ollama is chosen for web search, it fetches through Ollama first
         webFetch = searchSettings.fetch(),
-        // 已 root 的手机上用户打开了「允许 Mika 执行 root 命令」才登记 root 工具(子任务、条件检查不给)
+        // Root tools are registered only on a rooted phone where the user turned on "Allow Mika to run root commands" (not given to subtasks or condition checks)
         root = phoneServices.shellManager.root.takeIf { !conditionCheck && it.commandsAllowed() }
             ?.let { r -> RootCommands(RootShell::su, r::commandsAllowed) { a -> if (a == null) r.suGone() else r.commandsDenied(a) } },
-        // 看/操作 Mika 自己;开关关着时只给只读状态
+        // Viewing/operating Mika itself; when the switch is off only the read-only status is given
         self = selfPort,
         selfOperate = selfPort?.takeIf { FeatureFlags.get(service).selfOperate() },
         pluginTools = pluginTools, pluginScriptRunner = pluginRunner,

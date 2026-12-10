@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.model.chatgpt.ChatGptAuth
@@ -20,20 +21,20 @@ import com.wangzan101.mika.settings.ProviderStore.Companion.OPENROUTER_SIGN_IN
 import com.wangzan101.mika.settings.ProviderStore.Companion.XAI_ACCOUNT
 import com.wangzan101.mika.settings.ProviderStore.Companion.get
 
-// 服务商存储:ChatGPT、xAI、OpenRouter 账号登录与令牌刷新
-/** ChatGPT 服务商的登录(和 API Key 存在同一处、同样加密);没有或解不开为 null。 */
+// Provider store: ChatGPT, xAI and OpenRouter account sign-in and token refresh
+/** Sign-in of the ChatGPT provider (stored in the same place as API keys, encrypted the same way); null if missing or it can't be decrypted. */
 fun ProviderStore.chatGptSession(providerId: String): ChatGptSession? = ChatGptSession.fromJson(providerKey(providerId))
 
-/** 已连接的 ChatGPT 服务商(只有一家)。 */
+/** The connected ChatGPT provider (there is only one). */
 fun ProviderStore.chatGptProvider(): Provider? = _providers.value.firstOrNull { it.kind == ProviderConfig.Kind.ChatGpt }
 
-/** 登录成功:存下登录和列出的模型;已有 ChatGPT 服务商就更新那一家。 */
+/** Signed in: stores the sign-in and the listed models; if a ChatGPT provider already exists, updates that one. */
 fun ProviderStore.connectChatGpt(session: ChatGptSession, models: List<ListedModel>): Provider = synchronized(this) {
     connect(CHATGPT_NAME, ProviderConfig.Kind.ChatGpt, ChatGptAuth.API_BASE, session.toJson(), models) }
 
 /**
- * 退出登录:先在服务端注销刷新令牌(确认不了也照样清),再清掉本机的令牌;注册(client_id)和账号留着,再登录时沿用。
- * 返回服务端是否确认了注销。服务商和它的模型、用途都不动。
+ * Sign out: first revokes the refresh token on the server (clears anyway if that can't be confirmed), then clears the tokens on this phone; the registration (client_id) and the account stay and are reused at the next sign-in.
+ * Returns whether the server confirmed the revocation. The provider, its models and roles are left untouched.
  */
 suspend fun ProviderStore.signOutChatGpt(providerId: String): Boolean {
     val s = chatGptSession(providerId) ?: return true
@@ -43,8 +44,8 @@ suspend fun ProviderStore.signOutChatGpt(providerId: String): Boolean {
 }
 
 /**
- * 这台设备在 ChatGPT 那边的本机标识和注册到的 client_id。标识第一次用时生成,之后一直不变;client_id 注册后记下,
- * 退出登录后留着(再登录沿用,不重复注册),删掉 ChatGPT 服务商时忘掉。两者都不是密钥,明文存。
+ * This device's local identifier at ChatGPT and the registered client_id. The identifier is generated on first use and never changes after; the client_id is recorded once registered,
+ * kept after sign-out (reused at the next sign-in, no repeated registration) and forgotten when the ChatGPT provider is deleted. Neither is a secret; both are stored in plain text.
  */
 fun ProviderStore.chatGptRegistration(): Pair<String, String?> {
     return synchronized(this) {
@@ -58,7 +59,7 @@ fun ProviderStore.chatGptRegistration(): Pair<String, String?> {
     }
 }
 
-/** 记下注册到的 client_id(换令牌前就记,换失败了下次也不用重新注册)。 */
+/** Records the registered client_id (recorded before exchanging tokens, so a failed exchange does not need a new registration next time). */
 fun ProviderStore.rememberChatGptClient(clientId: String) {
     synchronized(this) {
         val host = chatGptRegistration().first
@@ -78,13 +79,13 @@ internal fun ProviderStore.tokensFor(providerId: String): ChatGptTokens = synchr
     }
 }
 
-/** 订阅账号的登录(和 API Key 存在同一处、同样加密);没有或解不开为 null。 */
+/** Sign-in of a subscription account (stored in the same place as API keys, encrypted the same way); null if missing or it can't be decrypted. */
 fun ProviderStore.accountSession(providerId: String): AccountSession? = AccountSession.fromJson(providerKey(providerId))
 
 fun ProviderStore.xaiProvider(): Provider? = _providers.value.firstOrNull { it.kind == ProviderConfig.Kind.Xai }
 
 /**
- * 登录成功:存下登录和列出的模型。同一家账号登录只有一个服务商,再登录就更新它。
+ * Signed in: stores the sign-in and the listed models. Each account sign-in vendor has only one provider; signing in again updates it.
  */
 fun ProviderStore.connectAccount(session: AccountSession, models: List<ListedModel>): Provider {
     return synchronized(this) {
@@ -103,7 +104,7 @@ fun ProviderStore.connectAccount(session: AccountSession, models: List<ListedMod
     }
 }
 
-/** 退出登录:只清这台手机上的令牌。xAI 账号里的授权要到 xAI 的设置里自己断开。 */
+/** Sign out: only clears the tokens on this phone. The authorization in the xAI account must be disconnected by the user in xAI's settings. */
 fun ProviderStore.signOutAccount(providerId: String) {
     synchronized(this) {
         val s = accountSession(providerId) ?: return
@@ -124,17 +125,17 @@ internal fun ProviderStore.saveAccount(providerId: String, session: AccountSessi
     }
 }
 
-/** 用 OpenRouter 账号授权连上的那一家;没有为 null。 */
+/** The provider connected through OpenRouter account authorization; null if none. */
 fun ProviderStore.openRouterAccount(): Provider? = _providers.value.firstOrNull { it.signIn == OPENROUTER_SIGN_IN }
 
 /**
- * 授权换到了 Key:按 OpenRouter 预设存成一家普通的 OpenAI 兼容服务商(Key 照常加密),标上是授权来的。
- * 已经有授权来的那一家就更新它;用户自己填 Key 的 OpenRouter 不动,两家并存。
+ * Authorization yielded a key: stored as a plain OpenAI-compatible provider per the OpenRouter preset (key encrypted as usual), marked as coming from authorization.
+ * If an authorized one already exists, it is updated; an OpenRouter provider whose key the user entered is left alone, and both coexist.
  */
 fun ProviderStore.connectOpenRouter(apiKey: String, models: List<ListedModel>): Provider = synchronized(this) {
     connect(OPENROUTER_NAME, ProviderConfig.Kind.OpenAiCompat, OpenRouterAuth.API_BASE, apiKey, models, signIn = OPENROUTER_SIGN_IN) }
 
-/** 退出 OpenRouter 登录:删掉这台手机上的 Key;服务商、模型和用途留着。OpenRouter 那边的 Key 要用户到 Keys 页面删。 */
+/** Sign out of OpenRouter: deletes the key on this phone; the provider, models and roles stay. The key on the OpenRouter side must be deleted by the user on the Keys page. */
 fun ProviderStore.signOutOpenRouter(providerId: String) {
     synchronized(this) {
         if (provider(providerId)?.signIn == OPENROUTER_SIGN_IN && providerId in keys) setKey(providerId, "")
@@ -142,8 +143,8 @@ fun ProviderStore.signOutOpenRouter(providerId: String) {
 }
 
 /**
- * 刷新换到的令牌写回去,前提是这期间存着的登录没变:换令牌要等网络,用户可能已经退出或重新登录,
- * 那样旧的刷新结果不能盖掉(否则退出了又被悄悄登录回来,或新登录被旧令牌顶掉)。
+ * Writes back the tokens from a refresh, provided the stored sign-in did not change meanwhile: the exchange waits on the network, and the user may have signed out or signed in again;
+ * in that case the stale refresh result must not overwrite it (otherwise a signed-out user gets silently signed back in, or a new sign-in is pushed out by old tokens).
  */
 internal fun ProviderStore.saveRefreshed(providerId: String, before: AccountSession, after: AccountSession) {
     synchronized(this) {

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.teach
 
 import android.os.Handler
@@ -31,8 +32,8 @@ import com.wangzan101.mika.ui.theme.MikaRadius
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * 采集和暂停时贴在屏幕上方的一条。用的是无障碍浮层，和悬浮胶囊同一类窗口，不申请通知权限，也不申请「显示在其他应用上层」。
- * 加不上就返回 false。这条属于 Mika 自己的界面，轨迹里会丢掉。
+ * The strip stuck to the top of the screen while capturing and paused. It uses an accessibility overlay, the same kind of window as the floating capsule, and requests neither notification permission nor "Display over other apps".
+ * Returns false if it can't be added. This strip is part of Mika's own UI and is dropped from the trace.
  */
 class TeachChip(
     private val onPause: () -> Unit,
@@ -45,7 +46,7 @@ class TeachChip(
 
     fun visible(): Boolean = window?.isOpen == true
 
-    /** 必须在主线程调用。已经显示时只换文案。 */
+    /** Must be called on the main thread. If already shown, only the text changes. */
     fun show(target: TeachPhase): Boolean {
         if (Looper.myLooper() != Looper.getMainLooper()) return false
         if (target != TeachPhase.Recording && target != TeachPhase.Paused) {

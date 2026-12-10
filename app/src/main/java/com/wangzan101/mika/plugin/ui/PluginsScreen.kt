@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.plugin.ui
 
 import androidx.activity.compose.BackHandler
@@ -43,7 +44,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** 设置 › 插件:安装 zip、启停、卸载,只看详情(技能/权限),不提供工具和页面入口。 */
+/** Settings › Plugins: install zips, enable/disable, uninstall, and view details only (skills/permissions); no tool or page entry points. */
 @Composable
 fun PluginsScreen(registry: PluginRegistry, onBack: () -> Unit) {
     val plugins by registry.plugins.collectAsState()

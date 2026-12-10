@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.model
 
 import android.content.Context
@@ -121,15 +122,15 @@ class VoiceCredentialStore(
             )
         }
 
-        /** 凭据编号只收字母、数字和 `._:-`,最长 160 个字符。 */
+        /** Credential IDs only accept letters, digits and `._:-`, at most 160 characters. */
         internal fun validSecretId(secretId: String): Boolean = SECRET_ID.matches(secretId)
 
         private val SECRET_ID_UNSAFE = Regex("[^A-Za-z0-9._:-]")
 
         /**
-         * 任意名字(用户起的中文账号名、带 `/` 的服务编号……)换成能存的凭据编号:[prefix] + [name] 本来就能用的原样返回
-         * (以前存下的 Key 还找得到);不能用的把别的字符换成 `_`、截短,再接一段 [name] 的摘要,两个名字不会换出同一个编号。
-         * 凡是拿外部输入当凭据编号的都先过这里,[VoiceCredentialStore.save] 才不会因为名字里有中文、空格而抛异常。
+         * Turns any name (a user's Chinese account name, a service ID containing `/`...) into a storable credential ID: if [prefix] + [name] is already usable it is returned as is
+         * (keys stored earlier can still be found); otherwise other characters become `_`, it is shortened, and a digest of [name] is appended, so two names never map to the same ID.
+         * Anything that uses external input as a credential ID goes through here first, so [VoiceCredentialStore.save] does not throw on Chinese characters or spaces in the name.
          */
         fun secretIdFor(name: String, prefix: String = ""): String {
             val plain = prefix + name

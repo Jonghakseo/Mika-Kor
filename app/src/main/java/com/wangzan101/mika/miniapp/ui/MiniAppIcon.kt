@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp.ui
 
 import androidx.compose.foundation.Image
@@ -28,8 +29,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 一个小应用的图标(侧栏、列表页、对话里的卡片共用):当前版本有 icon.png 就用它,没有时是强调色底上名字的第一个字。
- * 图标在后台读;[version] 变了(存了新版本)重读。
+ * A mini app's icon (shared by the sidebar, the list page and the cards in chat): the current version's icon.png if it has one, otherwise the first character of the name on the accent color.
+ * The icon is read in the background and reread when [version] changes (a new version saved).
  */
 @Composable
 fun MiniAppIcon(id: String, name: String, version: Int, size: Dp, modifier: Modifier = Modifier) {
@@ -46,5 +47,5 @@ fun MiniAppIcon(id: String, name: String, version: Int, size: Dp, modifier: Modi
     }
 }
 
-/** 列表页、侧栏里图标默认的大小。 */
+/** Default icon size on the list page and in the sidebar. */
 val MiniAppIconSize = 44.dp

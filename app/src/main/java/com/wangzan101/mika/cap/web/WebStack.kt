@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web
 
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -19,8 +20,8 @@ import java.io.File
 import com.wangzan101.mika.core.workspace.SandboxTree
 
 /**
- * 一个任务的内置浏览器:自己的一块后台网页显示、一池标签、网页端口与隔离脚本引擎。
- * 每个任务一套(并行时各自的当前标签都挂在自己的显示上照常渲染)。在主线程上建和关。
+ * A task's built-in browser: its own background web display, a pool of tabs, a web port and an isolated script engine.
+ * One set per task (in parallel, each current tab is attached to its own display and renders as usual). Created and closed on the main thread.
  */
 class WebStack private constructor(
     private val context: Context,
@@ -28,22 +29,22 @@ class WebStack private constructor(
     val host: WebHost,
     val pool: WebTabPool,
     workspace: Workspace?,
-    /** 任务结束后留下一页时交给它;为 null 时不能留页(web_keep_open 报不可用)。 */
+    /** Receives the page kept after the task ends; when null no page can be kept (web_keep_open reports unavailable). */
     private val keeper: PageKeeper?,
 ) {
     /**
-     * 本对话的工作区:[dir] 是宿主目录(work/<对话>,不存在就建,不要求沙箱已安装);
-     * 下载写进去、上传从里面读,都经 [gate](打开一次、按句柄核实)。
+     * This conversation's workspace: [dir] is the host directory (work/<conversation>, created if missing, does not require the sandbox to be installed);
+     * downloads write into it and uploads read from it, both through [gate] (opened once, verified by handle).
      */
     class Workspace(val dir: File, val gate: WorkspaceFileGate, val tree: SandboxTree)
 
-    // 下载在后台进行;任务结束一并取消,没下完的标 cancelled 并删掉半截文件
+    // Downloads run in the background; all are cancelled when the task ends, and unfinished ones are marked cancelled with their partial files deleted
     private val transfers = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    /** 下载与上传;没有工作区时为空(两者都报不可用)。 */
+    /** Downloads and uploads; null when there is no workspace (both report unavailable). */
     val files: WebFiles? = workspace?.let { w ->
-        // 取 Cookie 要走主线程:支持多配置时 WebTab.cookieManager() 会经 ProfileStore(标了只在主线程调用),
-        // 而下载在 IO 线程的拦截器里问;网络传输与落盘仍在 IO,只有这一次查询切到主线程。
+        // Getting Cookies has to go through the main thread: with multi-profile support, WebTab.cookieManager() goes through ProfileStore (marked main-thread only),
+        // while downloads ask from an interceptor on an IO thread; network transfer and disk writes stay on IO, and only this one query switches to the main thread.
         val cookies: (String) -> String? = { url -> runBlocking(Dispatchers.Main.immediate) { WebTab.cookieManager().getCookie(url) } }
         val downloads = WebDownloads(w.dir, w.gate, w.tree, NetProxy.shared.client(), cookies = cookies, scope = transfers)
         WebFiles(context, w.dir, downloads, w.gate, transfers)
@@ -51,22 +52,22 @@ class WebStack private constructor(
 
     val screen: WebScreen = WebScreen(pool, taskId, host, SystemClock::uptimeMillis, files, keptNow = keeper?.let { k -> { k.page.value } })
 
-    /** 留下的那一页记在谁名下(对话、运行记录、原话);任务结束时取。没给时不留页。 */
+    /** Whom the kept page is recorded under (conversation, run record, the user's own words); taken when the task ends. No page is kept when not given. */
     @Volatile var keepOrigin: (() -> KeptOrigin)? = null
 
     init {
         files?.let { f -> pool.downloadHandler = { tab, url, ua, cd, mime -> onDownload(f, tab, url, ua, cd, mime) } }
     }
 
-    // 页面触发的下载:http(s) 直接取,blob: 让页面脚本读出来,data: 直接解;别的(如 intent:)不理。文件只保存,不打开。
-    // 三种都先问页面链接上给的名字(<a download>):下载监听只带响应头里的名字,blob:/data: 连响应头都没有
+    // Downloads triggered by the page: http(s) is fetched directly, blob: is read by the page script, data: is decoded directly; anything else (such as intent:) is ignored. Files are only saved, never opened.
+    // All three first ask for the name the page gives on the link (<a download>): the download listener only carries the name from the response header, and blob:/data: don't even have a response header
     private fun onDownload(f: WebFiles, tab: WebTab, url: String, ua: String, cd: String?, mime: String?) {
         val d = f.downloads
         val pageName: suspend () -> String? = { screen.downloadName(tab, url) }
         when {
             url.startsWith("http://", true) || url.startsWith("https://", true) -> {
                 val referer = tab.view.url
-                // 自己因 TLS 连不上时改由页面用浏览器的网络栈去取:只给和当前页面同源的地址
+                // When we can't connect ourselves because of TLS, the page fetches it with the browser's network stack instead: only for addresses same-origin with the current page
                 val viaPage: (suspend (Long) -> Pair<ByteArray, String?>?)? = if (!sameOrigin(url, referer)) null else { max ->
                     (screen.readBlob(tab, url, max) as? PageScript.Blob.Ok)?.let { it.bytes to it.mime }
                 }
@@ -85,41 +86,41 @@ class WebStack private constructor(
         }
     }
 
-    /** 两个网址同源(协议、主机、端口都一样);有一个没有为 false。 */
+    /** Whether two URLs are same-origin (same scheme, host and port); false when either is missing. */
     private fun sameOrigin(a: String, b: String?): Boolean {
         fun origin(u: String?) = u?.toHttpUrlOrNull()?.let { "${it.scheme}://${it.host}:${it.port}" }
         val x = origin(a) ?: return false
         return x == origin(b)
     }
 
-    /** 正交给用户的标签(接管中);没有为 null。 */
+    /** The tab currently handed to the user (under takeover); null when there is none. */
     @Volatile private var handedTab: WebTab? = null
 
-    /** 页面此刻在用户手上(接管中)。 */
+    /** The page is in the user's hands at this moment (under takeover). */
     val handedOver: Boolean get() = handedTab != null
 
-    /** 这个任务有没有当前标签(当前标签挂在网页显示上,看得见);只在后台临时标签里读过网页时没有。 */
+    /** Whether this task has a current tab (the current tab is attached to the web display and visible); there is none when pages were only read in temporary background tabs. */
     val hasVisibleTab: Boolean get() = pool.current(taskId) != null
 
-    /** 当前标签是借来的、用户看着的那一页(见 [borrow]):它不在网页显示上,画中画不放画面。 */
+    /** The current tab is the borrowed page the user is looking at (see [borrow]): it isn't on a web display, so the picture-in-picture shows no frames. */
     val onBorrowedTab: Boolean get() = pool.current(taskId)?.let { pool.isExternal(it.id) } == true
 
-    // ---------- 借来的标签 ----------
+    // ---------- Borrowed tabs ----------
 
     /**
-     * 借来用户在浏览器页上看着的标签 [tab],当成这个任务的当前标签(见 [WebTabPool.attachExternal]);生死仍归原来的主人。
-     * 借不进来(已关、崩了)返回 false。主线程。
+     * Borrows the tab [tab] the user is looking at on the browser page as this task's current tab (see [WebTabPool.attachExternal]); its lifetime still belongs to the original owner.
+     * Returns false when it can't be borrowed (closed, crashed). Main thread.
      */
     fun borrow(tab: WebTab): Boolean = pool.attachExternal(taskId, tab).also { if (it) Log.i(TAG, "task $taskId borrowed tab ${tab.id}") }
 
-    /** 还回借来的标签 [tab](任务结束、用户那边不再给了);不是借来的不动。主线程。 */
+    /** Returns the borrowed tab [tab] (task ended, or the user's side no longer offers it); leaves it alone if it isn't borrowed. Main thread. */
     fun giveBack(tab: WebTab) {
         if (pool.detachExternal(tab.id)) Log.i(TAG, "task $taskId returned tab ${tab.id}")
     }
 
     /**
-     * 借来的标签换成了 [next](用户的页面开了或关了弹出的窗口,看得见的成了另一个):原来那个还回去,新的借进来;
-     * 原来那个是当前标签时新的也是。主线程。
+     * The borrowed tab became [next] (the user's page opened or closed a popup window, and another one is now visible): the old one is returned and the new one borrowed;
+     * if the old one was the current tab, so is the new one. Main thread.
      */
     fun swapBorrowed(prev: WebTab, next: WebTab) {
         val wasCurrent = pool.current(taskId) === prev
@@ -128,9 +129,9 @@ class WebStack private constructor(
     }
 
     /**
-     * 用户关掉了借出页面所在的浏览器页,标签交给这个任务([adopt]):还回借的那一份,在池里收下同一个 WebView 当普通标签,
-     * 挂到网页显示上照常运行,页面状态(滚动、表单、单页应用的状态)不丢;任务结束时随别的标签一起关。收不下(已关、崩了)返回 false,
-     * 调用方自己销毁。主线程。
+     * The user closed the browser page holding the lent page, and the tab is handed to this task ([adopt]): the borrow is returned, and the same WebView is accepted into the pool as a regular tab,
+     * attached to the web display and running as usual, without losing page state (scroll, forms, single-page app state); it closes with the other tabs when the task ends. Returns false when it can't be accepted (closed, crashed),
+     * and the caller destroys it itself. Main thread.
      */
     fun adopt(tab: WebTab): Boolean {
         val wasCurrent = pool.current(taskId) === tab
@@ -139,24 +140,24 @@ class WebStack private constructor(
     }
 
     /**
-     * 接管:把当前标签锁住,拿到主屏的接管界面里。没有当前标签、或界面打不开时返回 false。
-     * [actions] 把界面上的按钮交给任务(处理好了、我自己做完了、取消、先放着);[currentKey] 是任务此刻的等待编号。
+     * Takeover: locks the current tab and brings it into the takeover UI on the main screen. Returns false when there is no current tab or the UI can't open.
+     * [actions] hands the UI buttons to the task (Done, I did it myself, cancel, put aside); [currentKey] is the task's current wait key.
      */
     fun showForTakeover(reason: String, message: String?, waitKey: Int, actions: (WebHandover.Action) -> Unit, currentKey: () -> Int?): Boolean {
         val tab = pool.current(taskId) ?: return false
         pool.lock(tab.id)
-        // 借来的标签本来就在用户眼前(浏览器页):不挪,锁住等用户在那里处理好了交回
+        // A borrowed tab is already in front of the user (the browser page): don't move it; lock it and wait for the user to finish there and hand it back
         val shown = if (pool.isExternal(tab.id)) !tab.destroyed
             else WebHandover.show(context, tab, host, reason, message, waitKey, taskId, actions, currentKey)
         if (shown) handedTab = tab else pool.unlock(tab.id)
-        // 人机验证或访问拦截真把任务拦住了(要交给用户):把任务所在的网站记为碰到过拦截
+        // A human verification or access block really stopped the task (it must go to the user): record the task's site as having hit a block
         if (shown && reason in SiteRegistry.CHALLENGE_KINDS) {
             tab.view.url?.takeIf { it.startsWith("http") }?.let(WebUrlPolicy::host)?.let { WebSites.registry(context).challenged(it, reason) }
         }
         return shown
     }
 
-    /** 交回:结束接管界面、标签放回后台并解锁;[loggedIn] 时页面看得出已登录就把网站记为已登录。不在接管中为 null。 */
+    /** Hand back: ends the takeover UI, puts the tab back in the background and unlocks it; with [loggedIn], records the site as signed in if the page visibly shows signed in. null when not under takeover. */
     fun returnFromTakeover(loggedIn: Boolean): HandoverActivity? {
         val tab = handedTab ?: return null
         handedTab = null
@@ -170,16 +171,16 @@ class WebStack private constructor(
         return r
     }
 
-    /** 借来的标签上用户摸了几下(接管交回时记进结果);由借出的一方给。 */
+    /** How many times the user touched the borrowed tab (recorded in the result on takeover hand-back); provided by the lending side. */
     @Volatile var borrowedTouches: ((WebTab) -> Int)? = null
 
     /**
-     * 任务结束:还在接管就先收回,再关掉这个任务的标签和显示。模型用 web_keep_open 标过一页时,那一页连同这块显示交给 [keeper]
-     * 留在后台接着运行(显示就不关了);交不出(那一页已关、崩了)时照常全关。
+     * Task ended: if still under takeover, take it back first, then close this task's tabs and display. When the model marked a page with web_keep_open, that page together with this display goes to [keeper]
+     * and keeps running in the background (the display isn't closed then); if it can't be handed over (that page is closed, crashed), everything closes as usual.
      */
     fun close() {
         runCatching { returnFromTakeover(loggedIn = false) }.onFailure { Log.w(TAG, "takeover not returned cleanly", it) }
-        // 先从池里拿出要留的那一页,别的标签关掉时就不会把别的页挂到显示上顶掉它
+        // Take the page to keep out of the pool first, so closing the other tabs doesn't attach another page to the display and push it off
         val kept = runCatching { pool.closeKeeping(taskId, screen.keepMark?.tabId) }.onFailure { Log.w(TAG, "kept page not released", it) }.getOrNull()
         runCatching { pool.close() }
         val handed = kept != null && runCatching { handOff(kept) }.onFailure { Log.w(TAG, "kept page not handed off", it) }.getOrDefault(false)
@@ -189,7 +190,7 @@ class WebStack private constructor(
         transfers.cancel()
     }
 
-    /** 把留下的那一页交给 [keeper];收下了返回 true。 */
+    /** Hands the kept page to [keeper]; returns true if accepted. */
     private fun handOff(tab: WebTab): Boolean {
         val k = keeper ?: return false
         val origin = keepOrigin?.invoke() ?: return false
@@ -199,7 +200,7 @@ class WebStack private constructor(
     companion object {
         private const val TAG = "MikaWebStack"
 
-        /** 并行子任务各用一套后台浏览器，第一次导航或读网址时才建，子任务结束即关。 */
+        /** Parallel subtasks each use their own background browser, created only on the first navigation or URL read, and closed when the subtask ends. */
         internal fun childPort(
             context: Context, childId: String, widthPx: Int, heightPx: Int, densityDpi: Int,
             resources: ResourceScope, assetLoaders: List<WebViewAssetLoader> = emptyList(),
@@ -209,7 +210,7 @@ class WebStack private constructor(
             }.screen
         }
 
-        /** 建一套;系统 WebView 不可用等原因建不起来时抛出,调用方就只给手机界面。主线程调用。 */
+        /** Builds one set; throws when it can't be built (system WebView unavailable, etc.), and the caller then offers only the phone UI. Called on the main thread. */
         fun create(
             context: Context, taskId: String, widthPx: Int, heightPx: Int, densityDpi: Int,
             assetLoaders: List<WebViewAssetLoader> = emptyList(),

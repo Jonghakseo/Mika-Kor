@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell.adb
 
 import android.content.Context
@@ -14,9 +15,9 @@ import java.net.InetAddress
 import java.net.NetworkInterface
 
 /**
- * 用系统 mDNS(NsdManager)找本机 adbd 公布的端口。只认地址属于本机网卡的结果,
- * 同一局域网里别的手机也会公布同名服务。拿到端口后由调用方连 127.0.0.1。
- * 查到第一个后再多等 [SETTLE_MS] 收齐同时公布的几条(旧的失效记录和新的可能一起回来),逐个解析(旧版系统一次只解析一个)。
+ * Uses system mDNS (NsdManager) to find the port published by this phone's adbd. Only accepts results whose address belongs to this phone's network interfaces;
+ * other phones on the same local network also publish a service with the same name. Once it has the port, the caller connects to 127.0.0.1.
+ * After the first hit it waits another [SETTLE_MS] to collect entries published at the same time (old stale records may come back with new ones), and resolves them one by one (older systems resolve only one at a time).
  */
 class NsdAdbServiceFinder(context: Context) : AdbServiceFinder {
     private val nsd = context.applicationContext.getSystemService(NsdManager::class.java)
@@ -53,7 +54,7 @@ class NsdAdbServiceFinder(context: Context) : AdbServiceFinder {
         return ports.toList()
     }
 
-    /** 解析一条服务,是本机的就给出端口;解析失败或不是本机为 null。 */
+    /** Resolves one service and gives its port if it is on this phone; null when resolving fails or it is not this phone. */
     private suspend fun resolve(info: NsdServiceInfo): Int? = resolver.resolve { done ->
         val listener = object : NsdManager.ResolveListener {
             override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) { done.complete(null) }
@@ -93,7 +94,7 @@ internal class NsdPortResolver {
     private var pending: CompletableDeferred<Int?>? = null
 
     suspend fun resolve(resolvePort: suspend (CompletableDeferred<Int?>) -> Int?): Int? = lock.withLock {
-        // 停止发现不会停止解析。给上一条回调一点时间，随后仍要发出新请求。
+        // Stopping discovery does not stop resolving. Give the previous callback some time, then still send the new request.
         withTimeoutOrNull(CALLBACK_GRACE_MS) { pending?.join() }
         val result = CompletableDeferred<Int?>()
         pending = result

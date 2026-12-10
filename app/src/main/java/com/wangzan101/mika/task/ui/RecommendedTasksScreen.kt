@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task.ui
 
 import androidx.compose.foundation.clickable
@@ -58,7 +59,7 @@ import kotlinx.coroutines.withContext
 import com.wangzan101.mika.chat.ui.ChatCopy
 import com.wangzan101.mika.ui.Route
 
-/** 常用任务共用首页的本地列表；设置入口编辑，聊天入口选取并填入输入框。 */
+/** Saved tasks share the home page's local list; the settings entry point edits them, the chat entry point picks one and fills it into the composer. */
 @Composable
 fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onPick: ((RecommendedTask) -> Unit)? = null, onOpenChecklists: (() -> Unit)? = null, onOpenWorkflows: (() -> Unit)? = null) {
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
@@ -295,7 +296,7 @@ internal fun RecommendedTaskDialog(store: RecommendedTaskStore, initial: Recomme
 
 }
 
-/** 行尾的删除。单独可点,不会连着打开编辑。 */
+/** Delete at the end of the row. Tappable on its own, without also opening the editor. */
 @Composable
 private fun DeleteTaskButton(onClick: () -> Unit) {
     val label = stringResource(R.string.recommendations_delete)
@@ -318,7 +319,7 @@ private fun recommendationError(error: RecommendedTaskError): String = when (err
     RecommendedTaskError.Unreadable -> stringResource(R.string.recommendations_unreadable)
 }
 
-/** 设置列表里只露一行,避免一条长提示词把整页撑开。 */
+/** Show only one line in the settings list, so a long prompt does not stretch the whole page. */
 private fun promptPreview(prompt: String): String {
     val flat = prompt.replace(Regex("\\s+"), " ").trim()
     val max = 60

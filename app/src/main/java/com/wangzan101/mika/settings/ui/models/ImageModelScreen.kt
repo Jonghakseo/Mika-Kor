@@ -39,8 +39,8 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import kotlinx.coroutines.launch
 
 /**
- * 设置 › 模型 › 图片模型:选服务商、模型、接口,打开总开关;保存到相册另有开关和每次询问。
- * 不在 [com.wangzan101.mika.core.model.ModelRole] 里:图片模型不参与对话、工具调用和上下文。
+ * Settings › Model › Image model: pick a provider, model and API, and turn on the main switch; saving to the gallery has its own switch and an ask-every-time option.
+ * Not in [com.wangzan101.mika.core.model.ModelRole]: the image model takes no part in conversations, tool calling or context.
  */
 @Composable
 fun ImageModelScreen(store: ProviderStore, onBack: () -> Unit) {

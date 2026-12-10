@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phonedata
 
 import android.content.ContentValues
@@ -15,8 +16,8 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 录手机正在放的声音:内置助手以 shell 身份录(见 ShellSystemAudio),这里把 WAV 存进「音乐/Mika」,
- * 模型再用 copy_device_file 拷进工作区去转写。助手不在时如实报不可用,不影响别的。
+ * Records the sound the phone is playing: the built-in helper records as shell (see ShellSystemAudio), and here the WAV is saved into "Music/Mika";
+ * the model then copies it into the workspace with copy_device_file to transcribe it. When the helper is absent it truthfully reports unavailable, without affecting anything else.
  */
 internal class SystemAudioData(private val context: Context, private val broker: ShellBroker) {
     suspend fun record(args: JsonObject): JsonObject = withContext(Dispatchers.IO) {

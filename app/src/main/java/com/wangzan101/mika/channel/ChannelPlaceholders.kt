@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.channel
 
 import com.wangzan101.mika.core.run.Delivery
@@ -6,20 +7,20 @@ import kotlinx.coroutines.CancellationException
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 远程渠道里任务登记时发的「正在思考」占位。结果和提问另发一条新消息(改旧消息不推送通知,
- * 也会排在中途的进展、图片上面),发出后把这件任务的占位删掉。按任务([RunDeliveryIds])而不是对话记,
- * 同一对话里排队的几件任务各删各的;结果发出即清掉这件任务的记录。[T] 是渠道自己的消息编号。
+ * The "Thinking" placeholder sent in a remote channel when a task is registered. Results and questions are sent as a new message (editing an old message does not push a notification,
+ * and it would also sit above the progress updates and images sent in between), after which this task's placeholder is deleted. Tracked per task ([RunDeliveryIds]) rather than per conversation,
+ * so several tasks queued in the same conversation each delete their own; the task's record is cleared as soon as its result is sent. [T] is the channel's own message ID.
  */
 class ChannelPlaceholders<T : Any> {
     private val byRun = ConcurrentHashMap<String, T>()
 
-    /** [delivery] 刚以 [messageId] 发出;是登记确认时记下。 */
+    /** [delivery] was just sent as [messageId]; record it if it is the registration acknowledgement. */
     fun sent(delivery: Delivery, messageId: T?) {
         if (messageId == null || !RunDeliveryIds.isAccepted(delivery)) return
         RunDeliveryIds.runKey(delivery)?.let { byRun[it] = messageId }
     }
 
-    /** 结果或提问已作为新消息发出:删掉这件任务的占位,删不掉就留着。 */
+    /** The result or question has been sent as a new message: delete this task's placeholder; if it can't be deleted, leave it. */
     suspend fun retire(delivery: Delivery, delete: suspend (T) -> Unit) {
         if (delivery !is Delivery.Result && delivery !is Delivery.Ask) return
         val id = RunDeliveryIds.runKey(delivery)?.let(byRun::remove) ?: return

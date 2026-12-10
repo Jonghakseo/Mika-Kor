@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.display
 
 import android.graphics.Bitmap
@@ -19,9 +20,9 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 
 /**
- * Agent 专用的虚拟屏。画面输出到本进程的 ImageReader,截图不依赖无障碍截图接口。
- * 帧处理限速到 ≤10 帧/秒:来帧时若离上次处理不足 100ms 就延后到期再取最新一帧,
- * 期间旧帧由 acquireLatestImage 丢弃。
+ * Virtual display dedicated to the agent. Frames go to an ImageReader in this process, so screenshots don't depend on the accessibility screenshot API.
+ * Frame processing is limited to ≤10 fps: when a frame arrives less than 100ms after the last processed one, wait until that time and then take the latest frame;
+ * older frames in between are dropped by acquireLatestImage.
  */
 class AgentDisplay(
     private val shell: IMikaShell,
@@ -36,24 +37,24 @@ class AgentDisplay(
 
     val displayId: Int
 
-    // ImageReader 使用当前缓冲区的物理尺寸;应用的逻辑坐标随虚拟屏旋转,与主屏的方向无关。
+    // ImageReader uses the physical size of the current buffer; the app's logical coordinates rotate with the virtual display, independent of the main screen's orientation.
     private val geometry get() = DisplayFrameGeometry(bufferWidth, bufferHeight,
         displayManager.getDisplay(displayId)?.rotation ?: Surface.ROTATION_0)
     val width: Int get() = geometry.width
     val height: Int get() = geometry.height
 
     private val _frames = MutableStateFlow<Bitmap?>(null)
-    /** 实时画面:限速 ≤10 帧/秒,普通预览短边 ≤360，双栏调整虚拟屏后短边 ≤720。 */
+    /** Live frames: limited to ≤10 fps, short side ≤360 for the normal preview, ≤720 after the two-pane layout resizes the virtual display. */
     val frames: StateFlow<Bitmap?> = _frames.asStateFlow()
 
     private val frameLock = Any()
-    private var fullFrame: Bitmap? = null // 带行填充的整帧,宽 = rowStride / pixelStride
-    private var scratch: ByteBuffer? = null // 缓冲比整帧短时垫用,只在帧线程上动
+    private var fullFrame: Bitmap? = null // Full frame with row padding, width = rowStride / pixelStride
+    private var scratch: ByteBuffer? = null // Padding buffer used when the buffer is shorter than a full frame; only touched on the frame thread
     private var hasFrame = false
     private var frameGeometry = DisplayFrameGeometry(bufferWidth, bufferHeight, Surface.ROTATION_0)
     private var lastProcessedAt = 0L
     private var pending = false
-    /** 虚拟屏生产者的单调时钟纳秒时间戳，与整帧和缩略帧一起在 frameLock 下发布。 */
+    /** Monotonic-clock nanosecond timestamp from the virtual display producer, published under frameLock together with the full frame and the thumbnail frame. */
     private var frameTimestampNanos = 0L
     @Volatile private var released = false
 
@@ -85,11 +86,11 @@ class AgentDisplay(
         }
         displayId = id
         reader.setOnImageAvailableListener({ schedule() }, handler)
-        // 建屏期间可能已经有帧排进来;先有正确的屏号,再处理这些帧。
+        // Frames may already be queued while the display is being created; get the correct display ID first, then process those frames.
         handler.post { schedule() }
     }
 
-    /** 在帧线程上换接收器，保持同一 displayId 和应用任务；失败时继续使用旧画面。 */
+    /** Swap the receiver on the frame thread, keeping the same displayId and app tasks; on failure keep using the old frames. */
     suspend fun resize(newWidth: Int, newHeight: Int, newDpi: Int): Boolean = kotlin.coroutines.suspendCoroutine { continuation ->
         if (released) { continuation.resumeWith(Result.success(false)); return@suspendCoroutine }
         val posted = handler.post {
@@ -136,8 +137,8 @@ class AgentDisplay(
     }
 
     /**
-     * 动态切换交互高刷模式(720p @ ~30fps)与后台省电档:
-     * 用户展开小窗开启操控时升至高帧率与清晰预览,退出后立即回落到基础档(保留双栏 resize 后的 previewLimit)。
+     * Switch dynamically between the interactive high-refresh mode (720p @ ~30fps) and the background power-saving level:
+     * raise to a high frame rate and sharp preview when the user expands the small window and starts control, drop back to the base level right after exiting (keeping the previewLimit from the two-pane resize).
      */
     fun setInteractiveQuality(interactive: Boolean) {
         val nextInterval = if (interactive) INTERACTIVE_FRAME_INTERVAL_MS else FRAME_INTERVAL_MS
@@ -154,7 +155,7 @@ class AgentDisplay(
         val image = try {
             reader.acquireLatestImage()
         } catch (t: Throwable) {
-            // 没拿到新帧时沿用现有null/新鲜度保护;留下取帧失败证据,不把旧帧当新帧。
+            // When no new frame is obtained, keep the existing null/freshness protection; leave evidence of the failed frame fetch and don't treat the old frame as new.
             Log.w(TAG, "acquireLatestImage failed: ${t.javaClass.simpleName}", t)
             null
         } ?: return
@@ -169,10 +170,10 @@ class AgentDisplay(
                     bmp = Bitmap.createBitmap(strideWidth, bufferHeight, Bitmap.Config.ARGB_8888)
                     fullFrame = bmp
                 }
-                // 最后一行可能不带填充,缓冲比整块位图短:直接拷会抛异常,copyStridedFrame 先垫等长的缓冲
+                // The last row may have no padding, so the buffer is shorter than the whole bitmap: copying directly would throw, so copyStridedFrame first pads to an equal-length buffer
                 scratch = copyStridedFrame(bmp!!, plane.buffer, scratch)
                 hasFrame = true
-                // 限速或线程调度会延后消费，不能把复制位图的时刻记成帧时刻。
+                // Rate limiting or thread scheduling delays consumption, so the time the bitmap is copied can't be recorded as the frame time.
                 frameTimestampNanos = image.timestamp
                 frameGeometry = capturedGeometry
                 _frames.value = uprightDisplayFrame(bmp, capturedGeometry, capturedGeometry.previewWidth(effectivePreviewLimit()), paint)
@@ -182,7 +183,7 @@ class AgentDisplay(
         }
     }
 
-    /** 最新一帧的整幅 PNG;还没收到画面时返回 null。 */
+    /** Full PNG of the latest frame; null when no frame has been received yet. */
     fun latestFramePng(): ByteArray? {
         val crop = latestFrameBitmap() ?: return null
         return try {
@@ -192,18 +193,18 @@ class AgentDisplay(
         }
     }
 
-    /** 最新已发布帧的单调时钟纳秒时间戳。 */
+    /** Monotonic-clock nanosecond timestamp of the latest published frame. */
     fun lastFrameAt(): Long? = synchronized(frameLock) {
         frameTimestampNanos.takeIf { !released && it > 0 }
     }
 
-    /** OCR 使用原始尺寸的画面副本，避免 PNG 编码和解码；调用方负责 recycle。 */
+    /** OCR uses a full-size copy of the frame, avoiding PNG encoding and decoding; the caller is responsible for recycle. */
     fun latestFrameBitmap(): Bitmap? = synchronized(frameLock) {
         val bmp = fullFrame
         if (!hasFrame || bmp == null) null else uprightDisplayFrame(bmp, frameGeometry, paint = paint)
     }
 
-    /** 静态页面未触发新帧时，直接从缓存整帧按当前清晰度重新发布缩略预览帧。 */
+    /** When a static page produces no new frame, republish the thumbnail preview frame from the cached full frame at the current sharpness. */
     private fun refreshPreviewFrame(): Bitmap? = synchronized(frameLock) {
         val bmp = fullFrame
         if (released || !hasFrame || bmp == null) return null
@@ -224,7 +225,7 @@ class AgentDisplay(
         released = true
         handler.removeCallbacks(process)
         handler.removeCallbacks(refreshPreview)
-        // 在帧线程上收尾,避免与正在处理的帧并发
+        // Finish on the frame thread, to avoid running concurrently with a frame being processed
         handler.post {
             reader.close()
             synchronized(frameLock) {

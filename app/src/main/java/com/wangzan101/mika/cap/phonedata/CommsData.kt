@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phonedata
 
 import android.app.Activity
@@ -32,7 +33,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.put
 import java.util.concurrent.atomic.AtomicInteger
 
-/** 短信、通话记录、联系人的读写。 */
+/** Reading and writing SMS, call log and contacts. */
 internal class CommsData(private val context: Context, private val shell: ShellBroker) {
     private val resolver = context.contentResolver
 
@@ -45,7 +46,7 @@ internal class CommsData(private val context: Context, private val shell: ShellB
         parseTimeEnd(args.s("to"))?.let { sel += "$col <= ?"; vals += it.toString() }
     }
 
-    // ---- 短信 ----
+    // ---- SMS ----
 
     private fun smsJson(c: Cursor) = buildJsonObject {
         put("id", c.long(Telephony.Sms._ID).toString())
@@ -98,7 +99,7 @@ internal class CommsData(private val context: Context, private val shell: ShellB
         val uri = runCatching { resolver.insert(Telephony.Sms.CONTENT_URI, values) }.getOrNull()
         var id = uri?.lastPathSegment?.takeIf { it.toLongOrNull()?.let { n -> n > 0 } == true && smsRow(it) != null }
         if (id == null) {
-            // 不是默认短信 App 时系统可能悄悄不写:改由助手(shell 有写短信的权限)写
+            // When Mika is not the default SMS app the system may silently not write: have the helper write it instead (shell has the permission to write SMS)
             val binds = listOf("address:s:$address", "body:s:$body", "date:l:$date", "type:i:$box", "read:i:1", "seen:i:1")
                 .joinToString(" ") { "--bind " + PermissionCommands.quote(it) }
             shell.run("content insert --uri content://sms $binds")
@@ -130,7 +131,7 @@ internal class CommsData(private val context: Context, private val shell: ShellB
 
     suspend fun send(to: String, text: String, sim: String?): JsonObject {
         val subId = sim?.toIntOrNull()
-        // createForSubscriptionId 是安卓 12 才有的;安卓 10、11 用同样作用的 getSmsManagerForSubscriptionId。
+        // createForSubscriptionId only exists from Android 12; Android 10 and 11 use getSmsManagerForSubscriptionId, which does the same.
         val manager = if (Build.VERSION.SDK_INT >= 31) {
             val base = context.getSystemService(SmsManager::class.java)
             subId?.let { base.createForSubscriptionId(it) } ?: base
@@ -164,7 +165,7 @@ internal class CommsData(private val context: Context, private val shell: ShellB
         }
     }
 
-    // ---- 通话记录 ----
+    // ---- Call log ----
 
     private val callCols = arrayOf(CallLog.Calls._ID, CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.DURATION)
 
@@ -202,7 +203,7 @@ internal class CommsData(private val context: Context, private val shell: ShellB
         return readback(before, callRow(id) ?: JsonNull, JsonNull)
     }
 
-    // ---- 联系人 ----
+    // ---- Contacts ----
 
     fun contacts(args: JsonObject): JsonObject {
         val q = args.s("query")

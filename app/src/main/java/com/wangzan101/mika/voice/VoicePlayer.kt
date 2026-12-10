@@ -28,7 +28,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Mika 此刻的朗读状态。 */
+/** Mika's read-aloud state at this moment. */
 sealed interface VoicePlayback {
     data object Idle : VoicePlayback
     data object Loading : VoicePlayback
@@ -37,9 +37,9 @@ sealed interface VoicePlayback {
 }
 
 /**
- * 本机朗读。流式 PCM 数据到达后送入 AudioTrack，已合成的音频写缓存文件交给 MediaPlayer。
- * 同一时间只播一条,新的替换旧的:每次开播领一个代次,prepare 在路上的回调、旧播放器上的回调一律不落地。
- * 申请系统音频焦点(语音内容、短暂独占),来电或别的 App 出声时暂停/降低,播放结束、出错或被停下来时释放。
+ * Read aloud on this phone. Streaming PCM data is fed into AudioTrack as it arrives; already synthesized audio is written to a cache file and handed to MediaPlayer.
+ * Only one plays at a time, a new one replaces the old: each playback start takes a generation, and callbacks from a prepare in flight or from an old player never take effect.
+ * Requests system audio focus (speech content, transient exclusive); pauses/ducks for incoming calls or other apps making sound; releases it when playback ends, errors or is stopped.
  */
 class VoicePlayer(private val context: Context) {
     private val _state = MutableStateFlow<VoicePlayback>(VoicePlayback.Idle)
@@ -57,12 +57,12 @@ class VoicePlayer(private val context: Context) {
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
         .build()
 
-    /** 播一段合成好的音频;格式从 [mime] 猜扩展名,MediaPlayer 按文件内容解码。 */
+    /** Plays a synthesized piece of audio; the extension is guessed from [mime], and MediaPlayer decodes by file content. */
     suspend fun play(bytes: ByteArray, mime: String) = loadAndPlay { ticket ->
         prepareFile(ticket, bytes, mime)
     }
 
-    /** 播一段合成好的音频并等到播完或出错;适合试听测试需要知道是否真出声、并支持随时停止的场景。 */
+    /** Plays a synthesized piece of audio and waits until it finishes or errors; for trial listening and tests that need to know whether sound actually played, and that support stopping at any time. */
     suspend fun playAndAwait(bytes: ByteArray, mime: String, onStarted: () -> Unit = {}) = loadAndPlay { ticket ->
         val completion = CompletableDeferred<VoicePlayback>(currentCoroutineContext().job)
         prepareFile(ticket, bytes, mime, onStarted, completion)
@@ -70,7 +70,7 @@ class VoicePlayer(private val context: Context) {
         if (result is VoicePlayback.Error) error(result.message)
     }
 
-    /** 在服务支持时边合成边播，其他服务或语速继续使用完整音频响应。 */
+    /** Plays while synthesizing when the service supports it; other services or speech rates keep using the complete audio response. */
     suspend fun play(
         model: TtsModel,
         request: TtsRequest,
@@ -78,7 +78,7 @@ class VoicePlayer(private val context: Context) {
         onStarted: () -> Unit = {},
     ) = playRequests(model, listOf(request), streaming, onStarted)
 
-    /** 按顺序朗读同一条回答的各段。 */
+    /** Reads aloud the segments of the same answer in order. */
     internal suspend fun playRequests(
         model: TtsModel,
         requests: List<TtsRequest>,
@@ -92,7 +92,7 @@ class VoicePlayer(private val context: Context) {
         } else {
             null
         }
-        // 回退后逐段合成，等当前文件播完再取下一段。
+        // After falling back, synthesize segment by segment, fetching the next only after the current file has finished playing.
         for (index in (fallback?.index ?: 0)..requests.lastIndex) {
             val audio = if (fallback?.index == index) fallback.response else model.synthesize(requests[index])
             _state.value = VoicePlayback.Loading
@@ -106,7 +106,7 @@ class VoicePlayer(private val context: Context) {
 
     private suspend fun loadAndPlay(block: suspend (Long) -> Unit) = withContext(Dispatchers.Main.immediate) {
         stop()
-        // 先领代次再挂起:合成/写文件期间来了新请求,本次代次即作废,后续回调一律不落地
+        // Take the generation before suspending: if a new request arrives during synthesis/file write, this generation is invalidated and later callbacks never take effect
         val ticket = tickets.begin()
         val job = currentCoroutineContext().job
         pendingPlayback = job
@@ -190,7 +190,7 @@ class VoicePlayer(private val context: Context) {
                 }
             }
         }.catch { error ->
-            // 播完已经收到的 PCM，再报告后续合成失败。
+            // Finish playing the PCM already received, then report the failure of the rest of the synthesis.
             if (error is CancellationException || error !is Exception) throw error
             emit(StreamEvent.Failed(error))
         }.buffer(PCM_LOOKAHEAD_CHUNKS)
@@ -198,7 +198,7 @@ class VoicePlayer(private val context: Context) {
     private suspend fun drainPcm(nextState: VoicePlayback = VoicePlayback.Idle) {
         val audio = pcmTrack ?: return
         audio.drain()
-        // 只收 PCM 资源:流式会话可能还在继续(格式变化/回退到整段),代次不能作废
+        // Only release PCM resources: the streaming session may still continue (format change/fallback to whole audio), so the generation must not be invalidated
         pcmTrack = null
         runCatching { audio.close() }
         focus?.let { runCatching { audioManager.abandonAudioFocusRequest(it) } }
@@ -211,7 +211,7 @@ class VoicePlayer(private val context: Context) {
         val audio = pcmTrack ?: PcmAudioTrack(attributes, chunk.sampleRate, chunk.channels).also { track ->
             pcmTrack = track
             check(requestFocus { change ->
-                // 代次作废或换了新轨道后,旧轨道上的焦点回调一律忽略
+                // After the generation is invalidated or a new track replaces it, focus callbacks on the old track are always ignored
                 if (pcmTrack === track && tickets.owns(ticket)) {
                     when (change) {
                         AudioManager.AUDIOFOCUS_LOSS -> stop()
@@ -243,7 +243,7 @@ class VoicePlayer(private val context: Context) {
         hasNext: Boolean = false,
     ) {
         fun finishSegment(result: VoicePlayback) {
-            // 中间段播完只收媒体资源,同轮后续段落还要继续用这个代次
+            // After a middle segment finishes, only release media resources; later segments of the same round still use this generation
             if (hasNext && result == VoicePlayback.Idle) {
                 releaseMedia(VoicePlayback.Loading)
             } else {
@@ -259,12 +259,12 @@ class VoicePlayer(private val context: Context) {
                 dir.mkdirs()
                 f.writeBytes(bytes)
             }
-            // 写文件期间来了新请求:本次代次作废,不建播放器、不碰状态(文件由 finally 清掉)。
-            // 必须抛出取消而不是静默返回,否则等这个 deferred 的协程会永远挂住
+            // A new request arrived during the file write: this generation is invalidated; don't create a player or touch state (the file is cleaned up by finally).
+            // Must throw a cancellation rather than return silently, otherwise the coroutine waiting on this deferred would hang forever
             if (!tickets.owns(ticket)) throw CancellationException("playback was replaced")
             file = f
             val mp = MediaPlayer()
-            // 设置数据源等抛异常时 mp 还没交给 player,不在这里释放就漏掉原生播放器
+            // When setting the data source etc. throws, mp hasn't been handed to player yet; not releasing it here would leak the native player
             try {
                 mp.apply {
                     setAudioAttributes(attributes)
@@ -295,16 +295,16 @@ class VoicePlayer(private val context: Context) {
             if (tickets.owns(ticket)) release(VoicePlayback.Idle)
             throw e
         } catch (e: Exception) {
-            // 代次已作废的旧请求:本轮已被顶替,同样以取消退出,不留下等不到的 deferred
+            // An old request whose generation is invalidated: this round has been replaced, so also exit by cancellation and don't leave a deferred that will never complete
             if (!tickets.owns(ticket)) throw CancellationException("playback was replaced")
             finishSegment(VoicePlayback.Error(e.message ?: "cannot play audio"))
         } finally {
-            // 没落地的临时文件(被新请求顶替、中途取消)不留盘上
+            // Temporary files that never took effect (replaced by a new request, cancelled midway) aren't left on disk
             if (file !== f) f.delete()
         }
     }
 
-    /** 停下来并释放。 */
+    /** Stops and releases. */
     fun stop() = finish(VoicePlayback.Idle)
 
     fun fail(message: String) = finish(VoicePlayback.Error(message))
@@ -313,7 +313,7 @@ class VoicePlayer(private val context: Context) {
         val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(attributes)
             .setOnAudioFocusChangeListener { change ->
-                // 焦点回调挂在旧播放器上时,代次和实例都对不上,直接忽略
+                // When the focus callback is attached to an old player, neither the generation nor the instance matches; just ignore it
                 if (!tickets.owns(ticket) || player !== mp) return@setOnAudioFocusChangeListener
                 when (change) {
                     AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> if (mp.isPlaying) mp.pause()
@@ -346,12 +346,12 @@ class VoicePlayer(private val context: Context) {
     }
 
     private fun release(state: VoicePlayback) {
-        // 作废当前代次:prepare 在路上的回调、旧播放器上的回调此后一律丢弃
+        // Invalidate the current generation: callbacks from a prepare in flight and from old players are always discarded from now on
         tickets.invalidate()
         releaseMedia(state)
     }
 
-    /** 只释放播放器、PCM、焦点和临时文件,不作废代次:同轮分段之间仍要继续用。 */
+    /** Releases only the player, PCM, focus and temporary file, without invalidating the generation: segments of the same round still need it. */
     private fun releaseMedia(state: VoicePlayback) {
         val oldPlayer = player
         player = null
@@ -375,7 +375,7 @@ class VoicePlayer(private val context: Context) {
     }
 
     private companion object {
-        // 每块最多 8 KiB，44.1 kHz 单声道大约可预读 2.2 秒。
+        // At most 8 KiB per chunk, about 2.2 seconds of lookahead at 44.1 kHz mono.
         const val PCM_LOOKAHEAD_CHUNKS = 24
         const val SEGMENT_PAUSE_MS = 90
     }

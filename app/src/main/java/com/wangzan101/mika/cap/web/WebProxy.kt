@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web
 
 import android.content.Context
@@ -12,28 +13,28 @@ import com.wangzan101.mika.core.net.NetProxy
 import com.wangzan101.mika.core.net.ProxyAddress
 
 /**
- * 内置浏览器(本进程所有 WebView)的网络代理,跟设置 › 网络代理 走同一个地址。
- * 安卓的 WebView 只有支持「代理覆盖」(androidx.webkit 的 [ProxyController])时才能单独给 App 设代理;
- * 不支持的、或代理是带账号密码的 SOCKS(浏览器内核不支持 SOCKS 认证)时,浏览器直连,设置页写明。
- * 本机、局域网地址照旧直连;HTTP 代理要账号密码时由 [credentialsFor] 回答(见 `WebTab`)。
+ * Network proxy for the built-in browser (all WebViews in this process), using the same address as Settings > Network proxy.
+ * Android WebView can only set a proxy for the App alone when it supports "proxy override" ([ProxyController] from androidx.webkit);
+ * when it doesn't, or the proxy is SOCKS with username and password (the browser engine doesn't support SOCKS auth), the browser connects directly, and the settings page says so.
+ * Local and local network addresses still connect directly; when an HTTP proxy needs a username and password, [credentialsFor] answers (see `WebTab`).
  */
 object WebProxy {
-    /** 浏览器这边此刻的情况。 */
+    /** The browser side's situation at this moment. */
     enum class Mode {
-        /** 没设代理(或代理只给容器用):直连。 */
+        /** No proxy set (or the proxy is only for the container): direct connection. */
         Off,
-        /** 浏览器走代理。 */
+        /** The browser goes through the proxy. */
         Applied,
-        /** 这台手机的 WebView 不支持单独设代理:直连。 */
+        /** This phone's WebView doesn't support a separate proxy: direct connection. */
         Unsupported,
-        /** 带账号密码的 SOCKS 代理浏览器用不了:直连。 */
+        /** The browser can't use a SOCKS proxy with username and password: direct connection. */
         SocksWithCredentials,
     }
 
     private const val TAG = "MikaWebProxy"
     @Volatile private var overridden = false
 
-    /** 按此刻的设置决定浏览器怎么连(纯函数,便于测试)。 */
+    /** Decides how the browser connects based on the current settings (pure function, for easy testing). */
     fun mode(address: ProxyAddress?, supported: Boolean): Mode = when {
         address == null -> Mode.Off
         !supported -> Mode.Unsupported
@@ -41,22 +42,22 @@ object WebProxy {
         else -> Mode.Applied
     }
 
-    /** 浏览器内核认的代理规则写法。SOCKS 有的内核只认 `socks://`,先试 `socks5://`。 */
+    /** Proxy rule syntax the browser engine accepts. Some engines only accept `socks://` for SOCKS; try `socks5://` first. */
     fun rules(address: ProxyAddress): List<String> {
         val host = if (address.host.contains(':')) "[${address.host}]" else address.host
         return if (address.socks) listOf("socks5://$host:${address.port}", "socks://$host:${address.port}")
         else listOf("http://$host:${address.port}")
     }
 
-    /** WebView 支不支持单独设代理;查询本身会加载 WebView,放在后台线程调。 */
+    /** Whether WebView supports a separate proxy; the query itself loads WebView, so call it on a background thread. */
     fun supported(): Boolean = runCatching { WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE) }.getOrDefault(false)
 
-    /** 此刻浏览器这边的情况(会加载 WebView,放在后台线程调)。 */
+    /** The browser side's situation at this moment (loads WebView, so call it on a background thread). */
     fun mode(): Mode = NetProxy.shared.current().let { mode(it, it != null && supported()) }
 
     /**
-     * 按此刻的设置给本进程的 WebView 设上(或撤掉)代理。没设代理、也没设过时什么都不做(不为此加载 WebView)。
-     * 在主线程上做;可以从任何线程调。
+     * Sets (or removes) the proxy on this process's WebViews according to the current settings. Does nothing when no proxy is set and none ever was (WebView isn't loaded for this).
+     * Done on the main thread; can be called from any thread.
      */
     fun apply(context: Context) {
         val address = NetProxy.shared.current()
@@ -86,7 +87,7 @@ object WebProxy {
         }
     }
 
-    /** 浏览器问账号密码时:问的是当前 HTTP 代理才回答,别的主机(网站自己的登录框)不答。 */
+    /** When the browser asks for a username and password: answer only if it is the current HTTP proxy asking, never for other hosts (a site's own sign-in prompt). */
     fun credentialsFor(host: String?): Pair<String, String>? {
         val p = NetProxy.shared.current() ?: return null
         if (p.socks || !p.hasCredentials || host == null) return null
@@ -95,7 +96,7 @@ object WebProxy {
     }
 }
 
-/** 每个标签的主文档最多替代理答三次;下一次导航重新计数,改对设置后不必关掉标签。只在主线程使用。 */
+/** Answers for the proxy at most three times per tab's main document; the count resets on the next navigation, so the tab doesn't need closing after fixing the settings. Used only on the main thread. */
 internal class WebProxyAuth {
     private var answers = 0
 

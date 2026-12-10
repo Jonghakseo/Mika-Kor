@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.knowledge
 
 import android.content.Context
@@ -17,12 +18,12 @@ import com.wangzan101.mika.core.workspace.AtomicFiles
 import java.io.File
 
 /**
- * 路线存成 `<dir>/<首个包名>/<id>.json`;超过 [max] 条时删最久没用的。
- * 读不了的文件直接删掉(开发期格式变了不做兼容)。产品路径用 [shared],全进程一个实例、一把锁。
+ * Routes are stored as `<dir>/<first package name>/<id>.json`; above [max] entries the least recently used are deleted.
+ * Unreadable files are just deleted (no compatibility for format changes during development). Product code uses [shared]: one instance and one lock for the whole process.
  */
 class FileRouteStore(
     private val dir: File, private val max: Int = 200,
-    /** 改名前记下的路线读出时把旧工具名换成现在的。 */
+    /** Routes recorded before renames get their old tool names replaced with the current ones when read. */
     private val legacy: LegacyNames = legacyNames(), private val tools: ToolIndex = knownTools(),
 ) : RouteStore {
     init { require(max > 0) { "max must be positive" } }
@@ -61,9 +62,9 @@ class FileRouteStore(
         require(r.steps.size <= MAX_ROUTE_STEPS && bytes.size <= MAX_ROUTE_BYTES) { "route ${r.id} too large" }
         val f = fileOf(r)
         f.parentFile?.mkdirs()
-        // 原子替换:旧文件在新文件就位前一直完好
+        // Atomic replace: the old file stays intact until the new one is in place
         AtomicFiles.write(f, bytes, durable = true)
-        // 同 id 换了首个包名:旧位置的那份删掉
+        // Same id with a changed first package name: delete the copy at the old location
         existing.filter { it.second.id == r.id && it.first.absoluteFile != f.absoluteFile }.forEach { it.first.delete() }
         val kept = existing.filter { it.second.id != r.id } + (f to r)
         kept.sortedBy { it.second.lastUsedMs }.take((kept.size - max).coerceAtLeast(0)).forEach { it.first.delete() }
@@ -88,7 +89,7 @@ class FileRouteStore(
         dir.listFiles()?.filter { it.isDirectory && it.list()?.isEmpty() == true }?.forEach { it.delete() }
     }
 
-    /** 给出进程里那一份的 Application。 */
+    /** The Application that provides the single instance in the process. */
     interface Owner {
         val routes: FileRouteStore
     }
@@ -99,10 +100,10 @@ class FileRouteStore(
         private val UNSAFE = Regex("[^A-Za-z0-9._-]")
         private fun safe(s: String) = UNSAFE.replace(s, "_").ifEmpty { "_" }.let { if (it == "." || it == "..") "_" else it }
 
-        /** 产品里的那份(App 建):files/routes 下。 */
+        /** The one used in the product (built by the app): under files/routes. */
         fun create(context: Context): FileRouteStore = FileRouteStore(File(context.applicationContext.filesDir, DIR))
 
-        /** App 内共用的那份(经 [Owner] 给出;任务结束记录、设置页清除都用它):全进程一个实例、一把锁。 */
+        /** The one shared within the app (given through [Owner]; used by task-end recording and by clearing in settings): one instance and one lock for the whole process. */
         fun shared(context: Context): FileRouteStore = (context.applicationContext as? Owner)?.routes
             ?: error("the Application (${context.applicationContext.javaClass.name}) must implement FileRouteStore.Owner to give the route store")
     }

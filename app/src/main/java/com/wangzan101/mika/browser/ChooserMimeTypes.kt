@@ -1,9 +1,10 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser
 
-/** 网页文件选择框给的类型 → 系统选择器的 MIME 类型。 */
+/** Types given by a web page file chooser -> MIME types for the system chooser. */
 object ChooserMimeTypes {
     /**
-     * 扩展名(以 `.` 开头)交给 [mimeOf] 换成 MIME,其他原样;空的丢掉;一个都没有时用全部类型。
+     * Extensions (starting with `.`) are turned into MIME types by [mimeOf], others are kept as is; empty ones are dropped; when none remain, all types are used.
      */
     fun of(acceptTypes: List<String>, mimeOf: (String) -> String?): List<String> {
         val types = acceptTypes.mapNotNull { raw ->

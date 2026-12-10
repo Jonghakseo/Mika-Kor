@@ -1,6 +1,7 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.web
 
 import com.wangzan101.mika.cap.web.WebTakeoverPage
 
-/** 网页接管界面的入口:清单里登记的是这个全名;实现在网页能力里。 */
+/** Entry point of the web takeover screen: the manifest registers this full name; the implementation is in the web capability. */
 class WebTakeoverActivity : WebTakeoverPage()

@@ -1,6 +1,7 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui.viewer
 
-/** 内置查看器能显示的几类文件;不在这里的交给别的 App。 */
+/** The kinds of file the built-in viewer can show; anything not listed here goes to another app. */
 enum class ViewerKind { Html, Markdown, Pdf, Image, Text }
 
 object ViewerKinds {
@@ -17,8 +18,8 @@ object ViewerKinds {
     )
 
     /**
-     * 按内容提供方给的 MIME 类型认,认不出(空、`application/octet-stream`、泛泛的 `text/plain`)时看扩展名。
-     * 明确的 HTML / Markdown / PDF / 图片类型直接定;`text/plain` 的 .md 仍按 Markdown 显示。都不是返回 null。
+     * Recognize by the MIME type the content provider gives; when that doesn't help (empty, `application/octet-stream`, a generic `text/plain`), look at the extension.
+     * Explicit HTML / Markdown / PDF / image types decide directly; a .md file with `text/plain` is still shown as Markdown. Returns null if it is none of these.
      */
     fun of(mime: String?, name: String): ViewerKind? {
         val m = mime?.substringBefore(';')?.trim()?.lowercase().orEmpty()

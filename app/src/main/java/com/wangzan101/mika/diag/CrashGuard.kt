@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.diag
 
 import android.app.ActivityManager
@@ -7,9 +8,9 @@ import android.os.Build
 import java.io.File
 
 /**
- * 进程一起来就装上:全局没接住的异常写进 [CrashRecords](再交给原来的 handler,系统照常弹窗、结束进程);
- * Android 11+ 读系统记下的上次退出原因,把 ANR、native 崩溃、低内存被杀补进同一份记录;
- * 崩溃时顺带把环形日志([MikaLog])落盘。然后数一下最近是不是连着崩([crashLoop]),启动时据此跳过自动拉起的后台活。
+ * Installed as soon as the process starts: uncaught global exceptions are written to [CrashRecords] (then passed to the original handler, so the system shows its dialog and ends the process as usual);
+ * on Android 11+ it reads the last exit reasons recorded by the system, adding ANRs, native crashes and low-memory kills to the same records;
+ * on a crash it also persists the ring log ([MikaLog]) to disk. Then it counts whether it has crashed repeatedly in a row recently ([crashLoop]); startup uses that to skip background work that is brought up automatically.
  */
 object CrashGuard {
     private const val TAG = "MikaCrash"
@@ -18,7 +19,7 @@ object CrashGuard {
 
     @Volatile private var records: CrashRecords? = null
 
-    /** 这次进程起来时最近 10 分钟里已经连着崩了好几次。 */
+    /** When this process started, it had already crashed several times in a row within the last 10 minutes. */
     @Volatile var crashLoop: Boolean = false
         private set
 
@@ -55,7 +56,7 @@ object CrashGuard {
                 ApplicationExitInfo.REASON_ANR -> CrashRecords.Kind.Anr
                 ApplicationExitInfo.REASON_CRASH_NATIVE -> CrashRecords.Kind.Native
                 ApplicationExitInfo.REASON_LOW_MEMORY -> CrashRecords.Kind.LowMemory
-                // Java 崩溃已由 handler 当场写过,不再记一遍
+                // Java crashes were already written by the handler right then; don't record them again
                 else -> return@mapNotNull null
             }
             CrashRecords.Exit(
@@ -64,7 +65,7 @@ object CrashGuard {
                 process = info.processName ?: app.packageName,
                 description = info.description.orEmpty(),
                 details = "importance: ${info.importance}\npss: ${info.pss} KB\nrss: ${info.rss} KB\nstatus: ${info.status}",
-                // ANR 的线程堆栈是文本;native 崩溃给的是二进制的 tombstone,不读
+                // An ANR's thread stacks are text; a native crash gives a binary tombstone, which is not read
                 trace = { if (kind == CrashRecords.Kind.Anr) readTrace(info) else null },
             )
         }

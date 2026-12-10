@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls.ui
 
 import androidx.compose.foundation.background
@@ -57,7 +58,7 @@ internal fun callSetupMissing(
     }
 }
 
-/** 后台设置卡片脚注:非启动中且存在受阻原因时把它拼在锁屏说明前面。 */
+/** Footnote of the background settings card: when not starting and there is a blocked reason, put it before the lock-screen note. */
 internal fun callBackgroundStandbyNote(state: CallRuntimeState, lockScreenNote: String): String = listOfNotNull(
     state.backgroundStandbyBlockedReason?.takeIf { !state.backgroundStandbyStarting }?.display(),
     lockScreenNote,
@@ -135,7 +136,7 @@ internal fun CallChecklistPage(
                     CallSetupStep.Audio -> stringResource(R.string.calls_step_audio_sub)
                     CallSetupStep.Standby -> stringResource(R.string.calls_step_standby_sub)
                 }
-                // 每一步自己的「去做」:权限缺哪个开哪个;都给了还没启用就走准备流程
+                // Each step's own "do it" action: open whichever permission is missing; when all are granted but it is not enabled yet, go through the setup flow
                 val action: (() -> Unit)? = when (step) {
                     CallSetupStep.Voice -> onVoice
                     CallSetupStep.Phone -> when {

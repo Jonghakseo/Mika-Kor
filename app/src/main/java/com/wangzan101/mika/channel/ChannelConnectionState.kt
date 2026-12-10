@@ -1,9 +1,10 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.channel
 
-/** 远程渠道(微信、Telegram、Discord、Slack)的连接状态,由 [ChannelLinkRuntime] 维护,设置页按它显示。 */
+/** Connection state of a remote channel (WeChat, Telegram, Discord, Slack), maintained by [ChannelLinkRuntime]; the settings page shows it. */
 sealed interface ChannelConnectionState {
     data object Off : ChannelConnectionState
-    /** 没绑定,或凭证被撤销/作废:要重新绑定才能再收消息。 */
+    /** Not bound, or the credentials were revoked/invalidated: it must be bound again before messages can be received. */
     data object NeedsBinding : ChannelConnectionState
     data object Connecting : ChannelConnectionState
     data object Connected : ChannelConnectionState

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import android.app.RemoteInput
@@ -6,7 +7,7 @@ import android.content.Context
 import android.content.Intent
 import com.wangzan101.mika.MikaApp
 
-/** 请示主人的通知里「回复」的落点:清单里注册、不导出;回复原文交给 [OwnerAskNotifier.deliver]。 */
+/** Where "Reply" in the ask-the-owner notification lands: registered in the manifest, not exported; the reply text goes to [OwnerAskNotifier.deliver]. */
 class OwnerReplyReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != OwnerAskNotifier.ACTION_REPLY) return

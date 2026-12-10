@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui.components
 
 import androidx.compose.animation.core.Animatable
@@ -25,12 +26,12 @@ import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.ui.theme.MikaTheme
 import kotlinx.coroutines.delay
 
-/** 一次页内定位请求:[id] 是调用方约定的条目标识(设置里见 `SettingsFocusKey`),[nonce] 保证连点同一条也能再次触发。 */
+/** One in-page locate request: [id] is an item identifier agreed with the caller (for settings, see `SettingsFocusKey`); [nonce] makes tapping the same item repeatedly trigger it again. */
 data class FocusTarget(val id: String, val nonce: Long)
 
 /**
- * 协调「跳到某页的某一条」的定位与高亮(目前用于设置搜索):跳转前写入 [request],
- * 目标行真正进入组合并接手动画后通过 [consume] 消费,避免还没加载出来(如异步读取的块)就被提前清掉。
+ * Coordinates locating and highlighting for "jump to an item on some page" (currently used by settings search): write to [request] before jumping,
+ * and the target row consumes it through [consume] once it has really entered composition and taken over the animation, so it is not cleared early before it has loaded (such as a block read asynchronously).
  */
 class FocusTargetHost {
     var current by mutableStateOf<FocusTarget?>(null)
@@ -53,9 +54,9 @@ class FocusTargetHost {
 val LocalFocusTarget = staticCompositionLocalOf<FocusTargetHost?> { null }
 
 /**
- * 标记一行或一组设置可被搜索定位:当前 [LocalFocusTarget] 指向 [id] 时,
- * 先自动滚进视野(上下多留一点空隙免得贴边),再用强调色淡入高亮并慢慢淡出。
- * 要挂在卡片里面的行或内部容器上,不能挂在有实色背景的 `GroupCard` 外层,否则会被卡片底色盖住。
+ * Marks a row or a group of settings as reachable by search: when the current [LocalFocusTarget] points at [id],
+ * it first scrolls into view automatically (leaving a bit of extra space above and below so it does not touch the edge), then fades in an accent highlight that slowly fades out.
+ * Attach it to a row or inner container inside the card, not to the outer layer of a `GroupCard` with a solid background, or the card background covers it.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -65,7 +66,7 @@ fun Modifier.focusHighlightTarget(id: String): Modifier {
     var activeNonce by remember { mutableLongStateOf(0L) }
     LaunchedEffect(pending) {
         if (pending != null) {
-            // 先记下 nonce 再消费:不要和动画共用一个以 pending 为 key 的 LaunchedEffect,否则消费后会立刻取消动画
+            // Record the nonce first, then consume: do not share a LaunchedEffect keyed on pending with the animation, or consuming would cancel the animation immediately
             activeNonce = pending.nonce
             host.consume(pending)
         }
@@ -77,7 +78,7 @@ fun Modifier.focusHighlightTarget(id: String): Modifier {
     val reduceMotion = MikaTheme.reduceMotion
     LaunchedEffect(activeNonce) {
         if (activeNonce == 0L) return@LaunchedEffect
-        // 等两帧,让首次测量和简约列表延后一帧展开的卡片脚注都排完版再滚
+        // Wait two frames, so that the first measurement and the card footnotes that the plain list expands one frame later are all laid out before scrolling
         withFrameNanos { }
         withFrameNanos { }
         val padPx = with(density) { 72.dp.toPx() }
@@ -86,7 +87,7 @@ fun Modifier.focusHighlightTarget(id: String): Modifier {
         } else null
         requester.bringIntoView(rect)
         if (reduceMotion) {
-            // 系统关了动画:直接亮起、停留后直接熄灭,不做淡入淡出
+            // Animations turned off in the system: light up directly, then go dark directly after the pause, with no fade in or out
             highlight.snapTo(1f)
             delay(650L)
             highlight.snapTo(0f)

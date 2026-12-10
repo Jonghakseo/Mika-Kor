@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.ondevice
 
 import android.os.StatFs
@@ -10,32 +11,32 @@ import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
 
-/** 一个语音包在本机的状态,设置页的卡片按它显示。 */
+/** State of a voice pack on this phone; the cards on the settings page display by it. */
 enum class VoicePackStatus {
     NotInstalled,
     Installed,
 
-    /** 当前版本的目录在,但文件缺了或大小对不上;要重新下载。 */
+    /** The current version's directory exists but files are missing or sizes don't match; needs downloading again. */
     Corrupt,
 
-    /** 只装着旧版本:照常能用([VoicePackStore.installedAny]),卡片上提示有新版本,由用户决定更不更新。 */
+    /** Only an old version is installed: it works as usual ([VoicePackStore.installedAny]), the card says a new version is available, and the user decides whether to update. */
     UpdateAvailable,
 }
 
 /**
- * 语音包在本机的存放:`<root>/<包id>/<版本>/<文件名>`,root 是 `filesDir/voice-models`(备份不包含这个目录)。
- * 下载和导入先写进 `<root>/.staging/<包id>-<版本>/`,全部通过后 [commit] 一次改名生效,再删旧版本;
- * 中途失败只丢 staging,已装好的版本不受影响。
+ * Storage of voice packs on this phone: `<root>/<pack id>/<version>/<file name>`, root is `filesDir/voice-models` (not included in backups).
+ * Download and import first write into `<root>/.staging/<pack id>-<version>/`; once everything passes, [commit] renames it into place in one go, then deletes the old version;
+ * a failure midway only drops staging, installed versions are unaffected.
  *
- * 加载时只核对文件大小,不重算哈希(几百 MB 太慢);哈希在下载、导入完成时校验。
- * [freeSpace] 只为测试可换,默认用 [StatFs] 取 root 所在分区的可用空间。
+ * On load only file sizes are checked, hashes are not recomputed (too slow for hundreds of MB); hashes are verified when download or import completes.
+ * [freeSpace] is replaceable only for tests; by default it uses [StatFs] for the free space of the partition holding root.
  *
- * 并发:[stagingDir]、[commit]、[abandon]、[delete]、[cleanup] 在同一进程里互斥(进程级的锁,不论建了几个实例),
- * 都是阻塞的文件操作,在后台线程调。[stagingDir] 给出的目录记为「正在用」,直到 [commit] 或 [abandon];
- * [cleanup] 不动正在用的 staging。进程被杀后登记随之清空,下次启动的 [cleanup] 就把残留清掉。
- * 所以下载和导入(Task 7)必须经这个类建 staging、提交或放弃,不能自己在 `.staging` 下建目录。
+ * Concurrency: [stagingDir], [commit], [abandon], [delete], [cleanup] are mutually exclusive within one process (a process-wide lock, however many instances exist),
+ * all blocking file operations, called on a background thread. The directory [stagingDir] gives out is registered as "in use" until [commit] or [abandon];
+ * [cleanup] doesn't touch staging in use. When the process is killed the registrations go with it, and [cleanup] at next startup clears the leftovers.
+ * So download and import (Task 7) must create, commit or abandon staging through this class and must not create directories under `.staging` themselves.
  *
- * 删除不跟随符号链接:链接本身删掉,链接指向的东西不动;不在 root 之下的东西也不删。
+ * Deletion doesn't follow symbolic links: the link itself is deleted and what it points to is untouched; nothing outside root is deleted either.
  */
 class VoicePackStore(
     private val root: File,
@@ -43,15 +44,15 @@ class VoicePackStore(
 ) {
     private val staging get() = File(root, STAGING)
 
-    /** 当前版本装全了(每个文件都在、大小和清单一致)时返回它,否则 null。 */
+    /** Returns the current version when it is fully installed (every file present, sizes matching the manifest), otherwise null. */
     fun installed(entry: VoicePackEntry): InstalledVoicePack? {
         val dir = versionDir(entry.id, entry.version)
         return if (complete(entry, dir)) InstalledVoicePack(entry, dir) else null
     }
 
     /**
-     * 能用的那一份:当前版本装全了就是它;否则是已装的旧版本里最新的一个。
-     * 旧版本的大小清单里没有,只看文件(按当前清单的文件名)都在。
+     * The usable copy: the current version if fully installed; otherwise the newest of the installed old versions.
+     * The manifest has no sizes for old versions, so only check that the files (by the current manifest's file names) are all present.
      */
     fun installedAny(entry: VoicePackEntry): InstalledVoicePack? =
         installed(entry) ?: olderVersions(entry).firstOrNull { (_, dir) -> filesPresent(entry, dir) }
@@ -64,7 +65,7 @@ class VoicePackStore(
         else -> VoicePackStatus.NotInstalled
     }
 
-    /** 这个包这个版本的 staging 目录,每次都是新建的空目录(上次没下完的残留清掉),登记为正在用。 */
+    /** Staging directory for this version of this pack, a freshly created empty directory every time (leftovers of an unfinished previous download are cleared), registered as in use. */
     fun stagingDir(entry: VoicePackEntry): File = synchronized(lock) {
         val dir = stagingFor(entry)
         deleteInside(dir)
@@ -73,10 +74,10 @@ class VoicePackStore(
         dir
     }
 
-    /** [stagingDir] 会给出的路径;只算路径,不建目录、不登记。下载要事先拼好每个文件的目标路径时用。 */
+    /** The path [stagingDir] would give; only computes the path, without creating the directory or registering it. Used by downloads that need each file's target path in advance. */
     fun stagingPath(entry: VoicePackEntry): File = stagingFor(entry)
 
-    /** 下载或导入失败、取消:删掉这个包这个版本的 staging,撤销正在用的登记。 */
+    /** Download or import failed or was cancelled: deletes the staging of this version of this pack and removes the in-use registration. */
     fun abandon(entry: VoicePackEntry) = synchronized(lock) {
         val dir = stagingFor(entry)
         active -= dir.canonicalPath
@@ -84,11 +85,11 @@ class VoicePackStore(
     }
 
     /**
-     * 把下好的 [stagingDir] 改名为 `<id>/<版本>/` 生效,再删掉这个包的其他版本。
-     * staging 里文件不全或大小不对时抛 [IOException],什么都不动;改名失败也抛 [IOException],原来的版本留着。
+     * Renames the downloaded [stagingDir] to `<id>/<version>/` to take effect, then deletes this pack's other versions.
+     * Throws [IOException] and touches nothing when files in staging are incomplete or sizes are wrong; also throws [IOException] when the rename fails, and the original version stays.
      *
-     * 同一版本重新下载时,装好的那份先挪到 `<id>/<版本>.previous`,新的改名成功后再删。挪在包目录里而不是
-     * staging 里:哪一步进程被杀,下次 [cleanup] 都能找回一份能用的(新的没进来就把旧的挪回去)。
+     * When re-downloading the same version, the installed copy is first moved to `<id>/<version>.previous` and deleted after the new one is renamed in. It is moved within the pack directory rather than
+     * into staging: whichever step the process is killed at, the next [cleanup] can recover a usable copy (if the new one didn't make it, the old one is moved back).
      */
     fun commit(entry: VoicePackEntry, stagingDir: File): InstalledVoicePack = synchronized(lock) {
         if (!complete(entry, stagingDir)) throw IOException("voice pack ${entry.id} staging is incomplete")
@@ -106,15 +107,15 @@ class VoicePackStore(
         InstalledVoicePack(entry, target)
     }
 
-    /** 删掉这个包的所有版本。 */
+    /** Deletes all versions of this pack. */
     fun delete(id: String) = synchronized(lock) {
         deleteInside(File(root, safeId(id)))
     }
 
     /**
-     * App 启动时调一次(后台线程):清掉不在用的 staging 残留、清单里已经没有的包、每个包除「能用的那一份」以外的版本。
-     * 先把 [commit] 中途被杀留下的 `<版本>.previous` 挪回原处(原处已有新的就不用它)。
-     * 一份能用的都没有时留着当前版本目录(状态显示「已损坏」,提示重新下载),其余删掉。
+     * Called once at app startup (background thread): clears unused staging leftovers, packs no longer in the manifest, and every version of each pack other than "the usable copy".
+     * First moves a `<version>.previous` left by a [commit] killed midway back into place (not used if a new one is already there).
+     * When there is no usable copy at all, the current version's directory is kept (status shows "Damaged", prompting a new download) and the rest are deleted.
      */
     fun cleanup(catalog: VoicePackCatalog) = synchronized(lock) {
         if (!root.isDirectory) return@synchronized
@@ -133,7 +134,7 @@ class VoicePackStore(
         }
     }
 
-    /** root 所在分区的可用字节数;下载、导入前要求至少有包大小加 [SPACE_MARGIN]。 */
+    /** Free bytes on the partition holding root; download and import require at least the pack size plus [SPACE_MARGIN]. */
     fun freeBytes(): Long {
         root.mkdirs()
         return freeSpace(root)
@@ -145,7 +146,7 @@ class VoicePackStore(
 
     private fun asideFor(target: File) = File(target.parentFile, target.name + ASIDE)
 
-    /** `<版本>.previous` 的原处没有了(commit 挪开旧的后被杀):挪回去。 */
+    /** The original place of `<version>.previous` is gone (killed after commit moved the old one aside): move it back. */
     private fun restoreAside(idDir: File) {
         idDir.listFiles()?.filter { it.name.endsWith(ASIDE) && !isLink(it) }?.forEach { aside ->
             val target = File(idDir, aside.name.removeSuffix(ASIDE))
@@ -153,7 +154,7 @@ class VoicePackStore(
         }
     }
 
-    /** 比当前版本旧的版本目录,新的在前。`.previous` 之类不是纯数字的名字不算。 */
+    /** Version directories older than the current version, newest first. Names that aren't pure numbers, like `.previous`, don't count. */
     private fun olderVersions(entry: VoicePackEntry): List<Pair<Int, File>> =
         File(root, safeId(entry.id)).listFiles().orEmpty()
             .mapNotNull { dir -> dir.name.toIntOrNull()?.takeIf { it < entry.version && dir.isDirectory }?.let { it to dir } }
@@ -168,8 +169,8 @@ class VoicePackStore(
     private fun isLink(f: File) = Files.isSymbolicLink(f.toPath())
 
     /**
-     * 删掉 [f]:是符号链接就只删链接本身;不在 root 之下就不动;目录按不跟随链接的方式逐层删
-     * (`File.deleteRecursively` 会顺着指向目录的链接删进去)。
+     * Deletes [f]: if it is a symbolic link only the link itself is deleted; anything not under root is left alone; directories are deleted level by level without following links
+     * (`File.deleteRecursively` would follow links to directories and delete inside them).
      */
     private fun deleteInside(f: File) {
         val path = f.toPath()
@@ -180,7 +181,7 @@ class VoicePackStore(
         }
         val base = root.canonicalPath + File.separator
         if (!f.canonicalPath.startsWith(base)) return
-        // walkFileTree 默认不跟随链接:链接当成普通条目交给 visitFile,删的是链接本身
+        // walkFileTree doesn't follow links by default: a link is passed to visitFile as an ordinary entry, and the link itself is deleted
         Files.walkFileTree(path, object : SimpleFileVisitor<Path>() {
             override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
                 Files.deleteIfExists(file)
@@ -194,22 +195,22 @@ class VoicePackStore(
         })
     }
 
-    /** 包 id 当目录名用:规则同 [VoicePackCatalog.isSafeName],另外不能和 staging 目录重名。 */
+    /** Pack id used as a directory name: same rules as [VoicePackCatalog.isSafeName], and it must not clash with the staging directory name. */
     private fun safeId(id: String): String {
         require(VoicePackCatalog.isSafeName(id) && id != STAGING) { "invalid voice pack id '$id'" }
         return id
     }
 
     companion object {
-        /** 剩余空间要比包大小多出的余量。 */
+        /** Margin of free space required beyond the pack size. */
         const val SPACE_MARGIN = 50L * 1024 * 1024
         private const val STAGING = ".staging"
         private const val ASIDE = ".previous"
 
-        /** 进程级:App 启动的清理和下载各自建的实例也互斥。 */
+        /** Process-wide: the instances created separately by startup cleanup and by downloads are mutually exclusive too. */
         private val lock = Any()
 
-        /** 正在用的 staging 目录(规范路径),[stagingDir] 登记,[commit]/[abandon] 撤销。只在 [lock] 里读写。 */
+        /** Staging directories in use (canonical paths), registered by [stagingDir], removed by [commit]/[abandon]. Only read and written inside [lock]. */
         private val active = HashSet<String>()
     }
 }

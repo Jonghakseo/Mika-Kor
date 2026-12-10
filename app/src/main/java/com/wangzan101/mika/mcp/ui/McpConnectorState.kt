@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.mcp.ui
 
 import com.wangzan101.mika.core.cap.mcp.McpCatalog
@@ -12,12 +13,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** 引导式接入的连接阶段。目录浏览与连接编排的状态机,UI 只读这份状态、不自行拼装 URL/header/argv。 */
+/** Connection stages of guided setup. State machine for catalog browsing and connection orchestration; the UI only reads this state and does not assemble URL/header/argv itself. */
 sealed interface McpConnectStage {
-    /** 正在浏览目录(或未打开任何预设)。 */
+    /** Browsing the catalog (or no preset open). */
     data object Browsing : McpConnectStage
 
-    /** 已打开某个预设:填字段 / 授权 / 确认 stdio 包 / 等待连接。 */
+    /** A preset is open: filling fields / authorizing / confirming the stdio package / waiting for the connection. */
     data class Form(
         val preset: McpPreset,
         val values: Map<String, String>,
@@ -27,13 +28,13 @@ sealed interface McpConnectStage {
         val error: String?,
     ) : McpConnectStage
 
-    /** 连接成功并启用;tools 来自真实工具目录。 */
+    /** Connected and enabled; tools come from the real tool catalog. */
     data class Connected(val config: McpServerConfig, val tools: List<String>) : McpConnectStage
 }
 
 /**
- * 把目录预设编排成现有 [McpServerStore] 的连接路径:填字段 →(必要时授权/确认包)→ 连接并读取工具。
- * 秘密只经 store 的加密存储,不进这份状态之外的任何日志或普通配置。
+ * Orchestrates catalog presets into the existing connection path of [McpServerStore]: fill fields -> (authorize/confirm package when needed) -> connect and read tools.
+ * Secrets go only through the store's encrypted storage and never into any log or plain config outside this state.
  */
 class McpConnectorState(
     private val store: McpServerStore,
@@ -43,11 +44,11 @@ class McpConnectorState(
     private val _stage = MutableStateFlow<McpConnectStage>(McpConnectStage.Browsing)
     val stage: StateFlow<McpConnectStage> = _stage.asStateFlow()
 
-    /** 进行中的连接/授权任务;测试用 join 等待落定,UI 用 [cancel] 中止。 */
+    /** Connection/authorization job in progress; tests wait for it to settle with join, the UI aborts it with [cancel]. */
     internal var inFlight: Job? = null
         private set
 
-    /** 打开预设,只呈现该预设声明的字段;stdio 含包且尚未确认时进入待确认。重新打开同一预设保留未提交的非秘密草稿,秘密草稿丢弃。 */
+    /** Opens a preset, showing only the fields it declares; stdio with a package not yet confirmed goes into pending confirmation. Reopening the same preset keeps the unsubmitted non-secret draft and discards the secret draft. */
     fun openPreset(id: String) {
         cancel()
         val preset = catalog.presets.find { it.id == id } ?: return
@@ -68,7 +69,7 @@ class McpConnectorState(
         }
     }
 
-    /** 更新字段:秘密字段与普通字段分开存放,秘密永不进入普通配置。 */
+    /** Updates a field: secret fields and plain fields are stored separately; secrets never go into plain config. */
     fun updateField(id: String, value: String) {
         val form = _stage.value as? McpConnectStage.Form ?: return
         val isSecret = form.preset.fields.any { it.id == id && it.secret }
@@ -79,7 +80,7 @@ class McpConnectorState(
         }
     }
 
-    /** 确认 stdio 包(名 + 精确版本 + 来源)后继续连接。 */
+    /** Continues connecting after the stdio package (name + exact version + source) is confirmed. */
     fun confirmPackage() {
         val form = _stage.value as? McpConnectStage.Form ?: return
         form.preset.packageSpec?.let { store.acceptPackage(it) }
@@ -87,7 +88,7 @@ class McpConnectorState(
         connect()
     }
 
-    /** 无认证 / API Key / stdio(已确认包)的连接入口。OAuth 用 [authorize]。 */
+    /** Connection entry point for no auth / API Key / stdio (package confirmed). OAuth uses [authorize]. */
     fun connect() {
         val form = _stage.value as? McpConnectStage.Form ?: return
         val preset = form.preset
@@ -114,7 +115,7 @@ class McpConnectorState(
         }
     }
 
-    /** OAuth:保存配置后走现有发现/注册/PKCE 流程;回调拿到令牌后自动读取工具目录。重试/重新授权复用同一 config id,不产生重复条目。 */
+    /** OAuth: after saving the config, runs the existing discovery/registration/PKCE flow; once the callback gets a token, reads the tool catalog automatically. Retry/reauthorize reuses the same config id and creates no duplicate entries. */
     fun authorize(openBrowser: (String) -> Unit) {
         val form = _stage.value as? McpConnectStage.Form ?: return
         val preset = form.preset
@@ -139,12 +140,12 @@ class McpConnectorState(
         }
     }
 
-    /** 失败后重试:走原预设的当前字段与已确认状态。 */
+    /** Retry after a failure: uses the original preset's current fields and confirmation state. */
     fun retry() = connect()
 
     /**
-     * 只替换 [secrets] 中非空字段的秘密;空值保留原秘密。只写加密存储,不进普通配置。
-     * 未在预设快照里声明的字段被忽略,防止把任意键写成秘密。
+     * Replaces secrets only for fields that are non-empty in [secrets]; an empty value keeps the existing secret. Writes only to encrypted storage, never to plain config.
+     * Fields not declared in the preset snapshot are ignored, so that arbitrary keys can't be written as secrets.
      */
     fun replaceSecrets(config: McpServerConfig, secrets: Map<String, String>) {
         val declared = config.presetSnapshot?.fields?.filter { it.secret }?.map { it.id }?.toSet()
@@ -155,7 +156,7 @@ class McpConnectorState(
         }
     }
 
-    /** 取消进行中的连接/下载;草稿(非秘密输入)保留在 Form 里。 */
+    /** Cancels the connection/download in progress; the draft (non-secret input) is kept in Form. */
     fun cancel() {
         inFlight?.cancel()
         inFlight = null
@@ -163,7 +164,7 @@ class McpConnectorState(
         if (form.connecting) _stage.value = form.copy(connecting = false)
     }
 
-    /** 返回目录浏览。 */
+    /** Back to catalog browsing. */
     fun close() {
         cancel()
         _stage.value = McpConnectStage.Browsing
@@ -178,11 +179,11 @@ class McpConnectorState(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // 缺失必填字段等预检错误也以失败态呈现,不冒泡崩溃。
+                // Pre-check errors such as missing required fields are also shown as a failure state instead of bubbling up into a crash.
                 form.copy(connecting = false, error = e.message ?: e.javaClass.simpleName)
             }
             _stage.value = if (result is McpConnectStage.Form) {
-                // 连接期间字段仍可编辑;落定时把当前草稿(非秘密值 + 秘密值 + 包确认态)带回来,别用点击瞬间的旧快照覆盖编辑。
+                // Fields stay editable while connecting; when it settles, bring back the current draft (non-secret values + secret values + package confirmation state), and don't overwrite edits with the stale snapshot from the moment of the tap.
                 val current = _stage.value as? McpConnectStage.Form
                 result.copy(
                     values = current?.values ?: result.values,

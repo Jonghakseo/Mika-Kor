@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import android.content.Context
@@ -35,7 +36,7 @@ internal class PhoneTaskFiles(private val context: Context, private val exported
         val sandbox = AndroidSandbox(context, SandboxState.get(context))
         val key = WorkspaceResolver.resolveFor(context, conversation)
         val bytes = files.sumOf { it.size }
-        // 单文件定额不跟档位(电脑端 RemoteTaskFiles 固定 200 MB);工作区余量跟设置里的单个工作区上限
+        // The per-file quota does not follow the level (RemoteTaskFiles on the computer side is fixed at 200 MB); the workspace room follows the per-workspace limit in settings
         if (!sandbox.hasRoom(key, bytes))
             throw IOException("Not enough space for attachments")
         return runBlocking(Dispatchers.IO) {

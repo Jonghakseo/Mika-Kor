@@ -1,12 +1,13 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice
 
 /**
- * 不用手指按着的说话(点一下开始,如胶囊扇形的「说话」、读屏的「说话」、助手面板点麦克风)按音量判断说完了没有。
- * 手机自带识别自己会断句,说完就给结果;本机语音包、服务商整段转写、流式识别都不会自己停,没有这一层就会一直录到封顶。
+ * For speaking without holding a finger down (tap once to start, such as "Talk" in the capsule arc, "Talk" in screen reading, or tapping the mic in the assistant panel), decides from the volume whether the user has finished.
+ * The phone's built-in recognition segments speech itself and gives the result when done; local voice packs, provider whole-recording transcription and streaming recognition never stop on their own, so without this layer they would record until the limit.
  *
- * 喂 [SpeechEvent.Level] 的音量(0..1,和波形同一个刻度)。听到过说话(音量到 [speechLevel])之后,
- * 连续 [silenceMs] 都低于 [quietLevel] 就算说完;一直没听到说话,[noSpeechMs] 后也停(交出去的是空的,界面说没听清)。
- * 只在主线程用。
+ * Feed it the level of [SpeechEvent.Level] (0..1, same scale as the waveform). After speech has been heard (level reaches [speechLevel]),
+ * staying below [quietLevel] for [silenceMs] in a row counts as finished; if no speech is ever heard, it also stops after [noSpeechMs] (what is handed over is empty, and the UI says it didn't catch that).
+ * Main thread only.
  */
 class SpeechEndDetector(
     private val speechLevel: Float = SPEECH_LEVEL,
@@ -18,7 +19,7 @@ class SpeechEndDetector(
     private var heard = false
     private var quietSince = -1L
 
-    /** 收到一个音量;返回 true 表示这段话说完了,该收尾。 */
+    /** Receives one level; returns true when the utterance is finished and it is time to wrap up. */
     fun onLevel(level: Float, now: Long): Boolean {
         if (startedAt < 0) startedAt = now
         if (level >= speechLevel) {

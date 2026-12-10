@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.teach
 
 import android.view.accessibility.AccessibilityEvent
 import com.wangzan101.mika.core.learn.teach.TeachEventKind
 import com.wangzan101.mika.core.learn.teach.TeachObservation
 
-/** 把一次无障碍事件抄成纯数据。不保留节点，也不在这里写日志。 */
+/** Copy one accessibility event into plain data. No nodes are kept, and nothing is logged here. */
 object TeachEvents {
     fun capture(event: AccessibilityEvent, displayId: Int): TeachObservation? {
         val kind = when (event.eventType) {
@@ -39,7 +40,7 @@ object TeachEvents {
             try {
                 source?.recycle()
             } catch (e: Exception) {
-                // 节点已经回收
+                // The node has already been recycled
             }
         }
     }

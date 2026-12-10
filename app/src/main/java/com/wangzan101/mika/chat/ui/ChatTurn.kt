@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.core.agent.GoalChecklist
@@ -86,7 +87,7 @@ import com.wangzan101.mika.settings.ui.StatusCopy
 import com.wangzan101.mika.ui.MarkdownModel
 import com.wangzan101.mika.ui.MarkdownText
 
-/** 跳转目标行的短暂高亮:一条全宽淡色底,约 1.8 秒后渐隐。 */
+/** Brief highlight of the jump target row: a full-width faint background that fades out after about 1.8 seconds. */
 @Composable
 internal fun JumpHighlight(active: Boolean, reduceMotion: Boolean, content: @Composable () -> Unit) {
     val c = MikaTheme.colors
@@ -101,16 +102,16 @@ internal fun LazyListScope.exchange(
     index: Int, ex: Exchange, conversationId: String?, stage: Takeover.Stage, vm: ChatViewModel, reduceMotion: Boolean, backgroundNote: Boolean,
     openRun: (String) -> Unit,
     kept: KeptPage? = null,
-    /** 从搜索或文件库跳过来时要高亮的行 key。 */
+    /** Key of the row to highlight when jumping here from search or the file library. */
     highlightKey: String? = null,
-    /** 终态后的两个新运行入口:true 从摘要断点继续,false 按原目标重新开始。 */
+    /** Two new-run entry points after a final state: true continues from the summary breakpoint, false starts again with the original goal. */
     recover: (Boolean) -> Unit = {},
-    /** 前台回的话紧接在上一条前台回话下面(Mika 连发):左上角收小、和上一条靠近。 */
+    /** The front desk's reply directly follows the previous front desk reply (Mika sending several in a row): smaller top-left corner, closer to the previous one. */
     joinedAbove: Boolean = false,
-    /** 下一条前台回话紧接在这条下面。 */
+    /** The next front desk reply directly follows this one. */
     joinedBelow: Boolean = false,
 ) {
-    // 前台的一轮:用户的话、前台回的话;不走任务那套步骤和状态卡
+    // A front desk turn: the user's words and the front desk's reply; doesn't use the task's steps and status card
     if (ex.deskReply != null) {
         deskExchange(index, ex, conversationId, reduceMotion, highlightKey, joinedAbove, joinedBelow, vm)
         return
@@ -125,8 +126,8 @@ internal fun LazyListScope.exchange(
         ex.status is ExchangeStatus.NeedsInput || ex.status is ExchangeStatus.Queued
     val active = ex.status.isActive()
     val answering = ex.status == ExchangeStatus.Working && !ex.draft.isNullOrBlank()
-    // 插话:干活中作为右侧一步插进步骤里(见 [StepLine]);没在跑步骤(结束了、或在写总结)时收成紧跟
-    // 用户消息下面的一条弱化小字,和前面的主对话区分主从。撤回的插话不显示。
+    // Steers: while working, inserted into the steps as a step on the right (see [StepLine]); when steps aren't running (ended, or writing the summary), folded into a line of de-emphasized small text
+    // right under the user message, separating it as secondary from the main conversation. Withdrawn steers are not shown.
     val steers = ex.steers.filterNot { it.state == SteerState.Withdrawn }
     if (active && !answering) {
         item("s$index") { WorkBlock(ex, steers.map { it.text }, reduceMotion, backgroundNote, vm::openConversation, openRun) }
@@ -143,7 +144,7 @@ internal fun LazyListScope.exchange(
             StatusCard(ex.status, stage, vm, ex.recordedRun, "r$index", conversationId = conversationId, recover = recover)
         }
     }
-    // 这一轮结束后留在后台运行的那一页:还开着是绿色一行(能关),关了是一句原因
+    // The page left running in the background after this turn ends: a green row while still open (can be closed), a one-line reason once closed
     keptPageRow(index, ex, kept, vm::closeKeptPage)
     if (ex.audios.isNotEmpty()) item("au$index") { GeneratedAudioCards(ex.audios, vm) }
     if (ex.photos.isNotEmpty()) item("p$index") {
@@ -158,8 +159,8 @@ internal fun LazyListScope.exchange(
 }
 
 /**
- * 插话分成两段:第一句还没交给模型的([SteerState.unconsumed])之前的,和它连同之后的。
- * 正在长出来的回答排在两段中间。
+ * Split steers into two parts: those before the first one not yet handed to the model ([SteerState.unconsumed]), and that one together with the rest.
+ * The answer that is still growing goes between the two parts.
  */
 internal fun steersAroundDraft(steers: List<SteerNote>): Pair<List<SteerNote>, List<SteerNote>> {
     val visible = steers.filterNot { it.state == SteerState.Withdrawn }
@@ -168,8 +169,8 @@ internal fun steersAroundDraft(steers: List<SteerNote>): Pair<List<SteerNote>, L
 }
 
 /**
- * 长按的 [key] 是进行中那一问一答里、模型还没取走的手机插话时给出它,菜单据此提供撤回和编辑(编辑另看 [editableSteer])。
- * 电脑追加的([SteerNote.remote])不给:编辑会把只归当前任务的话变成手机插话、可能转成下一件事;撤不撤由电脑定。
+ * Returns the phone steer when the long-pressed [key] is one in the question and answer in progress that the model hasn't taken yet; the menu uses it to offer withdraw and edit (edit also checks [editableSteer]).
+ * Not for ones added from the computer ([SteerNote.remote]): editing would turn words meant only for the current task into a phone steer, possibly becoming the next thing; whether to withdraw is up to the computer.
  */
 internal fun withdrawableSteer(exchanges: List<Exchange>, key: String): SteerNote? = exchanges.mapIndexedNotNull { i, ex ->
     if (ex.status.isActive()) ex.steers.firstOrNull { key == "m$i-${it.id}" && it.state.unconsumed && !it.remote } else null
@@ -179,11 +180,11 @@ internal fun ExchangeStatus.isActive() =
     this !is ExchangeStatus.Done && this !is ExchangeStatus.Failed && this !is ExchangeStatus.Cancelled
 
 /**
- * 用户的话:淡蓝底气泡(深字),圆角 20、右下尾角 6,最宽八成。[note] 是插话的去向。
- * 带着用户此刻的屏幕时上面是截图缩略图和「你此刻的屏幕 · App · 时刻」,附言在下面的气泡里(见 [UserMessage])。
- * 带着附件时上面是照片格子和文件卡片(见 [SentAttachments]),点开在 App 里的查看页看;写的话在下面另起一个气泡,路径那几行不显示。
- * 引用了前面的消息时最上面是引的那条(见 [SentQuote])。长按气泡弹出复制 / 引用 / 选择文字([key] 认是哪一条,见 [MessageArea])。
- * 在浏览器页上对着一页问的,最上面是「网页 · 网站」和选中的字(见 [SentPage]),页面说明那几行不显示。
+ * The user's words: a light blue bubble (dark text), corner radius 20, bottom-right tail corner 6, at most 80% wide. [note] is where the steer went.
+ * When it carries the user's screen right now, a screenshot thumbnail and "Your screen right now · App · time" are on top, with the note in the bubble below (see [UserMessage]).
+ * With attachments, photo cells and file cards are on top (see [SentAttachments]), opened in the app's viewer; the written words go in a separate bubble below, and the path lines aren't shown.
+ * When quoting an earlier message, the quoted one is at the very top (see [SentQuote]). Long-pressing the bubble pops up Copy / Quote / Select text ([key] identifies which one, see [MessageArea]).
+ * When asked about a page from the browser, "Web · site" and the selected text are at the very top (see [SentPage]), and the page description lines aren't shown.
  */
 @Composable
 internal fun UserBubble(
@@ -205,7 +206,7 @@ internal fun UserBubble(
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp), contentAlignment = Alignment.CenterEnd) {
         val max = maxWidth * 0.8f
         Column(horizontalAlignment = Alignment.End) {
-            // 改过(还没重发,或重发后留着改前版本)就标「已编辑」,有改前版本时点开看
+            // Edited (not resent yet, or resent with earlier versions kept) gets the "Edited" mark; tap to see earlier versions when there are any
             val hasHistory = editHistory.isNotEmpty()
             if (edited || hasHistory) {
                 Text(
@@ -263,7 +264,7 @@ internal fun UserBubble(
             }
             if (attached.hasAttachments && attached.words.isNotEmpty()) Spacer(Modifier.size(6.dp))
             if ((!attached.hasAttachments || attached.words.isNotEmpty()) && (paged.page == null || quoted.words.isNotEmpty())) UserMessage(conversationId, attached.words.takeIf { attached.hasAttachments } ?: quoted.words, ChatThumbWidth) { words ->
-                // 用户气泡是实色淡强调色 + 深字:选中的底色用稍浓一点的强调色,把手仍是强调色(画在气泡外面)
+                // The user bubble is a solid light accent color + dark text: the selection background uses a slightly stronger accent color, the handles stay the accent color (drawn outside the bubble)
                 val colors = MikaTheme.colors
                 val bubble = colors.userBubble
                 CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(colors.accent, colors.accent.copy(alpha = 0.3f))) {
@@ -301,7 +302,7 @@ private fun UserBubbleText(words: String) {
     Text(words, Modifier.padding(horizontal = 13.dp, vertical = 9.dp), style = BubbleText, color = MikaTheme.colors.ink)
 }
 
-/** 长按抬起的那条消息:[color] 底、带阴影;太长时(最高半屏)只露开头,下面裁掉。 */
+/** The message lifted by a long press: [color] background, with a shadow; when too long (at most half the screen) only the beginning shows and the rest is clipped. */
 @Composable
 private fun LiftedMessage(shape: Shape, color: Color, content: @Composable () -> Unit) {
     Box(
@@ -310,10 +311,10 @@ private fun LiftedMessage(shape: Shape, color: Color, content: @Composable () ->
     ) { content() }
 }
 
-/** 对话页里截图缩略图的宽。 */
+/** Width of screenshot thumbnails on the chat screen. */
 private val ChatThumbWidth = 110.dp
 
-/** 正在生成的回答:和完成后的回答一样放在淡灰底上。 */
+/** The answer being generated: placed on a light gray background like a completed answer. */
 @Composable
 private fun DraftText(text: String, generating: Boolean) {
     MarkdownText(
@@ -322,7 +323,7 @@ private fun DraftText(text: String, generating: Boolean) {
     )
 }
 
-/** 结束后插话收成的弱化小字:右对齐、比正文淡一点点,紧跟用户消息下面,和主回答区分主从。 */
+/** De-emphasized small text folded from steers after the end: right-aligned, slightly lighter than the body, right under the user message, separating it as secondary from the main answer. */
 @Composable
 private fun SteerSupplement(text: String) {
     Box(
@@ -333,7 +334,7 @@ private fun SteerSupplement(text: String) {
     }
 }
 
-/** 干活中插话作为「右侧插入的一步」:淡蓝胶囊、右对齐,和左边的模型步骤区分开。 */
+/** A steer while working, as "a step inserted on the right": light blue capsule, right-aligned, distinct from the model steps on the left. */
 @Composable
 private fun SteerStepPill(text: String) {
     val c = MikaTheme.colors
@@ -347,8 +348,8 @@ private fun SteerStepPill(text: String) {
 }
 
 /**
- * Mika 的一段回答:长按弹出复制 / 引用 / 选择文字(见 [MessageArea]),复制、引用的是去掉 Markdown 符号的纯文字;
- * [modifier] 是回答的底,抬起的那张是同样的字放在白卡上。选择文字时选区的把手在单独的弹出窗口里,拖把手不会带出侧栏。
+ * A piece of Mika's answer: long-press pops up Copy / Quote / Select text (see [MessageArea]); copy and quote use plain text with the Markdown symbols removed;
+ * [modifier] is the answer's background, and the lifted one is the same text on a white card. When selecting text, the selection handles are in a separate popup window, so dragging a handle doesn't pull out the sidebar.
  */
 @Composable
 internal fun AnswerArea(key: String, answer: String, modifier: Modifier, content: @Composable () -> Unit) {
@@ -363,24 +364,24 @@ internal fun AnswerArea(key: String, answer: String, modifier: Modifier, content
     ) { content() }
 }
 
-/** 同一句话下面几条回复之间的距离。 */
+/** Spacing between several replies under the same message. */
 internal val ReplyGap = 8.dp
 
 /**
- * Mika 回答的底:浅色下是浅灰实色,深色下是亮一级的实色;不叠透明、不加阴影。左下尾角。
- * 短的贴着字宽,长的铺满;前台回话、汇报、旧式回答都用这一种。
+ * Background of Mika's answer: solid light gray in light mode, a solid color one level brighter in dark mode; no translucency, no shadow. Bottom-left tail corner.
+ * Short ones hug the text width, long ones fill; front desk replies, reports and old-style answers all use this one.
  */
 @Composable
 internal fun Modifier.answerSurface(joinedAbove: Boolean = false): Modifier =
     background(MikaTheme.colors.answer, if (joinedAbove) MikaShapes.AnswerBubbleJoined else MikaShapes.AnswerBubble)
         .padding(horizontal = 13.dp, vertical = 10.dp)
 
-/** Mika 连发时两条回话之间的距离。 */
+/** Spacing between two replies when Mika sends several in a row. */
 internal val JoinedReplyGap = 3.dp
 
 /**
- * 第 [i] 轮前台回的话是否紧接在上一轮前台回话下面:这一轮没有用户的话,上一轮的回话画出来了,
- * 中间也没有时间线、通话线隔开。
+ * Whether the front desk reply of turn [i] directly follows the previous turn's front desk reply: this turn has no user words, the previous turn's reply was drawn,
+ * and no time line or call line separates them.
  */
 internal fun replyJoinsAbove(exchanges: List<Exchange>, i: Int, calls: CallMarks): Boolean {
     if (i <= 0 || i > exchanges.lastIndex) return false
@@ -390,11 +391,11 @@ internal fun replyJoinsAbove(exchanges: List<Exchange>, i: Int, calls: CallMarks
     return calls.before(i).isEmpty() && timeMarkAt(exchanges, i, calls) == null
 }
 
-// ---------- 进度 ----------
+// ---------- Progress ----------
 
 /**
- * 进行中:一行状态(呼吸点 + 此刻的进展 + 用时),下面一条竖线步骤(做完的灰点、当前的蓝点;停下来等你时当前步是橙点)。
- * 在后台操作手机时最下面一行小字。
+ * In progress: a status line (breathing dot + current progress + elapsed time), with a vertical-line step list below (gray dots for done, a blue dot for current; when stopped waiting for you the current step is an orange dot).
+ * When operating the phone in the background, a line of small text at the bottom.
  */
 @Composable
 internal fun WorkBlock(
@@ -413,7 +414,7 @@ internal fun WorkBlock(
             BreathingDot(paused, reduceMotion)
             Text(
                 ChatCopy.progressLine(ex),
-                // 等手机座位时点这一行去占着手机的那个对话
+                // When waiting for the phone seat, tapping this row goes to the conversation holding the phone
                 Modifier.weight(1f).then(ex.seatHolder?.let { id -> Modifier.clickable(role = Role.Button) { openConversation(id) } } ?: Modifier),
                 style = NowText, color = c.ink,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -422,7 +423,7 @@ internal fun WorkBlock(
         }
         ex.goals?.let { GoalChecklistRow(it, ex.runId) }
         if (ex.steps.isNotEmpty() || steers.isNotEmpty()) StepLine(ex.steps, ex.stepActions, steers, live = true, paused = paused)
-        // 跑的时候就能进运行过程(页面按秒接着长);结束后收进「做了 N 步 · 查看过程」那一行
+        // The run timeline is reachable while running (the page keeps growing by the second); after the end it folds into the "N steps · See how it went" row
         ex.recordedRun?.let { id ->
             Row(
                 Modifier.padding(top = 2.dp).clip(MikaShapes.Pill).clickable(role = Role.Button) { openRun(id) }
@@ -463,7 +464,7 @@ private fun GoalChecklistRow(goals: GoalChecklist, runId: String?) {
     }
 }
 
-/** 从 [startedAt] 起的用时,每秒更新;不知道开始时刻(为 0)时为 null。 */
+/** Elapsed time since [startedAt], updated every second; null when the start time is unknown (0). */
 @Composable
 private fun rememberElapsed(startedAt: Long): Long? {
     if (startedAt <= 0L) return null
@@ -479,16 +480,16 @@ private fun rememberElapsed(startedAt: Long): Long? {
 private enum class Dot { Done, Current, Paused, Dim }
 
 /**
- * 竖线步骤。[live] 时最后一步按任务此刻的状态标蓝点或橙点;在跑时只列最近 [ChatCopy.VISIBLE_STEPS] 步,
- * 前面的收成一行,点开看全部。
+ * Vertical-line steps. With [live], the last step gets a blue or orange dot from the task's current state; while running only the latest [ChatCopy.VISIBLE_STEPS] steps are listed,
+ * earlier ones fold into one row that opens to show all.
  */
 @Composable
 private fun StepLine(steps: List<StepRow>, actions: Map<Int, List<StepAction>>, steers: List<String>, live: Boolean, paused: Boolean) {
     val c = MikaTheme.colors
     var all by rememberSaveable { mutableStateOf(!live) }
-    // 哪几步点开了:按这一屏里的序号记,列表变长也不乱
+    // Which steps are open: keyed by index within this screen, so it stays correct as the list grows
     val expanded = remember { mutableStateMapOf<Int, Boolean>() }
-    // 步数多到值得收起来(超过这一屏列出的最近几步)时,才给「展开/收起」的开关
+    // Only offer the expand/collapse toggle when there are enough steps to be worth collapsing (more than the recent steps listed on this screen)
     val collapsible = steps.size > ChatCopy.VISIBLE_STEPS
     val hidden = if (all) 0 else (steps.size - ChatCopy.VISIBLE_STEPS).coerceAtLeast(0)
     Column(
@@ -497,7 +498,7 @@ private fun StepLine(steps: List<StepRow>, actions: Map<Int, List<StepAction>>, 
             drawLine(c.hair, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
         },
     ) {
-        // 顶部开关:折叠时「前面还有 N 步」,展开时「收起」,点一下来回切
+        // Top toggle: "N earlier steps" when collapsed, "Collapse" when expanded; tap to switch back and forth
         if (collapsible) {
             val label = if (all) stringResource(R.string.collapse) else ChatCopy.earlierSteps(hidden)
             StepItem(label, "", Dot.Dim, current = false, link = true, onClick = { all = !all })
@@ -506,7 +507,7 @@ private fun StepLine(steps: List<StepRow>, actions: Map<Int, List<StepAction>>, 
         visible.forEachIndexed { i, row ->
             val key = hidden + i
             val isLast = key == steps.lastIndex
-            // 用户插话:右侧一步,插在完成的步骤和当前步之间
+            // User steer: a step on the right, inserted between the finished steps and the current step
             if (isLast) steers.forEach { SteerStepPill(it) }
             val dot = when {
                 live && isLast && paused -> Dot.Paused
@@ -519,13 +520,13 @@ private fun StepLine(steps: List<StepRow>, actions: Map<Int, List<StepAction>>, 
             StepItem(
                 row.text, row.subtitle, dot, current = dot == Dot.Current || dot == Dot.Paused,
                 actions = detail, open = open,
-                // 有具体动作才点得开:点开看这一步实际做了什么、对什么、结果如何
+                // Only openable with concrete actions: open to see what this step actually did, to what, and with what result
                 onClick = if (detail.isEmpty()) null else ({ expanded[key] = !open }),
             )
         }
-        // 还没有任何步骤时(刚把插话交给任务)只显示插话这一步
+        // When there are no steps yet (the steer was just handed to the task), only the steer step is shown
         if (visible.isEmpty()) steers.forEach { SteerStepPill(it) }
-        // 底部「收起」:展开后步数一多,滑到最下面不用再爬回去也能收
+        // Bottom "Collapse": once expanded with many steps, you can collapse at the very bottom without climbing back up
         if (all && collapsible) {
             StepItem(stringResource(R.string.collapse), "", Dot.Dim, current = false, link = true, onClick = { all = false })
         }
@@ -562,7 +563,7 @@ private fun StepItem(
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             if (subtitle.isNotEmpty()) Text(subtitle, style = MikaType.Hint, color = c.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            // 点开:这一步实际做的几件事,一件一行「做了什么 · 对什么 · 结果」,说法和运行过程页一样
+            // Opened: the things this step actually did, one per row "what was done · to what · result", worded as on the run timeline page
             if (open) actions.forEach { a ->
                 Text(
                     ChatCopy.actionLine(a), Modifier.padding(top = 2.dp),
@@ -570,7 +571,7 @@ private fun StepItem(
                 )
             }
         }
-        // 能点开的只有有动作的那些:右边一个小箭头,点开时朝下
+        // Only steps with actions can be opened: a small arrow on the right, pointing down when open
         if (actions.isNotEmpty()) DirectionalIcon(
             MikaIcons.Chevron, null,
             Modifier.padding(start = 6.dp).size(12.dp).graphicsLayer { rotationZ = if (open) if (rtl) -90f else 90f else 0f },
@@ -579,7 +580,7 @@ private fun StepItem(
     }
 }
 
-/** 步骤点:6dp 实心;当前步外面一圈 3dp 的淡色光环。 */
+/** Step dot: 6dp solid; the current step has a 3dp faint halo around it. */
 @Composable
 private fun StepDot(dot: Dot) {
     val c = MikaTheme.colors
@@ -589,7 +590,7 @@ private fun StepDot(dot: Dot) {
         Dot.Current -> c.accent to c.accentSoft
         Dot.Paused -> c.warnSolid to c.warnSoft
     }
-    // 底色先盖住竖线,点才是干净的
+    // The background color covers the vertical line first, so the dot is clean
     val bg = c.bg
     Box(
         Modifier.size(12.dp).drawBehind {
@@ -603,7 +604,7 @@ private fun StepDot(dot: Dot) {
     )
 }
 
-/** 转圈:淡色圆环,顶上一段实色。[spinning] 为假(关了动画、停下来等你)时停在原处。 */
+/** Spinner: a faint ring with a solid segment at the top. When [spinning] is false (animations off, stopped waiting for you) it stays where it is. */
 @Composable
 internal fun Spinner(modifier: Modifier, spinning: Boolean, track: Color, head: Color) {
     val turn = if (!spinning) 0f else rememberInfiniteTransition(label = "spin").animateFloat(
@@ -620,7 +621,7 @@ internal fun Spinner(modifier: Modifier, spinning: Boolean, track: Color, head: 
     )
 }
 
-/** 干活那行「活着」的信号:一颗呼吸的小点(淡→实、微微放大);停下来等你时变橙、静止。 */
+/** The "alive" signal on the working row: a small breathing dot (faint to solid, slightly scaling up); turns orange and still when stopped waiting for you. */
 @Composable
 private fun BreathingDot(paused: Boolean, reduceMotion: Boolean) {
     val c = MikaTheme.colors

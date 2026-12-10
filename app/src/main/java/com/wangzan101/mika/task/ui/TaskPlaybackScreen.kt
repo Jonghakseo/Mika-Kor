@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task.ui
 
 import android.graphics.BitmapFactory
@@ -82,7 +83,7 @@ fun TaskPlaybackScreen(vm: TaskReportViewModel, initialScreenshotId: Int?, onBac
     val frames = report?.frames.orEmpty()
     LaunchedEffect(frames, initialScreenshotId) {
         if (position < 0 && frames.isNotEmpty()) {
-            // 关键页直接打开对应截图；普通回放从首张可用画面开始。
+            // A key page opens its screenshot directly; normal playback starts from the first available frame.
             position = TaskReportViewModel.framePosition(frames, initialScreenshotId)
         }
     }
@@ -186,7 +187,7 @@ fun TaskPlaybackScreen(vm: TaskReportViewModel, initialScreenshotId: Int?, onBac
     }
 }
 
-/** 拖动超过阈值后按主方向翻一帧；短拖动、取消和边界不误触放大或跳多帧。 */
+/** Once a drag passes the threshold, turn one frame in the main direction; short drags, cancels and edges do not accidentally zoom or skip several frames. */
 internal fun replaySwipeDirection(dx: Float, dy: Float, threshold: Float): Int {
     val distance = if (abs(dx) >= abs(dy)) dx else dy
     return when { abs(distance) < threshold -> 0; distance < 0 -> 1; else -> -1 }
@@ -219,7 +220,7 @@ private fun AnimatedPlaybackImage(vm: TaskReportViewModel, frame: ReplayFrame, m
         displayed = LoadedPlayback(frame, bitmap)
         ready()
     }
-    // 已解码的图片及其自身标记一起交叉淡入，手动/自动走同一路径，不闪空、不串标记。
+    // The decoded image crossfades together with its own markers; manual and automatic playback take the same path, with no blank flash and no mixed-up markers.
     Crossfade(displayed, modifier, animationSpec = tween(TaskReportViewModel.TRANSITION_MS), label = "replay-frame") { loaded ->
         if (loaded?.bitmap != null) Box(Modifier.fillMaxSize().testTag("playback-frame-${loaded.frame.frame.screenshotId}")) {
             FittedPlaybackImage(loaded.bitmap, loaded.frame.mark, Modifier.fillMaxSize())

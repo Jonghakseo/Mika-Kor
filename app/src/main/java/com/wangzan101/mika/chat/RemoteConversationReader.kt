@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat
 
 import com.wangzan101.mika.core.remote.RemoteCompanion
@@ -10,8 +11,8 @@ import com.wangzan101.mika.core.remote.RemoteTurn
 import com.wangzan101.mika.task.TaskRun
 
 /**
- * Web 控制台读的手机一侧:对话从 [ConversationStore] 现读,运行中的任务从任务中心现读,不另存一份。
- * 只读;发送、派工、回答仍走任务 API 的既有入口。
+ * The phone side that the web console reads: conversations are read fresh from [ConversationStore], running tasks are read fresh from the task center, no separate copy is kept.
+ * Read-only; sending, dispatching and answering still go through the existing entry points of the task API.
  */
 class RemoteConversationReader(
     private val store: ConversationStore,

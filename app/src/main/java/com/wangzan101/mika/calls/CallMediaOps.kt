@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import android.media.AudioManager
@@ -24,7 +25,7 @@ import com.wangzan101.mika.calls.CallRuntime.Companion.MAX_MEDIA_DIAGNOSTICS
 import com.wangzan101.mika.calls.CallRuntime.Companion.MUTE_ACK_MS
 import com.wangzan101.mika.calls.CallRuntime.Companion.FAREWELL_ENDING
 
-// 电话运行时:通话音频桥接、静音租约与恢复
+// Call runtime: call audio bridge, mute lease and restore
 internal suspend fun CallRuntime.probeAudio(): Boolean {
     val helper = shell ?: return false
     val mode = settings.state.value.audioMode
@@ -42,7 +43,7 @@ internal suspend fun CallRuntime.probeAudio(): Boolean {
     return ready
 }
 
-/** [pushOwnerTask]:实时通话里所属任务的状态变了要推一句(标准通话每轮附注里就有,不用推);[canCue]:见 [PhoneDesk.canCue]。 */
+/** [pushOwnerTask]: in a realtime call, push a line when the owning task's state changes (standard calls have it in each turn's note, no push needed); [canCue]: see [PhoneDesk.canCue]. */
 internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: CallRealtimeSession, pushOwnerTask: Boolean = false,
                                          canCue: Boolean = true) {
     val languageTag = callLanguageTag()
@@ -58,7 +59,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
     if (!sameActiveMuteTarget(w, target) || target.suppressed || shell !== helper) {
         throw CallProblem(CallMsg.STATE_CHANGED_NO_AUDIO())
     }
-    // 开场白趁拿静音、开音频这段时间先合成好,接通后不必再等朗读模型。
+    // Synthesize the greeting while taking the mute and opening audio, so there is no wait on the speech model after connecting.
     if (greeting.isNotBlank()) session.prepareSpeech(greeting)
     w.mediaStage = MediaStage.MUTE_ACQUIRE
     val mute = acquireTelecomMute(w, target, helper)
@@ -85,7 +86,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
             val result = helper.openCallAudio(w.config.audioMode.wire, w.audioOwner)
             if (result?.getBoolean("ready") != true) {
                 if (result?.getString("errorCode") == "cellular_audio_not_ready") return@withContext null
-                // 原因里带着每条后端失败时的收发设备与采样率,留够长度别把路由截掉
+                // The reason includes the input/output devices and sample rate of each failed backend; keep enough length so the route is not cut off
                 throw CallProblem(result?.getString("reason")?.take(OPEN_FAILURE_MAX_CHARS)?.takeIf { it.isNotBlank() }?.let(CallText::raw) ?: CallMsg.NO_TWO_WAY_AUDIO())
             }
             val down = result.fd("downlink")
@@ -110,12 +111,12 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
         !settings.state.value.enabled || !mute.isConfirmed(target.service.telecomMuted, microphoneMuted())) {
         throw CallProblem(CallMsg.STATE_CHANGED_NO_VOICE())
     }
-    // 0 = 不限时长:超时长按「永不触发」给(库对 Long.MAX_VALUE 的等待有特判,不会排闹钟)
+    // 0 = no time limit: give the timeout as "never fires" (the library special-cases waits of Long.MAX_VALUE and schedules no alarm)
     val remaining = w.config.maxCallSeconds.takeIf { it > 0 }
         ?.let { (it * 1_000L - (SystemClock.elapsedRealtime() - w.activeElapsed)).coerceAtLeast(1) }
     w.mediaStage = MediaStage.PCM_BRIDGE
-    // 电话前台:只能请示主人;主人的回复和任务状态只当提示交给模型转述,不原样念给对方;
-    // 到挂断还没交给模型的回复记进通话记录(回调可能来自别的线程,回主线程写)
+    // Phone front desk: can only ask the owner; the owner's replies and the task state are given to the model only as hints to relay, never read verbatim to the other party;
+    // replies not yet given to the model by hang-up are recorded in the call record (the callback may come from another thread, so write on the main thread)
     val desk = PhoneDesk(
         ownerTask = { w.ownerTask },
         ask = OwnerAskNotifier(app, app.ownerQuestions, w.ownerConversationId),
@@ -125,7 +126,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
         canCue = canCue,
         languageTag = languageTag,
     )
-    // 通话录音(#820):设置里开了才录;挂断后在旁边合成加密,不拖住挂断
+    // Call recording (#820): only when enabled in settings; after hang-up it is assembled and encrypted on the side, without holding up the hang-up
     val recorder = if (settings.state.value.recordAudio) {
         CallRecorder(recordings, w.id, session.inputSampleRate, session.outputSampleRate).also { recorder ->
             scope.launch { recorder.record() }.invokeOnCompletion { recorder.releaseRecording() }
@@ -135,7 +136,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
         withTimeoutOrNull(remaining ?: Long.MAX_VALUE) {
             coroutineScope {
                 val ownerTaskPush = if (pushOwnerTask) launch { desk.pushOwnerTaskChanges() } else null
-                // 到点前让 AI 先说句道别(两家供应商都照字面播);道别走自然挂断时这里提前收尾
+                // Before time is up, let the AI say goodbye first (both providers play it literally); when the goodbye leads to a natural hang-up, wrap up early here
                 val closingJob = CallPolicy.closingDelayMs(remaining)?.let { closingAt ->
                     launch {
                         delay(closingAt)
@@ -150,7 +151,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
                     var stalled = 0
                     while (true) {
                         delay(if (w.aiActive) 1_500 else 350)
-                        // 锁有自然到期(尤其不限时长按时长档拿的预算),到期就重新拿,通话没完不能放
+                        // The lock expires on its own (especially the budget taken by duration level for unlimited calls); when it expires take it again; it must not be released while the call is ongoing
                         if (w.wakeLock?.isHeld == false) acquireCallWakeLock(w)
                         val stats = withContext(Dispatchers.IO) {
                             runCatching { helper.callAudioStats(w.audioOwner) }.getOrNull()
@@ -243,12 +244,12 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
         }
     } finally {
         recorder?.finish()
-        // 通话结束:撤掉待回的问题和通知,迟到的回复不再转进来
+        // Call ended: withdraw pending questions and notifications; late replies are no longer forwarded
         desk.close()
     }
     // A natural ending already issued the owner-bound disconnect with media still running.
     if (w.stopReason.value == FAREWELL_ENDING) return
-    // 不限时长:桥正常返回只可能是自然结束(上面已接住),到这里就是异常之外的兜底,别谎报时长上限
+    // No time limit: a normal return from the bridge can only be a natural end (caught above), so reaching here is a catch-all outside exceptions; don't falsely report the duration limit
     if (w.config.maxCallSeconds <= 0) return
     val ending = CallMsg.MAX_DURATION_REACHED()
     if (!w.stopReason.record(ending)) return
@@ -258,7 +259,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
     w.aiActive = false
     w.bridging = false
     if (!restored || work !== w || target.suppressed || !sameActiveMuteTarget(w, target)) return
-    // 挂断可能没被确认:多试几次,别头一次没确认就把活电话塞回用户手里
+    // The hang-up may not be confirmed: try a few times, rather than pushing a live call back into the user's hands after the first unconfirmed attempt
     var ended = false
     repeat(CallPolicy.HANGUP_ATTEMPTS) {
         if (ended || work !== w || target.suppressed || !sameActiveMuteTarget(w, target)) return@repeat
@@ -353,7 +354,7 @@ internal suspend fun CallRuntime.shellAudioFailure(w: Work): CallText? = withCon
 
 private const val OPEN_FAILURE_MAX_CHARS = 600
 
-/** 停止原因按白名单翻译,再附上助手最后看到的收发设备类型和采集格式(只取数值字段),看得出走了哪条路由。 */
+/** Translates the stop reason via an allowlist, then appends the input/output device types and capture format the helper last saw (numeric fields only), showing which route was used. */
 internal fun shellAudioStopMessage(stats: Bundle?, fallback: CallText?): CallText? {
     val text = shellAudioStopDiagnostic(stats?.getString("reason")) ?: fallback ?: return null
     if (stats == null) return text

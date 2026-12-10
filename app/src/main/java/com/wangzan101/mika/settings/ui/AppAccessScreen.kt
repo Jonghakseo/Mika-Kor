@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import androidx.compose.foundation.layout.Arrangement
@@ -48,7 +49,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** 分类名只在界面上出现,core 里不存中文;分类本身是 AI 判断的用途,不改变权限。 */
+/** Category names appear only in the UI, core stores no Chinese; the category itself is the purpose judged by AI and does not change permissions. */
 @Composable
 private fun AppCategory.title(): String = stringResource(
     when (this) {
@@ -63,7 +64,7 @@ private fun AppCategory.title(): String = stringResource(
     },
 )
 
-/** 要显示给用户的失败:界面语言的一句话,后面可以带上原始说明方便排查。 */
+/** A failure to show the user: one sentence in the UI language, optionally followed by the raw message for troubleshooting. */
 private class Failure(val message: Int, val detail: String? = null)
 
 internal data class AppAccessCategoryGroup(
@@ -114,9 +115,9 @@ internal fun formatFailureMessage(base: String, detail: String?): String =
     detail?.takeIf { it.isNotBlank() }?.let { "$base — $it" } ?: base
 
 /**
- * 分类时让模型用界面的语言写理由:同一个应用换语言后旧理由仍是旧语言,这没关系,下次分类会覆盖。
- * 中文按文字体系分,和资源目录(values-zh / values-b+zh+Hant)一致;没写文字体系时台湾、香港、澳门按繁体。
- * 其他语言不看地区(如 en-HK 仍是英文)。
+ * When classifying, the model writes its reasons in the UI language: after a language change, an app's old reasons stay in the old language, which is fine; the next classification overwrites them.
+ * Chinese is split by script, matching the resource directories (values-zh / values-b+zh+Hant); with no script given, Taiwan, Hong Kong and Macau count as Traditional.
+ * Other languages ignore the region (en-HK is still English, for example).
  */
 internal fun classifierLanguage(locale: java.util.Locale): String = when {
     locale.language == "zh" && (locale.script == "Hant" || (locale.script.isEmpty() && locale.country in setOf("TW", "HK", "MO"))) ->
@@ -148,7 +149,7 @@ fun AppAccessScreen(
     var editing by remember { mutableStateOf<String?>(null) }
     DisposableEffect(accessStore) { val protection = accessStore.protectUi(); onDispose { protection.close() } }
 
-    // 推荐只含还在允许范围内的金融应用:已经禁用的不再重复出现。
+    // Recommendations only include finance apps that are still allowed: ones already blocked don't show up again.
     val recommended = remember(apps, state.classifications, state.blocked) {
         apps.filter { (pkg, _) ->
             state.classifications[pkg]?.category == AppCategory.Finance && pkg !in state.blocked
@@ -193,7 +194,7 @@ fun AppAccessScreen(
             busy = false
         }
     }
-    // 打开页面只读取本机应用清单,不把任何内容发给模型。分类要用户点刷新并确认后才做。
+    // Opening the page only reads the list of apps on this phone and sends nothing to the model. Classification happens only after the user taps refresh and confirms.
     LaunchedEffect(Unit) {
         try {
             loadApps()

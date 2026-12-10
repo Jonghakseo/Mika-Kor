@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import com.wangzan101.mika.R
@@ -24,12 +25,12 @@ import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.task.ui.RunMetricsCopy
 import com.wangzan101.mika.task.ui.TraceSettingsRows
 
-/** 一个工程开关:[id] 用作测试标签,[change] 算出改过这一项之后的整组开关。 */
+/** One engineering switch: [id] is used as the test tag, [change] computes the whole set of switches after this item is changed. */
 data class DevSwitch(
     val id: String, val title: String, val subtitle: String, val checked: Boolean, val change: (Boolean) -> SpeedFlags,
 )
 
-/** 开发者选项的两组:速度(已验证、默认多半开着)和实验(默认关)。开关的值与存储([SpeedFlags])不变。 */
+/** The two groups in developer options: speed (verified, mostly on by default) and experiments (off by default). Switch values and storage ([SpeedFlags]) are unchanged. */
 object DeveloperSwitches {
     fun speed(flags: SpeedFlags): List<DevSwitch> = listOf(
         DevSwitch("adaptive-vision", tr(R.string.dev_adaptive), tr(R.string.dev_adaptive_sub), flags.adaptiveVision) { flags.copy(adaptiveVision = it) },
@@ -45,7 +46,7 @@ object DeveloperSwitches {
     )
 }
 
-/** 「做事方式」一组:任务运行页里的询问 / 自主全局开关。 */
+/** The "How Mika works" group: the global Ask / Autonomous switch on the Task running page. */
 object AutonomyCopy {
     val GROUP: String get() = tr(R.string.dev_group)
     val TITLE: String get() = tr(R.string.dev_autonomy)
@@ -54,7 +55,7 @@ object AutonomyCopy {
 
 val DEVELOPER_NOTE: String get() = tr(R.string.dev_note)
 
-/** 当前看图模型的「看图定位已验证」:[model] 是它的模型名。 */
+/** "Vision grounding verified" for the current vision model: [model] is its model name. */
 data class GroundingSetting(val model: String, val verified: Boolean)
 
 object GroundingCopy {
@@ -65,9 +66,9 @@ object GroundingCopy {
 }
 
 /**
- * 设置 › 高级与其他 › 开发者选项:速度和实验两组开关;
- * 有看图模型时另有它的「看图定位已验证」([grounding] 为 null 时不显示);最后是「运行统计」的入口([onOpenRunStats] 为 null 时不显示)。
- * [scrollState] 由切页的一方给进来,从「运行统计」「设备目录」回来才停在原来的位置。
+ * Settings › Advanced › Developer options: the speed and experiment switch groups;
+ * when there is a vision model, also its "Vision grounding verified" (hidden when [grounding] is null); last, the entry point to "Run stats" (hidden when [onOpenRunStats] is null).
+ * [scrollState] is passed in by the side that switches pages, so that coming back from "Run stats" or the device directory lands at the previous position.
  */
 @Composable
 fun DeveloperOptionsScreen(
@@ -80,9 +81,9 @@ fun DeveloperOptionsScreen(
     deviceFiles: Boolean = false,
     onDeviceFiles: (Boolean) -> Unit = {},
     onDeviceDirectories: (() -> Unit)? = null,
-    /** 「小应用库自检」：返回失败项，空即全过；为 null 时不显示这一行。 */
+    /** "Mini app self-test": returns the failed items, empty means all passed; the row is hidden when null. */
     onMiniAppSelfTest: (suspend () -> List<String>)? = null,
-    /** 「装入样板小应用」：装好后由它打开账本；抛错时这一行显示原因。为 null 时不显示。 */
+    /** "Install sample mini apps": once installed, it opens the expense tracker; when it throws, this row shows the reason. Hidden when null. */
     onInstallMiniAppSamples: (suspend () -> Unit)? = null,
     scrollState: ScrollState = rememberScrollState(),
 ) {
@@ -157,7 +158,7 @@ fun DeveloperOptionsScreen(
 private fun SwitchGroup(switches: List<DevSwitch>, onSpeed: (SpeedFlags) -> Unit, extra: @Composable () -> Unit = {}) {
     GroupCard {
         switches.forEachIndexed { i, s ->
-            // 整行都能点:开关小,行大
+            // The whole row is tappable: the switch is small, the row is big
             ListRow(null, s.title, s.subtitle, first = i == 0, onClick = { onSpeed(s.change(!s.checked)) }) {
                 MikaSwitch(s.checked, { onSpeed(s.change(it)) }, Modifier.testTag("dev-${s.id}"))
             }

@@ -1,9 +1,10 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import android.content.Context
 import com.wangzan101.mika.core.workspace.SandboxTree
 
-/** 沙箱在进程里的那一份状态与树锁:由 App 给出,设置页、安装、Agent 看到的是同一份。 */
+/** The sandbox's single state and tree lock in the process: supplied by the app, so the settings page, installation and the agent all see the same one. */
 interface SandboxOwner {
     val sandboxState: SandboxState
     val sandboxTree: SandboxTree

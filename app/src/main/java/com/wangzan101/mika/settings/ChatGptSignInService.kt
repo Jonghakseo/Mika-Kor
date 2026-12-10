@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import android.app.Notification
@@ -21,9 +22,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * 用 ChatGPT 登录期间的前台服务:Mika 退到后台、用户在浏览器里登录时撑住进程,系统不冻结它,
- * 本机回调才有人接、换令牌不被耽误。只挂一条安静的通知,上面能「取消」这次登录。
- * 不自己做事:登录跑在 [ChatGptSignIns] 里,这里看着它的 running,登录一结束(成功、失败、取消、超时)就停。
+ * Foreground service while signing in with ChatGPT: keeps the process alive while Mika is in the background and the user signs in in the browser, so the system doesn't freeze it,
+ * the local callback has someone to receive it, and the token exchange isn't delayed. Only shows one quiet notification, with "Cancel" for this sign-in.
+ * Does no work itself: the sign-in runs in [ChatGptSignIns]; this watches its running, and stops as soon as the sign-in ends (success, failure, cancel, timeout).
  */
 class ChatGptSignInService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -34,7 +35,7 @@ class ChatGptSignInService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         TaskService.ensureChannels(this)
-        // startForegroundService 之后必须尽快进前台,哪怕马上就要停;进不了前台就此停下,登录照常(只是少了这层保护)
+        // After startForegroundService we must enter the foreground quickly, even if about to stop; if it can't enter the foreground, stop here and the sign-in goes on as usual (just without this protection)
         val foreground = enterForeground(
             NOTIFICATION_ID,
             onFailure = { Log.w(TAG, "sign-in service could not enter the foreground", it) },
@@ -51,7 +52,7 @@ class ChatGptSignInService : Service() {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         }
-        // 进程没了登录也就没了,不用重建
+        // If the process is gone, so is the sign-in; no need to recreate
         return START_NOT_STICKY
     }
 
@@ -77,10 +78,10 @@ class ChatGptSignInService : Service() {
     companion object {
         private const val TAG = "MikaChatGpt"
         private const val ACTION_CANCEL = "com.wangzan101.mika.chatgpt.CANCEL_SIGN_IN"
-        /** 和任务、电脑连接的通知错开。 */
+        /** Kept apart from the task and computer connection notifications. */
         internal const val NOTIFICATION_ID = 30_002
 
-        /** 登录开始时调(用户刚点了登录,Mika 在前台,可以开前台服务);开不了抛出,由调用方记下。 */
+        /** Called when sign-in starts (the user just tapped sign in and Mika is in the foreground, so a foreground service may be started); throws if it can't start, and the caller records it. */
         fun start(context: Context) {
             if (FeatureFlags.get(context).quitRequested()) return
             context.startForegroundService(Intent(context, ChatGptSignInService::class.java))

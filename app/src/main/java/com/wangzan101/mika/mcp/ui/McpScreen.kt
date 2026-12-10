@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.mcp.ui
 
 import com.wangzan101.mika.i18n.ClockFormat
@@ -65,7 +66,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** 展示现有连接状态,不把启用开关或监听端口当作电脑已连接。刷新仍只在本页,沿用两秒间隔。 */
+/** Shows the existing connection state, without treating the enable switch or the listening port as the computer being connected. Refreshing stays on this page only, at the same two-second interval. */
 @Composable
 fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenRun: ((String) -> Unit)? = null) {
     val context = LocalContext.current
@@ -110,7 +111,7 @@ fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenRun: ((String) -> U
                 ) {
                     MikaSwitch(historyEnabled, runtime.settings::setHistoryEnabled, Modifier.testTag("computer-history"))
                 }
-                // 常驻通知的显示交给系统的频道开关:关掉只是不显示,电脑连接照常可用(#957)
+                // Whether the persistent notification shows is left to the system channel switch: turning it off only hides it, and the computer connection still works (#957)
                 ListRow(
                     MikaIcons.Bell, stringResource(R.string.mcp_notif_setting_title), note = stringResource(R.string.mcp_notif_setting_detail),
                     onClick = {
@@ -138,7 +139,7 @@ fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenRun: ((String) -> U
     )
 }
 
-/** 一份只读页面快照。引导选择和折叠状态不写入连接设置。 */
+/** A read-only page snapshot. Guide choices and fold state are not written to the connection settings. */
 internal data class ComputerAccessUi(
     val server: McpServerState,
     val networkEnabled: Boolean,
@@ -215,7 +216,7 @@ internal fun ComputerAccessPage(
                 }
                 ListRow(
                     MikaIcons.Link, stringResource(R.string.mcp_port_title), ui.port.toString(),
-                    // 端口被占时换一个;改动即重绑并按新端口重写电脑上的连接脚本
+                    // Pick another port when this one is in use; a change rebinds immediately and rewrites the computer's connection script for the new port
                     onClick = { editingPort = true },
                 )
             }
@@ -235,7 +236,7 @@ internal fun ComputerAccessPage(
     }
 }
 
-/** 监听端口的编辑:默认 8765 一个快捷项,别的口在输入框里填(1024–65535)。 */
+/** Editing the listening port: the default 8765 as one quick option; other ports are typed into the input field (1024-65535). */
 @Composable
 private fun PortDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     var custom by remember { mutableStateOf(if (current != McpSettings.DEFAULT_PORT) current.toString() else "") }
@@ -358,14 +359,14 @@ private fun NetworkGuide(ui: ComputerAccessUi, mcp: Boolean, onNetworkEnabled: (
                 kind = ButtonKind.Text, size = ButtonSize.Small)
         }
         if (preview) {
-            // 预览只用占位符;真实令牌只在用户点击复制时进入剪贴板。
+            // The preview uses placeholders only; the real token goes to the clipboard only when the user taps copy.
             val config = McpRuntime.clientConfig(address?.let { McpRuntime.url(it, ui.port) } ?: "<address>", "<token>")
             CommandText(config, Modifier.testTag("computer-config-preview"))
         }
     }
 }
 
-/** 打开网络访问处的说明:谁能连,加上明文 HTTP 的提醒(这条连接不做 TLS)。 */
+/** Note where network access is turned on: who can connect, plus a warning about plaintext HTTP (this connection has no TLS). */
 @Composable
 private fun networkScope(): String =
     stringResource(R.string.mcp_network_scope) + "\n" + stringResource(R.string.mcp_network_plaintext)

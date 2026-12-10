@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.export
 
 import com.wangzan101.mika.core.export.ExportWarning
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** 文本预览直接返回内容；HTML 预览把本次暂存目录的所有权交给调用方。 */
+/** A text preview returns the content directly; an HTML preview hands ownership of this staging directory to the caller. */
 sealed interface ExportPreview {
     val warnings: List<ExportWarning>
 
@@ -22,7 +23,7 @@ sealed interface ExportPreview {
     ) : ExportPreview {
         private val released = AtomicBoolean(false)
 
-        /** 关闭预览或离开面板时调用；重复释放不会误删后续预览的目录。 */
+        /** Called when closing the preview or leaving the panel; releasing twice does not wrongly delete a later preview's directory. */
         fun release() {
             if (released.compareAndSet(false, true)) directory.deleteRecursively()
         }

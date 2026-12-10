@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.core.calls.PhoneCallScene
@@ -11,10 +12,10 @@ data class CallTaskBrief(
     val questions: List<String> = emptyList(),
     val context: String = "",
     val constraints: String = "",
-    /** 这通电话属于哪类事,[PhoneCallScene.id];空 = 没说。旧记录没有这一项,读出来就是空。 */
+    /** What kind of matter this call is, [PhoneCallScene.id]; empty = not stated. Old records lack it and read as empty. */
     val scene: String = "",
 ) {
-    /** 认得出的类别;认不出的旧值或空为 null。 */
+    /** The recognized category; null for unrecognized old values or empty. */
     val sceneKind: PhoneCallScene? get() = PhoneCallScene.of(scene)
 
     /** Validate before dialing and detach the pending call from any mutable form inputs. */

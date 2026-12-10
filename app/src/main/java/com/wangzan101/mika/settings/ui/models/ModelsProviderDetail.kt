@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui.models
 
 import com.wangzan101.mika.R
@@ -72,37 +73,37 @@ class ProviderDetailActions(
     val removeKey: (String) -> Unit = {},
     val remove: () -> Unit = {},
     /**
-     * 把这家的一个模型用作某个用途(「用作」面板里点的),存好后调最后一个参数。主模型先试调用,
-     * 进度和原因在 [ModelSetupUi.manualPick]。
+     * Uses one of this provider's models for some role (tapped in the "Use as" sheet), calling the last argument once saved. The main model makes a trial call first,
+     * with progress and reason in [ModelSetupUi.manualPick].
      */
     val use: (ModelRole, String, () -> Unit) -> Unit = { _, _, _ -> },
-    /** 清掉上次保存或试调用的结果(「用作」面板打开时)。 */
+    /** Clears the last save or trial call result (when the "Use as" sheet opens). */
     val clearPick: () -> Unit = {},
-    /** 用户说这家的一个模型能不能看图(「用作」面板里的开关)。 */
+    /** The user states whether one of this provider's models can see images (the switch in the "Use as" sheet). */
     val setVision: (String, Boolean) -> Unit = { _, _ -> },
     val setServiceTier: (String, OpenAiServiceTier?) -> Boolean = { _, _ -> false },
     val showAll: () -> Unit = {},
-    /** 测试用户确认的模型。 */
+    /** Tests the model the user confirmed. */
     val retestModel: (String) -> Unit = {},
-    /** 这家服务商名下的语音模型能力引用;删除前预览哪些语音模型会一并删掉。 */
+    /** Voice model capability references under this provider; previews which voice models will be deleted along with it before deleting. */
     val voiceUsage: (String) -> List<VoiceModelRef> = { emptyList() },
-    /** 用账号登录的服务商(ChatGPT、xAI、OpenRouter):再登录、退出登录、打开对方的用量或账号页。 */
+    /** Providers signed in with an account (ChatGPT, xAI, OpenRouter): sign in again, sign out, open their usage or account page. */
     val signIn: () -> Unit = {},
     val signOut: () -> Unit = {},
     val manageUsage: () -> Unit = {},
-    /** 这家所有模型、用途合计的本地每日 Token 预算。 */
+    /** Local daily token budget across all models and roles of this provider. */
     val setDailyBudget: (Long?) -> Boolean = { false },
-    /** 把这家默认的模型设为主模型(账号登录的详情里那一行)。 */
+    /** Sets this provider's default model as the main model (that row in the account sign-in details). */
     val useAsMain: () -> Unit = {},
-    /** 改这家的备注;null 是去掉备注。 */
+    /** Changes this provider's nickname; null removes the nickname. */
     val rename: (String?) -> Unit = {},
-    /** 就地改这家的接口地址。 */
+    /** Edits this provider's API address in place. */
     val updateBaseUrl: (String) -> BaseUrlUpdate = { BaseUrlUpdate.Unchanged },
 )
 
 /**
- * 服务商详情里的密钥区:标题按池里 Key 的数量说话,每把 Key 一行(多把时可单独移除),末尾常驻「添加」。
- * [keys] 是这家服务商池里的 Key 原文,[showKeys] 为真时才明文显示。
+ * Key section in the provider details: the title's wording follows the number of keys in the pool, one row per key (removable individually when there are several), with "Add" always at the end.
+ * [keys] are the raw keys in this provider's pool, shown in plain text only when [showKeys] is true.
  */
 @Composable
 internal fun KeyPoolSection(
@@ -165,8 +166,8 @@ internal fun KeyPoolSection(
 }
 
 /**
- * 一个服务商:连接(状态、接口、地址、Key 可更换)、几个模型(在用的在前,最多 [MODEL_PREVIEW] 个,其余点「查看全部」)、删除。
- * 点一个模型从底部弹出「用作」。页面长度基本固定,模型再多也不会把删除挤到很远。
+ * One provider: connection (status, API, address, changeable key), a few models (ones in use first, at most [MODEL_PREVIEW], tap "View all" for the rest), delete.
+ * Tapping a model opens "Use as" from the bottom. The page length stays about the same, so however many models there are, delete isn't pushed far away.
  */
 @Composable
 fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetailActions, onBack: () -> Unit) {
@@ -268,7 +269,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
             }
             ManualModel(p, state = null, first = list.isEmpty()) { using = it }
         }
-        // 跳过测试直接存下的:说清它还没测过,别说成「这家不提供模型列表」——那个说法对它不成立
+        // Saved directly without testing: say clearly that it hasn't been tested yet, don't say "this provider offers no model list", which isn't true for it
         val untested = ui.untested(p)
         val unverified = ui.unverified(p)
         if (untested) {
@@ -287,7 +288,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
             (retest as? ListState.Failed)?.let { FooterNote(it.message, Modifier.testTag("provider-retest-failed"), color = c.bad) }
         }
         when {
-            // 跳过测试存下的那次没列过模型,不能拿它当「这家不提供列表」的证据
+            // The save that skipped testing never listed models, so it can't be taken as evidence that "this provider offers no list"
             p.models?.isEmpty() == true && !untested -> FooterNote(ModelsCopy.NO_LIST_NOTE)
             p.models == null && list.isEmpty() && state != ListState.Running -> FooterNote(ModelsCopy.NOT_LISTED)
         }
@@ -501,7 +502,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
     }
 }
 
-/** 改账号备注:空着保存就是去掉备注。字数在输入时按 [Provider.MAX_NICKNAME] 截。 */
+/** Edits the account nickname: saving it empty removes the nickname. Length is truncated to [Provider.MAX_NICKNAME] while typing. */
 @Composable
 internal fun ProviderRenameDialog(current: String?, onDismiss: () -> Unit, onConfirm: (String?) -> Unit) {
     var text by remember { mutableStateOf(current.orEmpty()) }
@@ -527,7 +528,7 @@ internal fun ProviderRenameDialog(current: String?, onDismiss: () -> Unit, onCon
     )
 }
 
-/** 就地改已保存服务商的接口地址；先做本地校验，保存成功才关掉弹窗。 */
+/** Edits a saved provider's API address in place; validates locally first, and closes the dialog only after a successful save. */
 @Composable
 internal fun ProviderBaseUrlDialog(current: String, onDismiss: () -> Unit, onSave: (String) -> BaseUrlUpdate) {
     val c = MikaTheme.colors

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.media
 
 import android.content.Context
@@ -26,8 +27,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 转写能力的手机实现:从工作区经文件闸门读音频。
- * 迁移后只使用目录里当前批量 STT 的显式协议;系统识别和流式 ASR 仍不接文件。
+ * Phone implementation of the transcription capability: reads audio from the workspace through the file gate.
+ * After the migration it only uses the explicit protocol of the current batch STT in the catalog; system recognition and streaming ASR still don't take files.
  */
 class AndroidTranscribePort(
     private val context: Context,
@@ -62,8 +63,8 @@ class AndroidTranscribePort(
         val headers = (model.account as? ResolvedAccount.ExistingProvider)?.headers
             ?: ClientHeaders.of("Mika", spec.provider.sessionHeader, ModelSession.fresh())
         val transcriber = Transcriber(ProviderStore.modelHttp, headers)
-        // 借用服务商密钥池的:池里这把被拒(429/401/403)就记账换下一把,每把最多一次;
-        // 只发池里的一把,不把逗号/换行连起来的整串当成一把发出去
+        // When borrowing the provider's key pool: if this key from the pool is rejected (429/401/403), record it and switch to the next, at most once per key;
+        // send only one key from the pool, never the whole string joined by commas/newlines as if it were one key
         val text = stt.accounts.withPooledKey(model) { keyed ->
             transcriber.transcribe(
                 spec.provider,
@@ -89,8 +90,8 @@ class AndroidTranscribePort(
         val provider = store.provider(choice.providerId) ?: throw TranscribeError.Unsupported("the configured speech provider was removed")
         if (!Transcriber.supports(provider)) throw TranscribeError.Unsupported("this provider cannot transcribe files; choose a provider speech model in Settings › Speech to text")
         val transcriber = Transcriber(ProviderStore.modelHttp, ClientHeaders.of("Mika", provider.sessionHeader, ModelSession.fresh()))
-        // 服务商存着多把 Key 时只发池里的一把,被拒(429/401/403)记账换下一把;
-        // 不能把逗号/换行连起来的整串当成一把发出去
+        // When the provider stores several keys, send only one from the pool; when it is rejected (429/401/403), record it and switch to the next;
+        // the whole string joined by commas/newlines must not be sent as if it were one key
         val pool = store.keyRotation(provider.id)
         val text = withKeyRotationOnFailure(pool?.nextKey ?: { store.providerKeys(provider.id).firstOrNull() }, pool?.onKeyRejected) { key ->
             transcriber.transcribe(

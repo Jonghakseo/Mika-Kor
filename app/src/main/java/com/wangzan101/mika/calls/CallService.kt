@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import android.app.Notification
@@ -23,7 +24,7 @@ internal fun callCompletedTitle(context: Context, number: String?, direction: Ca
     return "${context.getString(titleRes)} · $caller"
 }
 
-/** 通话总结的短文:通知和推到机主渠道用同一份。 */
+/** Short text of the call summary: the notification and the push to the owner's channel use the same one. */
 internal fun callSummaryText(context: Context, value: CallSummary): String? = buildList {
     value.purpose?.takeIf(String::isNotBlank)?.let { add("${context.getString(R.string.calls_summary_purpose)}: $it") }
     value.highlights.take(3).forEach { add("• $it") }
@@ -54,8 +55,8 @@ internal class CallNotifications(private val context: Context) {
     }.getOrDefault(false)
 
     /**
-     * 电话里请示主人用的频道:对方在电话那头等,要弹出来(高重要性)。
-     * 用户关了这个频道或整个通知时返回 false,调用方改成只写进会话,并在会话里提醒去打开。
+     * Channel used to ask the owner during a call: the other party is waiting on the line, so it must pop up (high importance).
+     * Returns false when the user turned off this channel or all notifications; the caller then only writes it into the conversation and reminds there to turn it on.
      */
     fun ownerAskReady(): Boolean = runCatching {
         val notificationManager = manager ?: return false

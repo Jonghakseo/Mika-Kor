@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import com.wangzan101.mika.core.workspace.SandboxTree
@@ -20,7 +21,7 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 
-/** 附加进来的一批文件:[added] 是 (沙箱路径, 大小),[rejected] 是没收下的文件名(太大或读不了)。 */
+/** A batch of attached files: [added] is (sandbox path, size), [rejected] is the names of files not accepted (too big or unreadable). */
 data class ImportResult(
     val added: List<Pair<String, Long>>,
     val rejected: List<String>,
@@ -31,7 +32,7 @@ data class AttachmentFailure(val name: String, val reason: AttachmentFailureReas
 
 enum class AttachmentFailureReason { TOO_LARGE, LOW_DEVICE_SPACE, WORKSPACE_LIMIT, IO_ERROR }
 
-/** 单文件与工作区两道存储上限;设置里调档后由调用方注入,默认与历史写死值一致。 */
+/** Two storage limits, per file and per workspace; injected by the caller after the level is changed in settings, defaults match the old hard-coded values. */
 data class AttachmentLimits(
     val maxFileBytes: Long = Attachments.MAX_BYTES,
     val workspaceMaxBytes: Long = SANDBOX_WORKSPACE_MAX_BYTES,
@@ -39,7 +40,7 @@ data class AttachmentLimits(
     companion object { val DEFAULT = AttachmentLimits() }
 }
 
-/** 用户在聊天里附加的文件:复制进当前对话工作区的 inbox/,沙箱里在 /workspace/inbox/。 */
+/** Files the user attaches in chat: copied into inbox/ of the current conversation's workspace, /workspace/inbox/ in the sandbox. */
 object Attachments {
     const val MAX_BYTES = 200L shl 20
     const val MIN_FREE = 500L shl 20
@@ -47,7 +48,7 @@ object Attachments {
     private const val MAX_NAME = 120
     private const val TAG = "MikaAttachments"
 
-    /** 去掉路径分隔符、控制字符和格式字符,保留中文与空格,不超过 120 字;什么都不剩时叫 attachment。 */
+    /** Removes path separators, control characters and format characters, keeps Chinese and spaces, at most 120 characters; called attachment when nothing is left. */
     fun safeName(display: String): String {
         val sb = StringBuilder()
         var i = 0
@@ -58,37 +59,37 @@ object Attachments {
             sb.appendCodePoint(cp)
         }
         val name = sb.toString().trim().trimStart('.')
-        // 文件系统按字节算长度:中文名 120 字也可能超过 255 字节;截短时保留扩展名
+        // The file system counts length in bytes: a 120-character Chinese name can exceed 255 bytes; keep the extension when truncating
         return ShareRules.fitName(name.ifEmpty { "attachment" }, maxChars = MAX_NAME)
     }
 
-    /** 名字里没有「.」时接上按类型认出的扩展名 [ext];已有扩展名或 [ext] 为空时原样返回。 */
+    /** When the name has no ".", appends the extension [ext] recognized from the type; returns it unchanged when it already has an extension or [ext] is empty. */
     fun withExtension(name: String, ext: String?): String = if ('.' in name || ext.isNullOrBlank()) name else "$name.$ext"
 
     /**
-     * 提供方给的类型里能说明文件是什么的那一个(去掉参数、转小写);不带「/」、带通配符、
-     * 或是 application/octet-stream 时为 null。和分享进来的附件(SharedDraftImporter)用同一条规则。
+     * The type given by the provider that actually says what the file is (parameters removed, lowercased); null when it has no "/", contains a wildcard,
+     * or is application/octet-stream. Same rule as for shared-in attachments (SharedDraftImporter).
      */
     fun specificType(mime: String?): String? =
         mime?.substringBefore(';')?.trim()?.lowercase()?.takeIf { it.contains('/') && '*' !in it && it != "application/octet-stream" }
 
-    /** 内容地址的类型对应的扩展名(image/jpeg 是 jpg);读不到类型或认不出时为 null。 */
+    /** Extension for the type of a content URI (image/jpeg is jpg); null when the type can't be read or recognized. */
     fun typeExtension(context: Context, uri: Uri): String? =
         specificType(runCatching { context.contentResolver.getType(uri) }.getOrNull())?.let { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
 
-    /** 已有同名文件时加「 (2)」「 (3)」……,扩展名留在最后。 */
+    /** When a file with the same name exists, adds " (2)", " (3)"..., keeping the extension at the end. */
     fun numbered(name: String, n: Int): String = WorkspaceFileGate.numbered(name, n)
 
     /**
-     * 复制到 [workspace] 下的 inbox/,名字没有扩展名时按类型补上(见 [withExtension]);每个文件 ≤ [AttachmentLimits.maxFileBytes](超过的删掉、记进 rejected)。
-     * 每个文件开始前(复制中每 16 MB 也)看一次空间:手机可用空间低于 500 MB、或工作区超过 [AttachmentLimits.workspaceMaxBytes] 就不收。
-     * 经 [gate] 在 inbox/ 里新建(不覆盖、按句柄核实):inbox 被沙箱里的命令换成链接也写不出去;失败时只删自己建的那个文件。
+     * Copies into inbox/ under [workspace], adding an extension by type when the name has none (see [withExtension]); each file <= [AttachmentLimits.maxFileBytes] (larger ones are deleted and recorded in rejected).
+     * Space is checked before each file (and every 16 MB while copying): nothing is accepted when the phone has less than 500 MB free or the workspace exceeds [AttachmentLimits.workspaceMaxBytes].
+     * Creates files in inbox/ through [gate] (no overwriting, verified by fd): even if a command in the sandbox replaces inbox with a link, nothing is written outside; on failure only the file it created is deleted.
      */
     suspend fun importInto(
         context: Context, uris: List<Uri>, workspace: File, gate: WorkspaceFileGate, tree: SandboxTree,
         freeBytes: () -> Long = { workspace.usableSpace }, workspaceBytes: () -> Long = { 0L },
         limits: AttachmentLimits = AttachmentLimits.DEFAULT,
-    ): ImportResult = tree.shared { withContext(Dispatchers.IO) { // 写进 files/sandbox/:和重置互斥
+    ): ImportResult = tree.shared { withContext(Dispatchers.IO) { // Writes into files/sandbox/: mutually exclusive with reset
         val added = mutableListOf<Pair<String, Long>>()
         val failures = mutableListOf<AttachmentFailure>()
         for (uri in uris) {

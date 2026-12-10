@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.channel
 
 import com.wangzan101.mika.R
@@ -10,7 +11,7 @@ import com.wangzan101.mika.i18n.tr
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** 渠道收件箱里一条记下了、还没确认的消息。各渠道的存档共用这一种记录。 */
+/** A message recorded in a channel inbox but not yet acknowledged. The journals of all channels share this one record type. */
 @Serializable
 data class PendingChannelMessage(
     val messageId: String,
@@ -18,8 +19,8 @@ data class PendingChannelMessage(
     val text: String,
     val replyToAskId: String? = null,
     /**
-     * 只回一条提示([text] 就是提示),不起任务:图片没收下来、消息类型不支持([ChannelInbox.isUnsupported])。
-     * 不能让任务带着缺了的附件开跑。存档里沿用旧字段名。
+     * Only reply with a notice ([text] is the notice) and start no task: images not received, unsupported message type ([ChannelInbox.isUnsupported]).
+     * A task must not start with a missing attachment. The journal keeps the old field name.
      */
     @SerialName("imageFailure") val noticeOnly: Boolean = false,
     /** Null identifies journal records written before image replies were marked explicitly. */
@@ -27,36 +28,36 @@ data class PendingChannelMessage(
 )
 
 /**
- * 远程渠道收消息的通用规则,微信、Telegram、Discord 都按这里走:
- * - 任务正在等用户回答时,新消息带上那个提问的编号,网关才会把它当作回答而不是新任务;
- * - 没引用回复的纯「停止」不带编号,让它停掉整条线;
- * - 带图的消息在收图前后提问换了,就只确认收下,不当回答;
- * - 图片收不下来、消息类型不支持([isUnsupported])的消息只回一条 [Delivery.Notice] 再确认,不起任务。
+ * Common rules for receiving messages on remote channels; WeChat, Telegram and Discord all follow them:
+ * - while a task is waiting for the user's answer, a new message carries that question's ID, so the gateway treats it as an answer and not as a new task;
+ * - a bare "stop" that is not a quoted reply carries no ID, so it stops the whole thread;
+ * - if the question changed between before and after receiving a message's images, the message is only acknowledged as received and not treated as an answer;
+ * - a message whose images could not be received or whose type is unsupported ([isUnsupported]) only gets one [Delivery.Notice] reply and is then acknowledged, starting no task.
  *
- * 各渠道只在确认了是已绑定的主人(或群聊开关让收的群里那一方)之后才把消息交到这里,别人的消息照旧在渠道里忽略。
- * 群里每个发言人各有一条线(见 ChannelPeer.group),提问编号、停止、取消都只在自己那条线上,碰不到别人的任务。
+ * Each channel hands a message here only after confirming it comes from the bound owner (or from a party in a group the group switches accept); other people's messages are still ignored in the channel.
+ * In a group each sender has their own thread (see ChannelPeer.group); question IDs, stop and cancel apply only to that thread and can't touch anyone else's task.
  */
 class ChannelInbox(
     private val channelId: String,
     private val activeAsk: (String) -> Delivery.Ask?,
     private val reportNotice: suspend (ChannelPeer, Delivery.Notice) -> Unit,
 ) {
-    /** 这条线上正在等用户输入的提问编号;确认类提问不算(远程渠道不做确认)。 */
+    /** The ID of the question on this thread that is waiting for user input; confirmation questions do not count (remote channels do not do confirmations). */
     fun inputAskId(threadId: String): String? =
         activeAsk(threadId)?.takeIf { it.kind == Delivery.Ask.Kind.Input }?.askId
 
-    /** 纯文字消息该带的提问编号。[quotesMessage]:用户是不是引用回复了某条消息。 */
+    /** The question ID a text-only message should carry. [quotesMessage]: whether the user quote-replied to some message. */
     fun textReplyTo(askId: String?, text: String, quotesMessage: Boolean): String? =
         askId.takeUnless { !quotesMessage && ChannelCommands.isStop(text) }
 
     /**
-     * Mika 收不了的消息:带了文件、语音、视频这类不是图片的附件,或者既没字也没图(贴纸、位置……)。
-     * [text] 是渠道拼好的提示词正文(含引用);[hasImages] 带不带图片;[otherAttachments] 带不带别的附件。
+     * Messages Mika can't take: those with non-image attachments such as files, voice or video, or with neither text nor images (stickers, locations...).
+     * [text] is the prompt body the channel assembled (including quotes); [hasImages] whether it has images; [otherAttachments] whether it has other attachments.
      */
     fun isUnsupported(text: String, hasImages: Boolean, otherAttachments: Boolean): Boolean =
         otherAttachments || (text.isBlank() && !hasImages)
 
-    /** 不支持的消息回给主人的那句话,按 App 当前语言。 */
+    /** The line sent back to the owner for an unsupported message, in the app's current language. */
     fun unsupportedText(): String = tr(R.string.channel_unsupported_message)
 
     suspend fun dispatch(

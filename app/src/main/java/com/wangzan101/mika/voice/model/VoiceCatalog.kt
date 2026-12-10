@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.model
 
 import kotlinx.serialization.SerialName
@@ -60,7 +61,7 @@ enum class SttProtocol {
      * the whole clip as a base64 data URI to `multimodal-generation/generation`. `endpoint` is that URL (or its host).
      */
     BailianQwenAsr,
-    /** 本机离线识别(已安装的语音包,`endpoint` 是包 id);整段录音转写,不联网。 */
+    /** Offline recognition on this phone (installed voice packs, `endpoint` is the pack id); transcribes the whole recording, no network. */
     OnDevice,
 }
 
@@ -89,8 +90,8 @@ enum class TtsProtocol {
      */
     ChatCompletionsAudio,
     /**
-     * OpenAI Realtime 朗读(gpt-realtime-2.1-mini 起):文字进、24 kHz PCM 出,见 `OpenAiRealtimeSpeechModel`。
-     * `endpoint` 是 wss 地址,空用 OpenAI 官方的。
+     * OpenAI Realtime read-aloud (from gpt-realtime-2.1-mini): text in, 24 kHz PCM out, see `OpenAiRealtimeSpeechModel`.
+     * `endpoint` is a wss address; empty uses OpenAI's official one.
      */
     OpenAiRealtimeSpeech,
 }
@@ -205,11 +206,11 @@ data class VoiceSelections(
     val tts: VoiceModelRef? = null,
     val realtime: VoiceModelRef? = null,
     /**
-     * 语音输入的备援链:[stt] 选的模型出错且 [VoiceFailover.canTryNext] 说换时按序接手。只收整段上传识别的模型
-     * (见 [VoiceFallbacks.eligible]),最多 [VoiceFallbacks.MAX] 个,不含 [stt] 自己。旧目录没有这一项,读出来是空表。
+     * Fallback chain for voice input: when the model selected by [stt] errors and [VoiceFailover.canTryNext] says switch, these take over in order. Only whole-utterance upload models
+     * (see [VoiceFallbacks.eligible]), at most [VoiceFallbacks.MAX], not including [stt] itself. Old catalogs lack this field and read as an empty list.
      */
     val sttFallbacks: List<VoiceModelRef> = emptyList(),
-    /** 朗读的备援链:同 [sttFallbacks],跟着 [tts];备援用自己的默认音色。 */
+    /** Fallback chain for read-aloud: like [sttFallbacks], follows [tts]; fallbacks use their own default voice. */
     val ttsFallbacks: List<VoiceModelRef> = emptyList(),
     /** AI phone calls' own Realtime model; null follows [realtime]. */
     val callRealtime: VoiceModelRef? = null,
@@ -290,7 +291,7 @@ data class VoiceCatalogSnapshot(
     val selections: VoiceSelections = VoiceSelections(),
     val verifications: List<VoiceVerificationRecord> = emptyList(),
     val legacyMigrationComplete: Boolean = false,
-    /** 到期停用、已从目录去掉的模型名(见 [RetiredVoiceModels.shutdowns]);语音模型页提示一次,用户点掉后清空。 */
+    /** Names of models that reached their stop date and were removed from the catalog (see [RetiredVoiceModels.shutdowns]); the voice models page shows a notice once and clears this when the user dismisses it. */
     val shutDownNotice: List<String> = emptyList(),
     @Transient val error: VoiceCatalogError? = null,
     @Transient val rawSnapshot: String? = null,

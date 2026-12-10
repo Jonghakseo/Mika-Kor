@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.proactive
 
 import com.wangzan101.mika.core.device.access.AppAccessState
@@ -7,37 +8,37 @@ import com.wangzan101.mika.core.proactive.NoticeInbox
 import com.wangzan101.mika.core.proactive.NoticeRecord
 
 /**
- * 「应用访问」那份设置此刻的样子:[known] 是读不读得出来,读得出来时 [blocked] 是禁用了的包名。
- * 读不出来不等于一个都没禁用:那时不知道哪些 App 不让碰,主动能力整个停着(不读、不发、不带进任务),攒下的不动。
+ * What the "App access" setting looks like at this moment: [known] is whether it could be read; when it could, [blocked] are the blocked package names.
+ * Unreadable does not mean nothing is blocked: then we don't know which apps are off-limits, so Proactive stops entirely (no reading, no sending, nothing brought into tasks), and what has been collected is left alone.
  */
 data class AppGate(val known: Boolean, val blocked: Set<String>) {
     companion object {
-        /** 从「应用访问」存着的那份来:连读不读得出来一起带上(只带禁用的那份会把读不出来当成一个都没禁用)。 */
+        /** Built from what "App access" stores, carrying whether it could be read as well (carrying only the blocked set would treat unreadable as nothing blocked). */
         fun of(state: AppAccessState) = AppGate(state.available, state.blocked)
     }
 }
 
-/** 「应用访问」里禁用的 App 在主动能力里的样子:不归纳;禁用之后,已经收下的一并去掉。都在 ProactiveRuntime 那条串行协程上调。 */
+/** How apps blocked in "App access" are treated in Proactive: no digest; after blocking, what was already accepted is removed too. All called on the serial coroutine of ProactiveRuntime. */
 internal object BlockedApps {
-    /** 这个 App 的通知现在能不能读(包名这一关,在读内容之前):「应用访问」读不出来时一个都不读。 */
+    /** Whether this app's notifications can be read now (the package-name gate, before reading content): none are read when "App access" can't be read. */
     fun readable(pkg: String, allowed: Set<String>, gate: AppGate): Boolean =
         gate.known && NoticeFilter.decidePackage(pkg, allowed, gate.blocked) == NoticeDecision.Keep
 
-    /** 这条通知现在收不收(清洗、拆好之后再过一遍);「应用访问」读不出来时一条都不收。 */
+    /** Whether this notification is accepted now (checked again after cleaning and splitting); none are accepted when "App access" can't be read. */
     fun admits(r: NoticeRecord, allowed: Set<String>, gate: AppGate): Boolean =
         gate.known && NoticeFilter.decide(r, allowed, gate.blocked) == NoticeDecision.Keep
 
     /**
-     * 这个 App 现在能不能归纳:勾选了、不是「不从它归纳」、没在「应用访问」里禁用、不是 Mika 自己。
-     * 「应用访问」读不出来不在这里管([blocked] 那时是空的):归纳那边拿这个去清待归纳的事件,读不出来时只该停着,不该清。
+     * Whether this app can be learned from now: checked, not set to "don't learn from it", not blocked in "App access", and not Mika itself.
+     * "App access" being unreadable is not handled here ([blocked] is empty then): the learning side uses this to clear pending events, and when it can't be read it should only stay paused, not clear.
      */
     fun learnEligible(pkg: String, allowed: Set<String>, optOut: Set<String>, blocked: Set<String>): Boolean =
         pkg in allowed && pkg !in optOut && pkg !in blocked && !NoticeFilter.isSelf(pkg)
 
     /**
-     * 禁用的 App 变了([blocked] 是现在的整份):它们的记录从收件箱里去掉(判定结果、提醒跟着收件箱走),
-     * 正在发的判定请求是它们的就取消,待归纳的事件去掉、正在发的归纳请求取消(归纳那边按 [learnEligible] 认),
-     * 它们存着的通知原文和归纳出的句子也去掉。
+     * The blocked apps changed ([blocked] is the current full set): their records leave the inbox (triage results and reminders go with the inbox),
+     * an in-flight triage request for one of them is cancelled, their events waiting to be learned are dropped and an in-flight learn request is cancelled (learning goes by [learnEligible]),
+     * and their stored notification text and the digest lines learned from them are removed too.
      */
     fun purge(blocked: Set<String>, inbox: NoticeInbox, triage: TriageRunner, learn: LearnRunner) {
         inbox.removePackages { it !in blocked }
@@ -46,8 +47,8 @@ internal object BlockedApps {
     }
 
     /**
-     * 「应用访问」变了([gate] 是现在的):读得出来就按禁用的那份清一遍([purge]);读不出来什么都不删(不知道禁用了哪些)。
-     * 两种情况都让判定和归纳重新看一遍:读不出来时它们停下在发的请求、停着等,读得出来了接着做——先清后看,禁用的不会又发出去。
+     * "App access" changed ([gate] is the current one): if it can be read, clear by the blocked set ([purge]); if it can't be read, delete nothing (we don't know which apps are blocked).
+     * In both cases triage and learning take another look: while it can't be read they stop their in-flight requests and wait; once it can be read they carry on. Clear first, then look, so blocked apps don't get sent again.
      */
     fun accessChanged(gate: AppGate, inbox: NoticeInbox, triage: TriageRunner, learn: LearnRunner) {
         if (gate.known) purge(gate.blocked, inbox, triage, learn) else learn.poke()

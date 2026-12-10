@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import android.content.Context
@@ -14,22 +15,22 @@ interface WakeLockPort {
 }
 
 /**
- * 任务在跑时屏幕不熄灭:持有屏幕 wake lock,不改任何系统设置、不改亮度。
- * 熄屏后系统会丢弃注入的触摸并随后上锁,所以 Agent 干活期间不能让屏幕自动熄灭;
- * 但用户没在操作时屏幕不必全亮,到了系统的超时照常变暗(见 [ScreenWakeLock])。
+ * Keeps the screen from turning off while a task runs: holds a screen wake lock, without changing any system setting or the brightness.
+ * With the screen off, the system drops injected touches and then locks, so the screen must not turn off by itself while the agent works;
+ * but when the user isn't operating, the screen doesn't need to stay fully bright, and dims at the system timeout as usual (see [ScreenWakeLock]).
  *
- * 只在 Running(含等另一个任务用完某个 App)和排在别的任务后面等虚拟屏时持有。等待接管/回答/继续/解锁时屏幕不需要为 Agent 亮着,
- * 再保持 [GRACE_MS](用户多半正要处理,别让屏幕在他眼前熄掉)后释放,任务继续跑时重新持有。
- * 结束、失败、取消立即释放。锁随进程走:Mika 异常退出时系统自动收回,不需要持久化恢复。
- * 用户按电源键照样能熄屏(没带 ACQUIRE_CAUSES_WAKEUP),这时 gate 会让任务等待解锁。
+ * Held only while Running (including waiting for another task to finish with some app) and while queued behind other tasks for a virtual display. While waiting for a takeover/answer/continue/unlock, the screen doesn't need to stay on for the agent,
+ * so it is kept for [GRACE_MS] more (the user is most likely about to deal with it; don't let the screen go off in front of them) and then released, and held again when the task runs on.
+ * Released immediately on end, failure or cancel. The lock goes with the process: if Mika exits abnormally the system reclaims it, so no persisted recovery is needed.
+ * The user can still turn the screen off with the power button (ACQUIRE_CAUSES_WAKEUP is not set); the gate then makes the task wait for unlock.
  *
- * 任务的 CPU 锁([CpuWakeLock])用同一套规则,只是 keepThroughEnd:从开跑一直撑到任务收尾(结果送达、账本记好),
- * 等你处理时同样过了宽限就放开,不让一个等回答的任务整晚撑着 CPU。
+ * The task's CPU lock ([CpuWakeLock]) uses the same rules, only with keepThroughEnd: held from the start of the run until the task's finish (result delivered, ledger recorded);
+ * while waiting for you it is likewise released after the grace period, so a task waiting for an answer doesn't hold the CPU all night.
  */
 class KeepAwake(
     private val lock: WakeLockPort,
     private val scope: CoroutineScope,
-    /** 到了终态(和开跑前的 Idle)也接着持有、直到 [close]:CPU 锁要撑到结果送达、定时账本记好;屏幕锁不用。 */
+    /** Keep holding even in a terminal state (and in Idle before the run starts) until [close]: the CPU lock must last until the result is delivered and the schedule ledger is recorded; the screen wake lock doesn't need to. */
     private val keepThroughEnd: Boolean = false,
 ) {
     private var held = false
@@ -41,9 +42,9 @@ class KeepAwake(
         if (closed) return
         when (state) {
             is TaskState.Running -> hold()
-            // 排在别的任务后面等虚拟屏:还在干活、不用你处理,照样持有;
-            // 宽限后放开的话,那个任务一结束、放开它那份,屏幕就可能当场熄掉,接着建屏开干时只能等解锁。
-            // 等手机座位不算:等多久没准(占座的可能正等你回话),不替别的任务撑着屏幕;拿到座位后熄屏走正常的解锁
+            // Queued behind other tasks for a virtual display: still working and doesn't need you, so keep holding;
+            // if released after the grace period, the moment that other task ends and drops its share, the screen could go off right then, and creating the display and starting work could only wait for unlock.
+            // Waiting for a phone seat doesn't count: no telling how long it takes (the seat holder may be waiting for your reply), so don't keep the screen on for another task; once the seat is taken, a screen-off goes through the normal unlock
             is TaskState.Held -> if (state.reason.queued) hold() else releaseLater()
             TaskState.Idle, is TaskState.Succeeded, is TaskState.Failed, TaskState.Cancelled -> if (keepThroughEnd) hold() else release()
             else -> releaseLater()
@@ -81,7 +82,7 @@ class KeepAwake(
         }
     }
 
-    /** 任务结束:释放并忽略之后到达的任何状态(旁路协程里迟到的发布不能重新拿锁)。 */
+    /** Task ended: release and ignore any state arriving afterwards (a late publish from a side coroutine must not take the lock again). */
     @Synchronized
     fun close() {
         closed = true
@@ -94,8 +95,8 @@ class KeepAwake(
 }
 
 /**
- * 几个任务共用一把屏幕锁:每个任务拿一份 [lease],第一份持有时获取、最后一份放开时释放。
- * 每份自己记着拿没拿,重复获取或释放不会多算。
+ * Several tasks share one screen wake lock: each task takes a [lease]; acquired when the first one holds, released when the last one lets go.
+ * Each lease tracks whether it holds, so repeated acquires or releases aren't counted twice.
  */
 class SharedWakeLock(private val lock: WakeLockPort) {
     private var count = 0
@@ -122,11 +123,11 @@ class SharedWakeLock(private val lock: WakeLockPort) {
 }
 
 /**
- * 屏幕锁用 SCREEN_DIM_WAKE_LOCK:屏幕保持开着,用户一段时间没碰手机时由系统照常调暗,
- * 用户一碰又回到原来的亮度。不改系统亮度,也不调亮。调暗时屏幕仍是开着、可交互的状态,
- * 注入的触摸照样送达;Agent 操作的是另一块虚拟显示屏,那边的输入也不受主屏明暗影响。
- * 这类锁已标为弃用(推荐窗口的 FLAG_KEEP_SCREEN_ON),但 Mika 在后台跑任务时没有自己的窗口,
- * 而前台服务持有的这类锁仍然有效。
+ * The screen wake lock uses SCREEN_DIM_WAKE_LOCK: the screen stays on and the system dims it as usual when the user hasn't touched the phone for a while,
+ * and a touch brings back the original brightness. It does not change the system brightness or turn it up. While dimmed, the screen is still on and interactive,
+ * and injected touches still arrive; the agent operates on a separate virtual display, whose input isn't affected by the main screen's brightness either.
+ * This kind of lock is deprecated (the window flag FLAG_KEEP_SCREEN_ON is recommended), but Mika has no window of its own when running tasks in the background,
+ * and this kind of lock held by a foreground service still works.
  */
 class ScreenWakeLock(context: Context) : WakeLockPort {
     private val lock = context.getSystemService(PowerManager::class.java)
@@ -137,19 +138,19 @@ class ScreenWakeLock(context: Context) : WakeLockPort {
     override fun release() { if (lock.isHeld) lock.release() }
 
     companion object {
-        /** 保持亮屏但允许系统按超时调暗。 */
+        /** Keep the screen on but let the system dim it at the timeout. */
         @Suppress("DEPRECATION")
         const val LEVEL = PowerManager.SCREEN_DIM_WAKE_LOCK
 
-        /** 兜底上限,防止哪条路径漏了释放;正常由任务状态释放。 */
+        /** Last-resort cap in case some path forgets to release; normally released by the task state. */
         private const val MAX_HOLD_MS = 6 * 60 * 60 * 1000L
     }
 }
 
 /**
- * CPU 唤醒锁(PARTIAL_WAKE_LOCK):熄屏、Doze 里也让任务的网络与推理接着走,不点亮屏幕。
- * 和屏幕锁一样由 [SharedWakeLock] 分成每个任务各持一份、按任务状态拿放(见 [KeepAwake] 的 keepThroughEnd);
- * [MAX_HOLD_MS] 只是漏了释放时的兜底。
+ * CPU wake lock (PARTIAL_WAKE_LOCK): keeps the task's networking and inference going with the screen off and in Doze, without turning the screen on.
+ * Like the screen wake lock, [SharedWakeLock] splits it so each task holds its own share, taken and released by task state (see keepThroughEnd of [KeepAwake]);
+ * [MAX_HOLD_MS] is only a last resort for a missed release.
  */
 class CpuWakeLock(context: Context, tag: String) : WakeLockPort {
     private val lock = context.getSystemService(PowerManager::class.java)
@@ -165,10 +166,10 @@ class CpuWakeLock(context: Context, tag: String) : WakeLockPort {
 }
 
 /**
- * 定时派发到任务服务接手之间的 CPU 唤醒。闹钟广播结束后系统就不再替 App 撑着 CPU,
- * 而前台服务的 onStartCommand、任务拿到自己那份 CPU 锁都在这之后:派发方([TaskService.startTrigger])先拿上,
- * 服务处理完这次启动(开跑、排队或因暂停/退出不开)就放开;服务没起来时到 [HANDOFF_MS] 自动放开。
- * 只有这一个派发窗口要撑,所以整个进程一把、不计数:连着来两次就把期限往后推。
+ * CPU wakeup between a scheduled fire and the task service taking over. Once the alarm broadcast ends, the system no longer keeps the CPU up for the app,
+ * while the foreground service's onStartCommand and the task getting its own CPU lock both come after that: the dispatcher ([TaskService.startTrigger]) takes it first,
+ * and the service releases it once it has handled this start (run started, queued, or not started because of pause/quit); if the service doesn't come up, it is released automatically after [HANDOFF_MS].
+ * Only this one dispatch window needs covering, so there is one lock per process with no counting: two fires in a row just push the deadline later.
  */
 internal object TriggerHandoffWake {
     private var lock: PowerManager.WakeLock? = null

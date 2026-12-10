@@ -1,6 +1,7 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.setup
 
 import com.wangzan101.mika.cap.phone.setup.PairingCodeInput
 
-/** 配对通知输入框的落点:清单与通知里用的是这个全名;实现在手机能力里。 */
+/** Target of the pairing notification's input field: the manifest and the notification use this full name; the implementation lives in the phone capability. */
 class PairingCodeReceiver : PairingCodeInput()

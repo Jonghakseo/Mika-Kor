@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.telegram
 
 import android.content.Context
@@ -66,9 +67,9 @@ internal class StoredTelegramImages(
     private val tree: SandboxTree,
     private val room: (String) -> Boolean,
     private val openExport: (String) -> InputStream?,
-    /** 入库前缩到 read_file 的图片预算内(5 MiB),GIF 取首帧。 */
+    /** Before storing, scale down to within read_file's image budget (5 MiB); GIFs keep their first frame. */
     private val prepare: (ByteArray, String) -> PreparedInboundImage = ::prepareInboundImage,
-    /** 设置里的单张附件上限,和 Bot API 的下载上限取小([ChannelImagePolicy])。 */
+    /** The per-attachment limit from settings, whichever is smaller of it and the Bot API download limit ([ChannelImagePolicy]). */
     private val maxBytes: () -> Long = { TelegramApi.MAX_DOWNLOAD_BYTES },
 ) : TelegramImageFiles {
 

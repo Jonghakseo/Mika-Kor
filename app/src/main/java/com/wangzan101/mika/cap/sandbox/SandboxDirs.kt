@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import android.content.Context
@@ -13,14 +14,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 沙箱在宿主上的目录:`files/sandbox/` 下的根文件系统、工作区、技能、/proc 替身;PRoot 的临时目录在缓存里;
- * 可执行文件只在 [nativeDir](安卓 10 起数据目录里的文件不能 execve)。
+ * The sandbox's directories on the host: the root filesystem, workspaces, skills and /proc stand-ins under `files/sandbox/`; PRoot's temp directory is in the cache;
+ * executables only live in [nativeDir] (from Android 10 files in the data directory can't be execve'd).
  */
 class SandboxDirs internal constructor(
     val root: File, val tmp: File, val nativeDir: File,
-    /** 宿主侧读写这些目录(沙箱碰得到)都过它;手机上是 [AndroidFdSys.gate],JVM 测试传按路径的那份。 */
+    /** All host-side reads and writes of these directories (reachable from the sandbox) go through it; on the phone it is [AndroidFdSys.gate], JVM tests pass the path-based one. */
     val gate: WorkspaceFileGate,
-    /** 往这棵树里写都先拿它的许可;手机上是进程里那一份([SandboxOwner]),测试自己给一份。不设默认:私有的一份锁不住别人。 */
+    /** Every write into this tree takes its permit first; on the phone it is the one in the process ([SandboxOwner]), tests supply their own. No default: a private copy can't lock out anyone else. */
     val tree: SandboxTree,
 ) {
     constructor(context: Context) : this(
@@ -32,32 +33,32 @@ class SandboxDirs internal constructor(
     val work: File get() = File(root, "work")
     val skills: File get() = File(root, "skills")
     val procStandIns: File get() = File(root, "proc")
-    /** 各工作区共享、沙箱可写的 MCP 包缓存(装好的 npm/pypi 包,非用户数据)。 */
+    /** MCP package cache shared by all workspaces and writable from the sandbox (installed npm/pypi packages, not user data). */
     val mcpCache: File get() = File(root, "mcp-cache")
-    /** 用户家目录(沙箱里的 /root):放在根文件系统之外,换运行环境时不动;重置时随 `files/sandbox/` 一起删。 */
+    /** User home directory (/root in the sandbox): kept outside the root filesystem, untouched when switching runtime environments; deleted along with `files/sandbox/` on reset. */
     val home: File get() = File(root, "home")
 
-    /** 一个工作区对应一个目录:项目为 `p-<ID>`,对话为 `c-<ID>` 或 `h-<哈希>`(与 `p-` 永不撞名)。 */
+    /** One directory per workspace: `p-<ID>` for a project, `c-<ID>` or `h-<hash>` for a conversation (never clashing with `p-`). */
     fun workspace(key: WorkspaceKey): File = File(work, dirName(key))
 
     fun lib(name: String): File = File(nativeDir, name)
 
     /**
-     * 删、换沙箱里的命令写得到的整棵目录(工作区、运行环境)都经这里:拿着 [tree] 的独占许可在 IO 线程里做,
-     * 等在跑的命令和别的写入都结束才开始,做完之前新的命令、导入也等着,免得一边删一边有人往里写。
-     * 代价:删一个大目录要多久,所有对话的沙箱命令就要等多久。等许可时情况可能变了(比如对话又有了任务),
-     * 要看的条件在 [block] 里拿到许可后再查。
+     * Deleting or replacing any whole directory tree that sandbox commands can write to (workspaces, runtime environment) goes through here: done on an IO thread holding the exclusive permit of [tree],
+     * starting only after running commands and other writes have ended; new commands and imports also wait until it's done, so nobody writes in while it is being deleted.
+     * Cost: however long deleting a big directory takes, sandbox commands of all conversations wait that long. Things may change while waiting for the permit (for example the conversation gets a task again),
+     * so conditions to check are checked in [block] after the permit is obtained.
      */
     suspend fun <T> exclusiveWrite(block: suspend () -> T): T = tree.exclusive { withContext(Dispatchers.IO) { block() } }
 
-    /** 删掉 [key] 对应的整个工作区(按句柄删、不跟进链接,见 [exclusiveWrite])。 */
+    /** Deletes the whole workspace for [key] (deleting by fd, not following links, see [exclusiveWrite]). */
     suspend fun deleteWorkspace(key: WorkspaceKey) = deleteWorkDir(workspace(key).name)
 
     /**
-     * 删掉 `work/` 下名为 [dirName] 的工作区。本来就没有(没往里写过东西)时直接返回,不拿独占许可:
-     * 拿独占许可要收回所有租约([SandboxTree.lease]),别的对话开着的终端、在跑的 stdio MCP server 都会被停掉,而这里什么也不用删。
-     * 这一查在许可之外:已经拿到共享许可、还没建出目录的写入(命令、导入附件、存屏幕)不再等它做完,
-     * 它建出的工作区会留下来,在设置的「已用空间」里列成「已删除的对话」,可以清掉。
+     * Deletes the workspace named [dirName] under `work/`. If it doesn't exist in the first place (nothing was written into it), returns directly without taking the exclusive permit:
+     * taking the exclusive permit revokes all leases ([SandboxTree.lease]), stopping terminals open in other conversations and running stdio MCP servers, while there is nothing to delete here.
+     * This check is outside the permit: a write that already holds a shared permit but hasn't created the directory yet (command, attachment import, saved screen) is no longer waited for,
+     * and the workspace it creates stays behind, listed in settings under "Space used" as "Deleted chat", where it can be cleared.
      */
     suspend fun deleteWorkDir(dirName: String) {
         if (withContext(Dispatchers.IO) { !Files.exists(File(work, dirName).toPath(), LinkOption.NOFOLLOW_LINKS) }) return
@@ -65,8 +66,8 @@ class SandboxDirs internal constructor(
     }
 
     /**
-     * 绑定前把要绑的目录都建好:源目录不存在时 PRoot 会往标准错误写一句警告,
-     * 而标准错误并进了命令输出,模型会看到。技能目录还没同步时就是空目录。
+     * Creates all directories to be bound before binding: when a source directory doesn't exist PRoot writes a warning to stderr,
+     * and stderr is merged into the command output, where the model would see it. The skill directory is an empty directory while not yet synced.
      */
     fun ensureBindSources(workspace: File) {
         for (d in listOf(workspace, skills, tmp, mcpCache)) d.mkdirs()
@@ -74,8 +75,8 @@ class SandboxDirs internal constructor(
     }
 
     /**
-     * 还没有 [home] 时建出来:根文件系统里原有的 /root 整个搬过去(同一分区改名,只搬这一次),原处留一个空目录作挂载点。
-     * 搬不动就保留原状、不挡命令:[home] 不存在时 [ProcRunner.argv] 不绑,命令照旧用根文件系统里的 /root。
+     * Creates [home] if it doesn't exist yet: the existing /root in the root filesystem is moved over whole (a rename within the same partition, moved only this once), leaving an empty directory in its place as the mount point.
+     * If it can't be moved, things stay as they are without blocking commands: when [home] doesn't exist [ProcRunner.argv] doesn't bind it, and commands keep using /root in the root filesystem.
      */
     internal fun ensureHome() {
         if (Files.isDirectory(home.toPath(), LinkOption.NOFOLLOW_LINKS) || !rootfs.isDirectory) return
@@ -88,7 +89,7 @@ class SandboxDirs internal constructor(
                 Files.createDirectory(home.toPath())
             }
         } catch (_: IOException) {
-            // 并发的另一条命令先搬了,或者搬不动:都按当时盘上的样子走
+            // Another concurrent command moved it first, or it can't be moved: either way go with what is on disk at that moment
         }
     }
 

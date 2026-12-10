@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.ui
 
 import androidx.compose.foundation.background
@@ -92,8 +93,8 @@ import kotlinx.coroutines.launch
 import com.wangzan101.mika.settings.ui.models.edit
 
 /**
- * 设置 › 模型 › 语音模型:统一管理语音转文字、文字转语音和实时通话的模型。
- * 服务商、账号、每个能力各自的协议与接口在此声明;语音输入、朗读和通话设置页只负责选择与使用偏好。
+ * Settings › Model › Voice models: manages the models for speech to text, text to speech and real-time calls in one place.
+ * Providers, accounts, and each capability's own protocol and endpoint are declared here; the voice input, read-aloud and call settings pages only handle selection and usage preferences.
  */
 
 /** Resource id for a built-in system model's localized name, or null for user-defined models. */
@@ -159,7 +160,7 @@ internal fun VoiceCatalogContent(viewModel: VoiceCatalogViewModel, onBack: () ->
             modifier = Modifier.fillMaxWidth().testTag("voice-catalog-add"),
         )
 
-        // 本机语音包由「离线语音包」页管(下载、删除),不在这里当普通服务编辑
+        // On-device voice packs are managed by the "Offline voice packs" page (download, delete), and are not edited here as ordinary services
         val services = snapshot.services.filter { it.id != OnDeviceCatalog.SERVICE_ID }
         val groups = snapshot.models.groupBy { it.serviceId }
         if (services.isEmpty() && snapshot.models.none { it.serviceId != OnDeviceCatalog.SERVICE_ID }) {
@@ -497,8 +498,8 @@ internal data class CatalogFormErrors(
 }
 
 /**
- * 只标出真正缺的那一项:账号来源对应的标识,或新建时的模型 ID。
- * 显示名称沿用原来的回退(留空时用模型 ID),不算必填。
+ * Mark only the item that is really missing: the identifier that matches the account source, or the model ID when creating.
+ * The display name keeps the old fallback (the model ID when left blank) and does not count as required.
  */
 internal fun validateCatalogForm(
     editing: VoiceModel?,
@@ -684,7 +685,7 @@ private fun VoiceCatalogSheet(
             if (form.sttOn) {
                 ProtocolBlock(
                     stringResource(R.string.voice_catalog_stt_protocol),
-                    // 本机离线识别只由「离线语音包」页登记,不能手填成自建服务的协议
+                    // On-device offline recognition is registered only by the "Offline voice packs" page, and cannot be typed in as the protocol of a self-hosted service
                     SttProtocol.entries.filter { it != SttProtocol.OnDevice }.map { it to sttProtocolLabel(it) },
                     form.sttProtocol.name,
                     { name -> form.sttProtocol = SttProtocol.valueOf(name) },
@@ -783,8 +784,8 @@ private fun ProtocolBlock(
 }
 
 /*
- * 表单只露出协议和接口地址。编辑时协议没换,就在原绑定上只改地址,表单之外的参数
- * (计费方案、地域、工作空间、识别语言、音色)原样保留;换了协议,旧协议的参数不再适用,从头建。
+ * The form only exposes the protocol and the endpoint address. When editing without a protocol change, only the address is changed on the existing binding, and parameters outside the form
+ * (billing plan, region, workspace, recognition language, voice) are kept as is; when the protocol changes, the old protocol's parameters no longer apply, and it is built from scratch.
  */
 internal fun editedSttBinding(saved: SttBinding?, protocol: SttProtocol, endpoint: String): SttBinding =
     if (saved?.protocol == protocol) saved.copy(endpoint = endpoint) else SttBinding(protocol, endpoint = endpoint)
@@ -796,8 +797,8 @@ internal fun editedRealtimeBinding(saved: RealtimeBinding?, protocol: RealtimePr
     if (saved?.protocol == protocol) saved.copy(endpoint = endpoint) else RealtimeBinding(protocol, endpoint = endpoint)
 
 /**
- * 「新建语音专用账号」:填的是给人看的账号名(多半是中文,如「豆包实时语音」),凭据编号由它换出来
- * ([VoiceCredentialStore.secretIdFor]),名字里有中文、空格也存得下。
+ * "New voice account": what is entered is an account name for people to read (usually Chinese, such as "豆包实时语音" (Doubao real-time speech)), and the credential ID is computed from it
+ * ([VoiceCredentialStore.secretIdFor]), so names with Chinese characters and spaces can be stored too.
  */
 internal fun ownedVoiceService(name: String): VoiceService {
     val trimmed = name.trim()
@@ -853,8 +854,8 @@ private fun save(
 }
 
 /**
- * SheetField 保持上游的轻量排版:小标签、一行输入、底下一道细线。
- * 出错时只把这一项的标签、细线和提示变红,不在表单底部重复。
+ * SheetField keeps the upstream lightweight layout: a small label, one line of input, a thin line underneath.
+ * On error only this item's label, line and hint turn red; nothing is repeated at the bottom of the form.
  */
 @Composable
 private fun SheetField(
@@ -901,7 +902,7 @@ private fun SheetField(
                 },
             )
             if (secret) {
-                // 保持一行的高度:按钮压到 24dp,和输入文字齐平
+                // Keep the height of one line: the button is shrunk to 24dp, level with the input text
                 SecretToggle(revealed, { revealed = !revealed }, Modifier.testTag("$tag-reveal").size(24.dp))
             }
         }
@@ -921,7 +922,7 @@ private fun SheetField(
     }
 }
 
-/** 能力开关:左边文字占满一行,右边开关;整行可点,高度不低于是好点按的 44.dp。 */
+/** Capability toggle: text on the left fills the row, switch on the right; the whole row is tappable, and at least 44.dp high so it is easy to tap. */
 @Composable
 private fun CapabilityToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, tag: String) {
     Row(

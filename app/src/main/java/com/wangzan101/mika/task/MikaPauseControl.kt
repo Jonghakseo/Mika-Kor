@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import android.content.ComponentName
@@ -26,24 +27,24 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * 「暂停 Mika」:用户亲手让 Mika 整个停下,直到亲手恢复。
+ * "Pause Mika": the user personally stops Mika entirely, until they personally resume it.
  *
- * 暂停做的事只有这些,界面上的说法也只承诺这些:
- * - 写下持久的暂停标记([MikaPause]),之后任务服务、定时、渠道、电脑交来的任务、工作流、自动修复都按它挡住新工作;
- * - 停下在跑和排着的任务,持久排队清空;
- * - 停下内置助手和配对监听,看门狗不再把它起回来;
- * - 关掉 Mika 的无障碍服务和无线调试。
- * 配对钥匙、端口缓存和「已配对」标记一律不动:暂停不是解除配对,[BuiltinShellControl.unpair] 在这里绝不能调。
+ * Pausing does only these things, and the wording in the UI promises only these:
+ * - writes a persistent pause marker ([MikaPause]); from then on the task service, schedules, channels, tasks from the computer, workflows and auto-repair all block new work based on it;
+ * - stops running and queued tasks, and clears the persistent queue;
+ * - stops the built-in helper and the pairing listener, and the watchdog no longer brings it back up;
+ * - turns off Mika's accessibility service and Wireless debugging.
+ * The pairing key, port cache and "paired" marker are never touched: pausing is not unpairing, and [BuiltinShellControl.unpair] must never be called here.
  *
- * 有两件事 App 不一定做得了,恢复时做不成的要列成步骤交给用户:
- * - 无障碍服务:App 有修改系统设置的授权、或助手重连上时,自动修复([com.wangzan101.mika.core.device.shell.AccessibilityRepair])
- *   会把它打开;没有这两条路(或修了没连上)时,安卓只让用户在系统设置里打开。所以恢复后先等修的那一边有个结果
- *   ([awaitAccessibilityRepair]),再决定要不要列这一步;
- * - 无线调试的开关只有拿到修改系统设置的授权时才写得进去,写不进去就得用户去开发者选项里打开。
+ * Two things the app can't always do; whatever can't be done on resume must be listed as steps for the user:
+ * - accessibility service: when the app has permission to modify system settings, or the helper reconnects, auto-repair ([com.wangzan101.mika.core.device.shell.AccessibilityRepair])
+ *   turns it on; without either path (or if repair ran but it didn't connect), Android only lets the user turn it on in system settings. So after resuming, first wait for the repair side to reach a result
+ *   ([awaitAccessibilityRepair]), then decide whether to list this step;
+ * - the Wireless debugging switch can only be written with permission to modify system settings; if it can't be written, the user has to turn it on in Developer options.
  *
- * 暂停标记的写盘([MikaPause.set] 同步落盘)放在 IO 线程,不卡主线程;其余步骤在主线程做。
+ * Writing the pause marker to disk ([MikaPause.set] persists synchronously) happens on the IO thread so the main thread isn't blocked; the other steps run on the main thread.
  *
- * 由 PR #804(Vagif Novruzov)的「Banking mode」改写而来。
+ * Reworked from "Banking mode" in PR #804 (Vagif Novruzov).
  */
 class MikaPauseControl private constructor(
     private val app: Context,
@@ -53,7 +54,7 @@ class MikaPauseControl private constructor(
 ) {
     companion object {
         private const val HANDOFF_MS = 1_500L
-        /** 助手重连(连接中)加上自动修复最坏的情形,留足余量;过了就照实列出步骤。 */
+        /** Leaves enough margin for the worst case of the helper reconnecting (connecting) plus auto-repair; once past it, the steps are listed as they are. */
         private const val REPAIR_WAIT_MS = 60_000L
 
         fun create(context: Context): MikaPauseControl {
@@ -64,7 +65,7 @@ class MikaPauseControl private constructor(
         }
     }
 
-    /** 此刻的真实状态:无障碍、无线调试、助手都直接读系统,不读缓存。 */
+    /** The real state at this moment: accessibility, Wireless debugging and the helper are all read straight from the system, not from caches. */
     fun snapshot(): PauseState {
         val instanceRunning = ScreenAccessibility.instance.value != null
         val enabled = Settings.Secure.getString(app.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
@@ -85,10 +86,10 @@ class MikaPauseControl private constructor(
     }
 
     /**
-     * 暂停:先把标记写进磁盘(写不进去就什么都不动,返回 null),再停任务、停助手、关无障碍、关无线调试。
-     * 标记先行,所以之后每个异步交接点重新读到的都是「暂停」,中途出错也保持暂停。
-     * 在主线程调用([ScreenAccessibility.disableSelf] 是无障碍服务的方法);写盘那一下切到 IO 线程。
-     * 一旦开始就做完(不随界面离开而取消),不会出现标记写了、后面的步骤没做的半截状态。
+     * Pause: first write the marker to disk (if it can't be written, touch nothing and return null), then stop tasks, stop the helper, turn off accessibility, turn off Wireless debugging.
+     * The marker goes first, so every async handoff point after that reads "paused" again, and an error midway still leaves it paused.
+     * Call on the main thread ([ScreenAccessibility.disableSelf] is a method of the accessibility service); the disk write switches to the IO thread.
+     * Once started it runs to completion (not cancelled when the UI goes away), so there is never a half state where the marker is written but later steps weren't done.
      */
     suspend fun pause(): PauseResult? = withContext(NonCancellable) { pauseNow() }
 
@@ -98,10 +99,10 @@ class MikaPauseControl private constructor(
         val before = snapshot()
         TaskService.pauseAll(app)
         (app as? MikaApp)?.workflows?.haltForPause()
-        // 停助手和配对监听:看门狗从这一刻起不再重起它;配对钥匙和端口缓存不动。
+        // Stop the helper and the pairing listener: from this moment the watchdog no longer restarts it; the pairing key and port cache are not touched.
         shell.pauseChanged()
         runCatching { PhoneServices.of(app).pairing.end() }
-        // 无障碍:服务在跑时能自己关掉自己;在列表里却没在跑时只能由用户去系统设置里关。
+        // Accessibility: while the service is running it can turn itself off; when it is in the list but not running, only the user can turn it off in system settings.
         var a11yOff = before.accessibility == AccessibilityState.Off
         var a11yNeedsManual = false
         if (!a11yOff) {
@@ -113,7 +114,7 @@ class MikaPauseControl private constructor(
                 a11yNeedsManual = true
             }
         }
-        // 无线调试:只关开关,不解除配对;写不进去时提示用户去开发者选项里亲手关。
+        // Wireless debugging: only turn off the switch, don't unpair; if it can't be written, tell the user to turn it off themselves in Developer options.
         var wirelessOff = !before.wirelessDebugging
         var wirelessNeedsManual = false
         if (!wirelessOff) {
@@ -133,11 +134,11 @@ class MikaPauseControl private constructor(
     }
 
     /**
-     * 恢复:先清掉标记(写不进去返回 null,保持暂停),已配对时把无线调试打开(写得进去时),再让助手按已配对的连接重连。
-     * 定时重新排一次闹钟(暂停期间到期的窗口照常记跳过、推进到下一次),不补跑。
-     * 暂停期间被跳过的定时、被回绝的消息和任务都不补跑。配对丢了才需要重新配对,平时绝不走那一步。
-     * 返回时无障碍可能还在自动修复中:要等它有结果再列步骤的,接着调 [awaitAccessibilityRepair]。
-     * 在主线程调用;写盘、写开关和排闹钟切到 IO 线程。和 [pause] 一样一旦开始就做完。
+     * Resume: first clear the marker (if it can't be written, return null and stay paused); when paired, turn on Wireless debugging (if it can be written), then let the helper reconnect over the paired connection.
+     * Schedules reschedule their alarms once (windows that came due during the pause are recorded as skipped as usual and advanced to the next time); no catch-up runs.
+     * Schedules skipped and messages and tasks turned away during the pause are not run late. Re-pairing is needed only if the pairing was lost; normally that step is never taken.
+     * On return, accessibility may still be in auto-repair: if the steps should wait for its result, call [awaitAccessibilityRepair] next.
+     * Call on the main thread; the disk write, switch write and alarm scheduling switch to the IO thread. Like [pause], once started it runs to completion.
      */
     suspend fun resume(): ResumeResult? = withContext(NonCancellable) { resumeNow() }
 
@@ -149,11 +150,11 @@ class MikaPauseControl private constructor(
         }
         shell.pauseChanged()
         withContext(Dispatchers.IO) { runCatching { TriggerRuntime.rearm(app) } }
-        // 再读一次系统:写开关可能被系统在不允许的 Wi-Fi 上撤回,以实测为准。
+        // Read the system again: the system may revert the switch write on a Wi-Fi network where it isn't allowed, so the measured state is what counts.
         return ResumeResult(planResumeSteps(snapshot()))
     }
 
-    /** 自动修复此刻能不能替用户把无障碍打开:用户没关「替我打开无障碍」,且 App 能直接写系统设置或助手配过对、在跑。 */
+    /** Whether auto-repair can turn on accessibility for the user right now: the user hasn't turned off "Turn on accessibility for me", and the app can write system settings directly or the helper is paired and running. */
     private fun accessibilityRepairPossible(): Boolean {
         val phone = PhoneServices.of(app)
         if (!phone.recoverySettings.consent.value.wants(RecoveryCapability.Accessibility)) return false
@@ -161,8 +162,8 @@ class MikaPauseControl private constructor(
     }
 
     /**
-     * 恢复后等无障碍的自动修复有个结果:服务连上了,或修的那一边停下(放弃、没路可修、助手没连上),最多 [REPAIR_WAIT_MS]。
-     * 没有可修的路时立刻返回。暂停标记刚清时修的那一边要过一会儿才接手,所以先留 [HANDOFF_MS] 给它。
+     * After resuming, wait for accessibility auto-repair to reach a result: the service connects, or the repair side stops (gives up, has no path to repair, the helper didn't connect), for at most [REPAIR_WAIT_MS].
+     * Returns immediately when there is no path to repair. Right after the pause marker is cleared, the repair side takes a moment to pick it up, so [HANDOFF_MS] is left for it first.
      */
     suspend fun awaitAccessibilityRepair() {
         if (ScreenAccessibility.instance.value != null || !accessibilityRepairPossible()) return
@@ -177,7 +178,7 @@ class MikaPauseControl private constructor(
 
 }
 
-/** 暂停相关的真实状态。 */
+/** The real state relevant to pausing. */
 data class PauseState(
     val paused: Boolean,
     val accessibility: AccessibilityState,
@@ -186,7 +187,7 @@ data class PauseState(
     val helperPaired: Boolean,
 )
 
-/** 暂停一次做完之后,哪些关掉了、哪些还要用户亲手做。 */
+/** After one pause has finished: what was turned off, and what the user still has to do personally. */
 data class PauseResult(
     val tasksStopped: Boolean,
     val accessibilityOff: Boolean,
@@ -195,24 +196,24 @@ data class PauseResult(
     val wirelessNeedsManual: Boolean,
     val helperPaused: Boolean,
 ) {
-    /** 说好要关的都关掉了。 */
+    /** Everything promised to be turned off was turned off. */
     val complete: Boolean get() = accessibilityOff && wirelessOff && helperPaused
 }
 
-/** 恢复一次做完之后,还有哪些步骤要用户亲手做。 */
+/** After one resume has finished: which steps the user still has to do personally. */
 data class ResumeResult(val steps: List<ResumeStep>)
 
-/** 恢复时 App 自己做不成、必须用户亲手做的步骤。 */
+/** Steps on resume that the app can't do itself and the user must do personally. */
 enum class ResumeStep {
-    /** 去系统设置里打开 Mika 的无障碍服务:自动修复没路可走或修了没连上时才需要。 */
+    /** Turn on Mika's accessibility service in system settings: needed only when auto-repair has no path or repair ran but it didn't connect. */
     OpenAccessibilitySettings,
-    /** 去开发者选项里打开无线调试:App 写不进去开关时才需要。 */
+    /** Turn on Wireless debugging in Developer options: needed only when the app can't write the switch. */
     OpenWirelessDebuggingPage,
-    /** 配对已经丢了:重新走一遍配对流程。平时不出现。 */
+    /** The pairing was lost: go through the pairing flow again. Doesn't come up normally. */
     RePairHelper,
 }
 
-/** 纯函数:按恢复后的真实状态,算出还有哪些步骤要用户亲手做。无线调试只在助手靠它的配对连接时才要求打开;经 Shizuku 或 root 起的助手不提配对。 */
+/** Pure function: from the real state after resuming, works out which steps the user still has to do personally. Wireless debugging is required to be on only when the helper relies on its pairing connection; a helper started via Shizuku or root doesn't mention pairing. */
 fun planResumeSteps(state: PauseState): List<ResumeStep> = buildList {
     if (state.accessibility != AccessibilityState.On) add(ResumeStep.OpenAccessibilitySettings)
     if (state.helperPaired && !state.wirelessDebugging) add(ResumeStep.OpenWirelessDebuggingPage)

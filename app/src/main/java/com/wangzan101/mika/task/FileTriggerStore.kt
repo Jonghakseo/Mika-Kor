@@ -22,7 +22,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 
-/** 计划扩展状态单独落盘；旧版仍能读主文件，多钟点降级为首个钟点。 */
+/** Extended plan state is persisted separately; old versions can still read the main file, with multiple times of day downgraded to the first one. */
 @Serializable
 private data class ConditionPlanState(
     val notifyWhen: ConditionNotify = ConditionNotify.BecomesMet,
@@ -36,10 +36,10 @@ private data class ConditionPlanState(
     val executionWindowZone: String? = null,
     val executionWindows: List<ExecutionWindow> = emptyList(),
     val preauthorizedCallNumber: String? = null,
-    /** 小应用数据来源排的计划(设计稿 §9.1):所属小应用和数据来源;旧版不认识这两个键,只能放在这里。 */
+    /** A plan scheduled by a mini app data source (design doc §9.1): the owning mini app and data source; old versions don't recognize these two keys, so they can only go here. */
     val miniappId: String? = null,
     val miniappFeed: String? = null,
-    /** 建计划的渠道;旧版不认识,只能放在这里。 */
+    /** The channel that created the plan; old versions don't recognize it, so it can only go here. */
     val channelPeer: com.wangzan101.mika.core.run.ChannelPeer? = null,
 )
 
@@ -72,7 +72,7 @@ private fun TriggerDefinition.conditionState() = ConditionPlanState(
 private fun TriggerSnapshot.conditionStates(): Map<String, ConditionPlanState> =
     triggers.associate { it.id to it.conditionState() }
 
-/** 主文件保持旧版 schema；新增字段只能进 sidecar。 */
+/** The main file keeps the old schema; new fields can only go into the sidecar. */
 private fun TriggerDefinition.legacy() = copy(
     notifyWhen = ConditionNotify.BecomesMet,
     cooldownMs = null,
@@ -92,7 +92,7 @@ private fun TriggerDefinition.legacy() = copy(
 
 private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): TriggerDefinition {
     if (state == null) return this
-    // 旧版改过首个钟点、或扩展列表损坏时，沿用主文件，不让 sidecar 破坏整份计划。
+    // When an old version changed the first time of day, or the extended list is corrupt, use the main file, so the sidecar can't break the whole plan.
     val times = state.calendarTimes.takeIf { it.firstOrNull() == calendarTime &&
         runCatching { normalizedCalendarTimes(it) == it }.getOrDefault(false) }.orEmpty()
     // 한국향 포크: 원본의 「할인 시간대」 선택으로 저장된 창은 그 선택이 없어졌으므로 읽지 않는다. 그 예약은 시간대 제한 없이 돈다
@@ -106,9 +106,9 @@ private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): Tr
         calendarTimes = times,
         executionWindowZone = executionZone,
         executionWindows = if (executionZone == null) emptyList() else state.executionWindows,
-        // 只认规范写法;读到别的(手改、损坏)就当没授权,到时照常要确认
+        // Only the canonical form is accepted; anything else read (hand-edited, corrupt) counts as not authorized, and confirmation is asked as usual when it is due
         preauthorizedCallNumber = state.preauthorizedCallNumber?.let(::normalizedCallNumber),
-        // 两个一起才算:只剩一半(手改、损坏)就当普通计划,不让它半截地限定到某个小应用
+        // Only counts with both together: if only half is left (hand-edited, corrupt), treat it as a regular plan, so it isn't half-restricted to some mini app
         miniappId = state.miniappId?.takeIf { state.miniappFeed != null },
         miniappFeed = state.miniappFeed?.takeIf { state.miniappId != null },
         channelPeer = state.channelPeer,
@@ -125,8 +125,8 @@ private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): Tr
 }
 
 /**
- * 触发器和时段账本同文件原子替换；认领时段落盘成功后才返回给派发器。
- * 扩展状态存于 sidecar，按主文件内容选择同一次提交的状态，主文件保持旧版格式。
+ * Triggers and the slot ledger are atomically replaced in the same file; a claimed slot is returned to the dispatcher only after it is persisted to disk.
+ * Extended state is stored in a sidecar, and the state from the same commit is chosen by the main file's content; the main file keeps the old format.
  */
 class FileTriggerStore(
     private val file: File,

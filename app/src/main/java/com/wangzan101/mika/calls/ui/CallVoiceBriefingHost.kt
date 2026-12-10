@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls.ui
 
 import com.wangzan101.mika.R
@@ -136,7 +137,7 @@ internal fun rememberCallVoiceBriefing(
                         else controller.start(key, credentials,
                             VolcRealtimeConfig(protocol = capturedProfile.protocol, speaker = capturedProfile.speaker, model = capturedProfile.model), initial.getOrNull(), valid) { brief ->
                             if (valid()) {
-                                // 口述交代整理出的任务不带类别:沿用套用模板时带上的那个
+                                // The task built from the spoken briefing has no category: keep the one carried over when a template was applied
                                 draft.fill(number, if (brief.scene.isEmpty()) brief.copy(scene = draft.scene) else brief)
                                 draft.simOverride = simId
                                 open = false

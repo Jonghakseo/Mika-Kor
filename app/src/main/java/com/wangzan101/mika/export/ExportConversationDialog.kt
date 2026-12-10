@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.export
 
 import android.net.Uri
@@ -103,7 +104,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** "pdf" 不是单独的渲染格式:按 HTML 导出,再交给系统打印另存为 PDF([ExportPdf])。 */
+/** "pdf" is not a separate render format: it is exported as HTML and then handed to system printing to save as PDF ([ExportPdf]). */
 private val EXPORT_FORMATS = listOf("markdown", "json", "html", "pdf")
 private val MonoPreviewStyle = MikaType.Hint.copy(fontFamily = FontFamily.Monospace)
 
@@ -124,7 +125,7 @@ private data class ExportRequest(
     val bundle: Boolean,
 )
 
-/** 导出与预览都消费这里创建的不可变来源快照；离开页面会取消任务并释放预览暂存。 */
+/** Export and preview both consume the immutable source snapshot created here; leaving the page cancels the task and releases the preview staging. */
 @Composable
 internal fun ExportConversationDialog(
     conversationId: String,
@@ -181,7 +182,7 @@ internal fun ExportConversationDialog(
 
     val all = exportPreview?.candidates.orEmpty()
     val pdf = format == "pdf"
-    // PDF 把附件和截图直接排进页面,不打 zip
+    // PDF lays attachments and screenshots out directly on the pages, no zip
     val bundle = !pdf && exportPreview?.let { (attachments && it.fileAssets) || (screens && it.screenAssets) } == true
 
     fun request(): ExportRequest? {
@@ -224,7 +225,7 @@ internal fun ExportConversationDialog(
                 ) { p -> handler.post { progress = p } }
                 outcome = result
             } catch (e: CancellationException) {
-                // 用户取消；runtime 只清理这次暂存。
+                // User cancelled; the runtime only cleans up this staging.
             } catch (e: Exception) {
                 failure = e.message ?: e.javaClass.simpleName
             } finally {
@@ -253,7 +254,7 @@ internal fun ExportConversationDialog(
                     formatId = request.format,
                 ) { p -> handler.post { progress = p } }
             } catch (e: CancellationException) {
-                // 取消或离开面板时，runtime 清理尚未交付的暂存目录。
+                // On cancel or when leaving the panel, the runtime cleans up staging directories not yet delivered.
             } catch (e: Exception) {
                 failure = e.message ?: e.javaClass.simpleName
             } finally {
@@ -282,7 +283,7 @@ internal fun ExportConversationDialog(
     val canExport = selected.isNotEmpty() && all.isNotEmpty() && pending == null
     val finished = outcome != null || failure != null
 
-    // 先按 HTML 暂存(附件、截图一起),排好版交给系统打印;打印界面接手后关掉这个对话框
+    // First stage it as HTML (with attachments and screenshots), lay it out and hand it to system printing; close this dialog once the print UI takes over
     fun printPdf() {
         val request = request() ?: return
         val activity = context.findActivity() ?: return
@@ -308,7 +309,7 @@ internal fun ExportConversationDialog(
                     return@launch
                 }
             } catch (e: CancellationException) {
-                // 用户取消
+                // User cancelled
             } catch (e: Exception) {
                 failure = e.message ?: e.javaClass.simpleName
             }
@@ -565,7 +566,7 @@ internal fun ExportConversationDialog(
     DisposableEffect(previewResult) {
         val current = previewResult
         onDispose {
-            // 必须释放 effect 创建时的值；重组后的新预览不能替旧值清理。
+            // Must release the value from when the effect was created; a new preview after recomposition must not clean up for the old value.
             (current as? ExportPreview.Html)?.release()
         }
     }
@@ -584,7 +585,7 @@ private fun exportFormatLabel(id: String): String = stringResource(
 @Composable
 internal fun ExportPreviewDialog(
     preview: ExportPreview,
-    // 标签跟用户选的格式走，不按预览的内容类型猜：PDF 也用 HTML 预览。
+    // The label follows the format the user picked, not a guess from the preview's content type: PDF uses the HTML preview too.
     formatId: String = when (preview) {
         is ExportPreview.Html -> "html"
         is ExportPreview.Text -> preview.formatId

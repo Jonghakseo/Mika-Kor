@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import android.content.pm.ApplicationInfo
@@ -45,13 +46,13 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** 已接上的手机侧:shell、无障碍、虚拟屏、静音。 */
+/** The connected phone side: shell, accessibility service, virtual display, muting. */
 internal class PhoneSide(
     val shell: IMikaShell, val a11y: ScreenAccessibility, val screen: AndroidScreen,
     val display: LazyAgentDisplay, val audio: AppMuter,
 )
 
-/** 小窗输入和控制权切换共用同一把锁。切换前用最近送达的触点取消未结束的手势。 */
+/** Small-view input and control switching share the same lock. Before switching, any unfinished gesture is cancelled using the most recently delivered touch point. */
 internal class PipInputImpl(
     private val shell: IMikaShell,
     private val display: AgentDisplay,
@@ -75,7 +76,7 @@ internal class PipInputImpl(
         )
     }
 
-    // 只在 ManualControl 的输入锁内读取和修改。
+    // Read and modified only inside ManualControl's input lock.
     private var activeTouch: Touch? = null
 
     override val controlState: StateFlow<ManualControl.State> get() = manualControl.state
@@ -133,7 +134,7 @@ internal class PipInputImpl(
         }
     }
 
-    /** 调用方持有输入锁，包括交还、改尺寸和关闭屏幕。 */
+    /** The caller holds the input lock; this includes hand-back, resizing and closing the screen. */
     suspend fun cancelActiveTouch() {
         val touch = activeTouch ?: return
         activeTouch = null
@@ -200,8 +201,8 @@ internal class PipInputImpl(
 }
 
 /**
- * 手机侧运行时:浮层声音、静音规则、目标 App 监视、浏览器页触摸暂停、以及若干手机侧小助手。
- * 原 TaskRun 里的对应函数整体搬到这里;需要读/写的 TaskRun 瞬时字段经 lambda 注入。
+ * Phone-side runtime: overlay sound, muting rules, target app watching, pausing on touches in the browser page, and a few small phone-side helpers.
+ * The matching functions of the old TaskRun moved here as a whole; the transient TaskRun fields they need to read/write are injected via lambdas.
  */
 internal class PhoneRuntime(
     private val service: TaskService,
@@ -218,7 +219,7 @@ internal class PhoneRuntime(
     private val setMuteFailedFor: (String?) -> Unit,
     private val workspaceKey: () -> WorkspaceKey = { WorkspaceKey.Conversation(conversationId) },
 ) {
-    /** 浮层上的声音开关:此刻有声的([pipSoundOn])按一次静上,真静着的按一次恢复(重复点击重试真实动作);没有手机侧或目标 App 时不动。 */
+    /** Sound toggle on the overlay: one tap mutes it when it has sound at this moment ([pipSoundOn]), one tap restores it when it is truly muted (repeated taps retry the real action); does nothing when there is no phone side or target app. */
     fun togglePipSound() {
         scope.launch(Dispatchers.IO) {
             val soundOn = pipSoundOn()
@@ -242,8 +243,8 @@ internal class PhoneRuntime(
     }
 
     /**
-     * 小窗当前目标此刻有声:接管中看交出去的包,否则看虚拟屏目标;键的取法与 unmute/muteAgain 一致。
-     * 只有真静着的([AppMuter.silenced]:静上了、核对下来没在出声)才算没声;用户恢复过的、没静成的、静了还在出声的都算有声。
+     * Whether the current target of the small view has sound at this moment: during a takeover look at the handed-over package, otherwise at the virtual display target; the key is taken the same way as in unmute/muteAgain.
+     * Only a truly muted one ([AppMuter.silenced]: muted, and checked to be not playing) counts as silent; one the user restored, one that failed to mute, and one muted but still playing all count as having sound.
      */
     fun pipSoundOn(): Boolean {
         val p = phone() ?: return false
@@ -272,8 +273,8 @@ internal class PhoneRuntime(
     }
 
     /**
-     * 这次任务的静音规则(见 [AppMuter]):Mika 自己不静;没有桌面入口的系统包不静(系统界面、选择框一类);
-     * 用户在主屏上看得见的不静;没静成的记下,任务进度上提示可能出声。
+     * The muting rules for this task (see [AppMuter]): Mika itself is not muted; system packages without a home screen entry point are not muted (system UI, choosers and the like);
+     * apps the user can see on the main screen are not muted; failures to mute are recorded, and the task progress notes that it may make sound.
      */
     fun appMuter(shell: IMikaShell, audio: AudioMute): AppMuter {
         val pm = service.packageManager
@@ -294,12 +295,12 @@ internal class PhoneRuntime(
         )
     }
 
-    /** 任务所属的用户 → 静音按哪一份:本来那份(或读不到)为 null,另一份用户里的为那个用户编号。 */
+    /** The user the task belongs to -> which copy muting applies to: null for the original copy (or when it can't be read), the user ID for a copy in another user. */
     fun copyUser(userId: Int): Int? = userId.takeIf { it >= 0 && it != AppCopyReader.myUser }
 
     /**
-     * 系统在用户主屏上问打开哪一个(见 [AndroidScreen.userPick]):停在这里,胶囊上请用户在屏幕上选一下,选好自动接着做;
-     * 选出来的 App 要用户亲手处理的,留在主屏,请用户处理好了点继续。不在等时直接返回。
+     * The system asks on the user's main screen which one to open (see [AndroidScreen.userPick]): stop here, the capsule asks the user to pick on the screen, and work continues automatically once picked;
+     * if the picked app needs the user to handle it themselves, it stays on the main screen and the user is asked to tap Continue when done. Returns immediately when not waiting.
      */
     suspend fun awaitUserPick(screen: AndroidScreen, gate: TaskGate, setWaiting: (TaskState?) -> Unit) {
         val pick = screen.userPick.value ?: return
@@ -310,14 +311,14 @@ internal class PhoneRuntime(
     }
 
     /**
-     * 目标 App 换了就静音(启动前多半已静上,这里补上没静成的),并盯着它有没有被用户挪到主屏。
+     * When the target app changes, mute it (it is usually muted before launch already; this catches the ones that failed), and watch whether the user moves it to the main screen.
      */
     fun watchTarget(p: PhoneSide, states: DeviceStateWatcher) {
         val side = sideScope() ?: return
         side.launch(Dispatchers.IO) {
             p.screen.foregroundApps().collect { t ->
                 if (handoverRef()?.handedOver == true) return@collect
-                // 用户在主屏上点通知、图标打开的 App 落到了 Mika 屏上(焦点在这块屏时系统往这儿开):挪回用户主屏,任务不被顶掉
+                // An app the user opened on the main screen from a notification or an icon landed on Mika's display (the system opens it there while focus is on that display): move it back to the user's main screen so the task is not pushed aside
                 if (p.screen.openedByUser(t) && p.screen.sendToMain(t)) {
                     Log.i(TAG, "user-opened ${t.packageName} moved off Mika's display")
                     return@collect
@@ -326,7 +327,7 @@ internal class PhoneRuntime(
                 delay(FOREGROUND_GAP_MS)
             }
         }
-        // 已静的 App 跑到用户主屏上看得见(自己打开、挪过去、点通知):窗口一变就把声音还回去,不管任务在干活还是停着
+        // A muted app becomes visible on the user's main screen (opened by the user, moved there, opened from a notification): give its sound back whenever the window changes, whether the task is working or stopped
         side.launch(Dispatchers.IO) {
             p.a11y.windowChanges().conflate().collect {
                 p.audio.releaseShownOnMain()
@@ -339,7 +340,7 @@ internal class PhoneRuntime(
                 state._pipSoundOn.value = pipSoundOn()
             }
         }
-        // 静上的是不是真没声:系统报告还在出声的照实提示、走第二条路,小窗跟着改(见 AppMuter.check)
+        // Whether a muted app is really silent: if the system reports it still playing, say so truthfully and take the second path; the small view updates accordingly (see AppMuter.check)
         side.launch(Dispatchers.IO) {
             while (true) {
                 delay(PLAYBACK_CHECK_MS)
@@ -364,8 +365,8 @@ internal class PhoneRuntime(
     }
 
     /**
-     * 用户在浏览器页上亲手摸了借给这个任务的页面:正在干活时马上显示暂停,下一个会改动屏幕的工具之前停下,
-     * 用户点「继续」再接着做(见 [TaskGate.onUserOnPage])。等用户回答、接管中等别的状态不动。主线程。
+     * The user touched, by hand, the page lent to this task in the browser page: if it is working, show paused right away and stop before the next tool that changes the screen;
+     * it goes on after the user taps "Continue" (see [TaskGate.onUserOnPage]). Other states, such as waiting for the user's answer or a takeover, are left alone. Main thread.
      */
     fun userOnPage() {
         if (state._state.value !is TaskState.Running) return
@@ -374,14 +375,14 @@ internal class PhoneRuntime(
         publish(state._state.value)
     }
 
-    /** 主屏上该包最上面那个窗口的标题;窗口按从上到下排列。 */
+    /** Title of the topmost window of this package on the main screen; windows are ordered top to bottom. */
     fun mainWindowTitle(a11y: ScreenAccessibility, packageName: String): String? = runCatching {
         a11y.windowsOn(Display.DEFAULT_DISPLAY).firstNotNullOfOrNull { w ->
             w.title?.toString()?.takeIf { it.isNotBlank() && w.root?.packageName?.toString() == packageName }
         }
     }.getOrNull()
 
-    /** 沙箱这一步的说明写到任务卡片上(当前这一步的 note)。 */
+    /** Writes the description of this sandbox step onto the task card (the note of the current step). */
     fun sandboxNote(text: String) {
         val s = state._state.value as? TaskState.Running ?: return
         publish(s.copy(note = text))
@@ -390,8 +391,8 @@ internal class PhoneRuntime(
     fun sandboxOnline() = (sandbox().status() as? SandboxStatus.Ready)?.network == true
 
     /**
-     * 等另一个任务放开 [app] 的这段时间:对外的进展写「等另一个任务用完 [app]」,仍是 Running,不是暂停、也不要你处理;
-     * 等完(放开了、等不到、被停掉)把等之前那一句放回去。等之前不在干活(比如已经停下来要你处理)就不改。
+     * While waiting for another task to release [app]: the outward progress reads "Waiting for another task to finish with [app]"; it is still Running, not paused and not needs you;
+     * when the wait ends (released, timed out, stopped), the line from before the wait is put back. If it was not working before the wait (for example already stopped and needing you), nothing changes.
      */
     suspend fun <T> waitingForApp(app: String, wait: suspend () -> T): T {
         val before = state._state.value as? TaskState.Running ?: return wait()
@@ -411,11 +412,11 @@ internal class PhoneRuntime(
 
     private companion object {
         const val TAG = "MikaTask"
-        /** Mika 屏上的前台 App 两次重读之间至少隔这么久。 */
+        /** Minimum gap between two re-reads of the foreground app on Mika's display. */
         const val FOREGROUND_GAP_MS = 300L
-        /** 窗口变化后查一次主屏上有没有已静的 App,两次之间至少隔这么久。 */
+        /** After a window change, check once whether a muted app is on the main screen; at least this long between two checks. */
         const val MAIN_CHECK_GAP_MS = 500L
-        /** 核对静上的 App 是否真没声的间隔;连着两次在出声才算数。 */
+        /** Interval for checking whether a muted app is really silent; it only counts when it is playing on two checks in a row. */
         const val PLAYBACK_CHECK_MS = 3_000L
     }
 }

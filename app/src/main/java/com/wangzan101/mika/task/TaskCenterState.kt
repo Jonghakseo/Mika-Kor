@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import android.graphics.Bitmap
@@ -18,24 +19,24 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * 任务进行中用户在同一对话里插的话:[Pending] 刚发出、还没送到任务,[Received] 任务的收件箱已收下(下一步就处理),
- * [Joined] 已交给当前任务的模型,[Next] 任务已收尾、作为下一件事,[Cancelled] 停止或当前任务收尾时没用上的远程插话,[Withdrawn] 用户已撤回。
+ * What the user adds in the same conversation while a task is running: [Pending] just sent, not yet delivered to the task; [Received] accepted by the task's inbox (handled on the next step);
+ * [Joined] handed to the current task's model; [Next] the task has finished and it becomes the next one; [Cancelled] a remote steer that went unused when stopped or when the current task finished; [Withdrawn] withdrawn by the user.
  */
 enum class SteerState { Pending, Received, Joined, Next, Cancelled, Withdrawn }
 
-/** 还没交给模型的插话(任务就此收尾时作为下一件事,停止时作废)。 */
+/** Steer messages not yet handed to the model (they become the next one if the task finishes now, voided when stopped). */
 val SteerState.unconsumed: Boolean get() = this == SteerState.Pending || this == SteerState.Received
 
 /**
- * [interrupted] 是这句插话撤掉的那段回复里用户已经看到的字;[finished] 是这句插话交给模型之前、已经说完显示出来的回复。
- * 两者都显示在插话上方;没有时为 null。
+ * [interrupted] is the text the user already saw in the part of the reply this steer message withdrew; [finished] is the reply already completed and shown before this steer message was handed to the model.
+ * Both are shown above the steer message; null when absent.
  */
 data class SteerNote(
     val id: String, val text: String, val state: SteerState, val interrupted: String? = null, val finished: String? = null,
     val remote: Boolean = false,
 )
 
-/** 电脑只看到自己追加的消息去向,不带手机上插的话或正文;远程插话撤不回(`RunInbox.withdrawSteer`),[SteerState.Withdrawn] 只为穷举,按没用上报。 */
+/** The computer only sees where its own added messages went, without the messages steered on the phone or their text; remote steers can't be withdrawn (`RunInbox.withdrawSteer`), [SteerState.Withdrawn] exists only for exhaustiveness and is reported as unused. */
 internal fun remoteSteers(notes: List<SteerNote>, finished: Boolean = false): List<RemoteSteer> = notes.filter { it.remote }.map {
     RemoteSteer(it.id, when (it.state) {
         SteerState.Pending, SteerState.Received -> if (finished) "not_applied" else "received"
@@ -45,8 +46,8 @@ internal fun remoteSteers(notes: List<SteerNote>, finished: Boolean = false): Li
 }
 
 /**
- * 运行事件里插话交给模型的先后:`reply_interrupted`([interrupted])或 `reply_finished_before_steer`([finished])先到,
- * 紧接着这一批插话逐句 `steer_received`,那段字只挂到其中第一句上([joined])。
+ * The order in run events when steer messages are handed to the model: `reply_interrupted` ([interrupted]) or `reply_finished_before_steer` ([finished]) comes first,
+ * followed by one `steer_received` per message of this batch; that text is attached only to the first of them ([joined]).
  */
 class SteerJoin {
     @Volatile private var cut: String? = null
@@ -56,7 +57,7 @@ class SteerJoin {
 
     fun finished(text: String) { done = text }
 
-    /** [id] 这句已交给模型:标成 [SteerState.Joined],有刚记下的那段字就挂上(用过即清)。 */
+    /** Message [id] has been handed to the model: mark it [SteerState.Joined], and attach the text just recorded if there is any (cleared once used). */
     fun joined(notes: List<SteerNote>, id: String): List<SteerNote> {
         val c = cut.also { cut = null }
         val d = done.also { done = null }
@@ -66,7 +67,7 @@ class SteerJoin {
     }
 }
 
-/** 进程内 TaskCenter 的展示状态，由 App 容器持有，Service 只是写入它的宿主。[lowRam] 是低内存设备，任务总数上限按它定。 */
+/** Display state of the in-process TaskCenter, held by the app container; the Service is only the host that writes to it. [lowRam] means a low-memory device, and the limit on the total number of tasks is set by it. */
 class TaskCenterState(lowRam: Boolean) {
     val shownLock = Any()
     @Volatile var shownRun: TaskRun? = null
@@ -81,8 +82,8 @@ class TaskCenterState(lowRam: Boolean) {
     fun show(conversationId: String) { run(conversationId)?.show() }
 
     /**
-     * 任务总数上限(不是手机座位数):一建好就是这台设备的上限([TaskCapacity]),任务服务每次决定开始还是排队时照样写入;
-     * 前台据此预判派出的活开始还是排队,任务服务还没登记过任务时也是这个数。
+     * Limit on the total number of tasks (not the number of phone seats): from creation it is this device's limit ([TaskCapacity]), and the task service writes it again each time it decides between starting and queueing;
+     * the front desk uses it to predict whether dispatched work starts or queues, and it is this number too before the task service has registered any task.
      */
     val _parallelLimit = MutableStateFlow(ParallelLimit(TaskCapacity.max(lowRam), null))
     val parallelLimit: StateFlow<ParallelLimit> = _parallelLimit.asStateFlow()
@@ -98,13 +99,13 @@ class TaskCenterState(lowRam: Boolean) {
     val _runId = MutableStateFlow<String?>(null)
     val _sharedFiles = MutableStateFlow<List<SharedFile>>(emptyList())
     val sharedFiles: StateFlow<List<SharedFile>> = _sharedFiles.asStateFlow()
-    /** 显示中的任务到此刻生成的音频;结束时随这一轮存进对话。 */
+    /** Audio generated so far by the displayed task; saved into the conversation with this turn when it ends. */
     val _audios = MutableStateFlow<List<com.wangzan101.mika.core.agent.GeneratedAudio>>(emptyList())
     val audios: StateFlow<List<com.wangzan101.mika.core.agent.GeneratedAudio>> = _audios.asStateFlow()
-    /** 显示中的任务到此刻生成的图;结束时随这一轮存进对话。 */
+    /** Images generated so far by the displayed task; saved into the conversation with this turn when it ends. */
     val _photos = MutableStateFlow<List<com.wangzan101.mika.core.agent.GeneratedPhoto>>(emptyList())
     val photos: StateFlow<List<com.wangzan101.mika.core.agent.GeneratedPhoto>> = _photos.asStateFlow()
-    /** 显示中的任务到此刻生成的视频;结束时随这一轮存进对话。 */
+    /** Videos generated so far by the displayed task; saved into the conversation with this turn when it ends. */
     val _videos = MutableStateFlow<List<com.wangzan101.mika.core.agent.GeneratedVideo>>(emptyList())
     val videos: StateFlow<List<com.wangzan101.mika.core.agent.GeneratedVideo>> = _videos.asStateFlow()
     val _miniapps = MutableStateFlow<List<com.wangzan101.mika.core.miniapp.MiniAppMark>>(emptyList())
@@ -113,26 +114,26 @@ class TaskCenterState(lowRam: Boolean) {
     val endedRunId: StateFlow<String?> = _endedRunId.asStateFlow()
     val _endedRunIds = MutableStateFlow<Map<String, String?>>(emptyMap())
     val endedRunIds: StateFlow<Map<String, String?>> = _endedRunIds.asStateFlow()
-    /** 显示中的任务到此刻的活动(实际做过的事,来自运行事件)。 */
+    /** Activities of the displayed task so far (things actually done, taken from run events). */
     val _activities = MutableStateFlow<List<RunEvent.Activity>>(emptyList())
     val activities: StateFlow<List<RunEvent.Activity>> = _activities.asStateFlow()
-    /** 显示中的任务收到的插话和它们的去向。 */
+    /** Steer messages received by the displayed task and where they went. */
     val _steers = MutableStateFlow<List<SteerNote>>(emptyList())
     val steers: StateFlow<List<SteerNote>> = _steers.asStateFlow()
-    /** 停止之后正在写交代的那几次运行(运行编号);写好记进对话、或写不成,就拿掉。 */
+    /** Runs (run IDs) whose wrap-up note is being written after a stop; removed once it is written into the conversation, or when it can't be written. */
     val _summarizing = MutableStateFlow<Set<String>>(emptySet())
     val summarizing: StateFlow<Set<String>> = _summarizing.asStateFlow()
     val _frames = MutableStateFlow<Bitmap?>(null)
     val frames: StateFlow<Bitmap?> = _frames.asStateFlow()
-    /** 显示中任务的小窗输入口:只有建了虚拟屏、开着「直接操作」开关时才有,屏释放后回到 null。 */
+    /** Small-view input of the displayed task: only present when a virtual display was built and the "Operate the small view directly" switch is on; back to null after the display is released. */
     val _pipInput = MutableStateFlow<com.wangzan101.mika.cap.phone.display.PipInput?>(null)
     val pipInput: StateFlow<com.wangzan101.mika.cap.phone.display.PipInput?> = _pipInput.asStateFlow()
-    /** 显示中任务的小窗目标声音是否被用户恢复过:按钮据此显示「恢复声音」或「静音」。 */
+    /** Whether the user has restored the sound of the small view's target for the displayed task: the button shows "Turn sound back on" or "Turn sound off" based on it. */
     val _pipSoundOn = MutableStateFlow(false)
     val pipSoundOn: StateFlow<Boolean> = _pipSoundOn.asStateFlow()
 }
 
-/** 此刻有虚拟屏(或开着网页)的任务所在的会话;没人看时不跟。通话页的任务卡据此显示「看画面」。 */
+/** Conversations of the tasks that have a virtual display (or an open web page) at this moment; not followed when nobody is watching. Task cards on the calls page use it to show "View screen". */
 @OptIn(ExperimentalCoroutinesApi::class)
 fun TaskCenterState.screenConversations(scope: CoroutineScope): StateFlow<Set<String>> =
     runs.flatMapLatest { list ->

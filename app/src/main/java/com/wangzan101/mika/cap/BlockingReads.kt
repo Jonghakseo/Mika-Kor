@@ -1,21 +1,22 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap
 
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.concurrent.CompletableFuture
 
-// 阻塞读进程输出用的小工具:读不能取消,所以放在自己的守护线程上,并且限长。
+// Small helpers for blocking reads of process output: reads can't be cancelled, so they run on their own daemon thread, with a length limit.
 
-/** 在单独的守护线程 [name] 上做阻塞的事(不占公共线程池);结果或抛出的异常交给返回的 future。 */
+/** Do blocking work on a separate daemon thread [name] (without taking a common pool thread); the result or the thrown exception goes to the returned future. */
 internal fun <T> onDaemonThread(name: String, block: () -> T): CompletableFuture<T> = CompletableFuture<T>().also { f ->
     Thread({ runCatching(block).fold({ f.complete(it) }, { f.completeExceptionally(it) }) }, name).apply { isDaemon = true }.start()
 }
 
-/** 把 [stream] 读到结束,最多留 [limit] 字节,多的读掉丢弃并计数;读出错就停在那里,已读到的照样返回。 */
+/** Read [stream] to the end, keeping at most [limit] bytes; the rest is read, discarded and counted; on a read error stop there and still return what was read. */
 internal fun drainBounded(stream: InputStream, limit: Int): Pair<ByteArray, Long> =
     OutputCollector(limit).also { runCatching { it.drain(stream) } }.snapshot()
 
-/** 读到流结束;最多留 [limit] 字节,多的读掉丢弃并计数(不读完命令会卡在写输出上)。读的途中也能取快照。 */
+/** Read to the end of the stream; keep at most [limit] bytes, the rest is read, discarded and counted (if it is not read to the end, the command blocks writing its output). A snapshot can also be taken mid-read. */
 internal class OutputCollector(private val limit: Int) {
     private val kept = ByteArrayOutputStream(minOf(limit, READ_CHUNK))
     private var dropped = 0L

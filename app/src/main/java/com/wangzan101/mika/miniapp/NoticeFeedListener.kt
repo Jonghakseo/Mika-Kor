@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import android.content.Context
@@ -10,25 +11,25 @@ import com.wangzan101.mika.proactive.NoticeListenerService
 import com.wangzan101.mika.settings.FeatureFlags
 
 /**
- * 通知数据来源要不要通知监听连着（设计稿 §9.2「不看主动能力开没开；通知使用权是同一个」）。
+ * Whether notification data sources need the notification listener connected (design doc §9.2 "regardless of whether Proactive is on; notification access is the same one").
  *
- * 要：没在「完全退出」、有一条开着的通知类数据来源。这时启用监听组件（[ListenerComponent]，
- * 不经主动能力的运行时）、请系统绑上；主动能力那边问 [keepBound]，为真时不请系统解绑（它关着、锁屏时本来会解绑），
- * 它自己照旧不读（关着不收、锁屏时略过）。
- * 不要了：主动能力关着时请系统解绑（Android 14 起有按组件名解绑的接口，更早的系统等下次连上时由主动能力解绑）；
- * 主动能力开着时由它照自己的规矩管。组件不停用（见 [ListenerComponent]）。
+ * Needed: not "quit completely" and at least one notification data source on. Then the listener component is enabled ([ListenerComponent],
+ * not through the Proactive runtime) and the system is asked to bind it; the Proactive side asks [keepBound] and, when true, doesn't ask the system to unbind (which it would otherwise do when it is off or the screen is locked),
+ * while it still doesn't read anything itself (when off it doesn't receive; when locked it skips).
+ * No longer needed: when Proactive is off, the system is asked to unbind (Android 14+ has an API to unbind by component name; on older systems Proactive unbinds the next time it connects);
+ * when Proactive is on, it manages this by its own rules. The component is not disabled (see [ListenerComponent]).
  *
- * 「有没有开着的通知类数据来源」要读登记和清单，记在内存里；开关数据来源、删小应用、换版本之后经 [sync] 重算。
+ * "Is any notification data source on" requires reading the registry and manifests, so it is kept in memory; it is recomputed through [sync] after switching data sources, deleting mini apps or changing versions.
  */
 object NoticeFeedListener {
     private const val TAG = "MiniAppNotice"
 
-    /** 有没有开着的通知类数据来源；还没算过为 null。 */
+    /** Whether any notification data source is on; null when not computed yet. */
     @Volatile private var feedsOn: Boolean? = null
-    /** 上一次 [sync] 时要不要连着。 */
+    /** Whether it should be connected as of the last [sync]. */
     @Volatile private var wanted = false
 
-    /** 此刻要不要通知监听连着（主动能力解绑前问）。第一次问时读一次登记。 */
+    /** Whether the notification listener should be connected at this moment (asked by Proactive before unbinding). The first call reads the registry once. */
     fun keepBound(context: Context): Boolean {
         val app = context.applicationContext
         if (FeatureFlags.get(app).quitRequested()) return false
@@ -36,9 +37,9 @@ object NoticeFeedListener {
     }
 
     /**
-     * 重算并对齐监听：要了就启用组件、请系统绑上（已经绑着时这个请求什么都不做）；
-     * 从要变成不要、主动能力又关着时请系统解绑。读盘，后台调；什么错都不往外抛。
-     * 开关数据来源、退出回来可能同时调，一次只办一个（[wanted] 的先读后写不能交错）。
+     * Recomputes and aligns the listener: when needed, enables the component and asks the system to bind it (the request does nothing when already bound);
+     * when it goes from needed to not needed while Proactive is off, asks the system to unbind. Reads disk; call in the background; never throws.
+     * Switching data sources and coming back from quit may call it at the same time; only one runs at a time (the read-then-write of [wanted] must not interleave).
      */
     @Synchronized
     fun sync(context: Context) {
@@ -60,8 +61,8 @@ object NoticeFeedListener {
     }
 
     /**
-     * 「完全退出」时调（这时 [keepBound] 已经为假）：主动能力关着、监听又为数据来源连着时请系统解绑——
-     * 主动能力开着时由它自己解绑。不读盘；什么错都不往外抛。回来时 [sync] 照常重新绑上。
+     * Called on "quit completely" (by then [keepBound] is already false): when Proactive is off and the listener is connected for data sources, asks the system to unbind;
+     * when Proactive is on, it unbinds by itself. Doesn't read disk; never throws. On coming back, [sync] binds it again as usual.
      */
     @Synchronized
     fun release(context: Context) {
@@ -79,7 +80,7 @@ object NoticeFeedListener {
     private fun recompute(app: Context): Boolean =
         runCatching { anyNoticeFeedOn(MiniApps.get(app).store) }.getOrDefault(false).also { feedsOn = it }
 
-    /** 有没有哪个小应用开着一条通知类数据来源（按当前版本的清单看种类）；一个小应用的清单读不出来不算它。 */
+    /** Whether any mini app has a notification data source on (the kind is judged from the current version's manifest); a mini app whose manifest can't be read doesn't count. */
     internal fun anyNoticeFeedOn(store: MiniAppStore): Boolean = store.list().any { e ->
         val on = e.feeds.filterValues { it.enabled }.keys
         on.isNotEmpty() && runCatching { store.manifest(e.id).feeds.any { it.id in on && it.on.notification != null } }.getOrDefault(false)

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.mcp
 
 import com.wangzan101.mika.diag.MikaLog
@@ -35,7 +36,7 @@ import java.io.File
 import java.net.Inet4Address
 import java.net.NetworkInterface
 
-/** 电脑连接此刻的样子:关着、在监听哪个端口、或没能开起来(端口被占等)。 */
+/** What the computer connection looks like right now: off, listening on some port, or failed to start (port in use, etc.). */
 sealed interface McpServerState {
     data object Off : McpServerState
     data class Listening(val port: Int) : McpServerState
@@ -43,9 +44,9 @@ sealed interface McpServerState {
 }
 
 /**
- * 电脑连接(MCP)的开关与服务:整个进程一份。局域网([settings])和 USB([usb])的监听范围见 [McpModes],
- * 远程网关([relaySettings])使用独立出站通道。有一种开着就起 [McpService] 前台服务,
- * 由各自开关决定本地监听和出站连接;都关了就停止。三种方式的任务共用 [tasks] 和同一协议入口。
+ * Switches and service of the computer connection (MCP): one for the whole process. For the listening scope of local network ([settings]) and USB ([usb]) see [McpModes];
+ * the remote gateway ([relaySettings]) uses a separate outbound channel. When any of them is on, the [McpService] foreground service is started,
+ * and each switch decides the local listener and the outbound connection; when all are off it stops. Tasks from all three modes share [tasks] and the same protocol entry point.
  */
 class McpRuntime(
     private val context: Context, val settings: McpSettings, val usb: McpUsbSettings, private val tasks: RemoteTasks,
@@ -60,21 +61,21 @@ class McpRuntime(
     @Volatile private var host: RemoteHost? = null
     private var hostListen = McpModes.Listen.Off
     private val records: RunExportSource? = (tasks as? RemoteTaskHub)?.let { hub -> RemoteRunExport(hub) { RunStore(context) } }
-    /** 远程任务记录:电脑开的每个任务一条,「电脑连接」页里看。 */
+    /** Remote task log: one entry per task the computer started, shown on the "Connect a computer" page. */
     val taskLog = RemoteTaskLog(File(context.filesDir, RemoteTaskLog.FILE))
     private val endpoints = RemoteEndpoints(tasks, BuildConfig.VERSION_NAME, device = device.access, history = history, records = records, calls = calls, companion = companion,
         paused = com.wangzan101.mika.settings.MikaPause.get(context), log = taskLog,
-        // 小应用的工具:每次请求现取端口,取不到也只是没有这些工具
+        // Mini app tools: the port is fetched fresh on each request; if it can't be fetched, these tools are just absent
         miniapps = {
             runCatching { com.wangzan101.mika.miniapp.MiniApps.get(context).port }
                 .onFailure { MikaLog.w("McpRuntime", "mini apps unavailable over MCP", it) }.getOrNull()
         },
-        // 电脑交来的 .mikaapp 和导入页走同一条路（清绑定、保存器的检查和试跑、带的数据照样核对后拷进去），来源记导入
+        // .mikaapp files handed over by the computer take the same path as the import page (bindings cleared, the saver's checks and probe run, bundled data still checked before it is copied in); the source is recorded as imported
         miniappInstall = { content ->
             com.wangzan101.mika.miniapp.MiniAppTransfer.install(context, content, com.wangzan101.mika.core.miniapp.AppOrigin.Imported)
         })
     private val relayAccess = RemoteAccess(token = { if (relaySettings.config.value.enabled) settings.token() else null })
-    // 经网关来的请求要另开「允许经网关唤醒和解锁」才看得到屏幕能力;手机上的远程亮屏与解锁许可照样要开。
+    // Requests through the gateway see screen capabilities only when "Allow wake and unlock through the gateway" is turned on separately; the phone's remote wake and unlock permission still has to be on as well.
     private val relay = RelayClient(CoroutineScope(SupervisorJob() + Dispatchers.IO), { req ->
         relayAccess.handle(req) { endpoints.handle(it, deviceAccess = relaySettings.config.value.deviceAccess, historyAccess = false) }
     })
@@ -82,13 +83,13 @@ class McpRuntime(
     val relayState get() = relay.state
     private val active get() = listen() != McpModes.Listen.Off || relaySettings.config.value.enabled
 
-    /** 记录里那条任务对应的运行编号(有运行记录才有),用来打开运行过程。 */
+    /** Run ID for that task in the log (only when there is a run record), used to open the run timeline. */
     fun runIdFor(taskId: String): String? = runCatching { (tasks as? RemoteTaskHub)?.rememberedRunId(taskId) }.getOrNull()
 
-    /** 最近连过的客户端和最后一次请求;没在监听时为空。 */
+    /** Recently connected clients and the last request; empty when not listening. */
     val activity: RemoteActivity get() = if (active) endpoints.activity.value else RemoteActivity()
 
-    /** 配对只保存凭据,必须用户另行开启远程访问。 */
+    /** Pairing only saves the credentials; the user must turn on remote access separately. */
     suspend fun pairRelay(gateway: String, code: String) {
         check(!relaySettings.config.value.paired) { "Unpair the previous gateway first" }
         val remote = RelayGateway(RelayGateway.parse(gateway), RelayGateway.http())
@@ -116,26 +117,26 @@ class McpRuntime(
 
     fun listen(): McpModes.Listen = McpModes.listen(settings.enabled.value, usb.enabled.value)
 
-    /** 设置页上局域网那种的开关。 */
+    /** The switch for the local network mode on the settings page. */
     fun setEnabled(on: Boolean) {
         settings.setEnabled(on)
         apply()
     }
 
-    /** 设置页上 USB 那种的开关(电脑经 adb 开关的走 [McpService] 的动作,同一套)。 */
+    /** The switch for the USB mode on the settings page (switching from a computer through adb goes through [McpService]'s actions, the same mechanism). */
     fun setUsbEnabled(on: Boolean) {
         if (on) usb.enable() else usb.disable()
         apply()
     }
 
-    /** 换监听端口:存下、按新端口重写电脑上跑的脚本;有一种连接开着就重起服务按新端口重绑并重发连接信息。 */
+    /** Changes the listening port: saves it and rewrites the script run on the computer for the new port; if any connection is on, restarts the service to rebind on the new port and republish the connection info. */
     fun setPort(port: Int) {
         settings.setPort(port)
         writeUsbScript()
         apply()
     }
 
-    /** 开关变了:还有一种开着就让服务按新的开关重新监听,都关了就停服务。 */
+    /** The switches changed: if any is still on, have the service listen again by the new switches; if all are off, stop the service. */
     private fun apply() {
         if (active) ensureRunning() else {
             context.stopService(Intent(context, McpService::class.java))
@@ -144,8 +145,8 @@ class McpRuntime(
     }
 
     /**
-     * 有一种开着就把服务起来(已经在跑就让它按开关重新对一遍)。从后台起前台服务可能被系统拒绝,这时记成没开起来,
-     * 等下次打开 Mika 的界面再起。
+     * If any is on, start the service (if it is already running, have it re-check against the switches). Starting a foreground service from the background may be refused by the system; then it is recorded as failed to start,
+     * and started the next time Mika's UI is opened.
      */
     fun ensureRunning() {
         if (!active || com.wangzan101.mika.settings.FeatureFlags.get(context).quitRequested()) return
@@ -157,13 +158,13 @@ class McpRuntime(
     }
 
     /**
-     * 由 [McpService] 调:同步本地监听和远程通道。监听范围没变时复用服务,USB 开着时发布连接信息。
-     * 本地监听和远程通道均未启用或未能启动时返回 false。
+     * Called by [McpService]: syncs the local listener and the remote channel. Reuses the service when the listening scope hasn't changed, and publishes connection info when USB is on.
+     * Returns false when neither the local listener nor the remote channel is enabled or could start.
      */
     @Synchronized internal fun sync(): Boolean {
         if (com.wangzan101.mika.settings.FeatureFlags.get(context).quitRequested()) return false
         val want = listen()
-        // 端口改了也要重绑(RemoteHost 绑精确端口,boundPort 就是实际监听的口)
+        // A port change also needs a rebind (RemoteHost binds the exact port; boundPort is the port actually listened on)
         if (host != null && (hostListen != want || host!!.boundPort != settings.port)) stopListener()
         if (want == McpModes.Listen.Off) _state.value = McpServerState.Off
         val ok = want != McpModes.Listen.Off && (host != null || startServer(want))
@@ -209,7 +210,7 @@ class McpRuntime(
         if (_state.value is McpServerState.Listening) _state.value = McpServerState.Off
     }
 
-    /** 给电脑跑的「经 USB 连接」脚本:不带秘密,App 启动时写一次(外部存储不可用就跳过)。 */
+    /** The "Connect through USB" script for the computer to run: contains no secrets, written once at app startup (skipped when external storage is unavailable). */
     fun writeUsbScript() {
         val dir = context.getExternalFilesDir(null) ?: return
         val f = File(dir, McpUsb.SCRIPT)
@@ -224,23 +225,23 @@ class McpRuntime(
         check(AtomicFiles.write(f, text, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.DeleteAndRetry)) { "rename failed" }
     }
 
-    /** 电脑上要跑的那条命令(设置页显示的就是它)。 */
+    /** The command to run on the computer (the one shown on the settings page). */
     fun usbCommand(): String {
         val path = context.getExternalFilesDir(null)?.let { File(it, McpUsb.SCRIPT).absolutePath }
             ?: "/storage/emulated/0/Android/data/${context.packageName}/files/${McpUsb.SCRIPT}"
         return "adb shell sh " + shortPath(path)
     }
 
-    /** 换令牌:旧的当场失效。 */
+    /** Regenerates the token: the old one stops working immediately. */
     fun regenerateToken(): String = settings.regenerate()
 
     companion object {
         private const val TAG = "MikaMcp"
 
-        /** 主用户的外部存储在 shell 里也叫 /sdcard;给人看的命令用短写法(和「用电脑启动」的脚本一样)。 */
+        /** The primary user's external storage is also called /sdcard in the shell; commands shown to people use the short form (same as the "Start from a computer" script). */
         private fun shortPath(path: String) = HelperHandoff.usbScriptCommand(path).removePrefix("adb shell sh ")
 
-        /** 电脑能连的地址:开着的网卡上的局域网、私有组网 IPv4 地址。 */
+        /** Addresses the computer can reach: local network and private network IPv4 addresses on interfaces that are up. */
         fun addresses(): List<String> = runCatching {
             NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
                 .filter { runCatching { it.isUp && !it.isLoopback }.getOrDefault(false) }
@@ -253,7 +254,7 @@ class McpRuntime(
 
         fun url(address: String, port: Int) = "http://$address:$port${McpRpc.PATH}"
 
-        /** 给电脑上的 MCP 客户端用的配置片段:地址加 Authorization 头。 */
+        /** Config snippet for the MCP client on the computer: the address plus an Authorization header. */
         fun clientConfig(url: String, token: String): String = """
             {
               "mcpServers": {

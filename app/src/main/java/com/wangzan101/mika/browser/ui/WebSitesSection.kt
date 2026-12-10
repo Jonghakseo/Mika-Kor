@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser.ui
 
 import com.wangzan101.mika.R
@@ -29,8 +30,8 @@ import com.wangzan101.mika.ui.components.FooterNote
 import com.wangzan101.mika.memory.ui.Link
 
 /**
- * 设置页「网站登录」一节的数据与操作。[onOpenLogin] 为 null 时不提供「打开登录」。
- * [onLogout] 返回过期掉的 Cookie 个数。
+ * Data and actions of the "Website sign-ins" section on the settings screen. When [onOpenLogin] is null, "Open sign-in" is not offered.
+ * [onLogout] returns the number of cookies expired.
  */
 class WebSitesState(
     val sites: List<SiteEntry>,
@@ -43,7 +44,7 @@ val WEB_LOGOUT_PARTIAL: String get() = tr(R.string.web_logout_partial)
 val WEB_CHALLENGED_NOTE: String get() = tr(R.string.web_challenged_note)
 val WEB_DATA_NOTE: String get() = tr(R.string.web_data_note)
 
-/** 设置页的「网站登录」:列出内置浏览器访问过的网站(登录过的在前),可以打开登录、退出单个网站、全部退出。 */
+/** "Website sign-ins" on the settings screen: lists the sites the built-in browser has visited (signed-in ones first), with open sign-in, sign out of a single site, and sign out of all. */
 @Composable
 fun WebSitesSection(state: WebSitesState, labeled: Boolean = true) {
     var picked by remember { mutableStateOf<SiteEntry?>(null) }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.device
 
 import android.os.Build
@@ -5,14 +6,14 @@ import com.wangzan101.mika.core.device.DeviceProfile
 import com.wangzan101.mika.core.device.VendorFamily
 import java.util.concurrent.TimeUnit
 
-/** 本机的 [DeviceProfile]:读 Build 字段和系统属性交给 core 判断,进程内只读一次。 */
+/** This phone's [DeviceProfile]: reads Build fields and system properties and hands them to core to decide; read only once per process. */
 object DeviceProfiles {
     private const val PROPERTY_TIMEOUT_MS = 500L
 
-    /** 只看厂商、品牌,不读系统属性,主线程也能用。 */
+    /** Only looks at manufacturer and brand, no system properties, so it can be used on the main thread too. */
     val family: VendorFamily by lazy { DeviceProfile.family(Build.MANUFACTURER, Build.BRAND, Build.PRODUCT) }
 
-    /** 带系统皮肤和版本的完整档案;首次要起 getprop 进程,在后台线程取。 */
+    /** The full profile with system skin and version; the first call starts a getprop process, so fetch it on a background thread. */
     val current: DeviceProfile by lazy {
         DeviceProfile.resolve(Build.MANUFACTURER, Build.BRAND, Build.PRODUCT, Build.DISPLAY, Build.VERSION.INCREMENTAL, ::readProperty)
     }

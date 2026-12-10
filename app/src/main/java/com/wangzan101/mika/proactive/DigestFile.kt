@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.proactive
 
 import com.wangzan101.mika.core.proactive.DigestData
@@ -7,10 +8,10 @@ import java.io.File
 import java.io.IOException
 
 /**
- * 当日消息归纳攒下的句子(见 [com.wangzan101.mika.core.proactive.DigestPool])整份加密成 `proactive/digest.bin`
- * (AES-GCM,正式用 `KeystoreKeyCipher("mika-proactive-digest")`)。句子是模型照着通知写的,说的是别人发来的事:
- * 和通知日志一样,确实坏了的文件直接删掉,不改名另存;这会儿读不了的(密钥库忙、取钥出错)照常抛出,文件不动——
- * 哪些算坏见 [StoreCodec]。
+ * Lines gathered by the daily digest (see [com.wangzan101.mika.core.proactive.DigestPool]), encrypted as a whole into `proactive/digest.bin`
+ * (AES-GCM; in production `KeystoreKeyCipher("mika-proactive-digest")`). The lines are written by the model from notifications and are about what other people sent:
+ * like the notification journal, a file that is really broken is deleted outright, not renamed aside; one that can't be read right now (keystore busy, key fetch error) throws as usual and the file is left alone;
+ * what counts as broken: see [StoreCodec].
  */
 class DigestFile(dir: File, private val cipher: KeyCipher) : DigestStore {
     private val poolDir = File(dir, "proactive")
@@ -20,7 +21,7 @@ class DigestFile(dir: File, private val cipher: KeyCipher) : DigestStore {
     @Synchronized
     override fun load(): DigestData {
         if (!file.exists()) return DigestData()
-        val bytes = file.readBytes() // 读不了是 IO 故障,照常抛出
+        val bytes = file.readBytes() // Can't read: that is an IO failure, throw as usual
         return StoreCodec.read(bytes, cipher, DigestData.serializer(), VERSION) ?: run {
             wipe()
             DigestData()
@@ -40,7 +41,7 @@ class DigestFile(dir: File, private val cipher: KeyCipher) : DigestStore {
     }
 
     companion object {
-        /** 这份存盘现在的写法是第几版;读到更新的就不碰(见 [StoreCodec])。改了写法、旧代码读了会出错或丢东西时加一。 */
+        /** The version of the current on-disk format; a newer one read from disk is left alone (see [StoreCodec]). Bump it when a format change would make old code fail or lose data. */
         const val VERSION = 1
         const val FILE = "digest.bin"
         const val KEY_ALIAS = "mika-proactive-digest"

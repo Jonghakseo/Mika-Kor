@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.channel
 
 import android.content.Context
@@ -14,8 +15,8 @@ import com.wangzan101.mika.task.replyPaused
 import com.wangzan101.mika.task.replyStopped
 
 /**
- * 远程渠道进任务系统的统一入口:新消息起任务、回答提问、停止、暂停时的回复都走 [TaskService]
- * 和应用的任务状态。各渠道只交出自己的 [Channel] 和主人身份,不再各写一份同样的路由。
+ * Single entry point from remote channels into the task system: new messages starting tasks, answering questions, stopping, and replies while paused all go through [TaskService]
+ * and the app's task state. Each channel only provides its own [Channel] and owner identity, instead of each writing the same routing again.
  */
 fun channelTaskGateway(context: Context, owners: OwnerIdentity, channel: () -> Channel): ChannelGateway {
     val app = context.applicationContext as MikaApp

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import android.content.Context
@@ -5,19 +6,19 @@ import com.wangzan101.mika.core.cap.mcp.McpCatalog
 import com.wangzan101.mika.core.cap.mcp.McpCatalogParser
 
 /**
- * 随 App 打包的 MCP 服务目录:读 `assets/mcp/catalog.json`,宽松解析(单条损坏跳过,不阻塞其余条目)。
- * 目录只含声明式、无秘密的预设;秘密在连接时才由用户输入并经加密存储投递。
+ * MCP server catalog bundled with the App: reads `assets/mcp/catalog.json`, parsed leniently (a single broken entry is skipped without blocking the others).
+ * The catalog only holds declarative presets with no secrets; secrets are entered by the user only when connecting and delivered through encrypted storage.
  */
 object McpCatalogAssets {
     const val ASSET_PATH = "mcp/catalog.json"
 
-    /** 目录文案必须覆盖的 UI 语言;服务专有名称不翻译。 */
+    /** UI languages the catalog text must cover; proper names of services are not translated. */
     val REQUIRED_LOCALES: List<String> = listOf("en", "zh", "zh-Hant", "ar", "fa", "ja", "ko", "es", "pt", "ru", "id", "tr", "vi")
 
     fun load(context: Context): McpCatalog = parse(
         context.assets.open(ASSET_PATH).use { it.readBytes().toString(Charsets.UTF_8) },
     )
 
-    /** 宽松解析;单条坏预设被跳过,目录级错误照常抛出。 */
+    /** Lenient parsing; a single bad preset is skipped, catalog-level errors are thrown as usual. */
     fun parse(text: String): McpCatalog = McpCatalogParser.parseLenient(text)
 }

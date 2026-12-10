@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import android.annotation.SuppressLint
@@ -23,29 +24,29 @@ import java.io.ByteArrayInputStream
 import java.io.File
 
 /**
- * 小应用页面的 WebView 设置（设计稿 §8.1、§8.3）：界面目录映射到 `https://app.mika.local/`，
- * 随 APK 带的组件库（assets `miniapp-lib/`）映射到 `https://lib.mika.local/`；别的地址只有清单声明了
- * `uses: net` 且是 https 才放行，否则回 403。拦截只看得到普通请求，WebSocket 看不到：小应用地址上回的每个文件都带
- * [contentSecurityPolicy]，没声明 net 时页面只能连自己和组件库。WebRTC 不归 CSP 管，也不是 net 该放开的东西：
- * 不论声明没声明 net，文档开始就拿掉它的构造器，页面自己加的 iframe 一插进文档也拿掉；同样不归 CSP 管的预连接
- * （`<link rel=preconnect|dns-prefetch>`）进文档之前去掉（[GUARD]）。
- * 不许文件地址、不开新窗口；离开 app.mika.local 的跳转拦下，真界面里交给系统浏览器（[handOffExternal]）。
+ * WebView setup for mini app pages (design doc §8.1, §8.3): the UI directory is mapped to `https://app.mika.local/`,
+ * and the component library shipped with the APK (assets `miniapp-lib/`) to `https://lib.mika.local/`; other URLs are let through only when the manifest declares
+ * `uses: net` and they are https, otherwise 403 is returned. Interception only sees ordinary requests, not WebSocket: every file served on the mini app hosts carries
+ * [contentSecurityPolicy], so without net the page can only connect to itself and the component library. WebRTC is not governed by CSP, nor is it something net should open up:
+ * whether or not net is declared, its constructors are removed at document start, and also in iframes the page adds itself as soon as they enter the document; preconnects, likewise outside CSP
+ * (`<link rel=preconnect|dns-prefetch>`), are stripped before they enter the document ([GUARD]).
+ * No file URLs and no new windows; navigation that leaves app.mika.local is blocked and, in the real UI, handed to the system browser ([handOffExternal]).
  *
- * [install] 只设好 WebView，不加载；加载 [entryUrl]。试跑（`bridge == null`）时在页面脚本之前放一个假的 `window.mika`：
- * 查询给空表、写入回成功但不碰任何库、schema 是清单里的 tables 与 actions；页面调了清单里没有的动作记进
- * `window.__mikaProbeErrors`。真界面给 [Look]：页面脚本之前把主题变量放到 :root 上、放好 `window.mikaStrings`。
+ * [install] only sets up the WebView without loading anything; load [entryUrl]. In a probe run (`bridge == null`) a fake `window.mika` is placed before page scripts:
+ * queries return empty tables, writes report success without touching any database, and the schema is the manifest's tables and actions; calls to actions not in the manifest are recorded in
+ * `window.__mikaProbeErrors`. The real UI gets [Look]: before page scripts, theme variables are put on :root and `window.mikaStrings` is set.
  */
 object MiniAppWebSetup {
     const val APP_HOST = "app.mika.local"
     const val LIB_HOST = "lib.mika.local"
 
-    /** 小应用界面入口的地址。 */
+    /** URL of the mini app UI's entry point. */
     fun entryUrl(manifest: MiniAppManifest): String = "https://$APP_HOST/" + manifest.ui.trimStart('/')
 
-    /** 真界面给页面的外观与固定文字：[vars] 是 `--mika-*` 变量名到 CSS 值，[strings] 是组件库 FALLBACK 的那些键。 */
+    /** The look and fixed text the real UI gives the page: [vars] maps `--mika-*` variable names to CSS values, [strings] are the keys of the component library's FALLBACK. */
     data class Look(val vars: Map<String, String>, val strings: Map<String, String>)
 
-    /** [appId] 只用来记日志：桥自己认小应用。[look] 只给真界面（试跑不放主题与文字）。 */
+    /** [appId] is only used for logging: the bridge identifies the mini app itself. [look] is only for the real UI (a probe run gets no theme or text). */
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
     fun install(
         web: WebView,
@@ -55,7 +56,7 @@ object MiniAppWebSetup {
         bridge: MiniAppBridge?,
         probeMode: Boolean,
         look: Look? = null,
-        /** 页面的渲染进程没了（崩溃或被系统收回）：这个 WebView 不能再用，调用方拆掉换新的。 */
+        /** The page's render process is gone (crashed or reclaimed by the system): this WebView can't be used again; the caller tears it down and creates a new one. */
         onRenderGone: () -> Unit = {},
     ) {
         val context = web.context.applicationContext
@@ -93,7 +94,7 @@ object MiniAppWebSetup {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val url = request.url
                 return when (url.host) {
-                    // 自己的两个地址找不到文件时回 404，不让 WebView 真的去网上取
+                    // On our own two hosts, a missing file returns 404, so the WebView never actually fetches from the network
                     APP_HOST -> if (url.scheme == "https") withCsp(appLoader.shouldInterceptRequest(url) ?: notFound(), csp) else forbidden()
                     LIB_HOST -> if (url.scheme == "https") libLoader.shouldInterceptRequest(url) ?: notFound() else forbidden()
                     else -> if (net && url.scheme == "https") null else forbidden()
@@ -102,21 +103,21 @@ object MiniAppWebSetup {
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (navigationAllowed(request.url)) return false
-                // 试跑只拦不开；真界面里用户点了的外部链接交给系统浏览器。脚本自己跳（没有用户手势）不交：
-                // 不然页面可以把数据编进地址、不经用户就开出浏览器去
+                // A probe run only blocks and never opens; in the real UI, external links the user tapped go to the system browser. Navigation by script alone (no user gesture) is not handed off:
+                // otherwise the page could encode data in the URL and open a browser without the user
                 if (!probeMode && request.hasGesture()) handOffExternal(view, request.url)
                 return true
             }
 
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-                // 不处理的话整个 App 跟着退出
+                // If this is not handled, the whole app exits with it
                 Log.w(TAG, "render process of $appId gone (crashed=${detail.didCrash()})")
                 onRenderGone()
                 return true
             }
 
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
-                // 老 WebView 没有文档开始脚本：页面一开始就补上（可能晚于页面最前面的脚本）
+                // Old WebViews have no document-start scripts: inject them as soon as the page starts (possibly later than the page's first scripts)
                 if (!documentStart && url != null && Uri.parse(url).host == APP_HOST) {
                     scripts.forEach { view.evaluateJavascript(it, null) }
                 }
@@ -124,12 +125,12 @@ object MiniAppWebSetup {
         }
     }
 
-    /** 只在小应用自己的地址里跳转。 */
+    /** Navigate only within the mini app's own host. */
     private fun navigationAllowed(url: Uri): Boolean = url.scheme == "https" && url.host == APP_HOST
 
     /**
-     * 真界面（非试跑）里点了外部链接：只把 http、https 交给系统浏览器（用户自己看得到去哪），别的协议（intent:、
-     * javascript:、自定义 scheme）一律只拦不开。试跑永远不会调到这里。
+     * An external link tapped in the real UI (not a probe run): only http and https go to the system browser (the user can see where it goes); other schemes (intent:,
+     * javascript:, custom schemes) are always blocked and never opened. A probe run never reaches this.
      */
     private fun handOffExternal(web: WebView, url: Uri) {
         if (url.scheme != "https" && url.scheme != "http") return
@@ -142,11 +143,11 @@ object MiniAppWebSetup {
     }
 
     /**
-     * 小应用页面的 CSP。没声明 net：脚本、样式、图片、连接（含 WebSocket）都只能是自己和组件库；
-     * 声明了 net：图片、媒体、字体、连接再放开 https（CSP3 里 https: 也放行 wss:，ws:、http: 仍然不行）。
-     * 自己写成 `https://app.mika.local` 而不是 'self'：about:blank、srcdoc 的 iframe 的来源跟着父页面，写死不靠继承。
-     * 框架只许 app.mika.local 自己的页面（那里文档开始脚本照样跑）。
-     * 页面和组件都有内联脚本、样式，所以留 'unsafe-inline'；不许 eval、插件、Worker、表单提交。
+     * CSP for mini app pages. Without net: scripts, styles, images and connections (WebSocket included) may only be self and the component library;
+     * with net: images, media, fonts and connections are also opened to https (in CSP3 https: also allows wss:; ws: and http: are still refused).
+     * Self is written as `https://app.mika.local` rather than 'self': iframes from about:blank and srcdoc take the parent page's origin, so it is spelled out instead of relying on inheritance.
+     * Frames are allowed only for app.mika.local's own pages (where document-start scripts still run).
+     * Pages and components have inline scripts and styles, so 'unsafe-inline' stays; eval, plugins, Workers and form submission are not allowed.
      */
     internal fun contentSecurityPolicy(net: Boolean): String {
         val own = "https://$APP_HOST https://$LIB_HOST"
@@ -172,13 +173,13 @@ object MiniAppWebSetup {
         responseHeaders = responseHeaders.orEmpty() + (CSP_HEADER to csp) + (DNS_PREFETCH_HEADER to "off")
     }
 
-    /** 页面脚本之前要跑的：拿掉 WebRTC 与预连接；真界面放主题与文字，试跑放假的 `window.mika`。 */
+    /** What runs before page scripts: remove WebRTC and preconnects; the real UI sets theme and text, a probe run sets a fake `window.mika`. */
     private fun documentStartScripts(manifest: MiniAppManifest, fakeBridge: Boolean, look: Look?): List<String> =
         listOfNotNull(GUARD, look?.let(::lookScript), fakeMika(manifest).takeIf { fakeBridge })
 
     /**
-     * 主题变量放到 :root 的行内样式上（页面样式表里 :root 上的同名变量盖不过它；页面要改得写在 body 上），
-     * `window.mikaStrings` 冻住。文档开始时 documentElement 可能还没有：有了再放。
+     * Theme variables go on the inline style of :root (same-named variables on :root in the page's stylesheets can't override it; a page that wants to change them must set them on body),
+     * and `window.mikaStrings` is frozen. At document start documentElement may not exist yet: set them once it does.
      */
     internal fun lookScript(look: Look): String {
         val vars = JsonObject(look.vars.mapValues { JsonPrimitive(it.value) })
@@ -201,7 +202,7 @@ object MiniAppWebSetup {
         """.trimIndent()
     }
 
-    /** 假的 `window.mika`：和组件库的桥同一套接口，全部返回 Promise，不碰任何库。 */
+    /** A fake `window.mika`: the same interface as the component library's bridge, every call returns a Promise, and no database is touched. */
     internal fun fakeMika(manifest: MiniAppManifest): String {
         val schema = MiniAppBridge.schema(manifest)
         val kinds = buildJsonObject { manifest.actions.forEach { (name, a) -> put(name, JsonPrimitive(a.kind.name)) } }
@@ -249,36 +250,36 @@ object MiniAppWebSetup {
     private const val DNS_PREFETCH_HEADER = "X-DNS-Prefetch-Control"
 
     /**
-     * 文档开始时装好的两道防线，CSP 管不到的出口（不论声明没声明 net）：
-     * - WebRTC：向随便哪个 STUN/TURN 服务器发请求也能把数据带出去；声明了 net 也不给。拿掉后页面再赋值也改不回来。
-     *   页面自己加的 about:blank、srcdoc iframe 里文档开始脚本不跑，那里的窗口要在页面代码再次拿到它之前拿掉：
-     *   插入、搬动的方法（appendChild、append、replaceWith、moveBefore、insertNode……）调用之前记下作为参数插进去的节点里
-     *   （含文档片段、记下的影子根）的 iframe/frame，原生调用返回后逐个拿掉（搬过去的是同一批元素对象）；
-     *   Range.surroundContents 搬的是 range 里已有的内容，返回后在 newParent 里找；execCommand（formatBlock、indent……
-     *   也会搬动已有的 iframe）做完在整篇文档里找；innerHTML 一类的写法、document.write 写完在所在子树里找；
-     *   contentWindow、contentDocument 的取值也先拿掉。页面代码也可能在原生调用里面、返回之前就跑起来，分别堵上：
-     *   和框架一起插入的脚本先换成占位注释，框架拿掉后再换回去才运行；自定义元素的生命周期回调在 define 时包一层，
-     *   先把顶层文档和所在文档里的框架都拿掉（包不上就不让 define）；input、focus、blur、focusin、focusout 这几个可能
-     *   同步派发的事件在窗口的捕获阶段最先做同样的事，load 也是。框架换文档（srcdoc、跳转）后在 load 上再拿一次：
-     *   document 上捕获阶段的监听在文档开始时最先挂上，另外每个框架自己也挂一个（影子根里的框架 load 到不了 document）。
-     *   最后有 MutationObserver 兜底。拿掉的窗口里同样装好这些，从 iframe 里借来的原始方法也绕不过去。
-     *   找框架、挂监听、MutationObserver 的回调都只用文档开始时取好的原生方法（localName、querySelectorAll、
-     *   addEventListener、MutationRecord 的取值、Array.prototype.slice），写描述符用无原型的对象：页面改 tagName、
-     *   querySelectorAll、数组方法、addEventListener、Function.prototype.call/apply、Object.defineProperty，
-     *   或往 Object.prototype 上加 get/set，都不影响（`window[n]`、`frames[n]` 取到的窗口也已拿掉）。
-     *   没防住的：srcdoc 文档自己的脚本在 load 之前就运行，此时那个新窗口还没拿掉（WebView 的文档开始脚本是否进 srcdoc
-     *   框架未在真机确认）；从 load 之前到 load 之间，父页面也可能取到那个新窗口；`javascript:` 地址的 iframe 未核对；
-     *   document.write 和框架写在一起的脚本在写的时候就运行；WebView 127 以前还有同步的变动事件（DOMNodeInserted 等）；
-     *   构造函数的 prototype 是 Proxy 的自定义元素，define 读到的回调可能和包过的不是同一个。
-     *   页面在 Array.prototype 上定义下标 setter 只会让 relList.add 少加（偏保守），不会多放过。
-     * - 预连接：`<link rel=preconnect|dns-prefetch|prerender>` 不归 CSP 管，WebView 照样去解析域名、建 TLS 连接（真机核对过），
-     *   把数据编进域名就带出去了。一个 link 进文档之前、rel 被改之前把这几个词去掉：插入方法先过一遍要插的节点
-     *   （含模板内容、记下的影子根、iframe 的 srcdoc），写 HTML 字符串的地方先在惰性的 template 里解析、去掉再交出去，
-     *   setAttribute、rel、relList、Attr、attributes 这几条改属性的路也先过滤。页面 HTML 里写死的 link 由 MutationObserver
-     *   在页面下一段脚本之前去掉：写死的那一次连接仍会发生，但它的地址是固定的，带不出数据。
-     * 用到的原生方法在文档开始时取好，页面改内建原型（Array、RegExp、WeakMap 的方法等）影响不到过滤本身。
-     * 尽力而为：只有 MutationObserver 兜得住的写法（异步）在兜底之前的同一段脚本里仍可能拿到；页面 HTML 里写死的、
-     * closed 的声明式影子根里的 link 与 iframe 不在这些路上。
+     * Two defences installed at document start, for exits CSP can't cover (whether or not net is declared):
+     * - WebRTC: a request to any STUN/TURN server can carry data out; it is not given even when net is declared. Once removed, the page can't restore it by assigning again.
+     *   Document-start scripts don't run in about:blank and srcdoc iframes the page adds itself, so their windows must be stripped before page code gets hold of them again:
+     *   before an insert or move method (appendChild, append, replaceWith, moveBefore, insertNode...) is called, the iframe/frame elements among the nodes passed in as arguments
+     *   (including document fragments and recorded shadow roots) are noted and stripped one by one after the native call returns (what was moved are the same element objects);
+     *   Range.surroundContents moves content already in the range, so newParent is searched after it returns; execCommand (formatBlock, indent...
+     *   also move existing iframes) is followed by a search of the whole document; innerHTML-style writes and document.write are followed by a search of the subtree they wrote to;
+     *   reading contentWindow or contentDocument also strips first. Page code may also run inside the native call, before it returns; each such case is plugged:
+     *   scripts inserted together with a frame are first swapped for placeholder comments and swapped back, and run, only after the frame is stripped; custom element lifecycle callbacks are wrapped at define time
+     *   to first strip the frames in the top document and in their own document (if wrapping fails, define is refused); the events input, focus, blur, focusin and focusout, which may
+     *   be dispatched synchronously, do the same first in the window's capture phase, and so does load. After a frame changes document (srcdoc, navigation) it is stripped again on load:
+     *   a capture-phase listener on document is attached first at document start, and each frame also gets its own (the load of a frame inside a shadow root doesn't reach document).
+     *   Finally a MutationObserver is the catch-all. Stripped windows get all of this installed too, so original methods borrowed from an iframe can't get around it either.
+     *   Finding frames, attaching listeners and the MutationObserver callback only use native methods taken at document start (localName, querySelectorAll,
+     *   addEventListener, MutationRecord getters, Array.prototype.slice), and descriptors are written with prototype-less objects: the page changing tagName,
+     *   querySelectorAll, array methods, addEventListener, Function.prototype.call/apply or Object.defineProperty,
+     *   or adding get/set to Object.prototype, has no effect (windows obtained through `window[n]` and `frames[n]` are already stripped too).
+     *   Not covered: a srcdoc document's own scripts run before load, when that new window isn't stripped yet (whether WebView document-start scripts enter srcdoc
+     *   frames has not been confirmed on a real device); between before load and load, the parent page may also get that new window; iframes with `javascript:` URLs are unchecked;
+     *   scripts written together with a frame by document.write run as they are written; before WebView 127 there are also synchronous mutation events (DOMNodeInserted etc.);
+     *   for a custom element whose constructor's prototype is a Proxy, the callback define reads may not be the one that was wrapped.
+     *   A page defining index setters on Array.prototype can only make relList.add add less (erring on the safe side), never let more through.
+     * - Preconnect: `<link rel=preconnect|dns-prefetch|prerender>` is not governed by CSP; WebView still resolves the domain and opens a TLS connection (checked on a real device),
+     *   so data encoded in the domain gets out. These words are removed before a link enters the document and before its rel is changed: insert methods first go over the nodes to insert
+     *   (including template contents, recorded shadow roots and iframe srcdoc), places that write HTML strings first parse them in an inert template and strip them before passing them on,
+     *   and the attribute-changing paths setAttribute, rel, relList, Attr and attributes are filtered first too. Links hard-coded in the page HTML are removed by the MutationObserver
+     *   before the page's next script: that one hard-coded connection still happens, but its address is fixed and can't carry data out.
+     * The native methods used are taken at document start, so the page changing built-in prototypes (methods of Array, RegExp, WeakMap etc.) can't affect the filter itself.
+     * Best effort: writes only the MutationObserver can catch (async) may still be reachable within the same script before the catch-all runs; links and iframes hard-coded in the page HTML
+     * or inside closed declarative shadow roots are not on these paths.
      */
     private val GUARD = """
         (function () {

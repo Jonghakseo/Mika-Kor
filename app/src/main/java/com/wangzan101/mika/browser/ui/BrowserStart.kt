@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser.ui
 
 import com.wangzan101.mika.R
@@ -92,15 +93,15 @@ val BROWSER_LOGIN_LEGEND: String get() = tr(R.string.browser_login_legend)
 val BROWSER_ADD_HINT: String get() = tr(R.string.browser_add_hint)
 private const val COLUMNS = 4
 
-/** 起始页上最多列出几条书签,更多的在「全部」里。 */
+/** At most this many bookmarks are listed on the start page; more are under "All". */
 private const val MAX_BOOKMARKS = 5
 
 /**
- * 浏览器的起始页:顶栏是返回、下载、更多和「浏览器」;一个大搜索框(用 [engine] 搜索,下面一行小字点开换引擎、加自己的引擎),
- * 输入时下面是联想(先是搜这句话或打开这个网址,再是最近打开里对得上的);
- * 「常用网站」一行四个(图标、名字,登录着的带小绿点,最后一格「＋」),「整理」或长按进整理(图标轻轻抖,× 移除,「完成」退出);
- * 「书签」最近加入的几条,「全部」打开书签页;
- * 「最近打开」最近 10 条(右边是时间,标题右边「全部」打开完整历史)。整理和输入中按返回先退出它们。
+ * The browser's start page: the top bar has back, downloads, more and "Browser"; a large search box (searching with [engine]; a line of small text below opens switching engines and adding your own),
+ * with suggestions below while typing (first searching the text or opening the URL, then matching recently opened items);
+ * "Favorites" in rows of four (icon, name, a small green dot when signed in, the last cell "+"); "Edit" or a long press enters editing (icons wiggle gently, × removes, "Done" exits);
+ * "Bookmarks" with the few most recently added, "All" opens the bookmarks page;
+ * "Recently opened" with the latest 10 (time on the right; "All" right of the title opens the full history). While editing or typing, back exits those first.
  */
 @Composable
 fun BrowserStart(
@@ -205,7 +206,7 @@ fun BrowserStart(
     }
 }
 
-/** 大搜索框:52 高的白色胶囊,聚焦时一圈强调色;键盘上是「前往」。 */
+/** Large search box: a white capsule 52 high, with an accent-colored ring when focused; the keyboard shows "Go". */
 @Composable
 private fun BigSearchField(value: String, onChange: (String) -> Unit, onGo: () -> Unit) {
     val c = MikaTheme.colors
@@ -248,7 +249,7 @@ private fun Caption(text: String) {
     )
 }
 
-/** 搜索框下的一行小字「用必应搜索」:点一下换搜索引擎。 */
+/** The line of small text under the search box, "Search with Bing": tap to switch search engines. */
 @Composable
 private fun EngineNote(engine: SearchEngineSpec, onClick: () -> Unit) {
     val c = MikaTheme.colors
@@ -261,7 +262,7 @@ private fun EngineNote(engine: SearchEngineSpec, onClick: () -> Unit) {
     )
 }
 
-/** 换搜索引擎的弹窗:内置和自定义的排成一列单选项,选中就收起;下面可以再加一个,自定义的能删。 */
+/** Dialog for switching search engines: built-in and custom ones in a single-choice list, closing once one is picked; another can be added below, and custom ones can be deleted. */
 @Composable
 private fun EnginePicker(
     engine: SearchEngineSpec,
@@ -303,7 +304,7 @@ private fun EnginePicker(
     )
 }
 
-/** 加自定义搜索引擎:名字和一个用 %s 代表搜索词的网址模板;不合法时提示,不收起。 */
+/** Add a custom search engine: a name and a URL template using %s for the search term; when invalid, show a hint and stay open. */
 @Composable
 private fun CustomEngineDialog(onSave: (CustomSearchEngine) -> Unit, onDismiss: () -> Unit) {
     val c = MikaTheme.colors
@@ -341,7 +342,7 @@ private fun CustomEngineDialog(onSave: (CustomSearchEngine) -> Unit, onDismiss: 
     )
 }
 
-/** 分组标题,右边可带一个小字链接([action])。 */
+/** Section header, optionally with a small text link on the right ([action]). */
 @Composable
 private fun SectionHeader(title: String, action: String? = null, onAction: () -> Unit = {}) {
     val c = MikaTheme.colors
@@ -365,7 +366,7 @@ private fun Legend(text: String, dot: Boolean) {
     }
 }
 
-/** 常用网站一行四格;[onAdd] 不为 null 时最后一格是「＋」。 */
+/** Favorites in rows of four cells; when [onAdd] is not null the last cell is "+". */
 @Composable
 private fun SiteGrid(
     sites: List<FavoriteSite>,
@@ -478,7 +479,7 @@ private fun RecentCard(recent: List<RecentItem>, face: (String) -> SiteFace, now
     }
 }
 
-/** 起始页上的书签:最近加入的至多 [MAX_BOOKMARKS] 条;没有时说明怎么加。 */
+/** Bookmarks on the start page: at most [MAX_BOOKMARKS] most recently added; when there are none, explains how to add one. */
 @Composable
 private fun BookmarkCard(bookmarks: List<PageBookmark>, face: (String) -> SiteFace, onOpen: (PageBookmark) -> Unit) {
     val c = MikaTheme.colors
@@ -518,7 +519,7 @@ private fun SuggestionCard(list: List<Suggestion>, face: (String) -> SiteFace, o
     }
 }
 
-/** 起始页上的一行:左边 28 的小图标,标题(一行)和小字,右边可放时间。 */
+/** One row on the start page: a small 28 icon on the left, a title (one line) and small text, with room for a time on the right. */
 @Composable
 internal fun SmallRow(
     title: String,

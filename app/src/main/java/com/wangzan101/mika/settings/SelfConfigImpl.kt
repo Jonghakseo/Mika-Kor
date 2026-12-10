@@ -1,14 +1,15 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.cap.phone.OperatingPace
 import com.wangzan101.mika.core.self.SelfConfig
 
 /**
- * 模型能改的那几项设置。[FeatureFlags] 是存储,这里只挑可逆的偏好交给模型:
+ * The settings the model may change. [FeatureFlags] is the storage; here only reversible preferences are picked and handed to the model:
  *
- * **不给的**:模型与 Key(换掉自己的脑子、花用户的钱)、任何删除数据(清工作区、重置运行环境、删对话)——不可逆。
- * **也不给**:容器的联网与代理——打开后数据可能离开手机,这道线要用户自己在设置里决定。
- * 给的都能随手改回去。
+ * **Not given**: models and keys (swapping its own brain, spending the user's money), and any data deletion (clearing workspaces, resetting the runtime environment, deleting conversations): irreversible.
+ * **Also not given**: the container's network access and proxy: once on, data may leave the phone, and the user must draw that line themselves in Settings.
+ * Everything given can be changed back at any time.
  */
 class SelfConfigImpl(
     private val flags: FeatureFlags,

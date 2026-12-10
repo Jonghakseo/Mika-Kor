@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule.region
 
 import android.view.HapticFeedbackConstants
@@ -12,9 +13,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * 点按和长按分开(相机按钮、扇形「问这一屏」):长按到点立刻震一下并调用 [onLongPress],之后松手不再算点按;
- * 到点前滑出触摸阈值两个都不算(见 [CameraPress])。这一串触摸都在这里吃掉,不会点穿到下面的 App。
- * [onClick]、[onLongPress] 只在第一次组合时捕获,调用方传读 rememberUpdatedState 的 lambda。
+ * Separate tap and long press (camera button, the arc's "Ask about this screen"): when the hold reaches its time, vibrate once immediately and call [onLongPress]; releasing after that no longer counts as a tap;
+ * sliding beyond the touch slop before that time counts as neither (see [CameraPress]). This whole touch sequence is consumed here and never passes through to the app below.
+ * [onClick] and [onLongPress] are only captured on first composition; callers pass lambdas that read rememberUpdatedState.
  */
 internal fun Modifier.pressOrHold(view: View, onClick: () -> Unit, onLongPress: () -> Unit): Modifier = pointerInput(Unit) {
     val slop = viewConfiguration.touchSlop

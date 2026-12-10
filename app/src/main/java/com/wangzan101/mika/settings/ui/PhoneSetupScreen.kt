@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import com.wangzan101.mika.R
@@ -112,17 +113,17 @@ import com.wangzan101.mika.setup.ui.Onboarding
 import com.wangzan101.mika.setup.ui.OnboardingStep
 import com.wangzan101.mika.ui.DiagnosticsSheet
 
-/** 用户确认做好的几步,转屏、进后台后还在。 */
+/** The steps the user confirmed as done survive rotation and going to the background. */
 private val StepSetSaver = Saver<Set<SetupStep>, String>(
     save = { set -> set.joinToString(",") { it.name } },
     restore = { s -> s.split(',').mapNotNull { n -> SetupStep.entries.firstOrNull { it.name == n } }.toSet() },
 )
 
 /**
- * 「设置手机操作」引导页:接上实时状态。每一步按系统开关自动打勾,读不到或读不准时用户点「我已经打开了,下一步」;
- * 点清单里前面的某一步可以回去重做。停在配对一步时开始找配对窗口:无障碍开着就由 Mika 自己读配对码,否则发带输入框的通知。
- * 安卓 11 以上、Mika 认得这台手机的设置页时,多一层自动协助:无障碍挪到第一步,开了以后由 Mika 替用户点开开发者选项、
- * USB 调试和配对窗口。手动的按钮一直都在;自动操作中途没成,就退回原来的手动步骤并说一句。[repair] 是从设置页「重新配对」进来的。
+ * The "Set up phone control" onboarding page, wired to live state. Each step is ticked automatically from the system switches; when it can't be read or reads wrongly, the user taps "It's on, next";
+ * tapping an earlier step in the checklist goes back to redo it. On the pairing step it starts looking for the pairing window: with the accessibility service on, Mika reads the pairing code itself, otherwise a notification with an input field is posted.
+ * On Android 11 and up, when Mika recognizes this phone's settings pages, there is an extra layer of automatic help: accessibility moves to the first step, and once it's on, Mika opens Developer options,
+ * USB debugging and the pairing window for the user. The manual buttons are always there; if an automatic action fails midway, it falls back to the original manual steps and says so. [repair] means it was entered from "Pair again" on the settings page.
  */
 @Composable
 fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit, onboarding: Boolean = false, onClose: () -> Unit) {
@@ -142,9 +143,9 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
     var accessibilityConfirmationPending by rememberSaveable {
         mutableStateOf(status.accessibility != AccessibilityState.On)
     }
-    // 能自动协助时无障碍排第一步;定下来就不再改回去,免得清单中途换顺序
+    // When automatic help is possible, accessibility is the first step; once decided it is never changed back, so the checklist doesn't reorder midway
     var accessibilityFirst by rememberSaveable { mutableStateOf(false) }
-    // 自动操作没成:这次引导剩下的都走手动
+    // An automatic action failed: the rest of this onboarding is all manual
     var assistFailed by rememberSaveable { mutableStateOf(false) }
 
     var diagnosticsOpen by rememberSaveable { mutableStateOf(false) }
@@ -221,7 +222,7 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         pairing.begin()
         onFix(Fix.OpenWirelessDebugging)
     }
-    // 停在同一处没有进展时计时,换了地方从头算;到了时限就不用再数
+    // Time how long it stays at the same point without progress, restarting when the point changes; once the limit is reached, stop counting
     val stallPoint = PhoneSetupFlow.stallPoint(view)
     LaunchedEffect(stallPoint) {
         stalledMs = 0L
@@ -232,29 +233,29 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
             stalledMs = SystemClock.elapsedRealtime() - start
         }
     }
-    // 「改用电脑启动」出现过就留着,不因为又开始连接而收回
+    // Once "Start from a computer instead" has appeared it stays, and is not withdrawn because connecting starts again
     LaunchedEffect(view.usbFallback) { if (view.usbFallback) usbAsked = true }
-    // 其他开关检测到开启后可以回到原步骤；无障碍会等用户确认。
+    // Other switches can return to the original step once detected as on; accessibility waits for the user to confirm.
     val revisitDetected = revisit?.let { PhoneSetupFlow.detected(it, inputs) }
     var revisitSawOff by rememberSaveable(revisit) { mutableStateOf(false) }
     LaunchedEffect(revisit, revisitDetected) {
         if (revisitDetected == false) revisitSawOff = true
         else if (revisitDetected == true && revisitSawOff && !confirmationPending) revisit = null
     }
-    // 开始连接或已经成功:以助手为准,不再停在回头的那一步
+    // Connecting has started or already succeeded: go by the helper, don't stay on the step that was revisited
     LaunchedEffect(view.phase) { if (view.phase == SetupPhase.Working || view.phase == SetupPhase.Success) revisit = null }
-    // 到了配对一步:开始找配对窗口;通知没允许就在这时请求(配对码要填在通知里)。
-    // 「配对」通知被关掉要去系统设置里开,不自动跳过去,页面上给按钮
+    // At the pairing step: start looking for the pairing window; if notifications aren't allowed, request it now (the pairing code is entered in a notification).
+    // A turned-off "Pairing" notification has to be turned on in system settings; don't jump there automatically, give a button on the page
     LaunchedEffect(view.current) {
         if (!confirmationPending && view.current == SetupStep.PairingCode) pairing.begin()
     }
-    // 停在配对一步时离开引导页,多半是自己切去系统设置打开配对窗口(不一定点「去无线调试」):从这时起再看 10 分钟,
-    // 免得引导页放久了,读配对码、弹填码通知都已经停了
+    // Leaving the onboarding page while on the pairing step most likely means switching to system settings to open the pairing window (not necessarily via "Open Wireless debugging"): watch for another 10 minutes from then,
+    // so that after the onboarding page has sat for a long time, reading the pairing code and posting the code-entry notification haven't already stopped
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         if (!confirmationPending && view.current == SetupStep.PairingCode) pairing.begin()
     }
-    // 走到配对一步后无障碍被系统断开:不退回无障碍一步,
-    // 和跳过一样留在配对一步、改说在通知里填;又连上了照样自己读
+    // The system disconnects the accessibility service after reaching the pairing step: don't fall back to the accessibility step;
+    // as with skipping, stay on the pairing step and switch to saying enter it in the notification; if it reconnects, read it itself just the same
     LaunchedEffect(view.current) {
         if (view.current == SetupStep.PairingCode) accessibilitySkipped = true
     }
@@ -268,7 +269,7 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         }
     }
     LaunchedEffect(view.phase) { if (view.phase == SetupPhase.Success) phone.setupPrompt.clear() }
-    // 打开引导页时把「用电脑启动」的脚本备好(助手不在时带新口令)
+    // Prepare the "start from a computer" script when the onboarding page opens (with a new passphrase when the helper isn't there)
     LaunchedEffect(Unit) { phone.shellManager.usbScript.refresh() }
     val usbCommand = remember { phone.shellManager.usbScript.command() }
 
@@ -276,8 +277,8 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(PhoneSetupCopy.USB_TITLE, usbCommand))
         Toast.makeText(context, PhoneSetupCopy.USB_COPIED, Toast.LENGTH_SHORT).show()
     }
-    // 没配好就不设置了:撤掉配对通知、不再找配对窗口(填码通知一到配对一步就放进通知栏,不撤会挂着;end 也结束重新配对)。
-    // 正在配对、连接时让它做完,配好了留着「配对成功」
+    // Giving up on setup before it's done: withdraw the pairing notification and stop looking for the pairing window (the code-entry notification is posted as soon as the pairing step is reached, and would linger if not withdrawn; end also ends re-pairing).
+    // While pairing or connecting, let it finish; once set up, keep "Paired"
     val close = {
         navigation?.cancel()
         if (view.phase == SetupPhase.Guide || view.phase == SetupPhase.Failed) pairing.end() else pairing.cancelRepair()
@@ -336,24 +337,24 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         onManualDeveloperOptions = { onFix(Fix.OpenAboutPhone) },
         assistFailed = assistFailed,
     )
-    // 卡在哪一步都能把诊断信息发给作者:用的是引导页此刻的输入,用户确认过的步骤也在里面
+    // Whatever step it's stuck on, diagnostics can be sent to the author: it uses the onboarding page's current inputs, including the steps the user confirmed
     if (diagnosticsOpen) {
         DiagnosticsSheet(load = { Diagnostics.render(DiagnosticsCollector.collect(context, status, inputs)) }, onDismiss = { diagnosticsOpen = false })
     }
 }
 
 /**
- * 不带状态的引导页,便于测试。和设置页一样是简约列表:一张步骤清单,做完的打勾写「已打开」,当前一步展开,后面的变灰。
- * 当前一步只有一句说明、一个主按钮和几条文字链接;少见的情况收进「遇到问题?」。
- * 读开关的几步都有 [onConfirmStep](「已打开,下一步」);做完的步骤带箭头可以点,[onRevisit] 回去重做,传 null 是回到原来的步骤。
- * [onboarding] 为真时是首次上手的最后一步,底部多一排分页点。[onSubmit] 收到的码已经校验过是 6 位数字。
- * 配对一步通知发不出来时([SetupView.needsNotifications]),先修通知是主按钮:[onAllowNotifications] 或 [onOpenPairingChannel]。
- * [onDiagnostics] 不为空时顶栏右边有「…」,里面是「复制诊断信息」;失败时出错的那一步里也有一条链接。
- * 除了成功,哪个阶段底部都有「稍后再说」,返回也总能离开:不把用户困在这一页。
- * [scanning] 为真时连接一步说明正在本机找端口;连不上时 [onConnectPort] 收用户填的无线调试端口(已校验 1–65535)。
- * [usbCommand] 不为空时才有「改用电脑启动」:平时不出现,只在无线调试一步有一条「找不到无线调试?」([onAskUsb]);
- * [SetupView.usbFallback] 为真时,在当前这一步里给一张卡片,是一句说明、命令和复制按钮([onCopyUsbCommand])。
- * [SetupPhase.Unavailable] 时这个环境设置不了手机操作:只有一张说明卡片和「知道了」,不列步骤。
+ * Stateless onboarding page, easy to test. A minimal list like the settings page: one checklist of steps; finished steps are ticked and say "On", the current step is expanded, later ones are greyed out.
+ * The current step has only one sentence of description, one primary button and a few text links; uncommon cases are folded into "Having trouble?".
+ * Every step that reads a switch has [onConfirmStep] ("It's on, next"); finished steps have an arrow and can be tapped, [onRevisit] goes back to redo, passing null returns to the original step.
+ * When [onboarding] is true, this is the last step of first-run onboarding, with an extra row of page dots at the bottom. The code [onSubmit] receives has already been validated as 6 digits.
+ * When the pairing step can't post notifications ([SetupView.needsNotifications]), fixing notifications first is the primary button: [onAllowNotifications] or [onOpenPairingChannel].
+ * When [onDiagnostics] is non-null, the top bar has a "..." on the right containing "Copy diagnostics"; on failure, the failed step also has a link to it.
+ * Every phase except success has "Not now" at the bottom, and back can always leave: the user is never trapped on this page.
+ * When [scanning] is true, the connect step says it is looking for the port on this phone; when it can't connect, [onConnectPort] receives the Wireless debugging port the user entered (validated 1–65535).
+ * "Start from a computer instead" exists only when [usbCommand] is non-null: normally hidden, the Wireless debugging step only has a "Can't find Wireless debugging?" link ([onAskUsb]);
+ * when [SetupView.usbFallback] is true, a card is shown in the current step with one sentence of description, the command and a copy button ([onCopyUsbCommand]).
+ * In [SetupPhase.Unavailable], phone control can't be set up in this environment: only an explanation card and "Got it", no steps listed.
  */
 @Composable
 fun PhoneSetupContent(
@@ -400,7 +401,7 @@ fun PhoneSetupContent(
                 )
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
                     if (view.phase == SetupPhase.Unavailable) {
-                        // 这个环境没有能起助手的路:只说明,不列走不通的步骤
+                        // This environment has no way to start the helper: explain only, don't list steps that lead nowhere
                         GroupCard {
                             Column(Modifier.padding(16.dp).testTag("setup-unavailable")) {
                                 Text(PhoneSetupCopy.UNAVAILABLE, style = MikaType.BodyStrong, color = c.ink)
@@ -455,7 +456,7 @@ fun PhoneSetupContent(
                             Modifier.fillMaxWidth().testTag("setup-done"),
                         )
                         SetupPhase.Unavailable -> MikaButton(stringResource(R.string.ok_got_it), onClose, Modifier.fillMaxWidth().testTag("setup-got-it"))
-                        // 正在连接、连不上时也能先离开,之后在设置里接着弄
+                        // While connecting or when it can't connect, the user can still leave and continue later in settings
                         SetupPhase.Guide, SetupPhase.Working, SetupPhase.Failed -> MikaButton(
                             PhoneSetupCopy.LATER, onClose, Modifier.fillMaxWidth().testTag("setup-later"),
                             kind = ButtonKind.Text, size = ButtonSize.Medium,
@@ -471,8 +472,8 @@ fun PhoneSetupContent(
 }
 
 /**
- * 另一条路:用电脑经 USB 数据线起助手。放在当前这一步里:标题、一句说明、命令和复制按钮。
- * 助手本来就是这样起的([HelperRestart.UsbCommand])时,标题说「再运行一次」。
+ * Another route: start the helper from a computer over a USB cable. Placed in the current step: title, one sentence of description, the command and a copy button.
+ * When the helper was started this way in the first place ([HelperRestart.UsbCommand]), the title says "run it again".
  */
 @Composable
 private fun UsbStartCard(restart: HelperRestart, command: String, onCopy: () -> Unit) {
@@ -489,7 +490,7 @@ private fun UsbStartCard(restart: HelperRestart, command: String, onCopy: () -> 
     }
 }
 
-/** 清单里的一行:左边是记号(做完打勾、当前一步实心编号、没轮到的空心编号),右边标题和灰字状态;[expanded] 时下面放这一步的内容。 */
+/** One row of the checklist: a marker on the left (a tick when done, a filled number for the current step, a hollow number for ones not up yet), title and grey status on the right; when [expanded], this step's content goes below. */
 @Composable
 private fun StepRow(
     step: SetupStep,
@@ -545,7 +546,7 @@ private fun StepMarker(n: Int, mark: StepMark, expanded: Boolean) {
     }
 }
 
-/** 当前一步里的一个按钮:第一个 [primary] 的画成主按钮,其余都是文字链接。 */
+/** One button in the current step: the first [primary] one is drawn as the primary button, the rest are all text links. */
 private class StepAction(val text: String, val tag: String, val primary: Boolean, val onClick: () -> Unit)
 
 @Composable
@@ -581,7 +582,7 @@ private fun CurrentStepBody(
     }
     val actions = mutableListOf<StepAction>()
     var manualOpen by rememberSaveable(step) { mutableStateOf(false) }
-    // 少见的情况:自动没成、出错、要回前面哪一步、通知有问题。只在发生时出现,各是一块浅色底
+    // Uncommon cases: automatic help failed, an error, which earlier step to go back to, a notification problem. Each appears only when it happens, on its own light background
     if (assistFailed && step != SetupStep.Accessibility && step != SetupStep.Connect) {
         Notice(stringResource(R.string.phone_assist_failed), "setup-assist-failed")
     }
@@ -591,18 +592,18 @@ private fun CurrentStepBody(
             Text(fc.title, style = MikaType.BodyStrong, color = c.bad)
             Text(fc.body, Modifier.padding(top = 2.dp), style = MikaType.Caption, color = c.ink2)
         }
-        // 要再运行 USB 命令时,下面的卡片里就有命令和复制按钮,不再重复一个
+        // When the USB command must be run again, the card below already has the command and a copy button, so don't repeat one
         if (f.fix != BuiltinShellFix.RunUsbCommand || !view.usbFallback) {
             actions += StepAction(PhoneSetupCopy.fixLabel(f.fix), "setup-fix", true) { onFailureFix(f.fix) }
         }
         if (view.phase == SetupPhase.Failed) onDiagnostics?.let { actions += StepAction(PhoneSetupCopy.DIAGNOSTICS, "setup-diagnostics-failed", false, it) }
     }
-    // 没成功时最可能的原因在前面哪一步:说清楚,给回去的按钮
+    // On failure, which earlier step the most likely cause is in: say so clearly and give a button to go back
     view.suspect?.let { s ->
         Notice(PhoneSetupCopy.suspect(s), "setup-suspect")
         actions += StepAction(PhoneSetupCopy.goBackTo(s.step), "setup-suspect-back", view.failure == null) { onRevisit(s.step) }
     }
-    // 没有无障碍时配对码只能填在通知里:通知发不出来就先修它,这是这一步的主按钮
+    // Without the accessibility service the pairing code can only be entered in a notification: if notifications can't be posted, fix that first; it is this step's primary button
     val fixNotificationsFirst = step == SetupStep.PairingCode && view.needsNotifications && !view.autoRead
     if (step == SetupStep.PairingCode) {
         when (view.notifyIssue) {
@@ -614,7 +615,7 @@ private fun CurrentStepBody(
                 Notice(PhoneSetupCopy.PAIRING_CHANNEL_OFF, null)
                 actions += StepAction(PhoneSetupCopy.OPEN_PAIRING_CHANNEL, "setup-notify-fix", fixNotificationsFirst, onOpenPairingChannel)
             }
-            // 不弹出也能下拉去填:只提醒,不抢主按钮;无障碍开着时用不上通知,不提
+            // Without popping up it can still be filled in by pulling down the shade: just remind, don't take over the primary button; with the accessibility service on, the notification isn't used, so don't mention it
             PairingNotifyIssue.NotHeadsUp -> if (!view.autoRead) {
                 Notice(PhoneSetupCopy.PAIRING_LOWERED, "setup-pairing-lowered")
                 actions += StepAction(PhoneSetupCopy.OPEN_HEADS_UP, "setup-pairing-lowered-open", false, onOpenPairingChannel)
@@ -627,7 +628,7 @@ private fun CurrentStepBody(
         }
     }
 
-    // 一句说明。配对一步:无障碍开着就说 Mika 自己读码;没开就是三行「在通知里填码」
+    // One sentence of description. Pairing step: with the accessibility service on, say Mika reads the code itself; otherwise the three lines of "enter the code in the notification"
     val assistedDeveloper = assistDeveloperOptions && step == SetupStep.DeveloperOptions
     val a11y = step == SetupStep.Accessibility
     when {
@@ -638,7 +639,7 @@ private fun CurrentStepBody(
         a11y && assistAccessibility -> BodyText(stringResource(R.string.phone_step_a11y_assisted_body))
         assistedDeveloper -> BodyText(stringResource(R.string.phone_step_dev_assisted_body))
         assistPairing && step == SetupStep.WirelessDebugging -> BodyText(stringResource(R.string.phone_step_wireless_assisted_body))
-        // 连接失败时上面的出错说明已经说了怎么办,不再说「几秒钟就好」
+        // When connecting fails, the error note above already says what to do, so don't also say "just a few seconds"
         step == SetupStep.Connect && view.failure != null -> Unit
         else -> BodyText(copy.body)
     }
@@ -646,8 +647,8 @@ private fun CurrentStepBody(
         Text(PhoneSetupCopy.PORT_FOUND, Modifier.padding(top = 4.dp), style = MikaType.Caption, color = c.ok)
     }
 
-    // 一个主按钮,其余是文字链接
-    // 不能自动协助时和原来一样:无障碍一步推荐跳过,配对后 Mika 自己打开,也不会被「受限制的设置」拦住
+    // One primary button, the rest are text links
+    // Without automatic help, same as before: skipping is recommended at the accessibility step; after pairing Mika turns it on itself, and won't be blocked by "restricted settings" either
     val skipFirst = a11y && !assistAccessibility
     if (skipFirst) actions += StepAction(PhoneSetupCopy.ACCESSIBILITY_SKIP, "setup-skip-a11y", true, onSkipAccessibility)
     if (view.failure == null && copy.action != null) {
@@ -661,7 +662,7 @@ private fun CurrentStepBody(
     }
     if (a11y && view.showAppInfo) actions += StepAction(PhoneSetupCopy.APP_INFO, "setup-app-info", false, onAppInfo)
     if (a11y && !skipFirst) actions += StepAction(PhoneSetupCopy.ACCESSIBILITY_SKIP_MANUAL, "setup-skip-a11y", false, onSkipAccessibility)
-    // 读到的开关只是参考:用户说打开了就往下走,哪一步都不会卡死
+    // The switch values read are only a reference: once the user says it's on, move on, so no step can ever get stuck
     if (step in PhoneSetupFlow.CONFIRMABLE) actions += StepAction(PhoneSetupCopy.TURNED_ON_NEXT, "setup-confirm", false) { onConfirmStep(step) }
     if (step == SetupStep.PairingCode) actions += StepAction(PhoneSetupCopy.MANUAL_TOGGLE, "setup-manual", false) { manualOpen = !manualOpen }
     if (step == SetupStep.WirelessDebugging) onAskUsb?.let { actions += StepAction(PhoneSetupCopy.USB_ASK, "setup-usb-ask", false, it) }
@@ -669,7 +670,7 @@ private fun CurrentStepBody(
     StepActions(actions)
 
     if (step == SetupStep.PairingCode && manualOpen) ManualCode(askPort = !view.portFound, onSubmit = onSubmit)
-    // 自动找不到端口:让用户照着「无线调试」页面填
+    // The port couldn't be found automatically: let the user enter it from the "Wireless debugging" page
     if (step == SetupStep.Connect && view.failure?.reason == BuiltinShellFailure.ConnectFailed) onConnectPort?.let { ConnectPort(it) }
     Trouble(PhoneSetupCopy.trouble(step, assistedDeveloper, view.autoRead))
 }
@@ -679,7 +680,7 @@ private fun BodyText(text: String, tag: String? = null) {
     Text(text, Modifier.padding(top = 6.dp).then(if (tag != null) Modifier.testTag(tag) else Modifier), style = MikaType.Caption, color = MikaTheme.colors.ink2)
 }
 
-/** 只在发生时出现的提醒:一块浅黄底,一两句话。 */
+/** A notice that appears only when something happens: a light yellow block with a sentence or two. */
 @Composable
 private fun Notice(text: String, tag: String?) {
     Text(
@@ -714,7 +715,7 @@ private fun StepActions(actions: List<StepAction>) {
     }
 }
 
-/** 「遇到问题?」:平时收着,点开是几行少见情况的处理办法。 */
+/** "Having trouble?": folded by default; opening it shows a few lines on handling uncommon cases. */
 @Composable
 private fun Trouble(lines: List<String>) {
     if (lines.isEmpty()) return
@@ -728,7 +729,7 @@ private fun Trouble(lines: List<String>) {
     lines.forEach { Text("· $it", Modifier.padding(top = 2.dp), style = MikaType.Hint, color = c.ink2) }
 }
 
-/** 无障碍没开:三行说清楚配对码怎么填进通知,不用离开配对窗口。 */
+/** Accessibility service off: three lines explaining how to enter the pairing code in the notification, without leaving the pairing window. */
 @Composable
 private fun NotifyGuide() {
     val c = MikaTheme.colors
@@ -742,7 +743,7 @@ private fun NotifyGuide() {
     }
 }
 
-/** 通知没弹出来时的兜底:在 App 里直接填码(找不到配对窗口时连带填端口)。 */
+/** Last resort when the notification didn't pop up: enter the code directly in the app (plus the port when the pairing window can't be found). */
 @Composable
 private fun ManualCode(askPort: Boolean, onSubmit: (String, Int?) -> Unit) {
     var code by rememberSaveable { mutableStateOf("") }
@@ -774,7 +775,7 @@ private fun ManualCode(askPort: Boolean, onSubmit: (String, Int?) -> Unit) {
     }
 }
 
-/** 用户填的无线调试端口:可能整段粘了「IP 地址和端口」(取最后一个冒号后面)、带空格或全角数字;不在 1–65535 为 null。 */
+/** The Wireless debugging port the user entered: may be a whole pasted "IP address and port" (take what follows the last colon), with spaces or full-width digits; null when not within 1–65535. */
 internal object ConnectPortInput {
     fun parse(text: String): Int? {
         val tail = text.substringAfterLast(':').substringAfterLast('：')
@@ -783,7 +784,7 @@ internal object ConnectPortInput {
     }
 }
 
-/** 连不上时的兜底:填「无线调试」页面上的端口,点「连接」。 */
+/** Last resort when it can't connect: enter the port from the "Wireless debugging" page and tap "Connect". */
 @Composable
 private fun ConnectPort(onConnect: (Int) -> Unit) {
     var port by rememberSaveable { mutableStateOf("") }
@@ -821,11 +822,11 @@ private fun PillButton(text: String, primary: Boolean, tag: String? = null, onCl
     )
 }
 
-// ---------- 设置页「高级」 ----------
+// ---------- Settings page "Advanced" ----------
 
-// ---------- 对话页 ----------
+// ---------- Chat screen ----------
 
-/** 任务要用手机而手机操作没准备好时,任务卡片下面的一行。 */
+/** The line under the task card when a task needs the phone but phone control isn't ready. */
 @Composable
 fun PhoneSetupLine(onOpen: () -> Unit) {
     val shape = MikaShapes.Card

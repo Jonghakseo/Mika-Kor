@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import android.content.Intent
@@ -7,24 +8,24 @@ import android.provider.CalendarContract
 import com.wangzan101.mika.core.screen.uistate.SystemAction
 
 /**
- * 系统动作用的安卓标准 intent:设闹钟、计时器、打开闹钟列表(AlarmClock),打开预填好的新日程(CalendarContract 的插入页)。
- * 先写成与安卓无关的 [Spec](单测直接比),再换成 [Intent]。内置助手只放行这几种([allowed]),不替 Mika 启动任意的 intent。
+ * Standard Android intents for system actions: set an alarm, a timer, open the alarm list (AlarmClock), open a pre-filled new event (the CalendarContract insert page).
+ * Written first as an Android-independent [Spec] (unit tests compare it directly), then turned into an [Intent]. The built-in helper lets only these through ([allowed]) and does not launch arbitrary intents for Mika.
  */
 object SystemIntents {
-    /** 日程插入页按类型匹配:直接写明类型,不靠日历提供方去查(查它要日历的可见性)。 */
+    /** The event insert page is matched by type: state the type directly instead of querying the calendar provider (querying it needs calendar visibility). */
     const val EVENTS_TYPE = "vnd.android.cursor.dir/event"
     const val EVENTS_URI = "content://${CalendarContract.AUTHORITY}/events"
 
-    /** Mika 的兼容性自检页:内置助手认出这个组件后以 shell 身份直接开到 Mika 的屏上,不按 [allowed] 走。 */
+    /** Mika's compatibility self-check page: once the built-in helper recognizes this component it opens it directly on Mika's display as shell, without going through [allowed]. */
     const val OWN_PAGE_CLASS = "com.wangzan101.mika.selfcheck.SelfCheckTargetActivity"
 
-    /** 能接这个 intent 的一个页面;[system] 是系统自带的 App。 */
+    /** A page that can handle this intent; [system] means a system app. */
     data class Handler(val packageName: String, val className: String, val system: Boolean)
 
     /**
-     * 交给哪一个:只有一个就是它;用户设过默认的([defaultPackage],系统按默认解析出来的包,不是选择器)用默认的;
-     * 否则先挑系统自带的,再按先后。直接指定到那个页面:悄悄设好的动作不该在 Mika 的屏上留一个「用哪一个」的选择框。
-     * 没有为 null(不支持,模型退回去操作界面)。
+     * Which one gets it: if there is only one, that one; if the user has set a default ([defaultPackage], the package the system resolves by default, not the chooser), the default;
+     * otherwise system apps first, then in order. Target that page directly: an action set up silently should not leave a "which app" chooser on Mika's display.
+     * null when there is none (unsupported; the model falls back to operating the UI).
      */
     fun choose(handlers: List<Handler>, defaultPackage: String?): Handler? =
         handlers.singleOrNull()
@@ -32,14 +33,14 @@ object SystemIntents {
             ?: handlers.firstOrNull { it.system }
             ?: handlers.firstOrNull()
 
-    /** 一个 intent 的内容:动作、数据和类型、附加值(只有 Int、Long、Boolean、String、整数列表)。 */
+    /** The contents of an intent: action, data and type, extras (only Int, Long, Boolean, String, integer lists). */
     data class Spec(val action: String, val data: String? = null, val type: String? = null, val extras: Map<String, Any> = emptyMap())
 
     fun spec(a: SystemAction): Spec = when (a) {
         is SystemAction.SetAlarm -> Spec(AlarmClock.ACTION_SET_ALARM, extras = buildMap {
             put(AlarmClock.EXTRA_HOUR, a.hour)
             put(AlarmClock.EXTRA_MINUTES, a.minute)
-            // 不开时钟的界面:直接设好
+            // Don't open the clock UI: set it directly
             put(AlarmClock.EXTRA_SKIP_UI, true)
             a.label?.let { put(AlarmClock.EXTRA_MESSAGE, it) }
             if (a.days.isNotEmpty()) put(AlarmClock.EXTRA_DAYS, ArrayList(a.days))
@@ -61,7 +62,7 @@ object SystemIntents {
         })
     }
 
-    /** 内置助手只替 Mika 启动这几种:动作在表里,插入的只能是日程。 */
+    /** The built-in helper launches only these for Mika: the action is in the table, and an insert can only be an event. */
     fun allowed(action: String?, data: String?): Boolean = when (action) {
         AlarmClock.ACTION_SET_ALARM, AlarmClock.ACTION_SET_TIMER, AlarmClock.ACTION_SHOW_ALARMS -> data == null
         Intent.ACTION_INSERT -> data == EVENTS_URI

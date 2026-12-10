@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui.models
 
 import com.wangzan101.mika.R
@@ -34,7 +35,7 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 服务商:每家一行(写明在给哪些用途干活),加「添加服务商」;没有服务商或点了添加时,表单就摊在这里。 */
+/** Providers: one row each (stating which roles it is working for), plus "Add provider"; when there are no providers or Add was tapped, the form is laid out right here. */
 @Composable
 internal fun ProvidersSection(ui: ModelSetupUi, actions: ModelSetupActions) {
     val c = MikaTheme.colors
@@ -42,7 +43,7 @@ internal fun ProvidersSection(ui: ModelSetupUi, actions: ModelSetupActions) {
         GroupCard {
             ui.providers.forEachIndexed { i, p ->
                 val line = if (ui.signedOut(p)) ModelsCopy.CHATGPT_SIGNED_OUT else ModelsCopy.providerLine(p, ui.listing[p.id], ui.rolesOf(p))
-                // 有用着却没试通过的模型、或跳过测试存下且已经在用:这一行就提醒「没测试通过」
+                // A model in use that hasn't passed a trial call, or saved without testing and already in use: the row warns "Not tested"
                 val warning = ModelsCopy.UNVERIFIED.takeIf {
                     ui.unverified(p).isNotEmpty() || (ui.untested(p) && ui.rolesOf(p).isNotEmpty())
                 }
@@ -61,16 +62,16 @@ internal fun ProvidersSection(ui: ModelSetupUi, actions: ModelSetupActions) {
     FooterNote(ModelsCopy.KEY_NOTE)
 }
 
-/** 存下服务商时的说明;推荐的模型没试通过、还没有主模型时,给「选主模型」(选的时候先试调用)。 */
+/** Explanation when a provider is saved; when the recommended model didn't pass the trial call and there is no main model yet, offer "Choose main model" (a trial call is made when picking). */
 @Composable
 internal fun ProbeNote(ui: ModelSetupUi, actions: ModelSetupActions) {
     val c = MikaTheme.colors
-    // 首次上手:服务商一存下,摊开的表单就收起了,推荐的模型还在试调用,这里接着说一声
+    // First setup: as soon as the provider is saved the open form collapses while the recommended model is still in its trial call, so mention it here
     if (ui.form.test == ListState.Running && !ui.formOpen && ui.providers.isNotEmpty()) {
         FooterNote(ModelSetupCopy.TESTING, Modifier.testTag("setup-probe-running"))
     }
     ui.probeNote?.let { FooterNote(it, Modifier.testTag("setup-probe-note"), color = c.warn) }
-    // 刚存下的那家一个模型都没试通过:直接去选主模型(选的时候先试调用)
+    // Not a single model of the just-saved provider passed the trial call: go straight to choosing a main model (a trial call is made when picking)
     if (ui.pickToProbe != null && !ui.roles.hasMain) {
         Text(
             ModelSetupCopy.PICK_MAIN,
@@ -80,7 +81,7 @@ internal fun ProbeNote(ui: ModelSetupUi, actions: ModelSetupActions) {
     }
 }
 
-/** 对话和声音模型共用一组用途卡。 */
+/** Chat and voice models share one group of role cards. */
 @Composable
 internal fun RolesSection(ui: ModelSetupUi, onPick: (ModelRole) -> Unit, onReasoning: (ModelRole, String?) -> Unit,
     onContext: ((String, ModelContextSettings) -> Boolean)? = null,
@@ -117,7 +118,7 @@ internal fun RolesSection(ui: ModelSetupUi, onPick: (ModelRole) -> Unit, onReaso
     }
 }
 
-/** 语音转文字独立设置。 */
+/** Speech to text has its own settings. */
 @Composable
 internal fun SpeechSection(ui: ModelSetupUi, onSpeech: (() -> Unit)?) {
     if (onSpeech == null) return
@@ -129,7 +130,7 @@ internal fun SpeechSection(ui: ModelSetupUi, onSpeech: (() -> Unit)?) {
     }
 }
 
-/** 图片模型:生成/改图用的模型,和语音一样单独一行。 */
+/** Image model: the model used for generating/editing images, on its own row like voice. */
 @Composable
 internal fun ImageModelSection(ui: ModelSetupUi, onImage: (() -> Unit)?) {
     if (onImage == null) return
@@ -141,7 +142,7 @@ internal fun ImageModelSection(ui: ModelSetupUi, onImage: (() -> Unit)?) {
     }
 }
 
-/** 视频模型:生成短视频用的模型,和图片一样单独一行。 */
+/** Video model: the model used for generating short videos, on its own row like images. */
 @Composable
 internal fun VideoModelSection(onVideo: (() -> Unit)?) {
     if (onVideo == null) return
@@ -153,7 +154,7 @@ internal fun VideoModelSection(onVideo: (() -> Unit)?) {
     }
 }
 
-/** 统一语音模型目录入口:能力与协议在此声明;语音输入、朗读和通话页只负责选择与使用偏好。 */
+/** Entry point of the unified voice model catalog: capabilities and protocols are declared here; the voice input, read-aloud and call pages only handle selection and usage preferences. */
 @Composable
 internal fun VoiceCatalogSection(onOpenVoiceCatalog: (() -> Unit)?) {
     if (onOpenVoiceCatalog == null) return

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.teach
 
 import com.wangzan101.mika.core.learn.teach.TeachCodec
@@ -7,7 +8,7 @@ import com.wangzan101.mika.core.learn.teach.TeachTrace
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import java.io.File
 
-/** 一份示范轨迹，只留合并后的步骤。放弃、拒绝、删除或收下后整个目录删掉。 */
+/** One demonstration trace, keeping only the merged steps. The whole directory is deleted after it is discarded, rejected, deleted or accepted. */
 class TeachFiles(dir: File) {
     private val root = File(dir, "teach")
     private val file = File(root, "session.json")

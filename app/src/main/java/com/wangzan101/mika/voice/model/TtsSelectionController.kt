@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.model
 
 import android.content.Context
@@ -26,8 +27,8 @@ class TtsSelectionController(private val environment: VoiceModelEnvironment) {
     }
 
     /**
-     * 全新安装的默认选择:目录还没迁移、且没有朗读选择时,落在内置系统 TTS 上。
-     * 迁移产生的选择(含云端)从不被改写;迁移后的目录交给迁移结果。
+     * Default selection for a fresh install: when the catalog has not been migrated and there is no read-aloud selection, it lands on the built-in system TTS.
+     * Selections produced by migration (including cloud ones) are never rewritten; a migrated catalog is left to the migration result.
      */
     internal fun ensureDefault() {
         val snapshot = environment.catalog.state.value
@@ -69,15 +70,15 @@ class TtsSelectionController(private val environment: VoiceModelEnvironment) {
         return environment.accountResolver.resolve(service, model)
     }
 
-    /** 只建 [ref] 这一个模型(试听、测试用它:试的是哪个就是哪个,不悄悄换别的)。 */
+    /** Builds only the [ref] model (used by previews and tests: whatever is tried is what runs, nothing is silently swapped). */
     fun createTts(context: Context, ref: VoiceModelRef, capabilities: TtsCapabilities): TtsModel {
         val model = requireModel(ref)
         return environment.registry.tts(model).create(context, model, capabilities)
     }
 
     /**
-     * 真正朗读时用:[backups](一般是 [backupsFor])不为空、或借用的对话账号有多把密钥时,包成 [FallbackTtsModel]
-     * 按备援链和密钥池依次试;否则和 [createTts] 一样。链头没配好照常抛。
+     * Used for real reading aloud: when [backups] (usually [backupsFor]) is not empty or the borrowed chat account has several keys, wraps it in [FallbackTtsModel]
+     * to try through the fallback chain and key pool in turn; otherwise the same as [createTts]. A misconfigured chain head throws as usual.
      */
     fun createSpeaker(
         context: Context,
@@ -92,7 +93,7 @@ class TtsSelectionController(private val environment: VoiceModelEnvironment) {
         return FallbackTtsModel.of(chain, model, ::requireModel, environment.accountResolver, create)
     }
 
-    /** [ref] 的备援链:它是朗读选中的那个模型时是 [VoiceSelections.ttsFallbacks],否则(比如 AI 电话自己选的朗读模型)没有。 */
+    /** Fallback chain of [ref]: [VoiceSelections.ttsFallbacks] when it is the model selected for read-aloud, otherwise (e.g. a read-aloud model AI calls picked itself) none. */
     fun backupsFor(ref: VoiceModelRef): List<VoiceModelRef> {
         val selections = environment.catalog.state.value.selections
         return if (selections.tts == ref) selections.ttsFallbacks else emptyList()
@@ -101,7 +102,7 @@ class TtsSelectionController(private val environment: VoiceModelEnvironment) {
     companion object {
         val SYSTEM_TTS_REF = VoiceModelRef("android-system", "system-tts", VoiceCapability.TTS)
 
-        /** 和内置系统识别共用同一个 android-system 服务,不另建服务。 */
+        /** Shares the same android-system service with built-in system recognition, no separate service. */
         val SYSTEM_TTS_SERVICE = SttSelectionController.SYSTEM_STT_SERVICE
 
         val SYSTEM_TTS_MODEL = VoiceModel(

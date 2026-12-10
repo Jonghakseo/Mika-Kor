@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web.cdp
 
 import com.wangzan101.mika.core.cap.web.cdp.CdpTargetInfo
 
-/** 标签与 DevTools 目标的对应:先在标签里写下标记,再逐个候选目标求值找它。 */
+/** Matching tabs to DevTools targets: write a marker in the tab first, then evaluate each candidate target to find it. */
 object TargetMatch {
-    /** 页面里放标记的全局变量名;找到后删掉。 */
+    /** Global variable name holding the marker in the page; deleted once found. */
     const val KEY = "__mikaDevtoolsMark"
 
     fun markScript(marker: String): String = "window['$KEY']='$marker';1"
@@ -12,8 +13,8 @@ object TargetMatch {
     const val CLEAR_SCRIPT = "delete window['$KEY'];1"
 
     /**
-     * 要逐个试的目标:只要页面、没被别的客户端连着(有 webSocketDebuggerUrl)、不是别的标签已认领的;
-     * 网址和标签当前网址相同的排前面(多半就是它)。
+     * Targets to try one by one: pages only, not connected by another client (has webSocketDebuggerUrl), not already claimed by another tab;
+     * those whose URL equals the tab's current URL come first (most likely the one).
      */
     fun candidates(targets: List<CdpTargetInfo>, claimed: Set<String>, tabUrl: String?): List<CdpTargetInfo> =
         targets.filter { it.type == "page" && it.webSocketDebuggerUrl != null && it.id !in claimed }

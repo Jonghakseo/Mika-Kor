@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import com.wangzan101.mika.chat.ConversationSummary
@@ -5,8 +6,8 @@ import com.wangzan101.mika.chat.Project
 import java.nio.file.Files
 
 /**
- * 一个工作区(对话或项目)占了多少:[dirName] 是它在 `work/` 下的目录名;[conversationId]、[projectId]、[title]
- * 标识它所属的对话或项目(都已删掉、认不出来时为 null);[busy] 为 true 时有任务在跑或排队,不能清。
+ * How much one workspace (conversation or project) takes: [dirName] is its directory name under `work/`; [conversationId], [projectId] and [title]
+ * identify the conversation or project it belongs to (null when all have been deleted and it can't be recognized); when [busy] is true a task is running or queued and it can't be cleared.
  */
 data class WorkspaceUsage(
     val dirName: String,
@@ -17,28 +18,28 @@ data class WorkspaceUsage(
     val projectId: String? = null,
 )
 
-/** 文件与计算环境占的空间:运行环境、技能、各工作区(大的在前)。 */
+/** Space taken by files and the compute environment: runtime environment, skills, each workspace (largest first). */
 data class SandboxUsage(val runtime: Long, val skills: Long, val workspaces: List<WorkspaceUsage>) {
     val workspacesTotal: Long get() = workspaces.sumOf { it.bytes }
     val total: Long get() = runtime + skills + workspacesTotal
 }
 
 /**
- * 读、清各对话/项目的工作区。大小按目录树里的普通文件算,不跟进链接(工作区里的命令能建链接,指到哪都不算进来);
- * 清的时候经文件闸门按句柄删、不跟进链接,拿着树锁的独占许可([SandboxDirs.exclusiveWrite])、和命令及其他写入互斥;
- * 所属对话或项目有任务在跑或排队时不清([active]),免得删掉任务正在用的文件。运行环境和技能随 App 自带,不在这里清。
+ * Reads and clears the workspaces of each conversation/project. Size counts regular files in the directory tree, not following links (commands in the workspace can create links, and wherever they point is not counted);
+ * clearing deletes by fd through the file gate, not following links, while holding the tree lock's exclusive permit ([SandboxDirs.exclusiveWrite]), mutually exclusive with commands and other writes;
+ * not cleared while the owning conversation or project has a task running or queued ([active]), so files a task is using aren't deleted. The runtime environment and skills ship with the app and are not cleared here.
  */
 class SandboxUsageReader(
     private val dirs: SandboxDirs,
-    /** 存着的对话(编号、标题和所属项目)。 */
+    /** Stored conversations (ID, title and owning project). */
     private val conversations: () -> List<ConversationSummary>,
-    /** 有任务在跑或排队的对话。 */
+    /** Conversations with a task running or queued. */
     private val active: () -> Collection<String>,
-    /** 存着的项目列表(编号和名字)。 */
+    /** Stored projects (ID and name). */
     private val projects: () -> List<Project> = { emptyList() },
     private val resolveWorkspace: ((String) -> WorkspaceKey)? = null,
 ) {
-    /** 读一遍磁盘;工作区可能有很多文件,要在后台线程调。 */
+    /** Reads the disk once; workspaces may have many files, so call it on a background thread. */
     fun read(): SandboxUsage {
         val projList = projects()
         val projIds = projList.map { it.id }.toSet()
@@ -60,20 +61,20 @@ class SandboxUsageReader(
         return SandboxUsage(AndroidSandbox.treeBytes(dirs.rootfs.toPath()), AndroidSandbox.treeBytes(dirs.skills.toPath()), workspaces)
     }
 
-    /** 清掉 `work/` 下名为 [dirName] 的工作区;有任务在跑时不清,返回 false。 */
+    /** Clears the workspace named [dirName] under `work/`; not cleared while a task is running, returning false. */
     suspend fun clear(dirName: String): Boolean = dirs.exclusiveWrite {
-        // 等树许可和切到 IO 都可能挂起:拿到以后再查,不使用等待前的忙碌快照。
+        // Waiting for the tree permit and switching to IO can both suspend: check after obtaining it, not using the busy snapshot from before the wait.
         if (dirName in busyDirs()) return@exclusiveWrite false
         dirs.deleteWorkDir(dirName)
         true
     }
 
-    /** 清掉所有没在用的工作区;返回因为有任务在跑而留下的个数。 */
+    /** Clears all workspaces not in use; returns the number left because a task is running. */
     suspend fun clearAll(): Int = dirs.exclusiveWrite {
         val names = dirs.work.listFiles().orEmpty().map { it.name }
         var busy = 0
         for (name in names) {
-            // 前面的工作区可能删很久:每个工作区删除前都重新查。
+            // Earlier workspaces may take a long time to delete: recheck before deleting each workspace.
             if (name in busyDirs()) busy++
             else runCatching { dirs.deleteWorkDir(name) }
         }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui.models
 
 import androidx.compose.foundation.clickable
@@ -32,20 +33,20 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
 class RolePickerActions(
-    /** (服务商 id, 模型名) */
+    /** (provider id, model name) */
     val pick: (String, String) -> Unit = { _, _ -> },
-    /** 手填的模型名(服务商 id, 模型名):先试调用,通了才选。 */
+    /** A typed model name (provider id, model name): try a call first, pick it only if it works. */
     val pickManual: (String, String) -> Unit = { _, _ -> },
-    /** 看图、轻量的固定选项(用主模型、不用)。 */
+    /** Fixed options for vision and light (use main model, none). */
     val choose: (RoleChoice) -> Unit = {},
-    /** 选一个模型组。 */
+    /** Picks a model group. */
     val chooseGroup: (String) -> Unit = {},
-    /** 打开模型组管理页。 */
+    /** Opens the model group management page. */
     val manageGroups: () -> Unit = {},
     val addProvider: () -> Unit = {},
 )
 
-/** 选择页顶上的固定选项:看图「用主模型」「不用」,轻量「用主模型」;主模型没有。 */
+/** Fixed options at the top of the picker page: vision has "Use main model" and "None", light has "Use main model"; the main model has none. */
 internal fun fixedChoices(role: ModelRole): List<RoleChoice> = when (role) {
     ModelRole.Main -> emptyList()
     ModelRole.Vision -> listOf(RoleChoice.SameAsMain, RoleChoice.Off)
@@ -53,8 +54,8 @@ internal fun fixedChoices(role: ModelRole): List<RoleChoice> = when (role) {
 }
 
 /**
- * 选择对话用途，按服务商分组展示可选模型。看图、轻量还提供固定选项。
- * 选主模型时先试调用(见 [ModelSetupViewModel.pick]),进度和原因显示在那一家下面。
+ * Picks a chat role, showing selectable models grouped by provider. Vision and light also offer fixed options.
+ * Picking the main model makes a trial call first (see [ModelSetupViewModel.pick]), with progress and reason shown under that provider.
  */
 @Composable
 fun RolePickerContent(ui: ModelSetupUi, role: ModelRole, actions: RolePickerActions, onBack: () -> Unit,
@@ -121,7 +122,7 @@ fun RolePickerContent(ui: ModelSetupUi, role: ModelRole, actions: RolePickerActi
     }
 }
 
-/** 按服务商分组的单选列表。 */
+/** Single-choice list grouped by provider. */
 @Composable
 internal fun ModelPickerRows(
     groups: List<Pair<Provider, List<ModelOption>>>,
@@ -165,7 +166,7 @@ internal fun ModelPickerRows(
         val state = listing[provider.id]
         when {
             manual is ListState.Failed -> FooterNote(manual.message, Modifier.testTag("manual-model-failed"), color = c.bad)
-            // 选主模型先试调用;手填那一行自己显示进度
+            // Picking the main model makes a trial call first; the typed row shows its own progress
             manual == ListState.Running && shown.isNotEmpty() -> FooterNote(ModelSetupCopy.TESTING, Modifier.testTag("pick-probe-running"))
             state == ListState.Running -> FooterNote(ModelsCopy.LISTING)
             state is ListState.Failed -> FooterNote(ModelSetupCopy.failed(state.message), color = c.bad)
@@ -175,7 +176,7 @@ internal fun ModelPickerRows(
     if (q.isNotEmpty() && !anyShown) FooterNote(ModelsCopy.NO_MATCH)
 }
 
-/** 手填列表里找不到的模型名，由调用方处理提交;[state] 是进度(设主模型时先试调用)。 */
+/** Typing a model name not found in the list, with submission handled by the caller; [state] is the progress (a trial call is made first when setting the main model). */
 @Composable
 internal fun ManualModel(p: Provider, state: ListState?, first: Boolean, onUse: (String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
@@ -193,7 +194,7 @@ internal fun ManualModel(p: Provider, state: ListState?, first: Boolean, onUse: 
 private const val FILTER_FROM = 8
 private const val PICK_AT_MOST = 80
 
-/** 服务商详情里最多放几个模型;其余进「全部模型」页。 */
+/** Maximum number of models shown in provider details; the rest go to the "All models" page. */
 internal const val MODEL_PREVIEW = 3
 
-// ---------- 一个服务商 ----------
+// ---------- One provider ----------

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone
 
 import android.content.Context
@@ -11,8 +12,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 问系统这台手机上负责某一类的 App:标准的 App 类别、能接这类动作的。
- * 不写任何厂商的包名,手机自己说了算。能看到的包由清单里列可启动 App 的 `<queries>` 决定。
+ * Ask the system which apps on this phone handle a given kind: standard app categories, and apps that can take this kind of action.
+ * No vendor package names are written here; the phone decides. Which packages are visible is set by the `<queries>` in the manifest that lists launchable apps.
  */
 class SystemAppKinds(private val context: Context) : AppKindLookup {
     override suspend fun holders(kind: AppKind): List<String> = withContext(Dispatchers.IO) {
@@ -34,7 +35,7 @@ class SystemAppKinds(private val context: Context) : AppKindLookup {
             AppKind.FILES -> if (Build.VERSION.SDK_INT >= 29) listOf(main(Intent.CATEGORY_APP_FILES)) else emptyList()
             AppKind.WEATHER -> if (Build.VERSION.SDK_INT >= 31) listOf(main(Intent.CATEGORY_APP_WEATHER)) else emptyList()
             AppKind.RECORDER -> listOf(Intent(MediaStore.Audio.Media.RECORD_SOUND_ACTION))
-            // 笔记只有角色(ROLE_NOTES),普通 App 查不到别人是不是持有者:交给显示名那一层
+            // Notes only has a role (ROLE_NOTES), and a normal app can't check whether another app holds it: leave it to the display name layer
             AppKind.NOTES -> emptyList()
         }
         val byIntent = intents.flatMap { i -> runCatching { pm.queryIntentActivities(i, 0).map { it.activityInfo.packageName } }.getOrDefault(emptyList()) }

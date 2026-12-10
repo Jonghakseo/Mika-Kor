@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser
 
 import com.wangzan101.mika.core.workspace.AtomicFiles
@@ -14,20 +15,20 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.io.File
 
-/** 最近打开的一页:网址、标题(读不到时为空)、打开的时间。 */
+/** One recently opened page: URL, title (empty when unreadable), time opened. */
 data class RecentPage(val url: String, val title: String, val openedAtMs: Long)
 
 /**
- * 浏览器页的历史记录:用户在 Mika 的浏览器页里打开过的网页,最近的在前,至多 [limit] 条。
- * 同一网址(不计 # 后面的部分)只留一条,再打开时挪到最前、标题换成新的。
- * 起始页只列最近 [START_LIMIT] 条,历史页列全部。
- * 存在 App 私有目录的一个 JSON 文件里;文件坏了就从空表重新开始。
+ * History of the browser page: web pages the user opened in Mika's browser page, newest first, at most [limit].
+ * One entry per URL (ignoring the part after #); opening it again moves it to the front and replaces the title with the new one.
+ * The start page lists only the latest [START_LIMIT]; the history page lists all.
+ * Stored in a JSON file in the app's private directory; if the file is corrupted, starts again from an empty table.
  */
 class RecentPages(dir: File, private val limit: Int = LIMIT, private val clock: () -> Long = System::currentTimeMillis) {
     private val file = File(dir, FILE)
     private val _entries = MutableStateFlow(load())
 
-    /** 最近的在前。 */
+    /** Newest first. */
     val entries: StateFlow<List<RecentPage>> = _entries.asStateFlow()
 
     @Synchronized
@@ -39,7 +40,7 @@ class RecentPages(dir: File, private val limit: Int = LIMIT, private val clock: 
         save((listOf(page) + rest).take(limit))
     }
 
-    /** 当前页标题后到时补上:只改已有的那一条,不挪位置。 */
+    /** Fills in the current page's title when it arrives late: only changes the existing entry, without moving it. */
     @Synchronized
     fun retitle(url: String, title: String) {
         val key = key(url)
@@ -48,7 +49,7 @@ class RecentPages(dir: File, private val limit: Int = LIMIT, private val clock: 
         save(_entries.value.map { if (key(it.url) == key) it.copy(title = t) else it })
     }
 
-    /** 删掉一条;没有这一条时为 false。 */
+    /** Deletes one entry; false when there is no such entry. */
     @Synchronized
     fun remove(url: String): Boolean {
         val key = key(url)
@@ -82,14 +83,14 @@ class RecentPages(dir: File, private val limit: Int = LIMIT, private val clock: 
         _entries.value = list
         file.parentFile?.mkdirs()
         val json = JsonArray(list.map { buildJsonObject { put("url", it.url); put("title", it.title); put("at", it.openedAtMs) } }).toString()
-        // 先写临时文件再改名,写到一半被杀不会留下半个文件
+        // Write a temp file first, then rename, so being killed halfway leaves no half-written file
         AtomicFiles.write(file, json, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
     }
 
     companion object {
-        /** 历史记录最多留这么多条。 */
+        /** History keeps at most this many entries. */
         const val LIMIT = 500
-        /** 起始页「最近打开」只列这么多条。 */
+        /** "Recently opened" on the start page lists only this many. */
         const val START_LIMIT = 10
         private const val FILE = "browser_recent.json"
     }

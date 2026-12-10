@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phonedata
 
 import android.app.Notification
@@ -9,8 +10,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * 通知栏里现有的通知。通知访问权限连着时从监听服务直接拿(和主动能力开没开无关);没连上时由内置助手跑
- * `dumpsys notification --noredact` 拿原文。都拿不到才报错。notices_read(主动能力攒的这两天记录与归纳)照旧在。
+ * Notifications currently in the notification shade. When notification access is connected, they come straight from the listener service (regardless of whether Proactive is on); when it is not connected the built-in helper runs
+ * `dumpsys notification --noredact` to get the raw text. Only when neither works is an error reported. notices_read (the past two days of records and digests collected by Proactive) is still there.
  */
 internal class NotificationData(private val context: Context, private val shell: ShellBroker) {
     suspend fun read(args: JsonObject): JsonObject {
@@ -39,7 +40,7 @@ internal class NotificationData(private val context: Context, private val shell:
         val out = shell.run("dumpsys notification --noredact")?.takeIf { it.first == 0 }?.second
             ?: return failResult("notifications_unavailable",
                 "Mika has no notification access and the built-in helper is not running. Pull down the notification shade on screen instead.")
-        // dumpsys 的格式各家不一:按 NotificationRecord 切段,只挑包名、标题、正文几行
+        // The dumpsys format differs between vendors: split into sections at NotificationRecord and pick only the package name, title and text lines
         val items = out.split("NotificationRecord(").drop(1).mapNotNull { block ->
             val p = Regex("pkg=(\\S+)").find(block)?.groupValues?.get(1) ?: return@mapNotNull null
             val title = Regex("android\\.title=\\S+ \\((.*)\\)").find(block)?.groupValues?.get(1)

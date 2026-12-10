@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.memory
 
 import android.content.Context
@@ -25,7 +26,7 @@ import java.io.File
 import java.security.KeyStore
 import java.util.UUID
 
-/** 一次运行结束后结果卡片下的提示;按运行编号挂到那一问一答上。 */
+/** Notes under the result card after a run ends; attached to that question and answer by run ID. */
 data class RunNotes(
     val conversationId: String,
     val runId: String,
@@ -35,14 +36,14 @@ data class RunNotes(
 )
 
 /**
- * 打开「记忆与技能」的请求(结果卡片上点「看看」):[draftId] 是要看的技能草稿;
- * [import] 是系统分享来的技能文件,进来就打开导入页预览它。
+ * A request to open "Memory & skills" (tapping "Take a look" on a result card): [draftId] is the skill draft to look at;
+ * [import] is a skill file shared from the system, whose preview opens on the import page on arrival.
  */
 data class MemoryOpen(val draftId: String? = null, val import: com.wangzan101.mika.skills.ui.SkillImportRequest? = null)
 
 /**
- * 记忆存储、个人技能、开关与结果卡片提示。由 App 建一份、经 [Owner] 给出:并行的几个任务共用同一个 [MemoryStore],
- * 写入由它自己的锁串行。第一次取用会读盘解密,别在主线程上调。
+ * Memory storage, personal skills, switches and result card notes. Built once by the app and given through [Owner]: several parallel tasks share the same [MemoryStore],
+ * whose own lock serializes writes. The first access reads from disk and decrypts; don't call it on the main thread.
  */
 class MemoryRuntime(context: Context) {
     private val app = context.applicationContext
@@ -57,11 +58,11 @@ class MemoryRuntime(context: Context) {
     private var taskMemoryFile: TaskMemoryFile? = null
     private var taskMemory: TaskMemoryStore? = null
 
-    /** 任务收尾后的学习在这里跑:不随服务退出而取消。 */
+    /** Learning after a task finishes runs here: not cancelled when the service exits. */
     val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val _notes = MutableStateFlow<Map<String, RunNotes>>(emptyMap())
-    /** 运行编号 → 提示;界面据此在结果卡片下显示。 */
+    /** Run ID -> notes; the UI shows them under the result card from this. */
     val notes: StateFlow<Map<String, RunNotes>> = _notes.asStateFlow()
 
     private val _open = MutableStateFlow<MemoryOpen?>(null)
@@ -72,8 +73,8 @@ class MemoryRuntime(context: Context) {
     fun publish(n: RunNotes) = _notes.update { it + (n.runId to n) }
 
     /**
-     * 记忆条目,给结果卡片现取提示文字。第一次取用时在后台读盘解密,读出之前是空的;
-     * 之后跟着存储变。
+     * Memory items, for result cards to get note text on the fly. On first access it reads from disk and decrypts in the background, and is empty until read;
+     * after that it follows the store.
      */
     fun items(): StateFlow<List<MemoryItem>> {
         val out = MutableStateFlow<List<MemoryItem>>(emptyList())
@@ -87,7 +88,7 @@ class MemoryRuntime(context: Context) {
     @Synchronized fun store(): MemoryStore =
         store ?: MemoryStore(
             file(), System::currentTimeMillis, { UUID.randomUUID().toString() },
-            // 每次保存时现读开关:用户在页面上一改就生效
+            // The switch is read fresh on each save: a change the user makes on the page takes effect immediately
             inferenceAllowed = { settings().switches.value.inferMemories },
         ).also { store = it }
 
@@ -112,7 +113,7 @@ class MemoryRuntime(context: Context) {
     @Synchronized fun taskMemory(): TaskMemoryStore =
         taskMemory ?: TaskMemoryStore(taskMemoryFile(), System::currentTimeMillis, { UUID.randomUUID().toString() }).also { taskMemory = it }
 
-    /** 「全部清除」:记忆、另存的坏文件、个人技能与草稿都删掉,并重建记忆密钥;对话里的记忆提示也去掉。 */
+    /** "Clear all": deletes memories, corrupt files set aside, personal skills and drafts, and rebuilds the memory key; memory notes in conversations are removed too. */
     @Synchronized fun wipeAll() {
         store().clearAll()
         file().wipe()
@@ -126,14 +127,14 @@ class MemoryRuntime(context: Context) {
         _notes.update { m -> m.mapValues { (_, n) -> n.copy(skillNotes = emptyList()) } }
     }
 
-    /** 删掉了这些记忆([ids] 为 null = 全部):结果卡片和对话文件里不再提它们。 */
+    /** These memories were deleted ([ids] null = all): result cards and conversation files no longer mention them. */
     fun stripMemory(ids: Set<String>?) {
         fun keep(id: String) = ids != null && id !in ids
         _notes.update { m -> m.mapValues { (_, n) -> n.copy(memoryNotes = n.memoryNotes.filter { keep(it.memoryId) }, usedMemory = n.usedMemory.filter(::keep)) } }
         runCatching { ConversationStore.shared(app).stripMemory(ids) }
     }
 
-    /** 给出进程里那一份的 Application。 */
+    /** The Application that provides the single instance in the process. */
     interface Owner {
         val memory: MemoryRuntime
     }

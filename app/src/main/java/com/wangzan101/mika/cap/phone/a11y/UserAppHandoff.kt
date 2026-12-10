@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import android.content.Intent
@@ -10,14 +11,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * 用户屏幕上正开着的 App:默认把它的任务整个挪进 Mika 的屏接着做(停在用户那一页,不重新打开);
- * 挪不动时退回照常在 Mika 的屏上打开同一个 App(和以前一样)。做完由 [present] 挪回用户的屏、放在最上面。
+ * The app currently open on the user's screen: by default its whole task is moved onto Mika's screen to continue (staying on the user's page, not reopened);
+ * when it can't be moved, fall back to opening the same app on Mika's screen as usual (as before). When done, [present] moves it back onto the user's screen, on top.
  */
 internal class UserAppHandoff(private val screen: AndroidScreen) {
-    /** 从用户屏上接过来的任务;[present] 只挪它。 */
+    /** The task taken over from the user's screen; [present] moves only this one. */
     @Volatile private var adopted: Int = -1
 
-    /** 只认当前默认桌面:设置等 App 也挂着 HOME(开机兜底页),全列出来会把它们当成桌面。 */
+    /** Only accepts the current default launcher: Settings and other apps also register HOME (as the fallback home page during boot, FallbackHome); listing them all would treat them as launchers. */
     private fun launchers(): Set<String> = setOfNotNull(
         screen.a11y.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
             ?.activityInfo?.packageName,
@@ -37,7 +38,7 @@ internal class UserAppHandoff(private val screen: AndroidScreen) {
         val id = screen.display.get().displayId
         val moved = runCatching { shell.moveTask(task, id) }.getOrDefault(false)
         if (!moved) {
-            // 挪不动(系统不让、任务刚没了):退回今天的做法,在 Mika 的屏上打开同一个 App
+            // Can't be moved (the system refuses, the task just went away): fall back to today's approach and open the same app on Mika's screen
             return@withContext when (val r = screen.openApp(pkg, false)) {
                 is ActionResult.Ok -> r.copy(hint = "Could not take over the user's own window, so $pkg was opened fresh on Mika's screen; it may not be on the page the user was on.")
                 else -> r
@@ -57,7 +58,7 @@ internal class UserAppHandoff(private val screen: AndroidScreen) {
         val target = screen._target.value
         val task = target?.taskId?.takeIf { it >= 0 } ?: adopted.takeIf { it >= 0 }
             ?: return@withContext ActionResult.Failed(NOTHING_TO_PRESENT, "No app is open on Mika's screen to hand over.")
-        // 先放下目标,免得「目标被挪走」的看守把它又拉回来
+        // Drop the target first, so the "target moved away" watcher doesn't pull it back
         screen._target.value = null
         screen.targetPackage = null
         if (!runCatching { screen.shell.moveTask(task, Display.DEFAULT_DISPLAY) }.getOrDefault(false)) {

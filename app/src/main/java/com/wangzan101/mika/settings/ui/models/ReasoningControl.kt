@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui.models
 
 import androidx.compose.foundation.clickable
@@ -39,7 +40,7 @@ import androidx.compose.ui.draw.clip
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 每个用途自己的档位;跟随主模型时说明继承,显式选同一个模型仍能独立设置。 */
+/** Each role has its own level; when following the main model, says it is inherited; a role that explicitly picks the same model can still be set independently. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ReasoningControl(ui: ModelSetupUi, role: ModelRole, modifier: Modifier = Modifier, onSelect: (String?) -> Unit) {
@@ -63,7 +64,7 @@ internal fun ReasoningControl(ui: ModelSetupUi, role: ModelRole, modifier: Modif
         text = {
             val c = MikaTheme.colors
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                // 档位是一组单选,放在浅底块里;说明收成下面的小字
+                // The levels are a single-choice group in a light block; the explanation goes in the small text below
                 Column(Modifier.fillMaxWidth().clip(MikaShapes.Button).background(c.fill)) {
                     (listOf<String?>(null) + options.levels).forEachIndexed { i, effort ->
                         RadioRow(reasoningLabel(effort), selected == effort, {
@@ -84,7 +85,7 @@ internal fun ReasoningControl(ui: ModelSetupUi, role: ModelRole, modifier: Modif
     )
 }
 
-/** 卡片下方的轻量设置入口：没有额外表格或底色，保留足够的点击高度。 */
+/** Lightweight settings entry point below the card: no extra table or background, keeps enough tap height. */
 @Composable
 internal fun ModelOptionButton(text: String, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(

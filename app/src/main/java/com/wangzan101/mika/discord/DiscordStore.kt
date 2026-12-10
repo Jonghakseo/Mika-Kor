@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.discord
 
 import android.content.Context
@@ -31,7 +32,7 @@ data class DiscordAccount(
 
 @Serializable
 private data class DiscordState(
-    /** 每个对话最近一条用户消息:回复时引用它,让回复挂在那条消息下面。 */
+    /** The latest user message of each conversation: replies quote it, so the reply hangs under that message. */
     val recentSources: Map<String, String> = emptyMap(),
     val pending: List<PendingChannelMessage> = emptyList(),
     val acknowledgedMessages: List<String> = emptyList(),
@@ -45,7 +46,7 @@ private data class DiscordUnlockGrant(
     val dmChannelId: String = "",
 )
 
-/** Discord 账号(加密)、收件箱记录(待处理 + 已确认的消息 id)和远程解锁授权。 */
+/** Discord account (encrypted), inbox records (pending + acknowledged message ids) and remote unlock authorization. */
 class DiscordStore internal constructor(
     private val dir: File,
     private val cipher: KeyCipher,
@@ -65,12 +66,12 @@ class DiscordStore internal constructor(
 
     private var state = readState()
 
-    /** 群里 @Mika 的开关;主人是绑定的那个用户。 */
+    /** Toggle for @Mika in groups; the owner is the bound user. */
     val groups = ChannelGroups(File(dir, "group_policy.json")) { _account.value?.ownerUserId }
 
     @Synchronized fun current(): DiscordAccount? = _account.value
 
-    /** 换了主人或机器人就从空收件箱重新开始;同一账号重新绑定保留未处理的消息。 */
+    /** When the owner or bot changes, start over from an empty inbox; rebinding the same account keeps unhandled messages. */
     @Synchronized fun saveAccount(account: DiscordAccount) {
         val previous = _account.value
         if (previous == null || previous.ownerUserId != account.ownerUserId || previous.botUserId != account.botUserId) {
@@ -93,7 +94,7 @@ class DiscordStore internal constructor(
         return acc.ownerUserId == userId && acc.dmChannelId == channelId
     }
 
-    /** 已绑定、打开着,且是主人的私信对话,或群聊开关还让收的群里那一方。 */
+    /** Bound, turned on, and either the owner's DM conversation or the party in a group that the group chat toggle still allows. */
     @Synchronized fun accepts(peer: ChannelPeer): Boolean {
         val acc = _account.value ?: return false
         if (!acc.enabled || peer.channelId != DiscordChannel.ID) return false
@@ -148,7 +149,7 @@ class DiscordStore internal constructor(
 
     @Synchronized fun pending(): List<PendingChannelMessage> = state.pending
 
-    /** 主人私信里已落盘的最大消息编号,频道消息不会推进私信补收。 */
+    /** The highest message ID already written to disk in the owner's DMs; channel messages do not advance the DM catch-up. */
     @Synchronized fun catchUpCursor(): String? = state.dmHistoryCursor
 
     @Synchronized fun acknowledge(messageId: String, privateMessage: Boolean = false) {
@@ -187,7 +188,7 @@ class DiscordStore internal constructor(
         val lastDm = _account.value?.let { saved.recentSources["${it.ownerUserId}:${it.dmChannelId}"] }
             ?.takeIf { it in saved.acknowledgedMessages }
         val privateIds = saved.pending.filter { it.peer.group == null }.map { it.messageId } + listOfNotNull(lastDm)
-        // 较旧的确认记录没有来源;找不到已落盘的私信时,保留旧的补收起点,避免重放任务。
+        // Older acknowledgement records have no source; when no DM written to disk is found, keep the old catch-up starting point to avoid replaying tasks.
         saved.copy(dmHistoryCursor = privateIds.maxWithOrNull(MESSAGE_ORDER)
             ?: (saved.acknowledgedMessages + saved.pending.map { it.messageId }).maxWithOrNull(MESSAGE_ORDER))
     }.getOrElse { DiscordState() }

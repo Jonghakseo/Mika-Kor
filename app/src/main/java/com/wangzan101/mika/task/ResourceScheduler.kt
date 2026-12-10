@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.cap.web.TabBudget
@@ -8,20 +9,20 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.locks.ReentrantLock
 
-/** 进程内的共享资源入口。TaskCenter 管运行队列，这里管运行之间会互相争用的资源。 */
+/** In-process entry point for shared resources. TaskCenter manages the run queue; this class manages resources that runs compete for. */
 class ResourceScheduler(
     val tabBudget: TabBudget = TabBudget(),
     val takeoverQueue: TakeoverQueue = TakeoverQueue(),
     val clipboard: ReentrantLock = ReentrantLock(true),
 ) {
-    /** App(包名,另一份用户的写成「包名@用户」)→ 占着它的任务。 */
+    /** App (package name; a copy in another user is written as "package name@user") -> the task holding it. */
     private val apps = HashMap<String, String>()
-    /** 正在等别的任务放开 App 的任务 → 它等的那个 App。 */
+    /** Task waiting for another task to release an app -> the app it is waiting for. */
     private val waiting = HashMap<String, String>()
-    /** 有任务放开了它占着的 App 就加一:等着的任务据此马上再看一眼,不用等到下一次轮询。 */
+    /** Incremented whenever a task releases an app it held: waiting tasks look again right away instead of waiting for the next poll. */
     private val released = MutableStateFlow(0L)
 
-    /** 占用与检查在同一把锁里；App 已被另一任务释放或关闭时允许接管。 */
+    /** Reserving and checking happen under the same lock; taking over is allowed when the app has been released or closed by the other task. */
     @Synchronized
     fun reserveApp(packageName: String, owner: String, holderActive: (String) -> Boolean, stillUsed: () -> Boolean): Boolean {
         if (!appFree(packageName, owner, holderActive, stillUsed)) return false
@@ -29,7 +30,7 @@ class ResourceScheduler(
         return true
     }
 
-    /** [owner] 此刻能不能占 [packageName]:没人占、自己占着、占着的任务已经不在或不再用它([stillUsed] 为假)。只查不占。 */
+    /** Whether [owner] can take [packageName] at this moment: nobody holds it, it holds it itself, or the holding task is gone or no longer uses it ([stillUsed] is false). Only checks, does not take. */
     @Synchronized
     fun appFree(packageName: String, owner: String, holderActive: (String) -> Boolean, stillUsed: () -> Boolean): Boolean {
         val holder = apps[packageName]
@@ -44,12 +45,12 @@ class ResourceScheduler(
     @Synchronized fun appHolder(packageName: String): String? = apps[packageName]
 
     /**
-     * [owner] 等 [packageName] 被放开,最多 [timeoutMs]。[free] 是调用方的完整判断(登记之外还看别的屏上有没有它),
-     * 每 [pollMs] 看一次,有任务放开 App 时马上再看。只等不占:等到了调用方自己再去占、去开。
+     * [owner] waits for [packageName] to be released, for at most [timeoutMs]. [free] is the caller's full check (besides the registry it also looks at whether the app is on another screen);
+     * it looks every [pollMs], and again right away when a task releases an app. Only waits, does not take: once it is free, the caller takes and opens it itself.
      *
-     * 互相等的不等:占着它的任务(顺着「谁在等谁手里的 App」一路找下去)最后在等 [owner] 手里的 App 时,
-     * 返回 [AppWait.WouldDeadlock];查与登记在同一把锁里,两个任务同时开始等时后来的那个看得见先来的。
-     * [holderActive] 认占着的任务还在不在(不在的不算占着)。
+     * No waiting on each other: when the task holding it (following "who is waiting for an app held by whom" all the way down) ends up waiting for an app held by [owner],
+     * returns [AppWait.WouldDeadlock]; checking and registering happen under the same lock, so when two tasks start waiting at once, the later one sees the earlier one.
+     * [holderActive] tells whether the holding task still exists (one that is gone does not count as holding).
      */
     suspend fun awaitApp(
         packageName: String, owner: String, timeoutMs: Long,
@@ -79,7 +80,7 @@ class ResourceScheduler(
         waiting.remove(owner)
     }
 
-    /** 从 [packageName] 的占用者起,顺着「它在等谁手里的 App」往下找,绕回 [owner] 就是互相等。 */
+    /** Starting from the holder of [packageName], follow "whose app is it waiting for" down the chain; getting back to [owner] means they are waiting on each other. */
     private fun wouldDeadlock(owner: String, packageName: String, holderActive: (String) -> Boolean): Boolean {
         fun holderOf(pkg: String) = apps[pkg]?.takeIf(holderActive)
         var holder = holderOf(packageName)?.takeIf { it != owner } ?: return false
@@ -93,7 +94,7 @@ class ResourceScheduler(
     }
 
     private companion object {
-        /** 别的屏上的 App 自己关掉不会通知这里:隔这么久再看一眼。 */
+        /** An app on another screen closing by itself does not notify this class: look again after this long. */
         const val POLL_MS = 1_000L
     }
 }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.slack
 
 import android.util.Log
@@ -23,8 +24,8 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /**
- * Slack 渠道:私信只收主人在和应用的私信里发的消息;频道里只收 @Mika 的消息(app_mention),而且要群聊开关让收
- * ([SlackStore.groups])。收件规则(提问编号、停止、图片收不下来)走共用的 [ChannelInbox],和微信、Telegram、Discord 一致。
+ * Slack channel: in DMs it only takes messages the owner sends in their DM with the app; in channels it only takes messages that @Mika (app_mention), and only when the group chat switch allows it
+ * ([SlackStore.groups]). Inbox rules (question IDs, stop, images that can't be received) go through the shared [ChannelInbox], the same as WeChat, Telegram and Discord.
  */
 class SlackChannel(
     private val api: SlackApi,
@@ -68,14 +69,14 @@ class SlackChannel(
                             Log.w(TAG, "Skipping unverified outbound Slack image: ${delivery.uri}")
                             return@withContext SendOutcome.Failed
                         }
-                        // 本地读图出错:肯定没发出去
+                        // Reading the image locally failed: it was certainly not sent
                         val bytes = try { images.read(peer, delivery) } catch (e: CancellationException) { throw e }
                         catch (e: Exception) {
                             Log.w(TAG, "Failed to read outbound Slack image", e)
                             return@withContext SendOutcome.Failed
                         }
                         val fileName = delivery.name.ifBlank { delivery.uri.substringAfterLast('/') }.ifBlank { "image.jpg" }
-                        // 和文字落在同一处:频道里那一轮的图片也挂进消息列
+                        // Lands in the same place as the text: images of a turn in a channel are also attached to the thread
                         api.uploadImage(account.botToken, targetOf(peer), bytes, fileName, threadTs = threadTs)
                     }
 
@@ -98,12 +99,12 @@ class SlackChannel(
         return api.postMessage(account.botToken, targetOf(peer), body, threadTs)
     }
 
-    /** 发到哪个 Slack 会话:群里那一轮回到那个频道(挂在 @Mika 那条消息的消息列里),私聊回到私信。 */
+    /** Which Slack conversation to send to: a turn in a group goes back to that channel (in the thread of the @Mika message), a private chat goes back to the DM. */
     private fun targetOf(peer: ChannelPeer): String = peer.group ?: peer.threadId
 
     /**
-     * 这条消息是谁、在哪说的,以及要办的事(频道里去掉 @Mika 之后的那段)。私信要是主人的;
-     * 频道里要 @ 到 Mika、开关让收,还得带了点东西(只 @ 一下不算)。都不是时为 null,这条什么也不做。
+     * Who sent this message and where, and the task to do (in a channel, the part left after removing @Mika). A DM must be from the owner;
+     * in a channel it must @ Mika, the switch must allow it, and it must carry something (a bare @ does not count). Null when none of this applies, and nothing is done for the message.
      */
     private fun addressed(message: SlackMessage, account: SlackAccount): Pair<ChannelPeer, String>? = when (message.channelType) {
         "im" -> ChannelPeer(ID, message.userId, message.channelId) to message.text.trim()
@@ -116,7 +117,7 @@ class SlackChannel(
         else -> null
     }
 
-    /** 只验证和落盘，成功返回后 Socket 才确认。下载和投递留给收件协程。 */
+    /** Only verify and persist to disk; the Socket acknowledges only after this returns successfully. Downloading and delivery are left to the inbox coroutine. */
     internal fun stageIncoming(message: SlackMessage, account: SlackAccount) {
         if (message.userId == account.botUserId) return
         val (peer, text) = addressed(message, account) ?: return
@@ -127,15 +128,15 @@ class SlackChannel(
     }
 
     /**
-     * 重连后补收离线期间漏掉的主人消息:取上次收过的那条之后的私信历史,走和实时消息同一个入口
-     * ([stageIncoming]),按 ts 去重。只有消息列外的消息(Slack 的历史接口不含列里的回复)。
+     * After reconnecting, catch up on owner messages missed while offline: fetch the DM history after the last received message, through the same entry point as live messages
+     * ([stageIncoming]), deduplicated by ts. Only messages outside threads (Slack's history API does not include replies inside threads).
      */
     internal suspend fun catchUp(account: SlackAccount, after: String? = store.catchUpCursor()) {
         if (after == null) return
         for (message in api.historyAfter(account.botToken, account.dmChannelId, after)) stageIncoming(message, account)
     }
 
-    /** 连上后先重投未确认的消息，再处理还没下载附件的事件；网络切换时两个收件协程串行。 */
+    /** After connecting, first redeliver unacknowledged messages, then handle events whose attachments haven't been downloaded yet; on a network switch the two inbox coroutines run one after the other. */
     internal suspend fun drainIncoming(account: SlackAccount, replayPending: Boolean = false) = inboxLock.withLock {
         val input = sink ?: return@withLock
         if (replayPending) {
@@ -164,7 +165,7 @@ class SlackChannel(
         } else if (!hasImages) {
             PendingChannelMessage(
                 message.eventId, peer, text,
-                // 在消息列里回复,相当于引用了那一列的消息
+                // Replying in a thread is like quoting that thread's message
                 replyToAskId = inbox.textReplyTo(askId, text, quotesMessage = message.threadTs != null),
                 requireMatchingAsk = false,
             )
@@ -173,7 +174,7 @@ class SlackChannel(
                 val saved = images.saveIncoming(account.botToken, message, peer, imageDownloadLimit())
                 if (saved.isEmpty()) throw IOException("No Slack image could be saved")
                 if (askId != null && inbox.inputAskId(peer.threadId) != askId) {
-                    // 收图期间提问换了:这条不再是那个提问的回答,只确认收下
+                    // The question changed while receiving the images: this message is no longer the answer to that question; only acknowledge it
                     store.discard(incoming, account)
                     return
                 }

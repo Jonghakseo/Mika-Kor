@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import androidx.compose.runtime.getValue
@@ -26,22 +27,22 @@ import kotlinx.coroutines.withTimeoutOrNull
 import com.wangzan101.mika.capsule.CapsuleController.Companion.IME_GONE_MS
 import com.wangzan101.mika.capsule.CapsuleController.Companion.IME_POLL_MS
 
-// 胶囊:输入框、发送与截屏附图
-/** 点了输入框:这时才让浮层能接收键盘,输入法对着它弹出。 */
+// Capsule: composer, sending and screenshot attachments
+/** The composer was tapped: only now does the overlay accept the keyboard, and the IME pops up for it. */
 internal fun CapsuleController.openInput() {
     if (inputUi.open) return
     cardWindow?.setFocusable(true)
     inputUi = inputUi.copy(open = true)
 }
 
-/** 收起输入框,立刻把焦点还给下面的 App。 */
+/** Close the composer and give focus back to the app below right away. */
 internal fun CapsuleController.closeInput() {
     if (!inputUi.open) return
     inputUi = inputUi.copy(open = false)
     cardWindow?.setFocusable(false)
 }
 
-/** 返回键:先收起输入框,再关放大的画面,最后收起卡片。在填常用任务的空([FillCard])时直接收起卡片,和点外面一样。 */
+/** Back key: first close the composer, then close the zoomed screen image, finally collapse the card. While filling in a saved task's blanks ([FillCard]) it collapses the card directly, the same as tapping outside. */
 internal fun CapsuleController.back() {
     when {
         savedFill != null && expanded -> collapse()
@@ -51,18 +52,18 @@ internal fun CapsuleController.back() {
     }
 }
 
-/** 放大或关掉画面;放大时卡片不能拖(没有标题栏)。 */
+/** Zoom the screen image in or out; while zoomed the card cannot be dragged (there is no title bar). */
 internal fun CapsuleController.zoom(on: Boolean) {
     zoomed = on
     applyDrag()
 }
 
 /**
- * 发出输入框里的话,和在对话页里发的走同一条路(都记进那个对话):在跑、等条件时插话给它,
- * Mika 问你时作为回答,办完后在同一个对话里接着说,空闲时接着最近的对话或开新对话;后两种之后卡片跟着那个对话的任务看回答。
+ * Send the text in the composer, the same path as sending in the chat screen (both are recorded in that conversation): while running or waiting on a condition it steers the task,
+ * when Mika asks you it is the answer, after the task is done it continues in the same conversation, and when idle it continues the most recent conversation or starts a new one; after the last two, the card follows that conversation's task to show the answer.
  */
 internal fun CapsuleController.send() {
-    // 暂停了 Mika:输入框里的话原样留着,不清掉、不发,恢复后还能接着发
+    // Mika is paused: the text in the composer is kept as is, not cleared and not sent, so it can still be sent after resuming
     if (sendBlocked()) return
     val text = inputUi.draft.trim()
     val shot = inputUi.screen?.shot
@@ -76,7 +77,7 @@ internal fun CapsuleController.send() {
     refresh()
 }
 
-/** 暂停了 Mika、或在教 Mika 时不发:提示一句,返回 true。 */
+/** Do not send while Mika is paused or while teaching Mika: show a short hint and return true. */
 internal fun CapsuleController.sendBlocked(): Boolean {
     val app = context.applicationContext as? com.wangzan101.mika.MikaApp
     if (com.wangzan101.mika.settings.MikaPause.get(context).paused()) {
@@ -90,7 +91,7 @@ internal fun CapsuleController.sendBlocked(): Boolean {
     return false
 }
 
-/** 按输入框此刻交给谁([kind])发出 [text];开始说时进 [conversationId](为 null 时新开一个)。 */
+/** Send [text] to whoever the composer currently hands to ([kind]); when starting to talk, it goes into [conversationId] (a new one is opened when null). */
 internal fun CapsuleController.submit(c: CardView, kind: CardInputKind, text: String, conversationId: String?, mode: FollowUpMode = FollowUpMode.Steer) {
     val run = when (c) {
         is CardView.Detail -> c.run.run
@@ -109,15 +110,15 @@ internal fun CapsuleController.submit(c: CardView, kind: CardInputKind, text: St
         CardInputKind.Continue -> run?.let { startIn(it.conversationId, text) }
         CardInputKind.Start -> {
             startIn(conversationId ?: ConversationStore.shared(context).newConversation(), text)
-            // 扇形入口指定的那张用完了:卡片接着 [follow] 看回答
+            // The card pinned by the arc shortcut is used up: the card follows [follow] to show the answer
             pinned = null
         }
     }
 }
 
 /**
- * 截下的屏幕连同附言 [words] 发出:先存进这句话要去的那个对话(新对话这时就定下编号),
- * 再写成带屏幕的一句话([UserScreenMessage])照常发出;存不下就不发。
+ * Send the captured screen together with the note [words]: first save it into the conversation this message goes to (a new conversation gets its ID at this point),
+ * then write it as a message with a screen ([UserScreenMessage]) and send as usual; if it cannot be saved, nothing is sent.
  */
 internal fun CapsuleController.deliver(c: CardView, kind: CardInputKind, shot: CapturedScreen, words: String, mode: FollowUpMode = FollowUpMode.Steer) =
     UserScreenSend.send(
@@ -130,10 +131,10 @@ internal fun CapsuleController.deliver(c: CardView, kind: CardInputKind, shot: C
     }
 
 /**
- * 读屏的「发送屏幕」操作:展开 [expand] 会打开的那张卡片,把此刻的屏幕挂到现有输入框的预览上。
- * 这里只截屏和填 [PendingScreen],不保存进对话、不提交;用户检查预览后按现有发送键,才由 [send] 调 [deliver]。
- * 那张卡片没有输入框(要你接管、同意)时没有地方预览,就和 [expand] 一样只展开。
- * 扇形的「问这一屏」给了 [into]:就是那张聊天卡片(有任务在进行时是新对话,见 [launchTarget]),不再按 [CapsuleCards.of] 挑。
+ * The screen reader's "Send your current screen to Mika" action: open the card that [expand] would open and attach the current screen to the preview of the existing composer.
+ * This only captures the screen and fills [PendingScreen]; it does not save into the conversation or submit. Only after the user checks the preview and presses the existing send key does [send] call [deliver].
+ * When that card has no composer (needs you to take over or approve) there is nowhere to preview, so it only expands, the same as [expand].
+ * The arc's "Ask about this screen" passes [into]: that chat card (a new conversation while a task is in progress, see [launchTarget]), instead of picking by [CapsuleCards.of].
  */
 internal fun CapsuleController.previewScreen(into: CardView.Chat? = null) {
     val v = view ?: return
@@ -155,7 +156,7 @@ internal fun CapsuleController.previewScreen(into: CardView.Chat? = null) {
     }
 }
 
-/** 卡片里的截屏按钮:截下来挂在输入框上面,补不补一句都行。 */
+/** Screenshot button in the card: capture and attach it above the composer; adding a sentence is optional. */
 internal fun CapsuleController.captureForCard() {
     if (capturing) return
     scope.launch {
@@ -166,9 +167,9 @@ internal fun CapsuleController.captureForCard() {
 }
 
 /**
- * 藏起 Mika 自己的全部浮层后截下主屏。普通截屏截完就把浮层放回来;
- * 区域截图要拿着这一帧去框选,[keepHidden] 时由返回的 [FreshShot.conceal] 负责恢复。
- * 前台是 Mika 自己、没授权、截不到时为 null,浮层已经恢复。
+ * Hide all of Mika's own overlays, then capture the main screen. A normal screenshot puts the overlays back right after capturing;
+ * region capture needs this frame for selecting, so with [keepHidden] the returned [FreshShot.conceal] is responsible for restoring them.
+ * Null when Mika itself is in the foreground, permission is missing, or the capture fails; the overlays are already restored then.
  */
 internal suspend fun CapsuleController.takeFreshShot(keepHidden: Boolean): FreshShot? {
     val service = windowOn ?: return null
@@ -186,7 +187,7 @@ internal suspend fun CapsuleController.takeFreshShot(keepHidden: Boolean): Fresh
     val conceal = service.overlays().conceal()
     var keep = false
     try {
-        // 扇形刚收起时可能还在屏幕上;conceal 把还显示的窗口藏起来后,等它们真的下去再截
+        // The arc may still be on screen right after it collapses; after conceal hides the windows still shown, wait until they are really gone before capturing
         awaitOverlaysGone(listOf(arcWindow, window, cardWindow, panelWindow))
         service.overlays().awaitFrames()
         if (MainScreenCapture.sourcePackages(service) != sources || sources.any { !store.current().canShare(it) }) return null
@@ -204,8 +205,8 @@ internal suspend fun CapsuleController.takeFreshShot(keepHidden: Boolean): Fresh
 }
 
 /**
- * 截下用户此刻的屏幕:输入框开着先收起(等输入法下去),浮层藏起来、真的从屏幕上下去了再截,截完马上出来、一颗上闪一下;
- * 再在后台整理屏上的字。前台是 Mika 自己、截不到时为 null。
+ * Capture the user's current screen: if the composer is open, close it first (wait for the IME to go down); hide the overlays and capture only once they are really off the screen, come back right after, and flash once on the ball;
+ * then tidy up the on-screen text in the background. Null when Mika itself is in the foreground or the capture fails.
  */
 internal suspend fun CapsuleController.captureScreen(): CapturedScreen? {
     val service = windowOn ?: return null
@@ -227,7 +228,7 @@ internal suspend fun CapsuleController.captureScreen(): CapturedScreen? {
     }
 }
 
-/** 一次静默截屏。[conceal] 非空时浮层还藏着,用完要恢复。 */
+/** One silent screenshot. When [conceal] is non-null the overlays are still hidden and must be restored after use. */
 internal class FreshShot(
     val sources: Set<String>,
     val area: com.wangzan101.mika.cap.phone.a11y.OverlayArea,
@@ -237,8 +238,8 @@ internal class FreshShot(
 )
 
 /**
- * 在对话 [conversationId] 里开始说 [text];别的任务在跑时排上,不丢。卡片接着跟这个对话;
- * 空闲卡片也改成接着这个对话(新开的对话标题就是这句话),并把它记为当前对话,下次展开重读空闲卡片时还是它。
+ * Start saying [text] in conversation [conversationId]; when another task is running it is queued, not lost. The card keeps following this conversation;
+ * the idle card also switches to continuing this conversation (a newly opened conversation's title is this message), and it is recorded as the current conversation, so it is still the one when the idle card is reread on the next expand.
  */
 internal fun CapsuleController.startIn(conversationId: String, text: String) {
     TaskService.start(context, text, conversationId)

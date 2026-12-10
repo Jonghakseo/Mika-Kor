@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import androidx.compose.foundation.layout.Column
@@ -17,12 +18,12 @@ import com.wangzan101.mika.ui.components.RadioRow
 import com.wangzan101.mika.ui.theme.MikaTheme
 import java.text.NumberFormat
 
-/** 设置与运行记录里都显示完整数字，避免紧凑格式把预算四舍五入成另一个值。 */
+/** Settings and run records both show the full number, so a compact format doesn't round the budget into a different value. */
 internal fun tokenBudgetNumber(value: Long): String = NumberFormat.getIntegerInstance().format(value)
 
 /**
- * 每任务和每服务商共用的预算选择：不限、预设，或范围内的自定义整数。
- * 主动能力的每日预算没有「不限」([unlimited] 为 false),预设档位另给([presets])。
+ * Budget picker shared by per-task and per-provider budgets: unlimited, a preset, or a custom integer within range.
+ * Proactive's daily budget has no "No limit" ([unlimited] is false), and its preset levels are given separately ([presets]).
  */
 @Composable
 internal fun TokenBudgetDialog(

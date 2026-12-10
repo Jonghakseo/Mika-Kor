@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import android.graphics.Bitmap
@@ -6,12 +7,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flow
 
-/** 卡片上的小画面每秒最多几张。 */
+/** Maximum frames per second for the small view on the card. */
 const val PREVIEW_FPS = 5
 
 /**
- * 卡片小画面要推的帧:每 [intervalMs] 至多一张,中间来的只留最新的;和上一张推过的一样([same])就不推。
- * 只在卡片展开时收,收起时取消,不收就不推。
+ * Frames to push to the card's small view: at most one per [intervalMs], keeping only the latest of those arriving in between; one identical to the last pushed ([same]) is not pushed.
+ * Collected only while the card is expanded and cancelled when it collapses; nothing is pushed when not collected.
  */
 fun <T : Any> Flow<T>.previewFrames(intervalMs: Long = 1_000L / PREVIEW_FPS, same: (T, T) -> Boolean = { a, b -> a === b }): Flow<T> = flow {
     var last: T? = null
@@ -25,8 +26,8 @@ fun <T : Any> Flow<T>.previewFrames(intervalMs: Long = 1_000L / PREVIEW_FPS, sam
 }
 
 /**
- * 新的一帧和上一张一样(同一张图,或尺寸相同、像素都相同)就不推:网页画面每次给的是新拷贝。
- * 虚拟屏那边旧帧会被回收,所以先看 [Bitmap.isRecycled],别拿回收了的图去比像素。
+ * A new frame identical to the last one (the same bitmap, or same size with all pixels equal) is not pushed: the web page view gives a new copy every time.
+ * On the virtual display side old frames get recycled, so check [Bitmap.isRecycled] first and never compare pixels of a recycled bitmap.
  */
 fun sameFrame(a: Bitmap, b: Bitmap): Boolean =
     a === b || !a.isRecycled && !b.isRecycled && a.width == b.width && a.height == b.height && a.sameAs(b)

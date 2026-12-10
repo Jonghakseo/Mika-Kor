@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import android.annotation.SuppressLint
@@ -9,9 +10,9 @@ import android.os.Parcel
 import android.util.Log
 
 /**
- * 只在有虚拟屏时监听任务方向、窗口大小变化;不读应用内容,不改变任务焦点。
- * 注册不上任务监听时退回每 [POLL_MS] 扫一次,只在 [active](还有 Mika 的屏)为真时扫;
- * 屏放完后由 [close] 停下,[active] 变假时轮询也自己停。
+ * Only listens for task orientation and window size changes while a virtual display exists; does not read app content and does not change task focus.
+ * When the task listener can't be registered, falls back to scanning every [POLL_MS], and only scans while [active] (Mika still has a display) is true;
+ * stopped by [close] once the displays are released, and the polling also stops by itself when [active] turns false.
  */
 @SuppressLint("PrivateApi")
 internal class DisplayOrientationWatch(

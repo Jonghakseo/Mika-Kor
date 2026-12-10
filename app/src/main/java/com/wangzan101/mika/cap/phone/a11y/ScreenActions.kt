@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import android.graphics.Rect
@@ -14,8 +15,8 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 /**
- * 点 / 滑 / 滚 / 返回等动作:下发触摸、点击、滚动、按键,并核对结果。
- * 共享 [AndroidScreen] 的字段与方法经 [screen] 后向引用访问。
+ * Actions such as tap / swipe / scroll / back: dispatches touches, clicks, scrolls and keys, and checks the result.
+ * Shared fields and methods of [AndroidScreen] are accessed through the back-reference [screen].
  */
 internal class ScreenActions(private val screen: AndroidScreen) {
 
@@ -25,14 +26,14 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         SystemCommandResult(result.getInt("exitCode", -1), result.getString("output").orEmpty())
     }
 
-    // ---------- 动作 ----------
+    // ---------- Actions ----------
 
     suspend fun tapRef(ref: String, snapshotId: String): ActionResult = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
         val (node, relocatedTo) = screen.resolve(ref, snapshotId) ?: return@withContext ActionResult.Failed("ref_expired")
         val target = screen.ancestorOrSelf(node) { screen.isClickableTarget(it) }
         val rect = Rect().also(node::getBoundsInScreen)
-        // 落点附近的画面也看一眼:勾上个复选框这种小变化,整屏的粗格子看不出来
+        // Also take a look at the image near the touch point: a small change like ticking a checkbox can't be seen in the coarse grid of the whole screen
         val spot = rect.centerX() to rect.centerY()
         val touchFallback: suspend (AndroidScreen.EventClock) -> Boolean = { clock ->
             clock.mark()
@@ -65,7 +66,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         screen.verified { doubleTapAt(screen.pacing.near(x, y)) }
     }
 
-    /** 长按编号:有控件自己的长按动作就发,没有就在控件中心原地按住 [holdMs]。 */
+    /** Long-presses a ref: if the control has its own long-click action, send that; otherwise hold in place at the control's center for [holdMs]. */
     suspend fun longPressRef(ref: String, snapshotId: String, holdMs: Long): ActionResult = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
         val (node, relocatedTo) = screen.resolve(ref, snapshotId) ?: return@withContext ActionResult.Failed("ref_expired")
@@ -74,8 +75,8 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         val spot = rect.centerX() to rect.centerY()
         val target = screen.ancestorOrSelf(node) { screen.isLongClickableTarget(it) }
         if (target == null) return@withContext screen.verified(relocatedTo = relocatedTo, spot = spot) { screen.holdAt(at, holdMs) }
-        // 控件说接下了长按、画面却没动(有的 App 自己认按住手势,长按动作返回成功但什么都不开):原地补按住一次。
-        // 菜单开了画面就变了,不会补,也就不会把刚开的菜单点掉
+        // The control says it accepted the long press but the screen did not change (some apps recognize the hold gesture themselves; the long-click action returns success but opens nothing): press and hold in place once more.
+        // When a menu opens the screen changes, so there is no extra press, and the just-opened menu is not tapped away
         screen.verified(
             relocatedTo = relocatedTo,
             fallback = { clock -> clock.mark(); screen.holdAt(at, holdMs) },
@@ -88,7 +89,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         screen.verified(spot = x to y) { screen.holdAt(screen.pacing.near(x, y), holdMs) }
     }
 
-    // 双击只能是一次手势里的两笔:分两次下发,中间的回调延迟可能超过系统认双击的时限
+    // A double tap can only be two strokes of one gesture: dispatched as two, the callback delay in between may exceed the system's double-tap time limit
     internal suspend fun doubleTapAt(at: Pair<Int, Int>): Boolean {
         delay(screen.pacing.approach())
         return screen.a11y.taps(screen.displayId, at.first.toFloat(), at.second.toFloat(), 2, screen.pacing.doublePress(), screen.pacing.doubleGap())
@@ -103,7 +104,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
         if (paths.isEmpty() || paths.size > 2 || paths.any { it.size < 2 || it.size > 32 }) return@withContext ActionResult.Failed("invalid_gesture")
         screen.verified {
-            // 一根手指照着画好的路径走,按节奏排快慢;几根手指一起动的只让时长浮动一点
+            // A single finger follows the drawn path, with its speed set by the pace; multi-finger moves only let the duration vary a little
             if (paths.size == 1) return@verified screen.drag(paths.single(), durationMs, bow = false)
             delay(screen.pacing.approach())
             screen.a11y.gesture(screen.displayId, paths.map(screen::pathOf), screen.pacing.duration(durationMs))
@@ -122,7 +123,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         }
         val node = start?.let { screen.ancestorOrSelf(it) { n -> n.isScrollable } }
         if (node == null) {
-            // 没有可滚动的控件时用屏幕中部的滑动代替
+            // When there is no scrollable control, use a swipe in the middle of the screen instead
             val cx = screen.screenWidth / 2
             val (from, to) = if (down) screen.screenHeight * 3 / 4 to screen.screenHeight / 4 else screen.screenHeight / 4 to screen.screenHeight * 3 / 4
             val r = swipe(cx, from, cx, to)
@@ -133,8 +134,8 @@ internal class ScreenActions(private val screen: AndroidScreen) {
     }
 
     /**
-     * 停留时顺手轻轻滚一下:在占了大半屏的那块可滚动内容(信息流、正文)正中慢慢划 [fraction] 个屏高,停稳再抬手、不甩。
-     * 弹着输入法、输入框拿着焦点、上面盖着别的窗口(弹框、浮层)、没有够大的可滚动内容时不滚。
+     * Scrolls lightly while dwelling: in the middle of the scrollable content taking most of the screen (a feed, an article body), slowly swipe [fraction] screen heights, then hold still before lifting, no fling.
+     * No scrolling when the input method is up, an input field holds focus, another window covers it (dialog, overlay), or there is no large enough scrollable content.
      */
     suspend fun idleScroll(fraction: Double): Boolean = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay || screen.textInput.imeBox() != null || screen.focusedEditable() != null) return@withContext false
@@ -147,21 +148,21 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         if (dist < AndroidScreen.IDLE_MIN_PX) return@withContext false
         val cx = area.centerX()
         val mid = area.centerY()
-        // 往下看(fraction 为正)手指往上划
+        // To look further down (fraction positive), the finger swipes up
         val (from, to) = if (fraction > 0) mid + dist / 2 to mid - dist / 2 else mid - dist / 2 to mid + dist / 2
         screen.drag(listOf(cx to from, cx to to), AndroidScreen.IDLE_SCROLL_MS, bow = true)
     }
 
     suspend fun back(): ActionResult = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
-        // 按键注入 → 点屏上返回控件。逐级降级,不把某个设备上的单点失败当整体不可用。
-        // 不再退回 performGlobalAction(GLOBAL_ACTION_BACK):它作用在服务当前聚焦的屏,焦点在主屏时会把主屏退掉一层(#789)。
+        // Key injection → tap the back control on screen. Degrades step by step, without treating a single failure on some device as the whole thing being unavailable.
+        // No longer falls back to performGlobalAction(GLOBAL_ACTION_BACK): it acts on the display the service currently focuses, and when focus is on the main screen it would take the main screen back one level (#789).
         screen.verified(fallback = { clock -> tapBackControl(clock) }) {
             screen.injectKey(KeyEvent.KEYCODE_BACK)
         }
     }
 
-    /** back 注入没生效时,点屏上可见的返回控件。认不到返回控件就 false,不硬点。 */
+    /** When the back injection had no effect, tap the back control visible on screen. If no back control is recognized, false; do not tap blindly. */
     internal suspend fun tapBackControl(clock: AndroidScreen.EventClock): Boolean {
         val c = BackAffordance.find(screen.peek().elements, screen.screenWidth, screen.screenHeight) ?: return false
         clock.mark()

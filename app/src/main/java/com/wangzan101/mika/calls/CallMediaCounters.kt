@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import kotlin.math.abs
@@ -113,7 +114,7 @@ internal class CallMediaCounters(private val measureInputSignal: Boolean = true)
             "shell_playback_head_frames=$shellPlaybackHeadFrames shell_flush_max_ms=$shellFlushMaxMs " +
             "shell_playback_rebuilds=$shellPlaybackRebuilds shell_rebuild_dropped_bytes=$shellRebuildDroppedBytes"
 
-    /** 已经听出对方说的话(至少一句识别出了最终文字)。 */
+    /** The other party's speech has been recognized (at least one sentence produced final text). */
     @Synchronized fun heardOther(): Boolean = userTranscriptFinalEvents > 0
 
     @Synchronized

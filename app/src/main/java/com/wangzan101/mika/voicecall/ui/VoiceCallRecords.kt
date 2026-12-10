@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voicecall.ui
 
 import androidx.compose.foundation.layout.Column
@@ -28,8 +29,8 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
 /**
- * 这个对话的通话记录,新的在上:接通时刻,下面一行时长(还在通的是「通话中」,没说话的注明)。
- * 点一条到聊天里那一通开头,不另开回放页。
+ * This conversation's call history, newest on top: connect time, with the duration on the line below ("On a call" for one still in progress; ones where nobody spoke are marked).
+ * Tapping one goes to the start of that call in the chat; there is no separate playback page.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

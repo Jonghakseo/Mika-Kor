@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice
 
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -5,22 +6,22 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * 按住说话的状态机:按下、上滑取消或直接发送、松开、到点收尾、收会话的事件,算出界面此刻该显示什么。
- * 不碰界面也不碰手势,对话输入栏和悬浮胶囊共用;会话由调用方开好再交进来([press]),
- * 事件由调用方收了转进来([onEvent]),[tick] 由调用方按住时定时调(计时、到 [maxMs] 收尾;会话不封顶时不收尾)。
- * 手还按着时会话自己先结束了(手机自带识别一段说完不再重开、中途出错但已听到字):结果先留着,
- * 等手指离开再按那时的落点处理——停在取消上就丢掉,否则才交出去;这样不会在用户想取消时把字发出去。
- * 只在一个线程(主线程)上调。
+ * State machine for hold to talk: from press, slide up to cancel or send directly, release, time-limit wrap-up, and session events, works out what the UI should show at this moment.
+ * Touches neither the UI nor gestures; shared by the chat input bar and the floating capsule. The caller opens the session and hands it in ([press]),
+ * the caller receives events and forwards them ([onEvent]), and the caller calls [tick] periodically while held (timing, wrap-up at [maxMs]; no wrap-up when the session is unlimited).
+ * If the session ends on its own while the finger is still down (the phone's built-in recognition finishes a segment and does not restart, or fails midway after hearing text): the result is kept,
+ * and handled by where the finger is when it lifts: dropped if it is on cancel, otherwise handed over. This way text is never sent when the user wants to cancel.
+ * Called on one thread only (the main thread).
  */
 class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000, private val minMs: Long = 500) {
     sealed interface State {
         data object Idle : State
 
         /**
-         * 按着(或刚松开、手机自带识别还在收尾):[stable] 已经定下的字,[tail] 末尾还可能变的几个字。
-         * [ended]:手还按着,会话却已经结束、结果留着等松开。
-         * [sendArmed]:手指在「松开 发送」上(输入框的「在听」卡片里),松开后字直接发出、不进输入框。
-         * [unlimited]:这次不封顶(见 [SpeechSession.unlimited]),不倒数。
+         * Held (or just released, while the phone's built-in recognition is still wrapping up): [stable] is the settled text, [tail] the last few characters that may still change.
+         * [ended]: the finger is still down but the session has already ended; the result is kept until release.
+         * [sendArmed]: the finger is on "Let go to send" (in the composer's "Listening" card); on release the text is sent directly, not put in the composer.
+         * [unlimited]: no limit this time (see [SpeechSession.unlimited]), no countdown.
          */
         data class Listening(
             val stable: String,
@@ -34,13 +35,13 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
             val unlimited: Boolean = false,
         ) : State
 
-        /** 服务商:松开后在转文字。 */
+        /** Provider: converting to text after release. */
         data object Converting : State
 
-        /** 界面拿去填输入框([send] 时直接发出),然后 [reset]。 */
+        /** The UI takes this to fill the composer (sends it directly when [send]), then calls [reset]. */
         data class Done(val text: String, val send: Boolean = false) : State
 
-        /** null = 没听清(什么都没认出来,或按得太短)。 */
+        /** null = didn't catch that (nothing recognized, or pressed too briefly). */
         data class Problem(val why: SpeechFailure?) : State
     }
 
@@ -49,15 +50,15 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
 
     private var session: SpeechSession? = null
     private var startedAt = 0L
-    /** 已经松开(或到点)交给会话收尾;之后再松开、再到点都不重复调。 */
+    /** Already released (or time is up) and handed to the session to wrap up; later releases or time-outs do not call it again. */
     private var released = false
-    /** 手还按着时会话已经给出的结果(Done 或 Problem(null)),等松开再交出去。 */
+    /** A result the session already gave while the finger was still down (Done or Problem(null)), handed over on release. */
     private var pending: State? = null
-    /** 松开时手指在「松开 发送」上:之后到的最终结果直接发出。 */
+    /** The finger was on "Let go to send" at release: the final result that arrives afterwards is sent directly. */
     private var sendOnFinal = false
 
     fun press(session: SpeechSession) {
-        // 还有上一段没收完(很少见,例如上一段还在转):用户这次重新按,上一段不要了
+        // The previous segment is not finished yet (rare, e.g. it is still converting): the user pressed again, so the previous segment is dropped
         this.session?.cancel()
         this.session = session
         startedAt = clock()
@@ -67,13 +68,13 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
         _state.value = State.Listening("", "", 0f, 0, cancelArmed = false, live = session.live, unlimited = session.unlimited)
     }
 
-    /** 手指从按下处往上移了 [upPx];超过 [thresholdPx] 就是「松开取消」,移回来又恢复。 */
+    /** The finger moved up [upPx] from where it pressed; beyond [thresholdPx] it is "Let go to cancel", moving back restores it. */
     fun drag(upPx: Float, thresholdPx: Float) = armCancel(upPx > thresholdPx)
 
-    /** 手指此刻在不在「取消」上;悬浮胶囊的落点不是上滑距离,由它直接告诉这里。 */
+    /** Whether the finger is on "Cancel" right now; for the floating capsule the drop point is not a slide-up distance, so the capsule tells this directly. */
     fun armCancel(armed: Boolean) = aim(cancel = armed, send = false)
 
-    /** 手指此刻的落点:取消、直接发送,或都不是(松开填进输入框)。两个不会同时为真,取消优先。 */
+    /** Where the finger is right now: cancel, send directly, or neither (release fills the composer). The two are never both true; cancel wins. */
     fun aim(cancel: Boolean, send: Boolean) {
         val s = _state.value as? State.Listening ?: return
         if (released) return
@@ -94,14 +95,14 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
                 pending = null
                 _state.value = State.Idle
             }
-            // 按得太短多半是误触:不去转(服务商的还要花额度),当没听清
+            // A press this short is most likely accidental: don't convert (a provider would also use up quota), treat it as not caught
             clock() - startedAt < minMs -> {
                 current?.cancel()
                 session = null
                 pending = null
                 _state.value = State.Problem(null)
             }
-            // 会话在手还按着时已经结束:现在才把留着的结果交出去
+            // The session ended while the finger was still down: only now hand over the kept result
             early != null -> {
                 pending = null
                 _state.value = if (early is State.Done) early.copy(send = s.sendArmed) else early
@@ -110,13 +111,13 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
                 released = true
                 sendOnFinal = s.sendArmed
                 current.release()
-                // 服务商的:录音器停下要一小会儿,Converting 事件才到;松开当下就显示在转,免得输入框先闪回占位
+                // Provider: the recorder takes a moment to stop before the Converting event arrives; show converting right at release so the composer does not flash back to the placeholder first
                 if (!s.live) _state.value = State.Converting
             }
         }
     }
 
-    /** 按着时定时调:更新用时;到 [maxMs] 当松开处理——录音到点会自己停、不另外通知,不收尾字就丢了。 */
+    /** Called periodically while held: updates the elapsed time; at [maxMs] it is handled as a release. Recording stops on its own at the limit without notice, so without a wrap-up the text would be lost. */
     fun tick() {
         val s = _state.value as? State.Listening ?: return
         if (released || (session == null && pending == null)) return
@@ -133,7 +134,7 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
         if (session == null) return
         val now = _state.value
         when (e) {
-            // 转文字以后服务商的引擎可能晚到一个音量:只在听的时候才认
+            // After converting starts, a provider engine may deliver one late level: only accept it while listening
             is SpeechEvent.Level -> if (now is State.Listening) _state.value = now.copy(level = e.value)
             is SpeechEvent.Partial -> if (now is State.Listening) _state.value = now.copy(stable = e.stable, tail = e.tail)
             SpeechEvent.Converting -> _state.value = State.Converting
@@ -144,7 +145,7 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
                 if (released || now !is State.Listening) {
                     _state.value = result
                 } else {
-                    // 手还按着:先留着,界面照旧显示听到的字;松开时停在取消上就丢掉,否则才交出去
+                    // Finger still down: keep it for now, the UI keeps showing the heard text as before; on release, drop it if on cancel, otherwise hand it over
                     pending = result
                     _state.value = now.copy(stable = text, tail = "", level = 0f, ended = true)
                 }
@@ -152,7 +153,7 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
             is SpeechEvent.Failed -> {
                 session = null
                 val result = State.Problem(e.why)
-                // 出错不必等松开(再按着也不会有字了);只有手停在取消上时先留着,松开在取消上就不再提示
+                // An error need not wait for release (holding longer won't produce text); only when the finger is on cancel keep it first, and if released on cancel don't show the notice
                 if (!released && now is State.Listening && now.cancelArmed) {
                     pending = result
                     _state.value = now.copy(level = 0f, ended = true)
@@ -163,7 +164,7 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
         }
     }
 
-    /** 离开页面、转屏、App 到后台:丢掉这一段,回到平时。可以重复调。 */
+    /** Leaving the page, rotating the screen, App going to the background: drop this segment and return to idle. Safe to call repeatedly. */
     fun dispose() {
         session?.cancel()
         session = null
@@ -173,7 +174,7 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
         _state.value = State.Idle
     }
 
-    /** 界面用完了 [State.Done]/[State.Problem] 之后回到平时;还在听、在转时不动。 */
+    /** Returns to idle after the UI has used [State.Done]/[State.Problem]; does nothing while still listening or converting. */
     fun reset() {
         val s = _state.value
         if (s is State.Done || s is State.Problem) _state.value = State.Idle
@@ -181,8 +182,8 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
 
     companion object {
         /**
-         * 说的话接在输入框已有的字后面:两边挨着的都是中日韩文字或全角标点时直接接上,
-         * 否则中间加一个空格(已有的字以空白结尾时不再加)。
+         * Appends the spoken text after the text already in the composer: if the characters on both sides are CJK characters or full-width punctuation they join directly,
+         * otherwise a space goes between them (not added if the existing text ends with whitespace).
          */
         fun join(existing: String, spoken: String): String {
             if (existing.isEmpty()) return spoken

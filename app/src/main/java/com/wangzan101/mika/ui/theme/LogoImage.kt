@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui.theme
 
 import android.content.Context
@@ -14,13 +15,13 @@ import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** 从一张图里居中切出的正方形:左上角和边长(像素)。 */
+/** A square cut from the center of an image: top-left corner and side length (in pixels). */
 data class LogoCrop(val left: Int, val top: Int, val side: Int)
 
 /**
- * 自定义 logo:用户从相册选的一张图,居中裁成正方形、边长不超过 [SIDE],存在 `files/logo/logo.webp`。
- * 重新编码,原图的 EXIF 不带进来。版本号在 [FeatureFlags.logoVersion],0 是默认 logo。
- * App 内和悬浮胶囊的 logo 跟着换;关于页始终用原 logo。
+ * Custom logo: an image the user picked from the gallery, center-cropped to a square with a side of at most [SIDE], stored at `files/logo/logo.webp`.
+ * It is re-encoded, so the original's EXIF is not carried over. The version number is in [FeatureFlags.logoVersion]; 0 is the default logo.
+ * The logo in the app and on the floating capsule changes with it; the About page always uses the original logo.
  */
 object LogoImage {
     const val SIDE = 512
@@ -34,13 +35,13 @@ object LogoImage {
         return LogoCrop((width - side) / 2, (height - side) / 2, side)
     }
 
-    /** 读图、裁成正方形、存下,成功后换新版本让界面当场换上。读不出返回 false,原来的不动。 */
+    /** Read the image, crop it to a square and save it; on success bump the version so the UI switches to it immediately. Returns false if it can't be read, leaving the old one untouched. */
     suspend fun import(context: Context, uri: Uri): Boolean = withContext(Dispatchers.IO) {
         val decoded = try {
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
                 val w = info.size.width
                 val h = info.size.height
-                // 解码时就缩小,短边不超过 SIDE:大照片不会整张进内存
+                // Downscale while decoding so the short side is at most SIDE: a large photo never goes into memory whole
                 val scale = min(1f, SIDE.toFloat() / min(w, h))
                 decoder.setTargetSize((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1))
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
@@ -72,19 +73,19 @@ object LogoImage {
         true
     }
 
-    /** 换回默认 logo,删掉存下的图。 */
+    /** Switch back to the default logo and delete the saved image. */
     fun clear(context: Context) {
         FeatureFlags.get(context).setLogoVersion(0L)
         file(context).delete()
         cached = null
     }
 
-    /** 进程里只留一份解码好的图(按版本),各处共用。 */
+    /** The process keeps only one decoded image (by version), shared everywhere. */
     @Volatile private var cached: Pair<Long, ImageBitmap>? = null
 
     fun cachedFor(version: Long): ImageBitmap? = cached?.takeIf { it.first == version }?.second
 
-    /** 版本号是 0 或文件读不出时为 null,调用方用默认 logo。 */
+    /** null when the version is 0 or the file can't be read; the caller then uses the default logo. */
     fun load(context: Context, version: Long): ImageBitmap? {
         if (version == 0L) return null
         cachedFor(version)?.let { return it }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.run.RunId
@@ -18,10 +19,10 @@ import kotlinx.serialization.json.put
 import java.io.File
 import android.util.Log
 
-/** App 私有目录里的运行账本；每次转阶段后原子替换，异常重启不会把半份 JSON 当成记录。 */
+/** Run ledger in the app's private directory; atomically replaced after every phase change, so an abnormal restart never treats half a JSON file as a record. */
 class FileRunStateStore(
     private val file: File,
-    /** 终态记录最多保留的条数；未结束的记录一律保留。 */
+    /** Maximum number of terminal records kept; records that haven't ended are always kept. */
     private val maxEnded: Int = LEDGER_MAX_ENDED,
 ) : RunStore {
     private val records = linkedMapOf<RunId, StoredRun>()
@@ -44,7 +45,7 @@ class FileRunStateStore(
                     o["userText"]?.jsonPrimitive?.contentOrNull,
                     o["followUpId"]?.jsonPrimitive?.contentOrNull,
                     o["recordId"]?.jsonPrimitive?.contentOrNull,
-                    // 旧格式没有代次:按 0 读,和从没删过的对话一致
+                    // The old format has no epoch: read it as 0, the same as a conversation that was never deleted
                     o["epoch"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L,
                 )
             }
@@ -56,9 +57,9 @@ class FileRunStateStore(
     }
 
     @Synchronized override fun save(record: StoredRun) {
-        // 先写盘再改内存(和送达账本一样):写失败时内存仍和盘上一致
+        // Write to disk first, then change memory (as in the delivery ledger): if the write fails, memory still matches the disk
         val next = LinkedHashMap(records).apply { put(record.id, record) }
-        // 未结束的记录不能丢；终态只留最近的，账本才不会随使用无限增长
+        // Records that haven't ended must not be lost; of the terminal ones only the most recent are kept, so the ledger doesn't grow without bound with use
         val retained = retainRecent(next, maxEnded, listOf(record.id)) { it.phase.isTerminal() }
         file.parentFile?.mkdirs()
         val json = JsonArray(retained.values.map { r -> buildJsonObject {
@@ -80,7 +81,7 @@ class FileRunStateStore(
             put("epoch", r.epoch)
         } }).toString()
         check(AtomicFiles.write(file, json, durable = true, move = AtomicFiles.Move.Rename)) { "run store rename failed" }
-        // 盘上已经是裁剪后的账本，内存跟着换，get/all 才不会拿到盘上没有的记录
+        // The disk now holds the pruned ledger; memory is swapped to match, so get/all don't return records that aren't on disk
         records.clear()
         records.putAll(retained)
     }

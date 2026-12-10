@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.model.takeWhole
@@ -17,16 +18,16 @@ import com.wangzan101.mika.core.safety.gate.ConfirmationRequest
 import com.wangzan101.mika.core.safety.gate.IrrevAction
 
 /**
- * 确认卡片和通知上的文字。字段都是模型写的:只当纯文本用(不解析任何标记);
- * 换行、行分隔符压成空格,去掉控制字符、零宽字符和文字方向控制符;
- * 字段里的「·」和冒号换成别的符号,拼不出假的「· 金额:」一类字段。
+ * Text on confirmation cards and notifications. The fields are all written by the model: used only as plain text (no markup is parsed);
+ * line breaks and line separators are collapsed to spaces; control characters, zero-width characters and text direction controls are removed;
+ * "·" and colons in fields are replaced with other symbols, so no fake fields like "· Amount:" can be put together.
  */
 object ConfirmationCopy {
-    /** 收起时那一行里内容显示的字数。 */
+    /** Number of content characters shown in the collapsed line. */
     const val CONTENT_MAX = 60
-    /** 展开的卡片和通知里内容最多显示的字数(和申报时的上限一致)。 */
+    /** Maximum number of content characters shown in the expanded card and notification (the same as the limit when requesting). */
     const val DETAIL_MAX = 200
-    /** 确认卡片上的说明:只有花钱的操作要你同意,每次只同意这一次。 */
+    /** Note on the confirmation card: only actions that spend money need your approval, and each approval covers only this one time. */
     val NOTE: String get() = tr(R.string.confirm_note)
 
     fun actionLabel(action: IrrevAction): String = when (action) {
@@ -38,15 +39,15 @@ object ConfirmationCopy {
         IrrevAction.other -> tr(R.string.confirm_other)
     }
 
-    /** root 命令不在哪个 App 里:卡片标题说是 root 命令,「在哪里」说整部手机,命令整条显示(会改动东西的才问)。 */
+    /** A root command isn't in any app: the card title says it is a root command, "where" says the whole phone, and the command is shown in full (only commands that change something are asked about). */
     private fun root(r: ConfirmationRequest) = r.app == ROOT_CONFIRM_APP
 
     fun title(r: ConfirmationRequest) = tr(R.string.confirm_title, if (root(r)) tr(R.string.confirm_root) else actionLabel(r.action))
 
-    /** 收起的一行:「在 <App 名> · 对象:<对谁> · 内容:<前 60 字> · 金额:<多少>」;空的字段不写。 */
+    /** The collapsed line: "In <app name> · To: <whom> · Content: <first 60 characters> · Amount: <how much>"; empty fields are left out. */
     fun body(r: ConfirmationRequest, appName: String): String = fields(r, appName, CONTENT_MAX).joinToString(" · ")
 
-    /** 展开的卡片和通知大字:一行一个字段,内容显示完整(最多 200 字)。 */
+    /** Expanded card and notification big text: one field per line, content shown in full (at most 200 characters). */
     fun detail(r: ConfirmationRequest, appName: String): String = fields(r, appName, if (root(r)) Int.MAX_VALUE else DETAIL_MAX).joinToString("\n")
 
     private fun fields(r: ConfirmationRequest, appName: String, contentMax: Int): List<String> {
@@ -68,12 +69,12 @@ object ConfirmationCopy {
         .trim()
 }
 
-/** 确认关卡的醒目通知:和接管同一个高优先级频道,按钮「同意」「不同意」。 */
+/** Prominent notification for the confirmation gate: same high-priority channel as takeover, buttons "Approve" and "Decline". */
 object ConfirmationNotifier {
-    /** 通知按钮和卡片按钮带上它,服务据此丢掉点在旧通知、旧卡片上的回答。 */
+    /** Notification buttons and card buttons carry it; the service uses it to drop answers tapped on old notifications and old cards. */
     const val EXTRA_REQUEST = "confirmation_request"
 
-    /** App 的显示名;读不到(没装、包不可见)时用包名。 */
+    /** The app's display name; the package name when it can't be read (not installed, package not visible). */
     fun appLabel(context: Context, packageName: String): String = if (packageName == ROOT_CONFIRM_APP) tr(R.string.confirm_root_where) else try {
         val pm = context.packageManager
         pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString().ifBlank { packageName }
@@ -81,22 +82,22 @@ object ConfirmationNotifier {
         packageName
     }
 
-    /** 每次申报一个编号:循环每次申报都新建一个等待状态,同一进程里的服务和界面拿到的是同一个对象。 */
+    /** One ID per request: the loop creates a new waiting state for every request, and the service and UI in the same process get the same object. */
     fun requestKey(state: TaskState.WaitingConfirmation): Int = System.identityHashCode(state)
 
-    /** 按钮 Intent 的 data:每次申报、每个按钮各不相同,系统不会把旧通知上的按钮换成新申报的。 */
+    /** data of the button Intent: different for every request and every button, so the system doesn't swap the buttons on an old notification for those of a new request. */
     fun intentData(key: Int, approve: Boolean, forTask: Boolean = false) =
         "mika-confirm://request/$key/" + if (!approve) "decline" else if (forTask) "approve-task" else "approve"
 
     fun build(
         context: Context, channel: String, state: TaskState.WaitingConfirmation, service: Class<*>, approveAction: String, declineAction: String,
         contentIntent: PendingIntent,
-        /** 几个任务同时等确认时各用一段请求码,按钮再带上 [runExtra] 标明是哪个任务的。 */
+        /** When several tasks wait for confirmation at once, each uses its own range of request codes, and the buttons also carry [runExtra] to mark which task they belong to. */
         codeOffset: Int = 0,
         runExtra: Pair<String, String>? = null,
-        /** 照发但不响、不弹横幅(悬浮胶囊正在显示时),见 [alertQuietly]。 */
+        /** Still posted, but without sound or a heads-up banner (while the floating capsule is showing), see [alertQuietly]. */
         quiet: Boolean = false,
-        /** 给了而且这次确认能选「这次任务内同类都允许」([TaskState.WaitingConfirmation.taskWide])时多一个按钮。 */
+        /** One more button when this is given and this confirmation can offer "Allow for this task" for the same kind ([TaskState.WaitingConfirmation.taskWide]). */
         approveTaskAction: String? = null,
     ): Notification {
         val r = state.request
@@ -110,11 +111,11 @@ object ConfirmationNotifier {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_CANCEL_CURRENT,
             )
             return Notification.Action.Builder(null, context.getString(title), pi).apply {
-                // 锁屏上点「同意」要先解锁
+                // Tapping "Approve" on the lock screen requires unlocking first
                 if (approve && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setAuthenticationRequired(true)
             }.build()
         }
-        // 锁屏上只露出要同意哪一类操作,对象和内容解锁后才看得到
+        // The lock screen only shows which kind of action needs approval; the recipient and content are visible only after unlocking
         val public = Notification.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(ConfirmationCopy.title(r))

@@ -1,36 +1,37 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.about
 
 import com.wangzan101.mika.download.DownloadUrls
 import java.io.File
 import java.security.MessageDigest
 
-/** 更新包没通过校验时为什么拒绝;界面按这个给出不同的说明。 */
+/** Why an update package is rejected when it fails verification; the UI gives a different explanation for each. */
 class ApkRejected(val reason: Reason) : Exception(reason.name) {
     enum class Reason {
-        /** 大小、SHA-256 对不上,或者根本读不出安装包。 */
+        /** Size or SHA-256 doesn't match, or the installer package can't be read at all. */
         Corrupt,
-        /** 不是 Mika,或者版本不比已装的新。 */
+        /** Not Mika, or the version is not newer than the installed one. */
         NotNewer,
-        /** 签名证书和已装的 Mika 不同。 */
+        /** The signing certificate differs from that of the installed Mika. */
         Signer,
     }
 }
 
 /**
- * 下载地址只接受官方仓库的 HTTPS 发布附件。之后的跳转(到 GitHub 的附件存储)由系统下载服务处理、我们管不到,
- * 所以下载完的文件一律再验:大小与 SHA-256(发布元数据给了才验)、包名、版本号、签名证书。
+ * Download URLs only accept HTTPS release assets of the official repository. Later redirects (to GitHub's asset storage) are handled by the system download service and are out of our control,
+ * so the downloaded file is always verified again: size and SHA-256 (only when the release metadata gives them), package name, version code, signing certificate.
  */
 internal object ApkIntegrity {
     fun requireOfficialUrl(url: String) = DownloadUrls.requireRelease(url, ".apk")
 
     /**
-     * 下载地址只能是官方发布附件,或「内置/用户添加的镜像前缀 + 官方附件地址」。
-     * 镜像本身仍由用户信任;下载完照样校验大小、摘要和签名,地址放宽不会让别的包装进来。
+     * A download URL can only be an official release asset, or "built-in/user-added mirror prefix + official asset URL".
+     * The mirror itself is still trusted by the user; size, digest and signature are verified after download just the same, so loosening the URL does not let another package get installed.
      */
     fun requireTrustedDownloadUrl(url: String, officialUrl: String, mirrors: List<UpdateMirror>) =
         DownloadUrls.requireTrusted(url, officialUrl, mirrors, ".apk")
 
-    /** 给了摘要就必须是 sha256 且对得上;别的写法也算对不上,不放过。 */
+    /** When a digest is given it must be sha256 and match; any other form also counts as a mismatch and is not let through. */
     fun verify(file: File, size: Long?, digest: String?) {
         corruptUnless(file.isFile && file.length() > 0)
         if (size != null) corruptUnless(file.length() == size)
@@ -45,8 +46,8 @@ internal object ApkIntegrity {
     }
 
     /**
-     * 新包的签名证书(各证书 SHA-256)要和已装的一致;新包轮换过签名时,已装的证书要在它的签名历史里。
-     * 系统安装器也会拦,这里提前拦下是为了给出说得清的提示。
+     * The new package's signing certificates (SHA-256 of each) must match the installed ones; when the new package has rotated its signing key, the installed certificate must be in its signing history.
+     * The system installer blocks this too; blocking it here earlier is to give a message that explains it clearly.
      */
     fun requireSameSigner(installed: Set<String>, archive: Set<String>, archiveHistory: Set<String>) {
         if (installed.isEmpty() || archive.isEmpty()) throw ApkRejected(ApkRejected.Reason.Signer)

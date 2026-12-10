@@ -1,21 +1,22 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import kotlinx.coroutines.flow.StateFlow
 import com.wangzan101.mika.shell.IMikaShell
 
-/** 到 shell 身份服务的一条连接;[SharedShell] 按引用计数绑定/解绑,调用方只看这几样。 */
+/** One connection to the service running as shell; [SharedShell] binds/unbinds it by reference count, and callers only look at these few things. */
 interface ShellBinding {
-    /** 绑定期间连着时是服务的接口,否则为 null。 */
+    /** The service interface while bound and connected, otherwise null. */
     val shell: StateFlow<IMikaShell?>
 
-    /** 连上过、仍需要,但现在断了。重新连上或解绑后复位。 */
+    /** Was connected and is still needed, but is disconnected now. Reset after reconnecting or unbinding. */
     val dropped: StateFlow<Boolean>
 
     fun bind()
 
-    /** 解绑后不留下虚拟屏、静音和剪贴板改动。 */
+    /** After unbinding, no virtual displays, muting or clipboard changes are left behind. */
     fun unbind()
 
-    /** 「重新连接」:断开后没能自动连回时手动再试一次。 */
+    /** "Reconnect": try again manually when it failed to reconnect automatically after a disconnect. */
     fun reconnect()
 }

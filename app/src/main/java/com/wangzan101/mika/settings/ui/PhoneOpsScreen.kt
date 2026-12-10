@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import com.wangzan101.mika.R
@@ -44,7 +45,7 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.memory.ui.Link
 
-/** 设置 › 手机操作:权限与配对的状态,重新配对、解除配对。Root 能力集中在高级与其他的独立页面。 */
+/** Settings › Phone control: state of permissions and pairing, re-pair, unpair. Root capabilities live on a separate page under Advanced. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PhoneOpsScreen(
@@ -71,14 +72,14 @@ fun PhoneOpsScreen(
                 onClick = check.problems.firstOrNull { it is Problem.Accessibility }?.let { { onProblem(it) } },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.ACCESSIBILITY),
             ) { RowValue(a11yText, a11yTone) }
-            // 安卓 12 以下手机功能不可用,不列这一行(系统版本那一行已说明)
+            // Below Android 12 phone features are unavailable, so this row is not listed (the system version row already explains it)
             if (status.sdkInt >= Prerequisites.MIN_SDK) {
                 val helper = status.builtinShell
                 val (hText, hTone) = PhoneSetupCopy.statusValue(helper)
                 val reconnect = PhoneSetupCopy.canReconnect(helper)
                 ListRow(
                     MikaIcons.Link, PhoneSetupCopy.ROW_TITLE,
-                    // 右边的值已说明状态;只有连不上时才在下面说原因
+                    // The value on the right already shows the state; only when it can't connect is the reason given below
                     if (reconnect && helper is BuiltinShellStatus.Failed) PhoneSetupCopy.failure(helper.reason).title else null,
                     onClick = { onProblem(Problem.PhoneHelper(helper)) },
                 ) { if (reconnect) RowValue(PhoneSetupCopy.RECONNECT, ValueTone.Link) else RowValue(hText, hTone) }
@@ -138,7 +139,7 @@ fun PhoneOpsScreen(
             GroupLabel(stringResource(R.string.phone_transport_title))
             GroupCard(note = stringResource(R.string.phone_transport_sub)) {
                 Box(Modifier.fillMaxWidth().focusHighlightTarget(SettingsFocusKey.SHELL_TRANSPORT)) {
-                    // 固定三选一,和其它页面一样用分段控件
+                    // A fixed choice of three, using a segmented control like other pages
                     val options = listOf(
                         ShellTransport.Auto to stringResource(R.string.phone_transport_auto),
                         ShellTransport.WirelessDebugging to stringResource(R.string.phone_transport_wireless),
@@ -218,4 +219,4 @@ fun PhoneOpsScreen(
     }
 }
 
-// ---------- 通知 ----------
+// ---------- Notifications ----------

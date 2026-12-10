@@ -1,18 +1,19 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web
 
 import android.content.Context
 import android.webkit.WebView
 import android.webkit.WebViewDatabase
 
-/** 站点登记表的设置页操作;登记表是进程里那一份(App 给出,设置页和标签池共用)。 */
+/** Settings page operations on the site registry; the registry is the process's single one (provided by App, shared by the settings page and the tab pool). */
 object WebSites {
     fun registry(context: Context): SiteRegistry = WebOwner.of(context).webSites
 
-    /** 设置页用的退出操作:mika 网页配置的 Cookie 与网页存储。主线程调用。 */
+    /** Sign-out operation for the settings page: Cookies and web storage of the mika web profile. Called on the main thread. */
     fun login(context: Context): WebLogin = WebLogin(WebTab.cookieManager(), WebTab.webStorage(), registry(context))
 
     /**
-     * 设置页的「全部退出并清除网页数据」:没有开着的标签也要清缓存,所以临时开一个同配置的看不见的标签来清,用完即关。主线程调用。
+     * "Sign out of all and clear web data" on the settings page: the cache must be cleared even without open tabs, so a temporary invisible tab with the same profile is opened to clear it and closed afterwards. Called on the main thread.
      */
     fun logoutAll(context: Context) {
         login(context).logoutAll(database = WebViewDatabase.getInstance(context))
@@ -20,8 +21,8 @@ object WebSites {
     }
 
     /**
-     * 清掉 mika 网页配置的缓存。缓存是整个配置共用的,给一个视图就清掉全部:[open] 里有开着的就用它,
-     * 没有时临时开一个同配置的看不见的标签来清,用完即关。主线程调用。
+     * Clears the cache of the mika web profile. The cache is shared by the whole profile, so giving one view clears all of it: if [open] has an open one, use it;
+     * otherwise a temporary invisible tab with the same profile is opened to clear it and closed afterwards. Called on the main thread.
      */
     fun clearCache(context: Context, open: List<WebView> = emptyList()) {
         open.firstOrNull()?.let {

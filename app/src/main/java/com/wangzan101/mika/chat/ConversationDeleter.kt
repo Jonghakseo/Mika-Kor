@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat
 
 import kotlinx.coroutines.CancellationException
@@ -9,36 +10,36 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.CoroutineContext
 
 /**
- * 删掉一个对话会连带什么:有没有在跑或排队的任务(会被停掉),绑在它上面的定时任务有几条(会保留),
- * 它是前台对话时派活开的子对话有几个(会保留,删完回到对话列表里)。
+ * What deleting a conversation also affects: whether a task is running or queued (it will be stopped), how many scheduled tasks are bound to it (they are kept),
+ * and, when it is a front desk conversation, how many child conversations its dispatches opened (they are kept and return to the conversation list after the delete).
  */
 data class DeleteImpact(val runningTask: Boolean, val schedules: Int, val keptChildren: Int = 0)
 
-/** 一次批量删除的进度:一共 [total] 条,已经处理 [done] 条,其中 [failed] 条没删成。 */
+/** Progress of a batch delete: [total] in all, [done] processed so far, of which [failed] were not deleted. */
 data class DeleteBatch(val total: Int, val done: Int, val failed: Int) {
-    /** 全部处理完了(不论成没成)。 */
+    /** All have been processed (whether or not they succeeded). */
     val finished: Boolean get() = done >= total
 }
 
 /**
- * 删掉一个对话:停掉它在跑、排队的任务并等它收尾(收尾时存进的那一轮也在删的范围里),
- * 然后删对话记录，再清理它的工作区(附件、用户发来的屏幕、任务写的文件)。
- * 定时任务有自己的管理页,不随历史对话删除;下次触发会在原对话编号下重新留下结果。
- * 运行记录(运行统计用)是全局的,不删。
+ * Delete a conversation: stop its running and queued tasks and wait for them to wrap up (the turn stored during wrap-up is also deleted),
+ * then delete the conversation record, then clean up its workspace (attachments, screens the user sent, files the task wrote).
+ * Scheduled tasks have their own management page and are not deleted with the conversation history; the next trigger leaves a result again under the original conversation ID.
+ * Run records (used for run statistics) are global and are not deleted.
  */
 class ConversationDeleter(
     private val store: ConversationStore,
-    /** 有任务在跑或排队的对话。 */
+    /** Conversations with a task running or queued. */
     private val active: StateFlow<List<String>>,
-    /** 停掉这个对话所有在跑、排队的任务。 */
+    /** Stop all running and queued tasks of this conversation. */
     private val cancelTasks: (conversationId: String) -> Unit,
-    /** 绑在这个对话上的定时任务的编号;只用于删除前提示,计划本身保留。 */
+    /** IDs of the scheduled tasks bound to this conversation; only used for the notice before deleting, the plans themselves are kept. */
     private val schedulesOf: (conversationId: String) -> List<String>,
-    /** 删掉这个对话的工作区。 */
+    /** Delete this conversation's workspace. */
     private val deleteWorkspace: suspend (conversationId: String) -> Unit,
-    /** 停任务后最多等它收尾这么久;过了照删。 */
+    /** After stopping the task, wait at most this long for it to wrap up; after that, delete anyway. */
     private val stopWaitMs: Long = 15_000,
-    /** 读写定时任务和对话记录在哪儿做。 */
+    /** Where scheduled tasks and conversation records are read and written. */
     private val io: CoroutineContext = Dispatchers.IO,
     private val forgetRemoteTasks: (String) -> Unit = {},
     private val isSharedWorkspace: (String) -> Boolean = { store.projectId(it) != null },

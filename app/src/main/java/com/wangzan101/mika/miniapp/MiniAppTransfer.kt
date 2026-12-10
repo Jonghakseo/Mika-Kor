@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import android.content.ContentResolver
@@ -29,12 +30,12 @@ import java.util.UUID
 import java.util.zip.ZipInputStream
 
 /**
- * 小应用的导出与导入（设计稿 §12.1、§12.2）。
+ * Exporting and importing mini apps (design doc §12.1, §12.2).
  *
- * 导出：清掉本机绑定（通知数据来源绑的应用），不带 id、绑定的对话和建议；按读包同样的上限先核对再交出去。
- * 导入：只认别的 App 给的 content:// 地址，限量读进内存，用 [MiniAppPackage.read] 读（不用 ZipFile），
- * 给导入页看 [Preview]，用户点了添加才 [install]：走保存器同一条路（清单检查、文件在不在、试跑），来源记成导入或目录。
- * 包里带的 data.db 一概不信，见 [ImportedData]。
+ * Export: clears local bindings (apps bound to notification data sources), leaves out the id, the bound conversation and suggestions; checks against the same limits as reading a package before handing it out.
+ * Import: only accepts content:// URIs from other apps, reads into memory up to a limit, reads with [MiniAppPackage.read] (not ZipFile),
+ * shows the import page a [Preview], and calls [install] only after the user taps Add: the same path as the saver (manifest checks, file presence, probe run), with the origin recorded as import or directory.
+ * A data.db in the package is never trusted, see [ImportedData].
  */
 object MiniAppTransfer {
     private const val TAG = "MiniAppTransfer"
@@ -43,19 +44,19 @@ object MiniAppTransfer {
     private const val KEEP_HANDOFFS = 3
     private val UNSAFE_NAME = Regex("[^\\p{L}\\p{N}._ -]")
 
-    /** 包超出上限（[bytes] 是压好的大小，[entries] 是条目数），没法交出去。 */
+    /** The package is over the limit ([bytes] is the compressed size, [entries] the number of entries) and can't be handed out. */
     class TooLarge(val bytes: Long, val entries: Int) : Exception("package of $bytes bytes, $entries entries is over the limit")
 
-    // ---- 导出 ----
+    // ---- Export ----
 
-    /** 带数据导出前确认框里说的总行数。读库，后台调。 */
+    /** The total row count shown in the confirmation dialog before exporting with data. Reads the database; call in the background. */
     fun dataRows(context: Context, appId: String): Int {
         return MiniApps.get(context).store.engine(appId, ZoneId.systemDefault()).counts().values.sum()
     }
 
     /**
-     * 打包 [appId]，[withData] 时带上数据，写到小应用文件的分享目录，返回只读地址。
-     * 超出上限抛 [TooLarge]。读写盘，后台调。
+     * Packs [appId], with its data when [withData], writes it to the share directory for mini app files and returns a read-only URI.
+     * Throws [TooLarge] when over the limit. Reads and writes disk; call in the background.
      */
     fun export(context: Context, appId: String, withData: Boolean): Uri {
         val store = MiniApps.get(context).store
@@ -67,12 +68,12 @@ object MiniAppTransfer {
         val content = PackageContent(m, files, PackageMeta(mikaVersion = BuildConfig.VERSION_NAME, lib = m.lib, note = note, withData = withData), data)
         val packed = MiniAppPackage.export(content)
         if (!fits(content, packed)) throw TooLarge(packed.size.toLong(), entries(content))
-        // 最后把关：别人拿到后用同一个读包器读，这里读不过的就不交出去
+        // Final gate: the recipient reads it with the same package reader, so anything that doesn't read back here is not handed out
         MiniAppPackage.read(packed).getOrElse { throw IOException("exported package does not read back: ${it.message}", it) }
         return MiniAppFilesProvider.write(context, fileName(m.name)) { it.writeBytes(packed) }
     }
 
-    /** 数据库导出成一份副本（[MiniAppPackage.exportData]）后读进内存，副本随即删掉。 */
+    /** Exports the database as a copy ([MiniAppPackage.exportData]), reads it into memory, then deletes the copy right away. */
     private fun exportData(context: Context, appId: String): ByteArray {
         val dir = File(context.cacheDir, EXPORT_DIR).resolve(UUID.randomUUID().toString()).apply { mkdirs() }
         try {
@@ -88,8 +89,8 @@ object MiniAppTransfer {
     private fun entries(c: PackageContent) = c.files.size + 2 + (if (c.data != null) 1 else 0)
 
     /**
-     * 包能不能被读包器收下：条目数（含 app.json、meta.json、data.db）不超过 [MiniAppPackage.MAX_FILES]，
-     * 压好的大小和解开后的总字节数都不超过 [MiniAppPackage.MAX_BYTES]。
+     * Whether the package reader will accept the package: the entry count (including app.json, meta.json, data.db) does not exceed [MiniAppPackage.MAX_FILES],
+     * and neither the compressed size nor the total unpacked bytes exceed [MiniAppPackage.MAX_BYTES].
      */
     internal fun fits(content: PackageContent, packed: ByteArray): Boolean {
         if (packed.size > MiniAppPackage.MAX_BYTES || entries(content) > MiniAppPackage.MAX_FILES) return false
@@ -108,26 +109,26 @@ object MiniAppTransfer {
         return true
     }
 
-    /** 分享出去的文件名：小应用的名字只留字母、数字和少数标点。 */
+    /** File name for sharing: only letters, digits and a few punctuation marks of the mini app's name are kept. */
     private fun fileName(name: String): String =
         name.replace(UNSAFE_NAME, "_").trim('.', '_', ' ').take(60).ifEmpty { "mini-app" } + ".mikaapp"
 
-    // ---- 导入：拿到包 ----
+    // ---- Import: getting the package ----
 
     /**
-     * 外面给的地址只收 content://，而且不能是 Mika 自己的内容提供方（[ownPackage] 或以它开头的授权）：
-     * 不然别的 App 能借导入页让 Mika 读自己的附件、小应用文件（借刀）。
+     * Only content:// URIs are accepted from outside, and not Mika's own content providers ([ownPackage] or an authority starting with it):
+     * otherwise another app could use the import page to make Mika read its own attachments and mini app files (confused deputy).
      */
     internal fun acceptsUri(scheme: String?, authority: String?, ownPackage: String): Boolean =
         scheme.equals(ContentResolver.SCHEME_CONTENT, ignoreCase = true) && !authority.isNullOrEmpty() &&
             authority != ownPackage && !authority.startsWith("$ownPackage.")
 
-    /** 从别的 App 给的 [uri] 读包：最多读上限加一个字节，超了就失败。 */
+    /** Reads a package from the [uri] given by another app: reads at most the limit plus one byte, and fails if it goes over. */
     suspend fun read(context: Context, uri: Uri): Result<PackageContent> = readBytes(context, uri).mapCatching { b ->
         MiniAppPackage.read(b).getOrThrow()
     }
 
-    /** 读 [uri] 的原始字节（导入页还要知道大小）。 */
+    /** Reads the raw bytes of [uri] (the import page also needs the size). */
     suspend fun readBytes(context: Context, uri: Uri): Result<ByteArray> = withContext(Dispatchers.IO) {
         runCatching {
             if (!acceptsUri(uri.scheme, uri.authority, context.packageName)) throw PackageException("uri ${uri.scheme}://${uri.authority} is not accepted", PackageProblem.NotAllowed)
@@ -151,43 +152,43 @@ object MiniAppTransfer {
         return out.toByteArray()
     }
 
-    // ---- 应用内交给导入页的包（对话里的附件、目录下载的） ----
+    // ---- Packages handed to the import page within the app (chat attachments, directory downloads) ----
 
-    /** 交给导入页的一个包。 */
+    /** A package handed to the import page. */
     class Handed(val bytes: ByteArray, val origin: AppOrigin)
 
     private val handoffs = object : LinkedHashMap<String, Handed>(KEEP_HANDOFFS + 1, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Handed>?) = size > KEEP_HANDOFFS
     }
 
-    /** 放下一个包，返回导入页取它用的钥匙；只留最近几个（页面关了没放掉的也不会越攒越多）。 */
+    /** Drops off a package and returns the key the import page uses to fetch it; only the most recent few are kept (ones not released when a page closed don't pile up). */
     fun handoff(bytes: ByteArray, origin: AppOrigin): String = synchronized(handoffs) {
         UUID.randomUUID().toString().also { handoffs[it] = Handed(bytes, origin) }
     }
 
-    /** 取 [key] 对应的包；转屏、回来再看都还在，直到 [release]。 */
+    /** Gets the package for [key]; it survives rotation and coming back to the page, until [release]. */
     fun handed(key: String): Handed? = synchronized(handoffs) { handoffs[key] }
 
     fun release(key: String) {
         synchronized(handoffs) { handoffs.remove(key) }
     }
 
-    // ---- 导入：给人看 ----
+    // ---- Import: showing it to the user ----
 
     /**
-     * 导入页要显示的：包的内容、大小、清单检查的问题（有问题就不能添加），以及带的数据能不能用（没带数据为 null）。
+     * What the import page shows: the package contents, its size, manifest check issues (any issue blocks adding), and whether the bundled data is usable (null when no data is bundled).
      */
     class Preview(val content: PackageContent, val size: Long, val issues: List<String>, val data: DataCheck?)
 
-    /** 读包并核对，给导入页看。读写盘，后台调。 */
+    /** Reads and checks the package for the import page. Reads and writes disk; call in the background. */
     suspend fun preview(context: Context, bytes: ByteArray): Result<Preview> = withContext(Dispatchers.IO) {
         previewOf(bytes) { d, m -> withDataFile(context, d) { ImportedData.check(it, m, AndroidSqlOpener) } }.onSuccess { p ->
-            // 界面只说原因的大类，英文细节留在日志里
+            // The UI only states the broad category of the reason; the English details stay in the log
             (p.data as? DataCheck.Unusable)?.let { Log.w(TAG, "data not usable (${it.problem}): ${it.detail}") }
         }
     }
 
-    /** [preview] 不碰安卓的部分：读包、再清一遍绑定（手做的包可能带着）、按清过的清单核对；带了数据才交 [checkData] 核对。 */
+    /** The Android-free part of [preview]: read the package, clear bindings again (a hand-made package may carry them), check against the cleaned manifest; data goes to [checkData] only when it is bundled. */
     internal fun previewOf(bytes: ByteArray, checkData: (ByteArray, MiniAppManifest) -> DataCheck): Result<Preview> =
         MiniAppPackage.read(bytes).map { c ->
             val m = MiniAppPackage.stripBindings(c.manifest)
@@ -195,12 +196,12 @@ object MiniAppTransfer {
             Preview(c.copy(manifest = m), bytes.size.toLong(), issues, c.data?.let { checkData(it, m) })
         }
 
-    // ---- 导入：装 ----
+    // ---- Import: installing ----
 
     /**
-     * 装 [content]：清绑定 → 走保存器（清单检查、文件在不在、试跑）建一个来源为 [origin] 的新小应用 →
-     * 带了数据就按清单把行拷进去。数据不能用时不装数据、照实说（结构没问题，数据和结构分得开；
-     * 拷是一个事务，失败了库是空的，不会半截）。读写盘，后台调。
+     * Installs [content]: clear bindings → go through the saver (manifest checks, file presence, probe run) to create a new mini app with origin [origin] →
+     * if data is bundled, copy the rows in according to the manifest. If the data is unusable, skip the data and say so truthfully (the structure is fine; data and structure can be separated;
+     * the copy is one transaction, so on failure the database is empty, never half-filled). Reads and writes disk; call in the background.
      */
     suspend fun install(context: Context, content: PackageContent, origin: AppOrigin): InstallResult = withContext(Dispatchers.IO) {
         val mini = MiniApps.get(context)
@@ -210,8 +211,8 @@ object MiniAppTransfer {
     }
 
     /**
-     * [install] 不碰安卓的部分：[save] 是保存器的导入（新小应用的数据来源一律关着），[importData] 把包里的库拷进建好的小应用、
-     * 返回行数。
+     * The Android-free part of [install]: [save] is the saver's import (a new mini app's data sources always start off), [importData] copies the package's database into the created mini app
+     * and returns the row count.
      */
     internal suspend fun installWith(content: PackageContent, origin: AppOrigin,
         save: suspend (MiniAppManifest, Map<String, ByteArray>, AppOrigin, String) -> SaveOutcome,
@@ -230,7 +231,7 @@ object MiniAppTransfer {
         }
     }
 
-    /** 把包里的库写成 `cache/miniapp-import/<随机>/data.db` 交给 [block]，用完连同 WAL 等边文件一起删掉。 */
+    /** Writes the package's database as `cache/miniapp-import/<random>/data.db`, passes it to [block], and deletes it afterwards together with the WAL and other side files. */
     private fun <T> withDataFile(context: Context, data: ByteArray, block: (File) -> T): T {
         val dir = File(context.cacheDir, IMPORT_DIR).resolve(UUID.randomUUID().toString()).apply { mkdirs() }
         try {

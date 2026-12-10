@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import android.content.ClipboardManager
@@ -53,8 +54,8 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /**
- * 「导入路线」页:粘贴分享来的文字或选文件 → 预览(名字、什么时候用、涉及的 App、每一步)→ 收下。
- * 本机已有同一路线(同一模板)时问一次:覆盖它,还是另存为副本。[onSave] 的第二个参数为真表示覆盖。
+ * The "Import a route" page: paste shared text or pick a file → preview (name, when to use it, apps involved, each step) → accept.
+ * When this phone already has the same route (same template), ask once: replace it, or save a copy. A true second argument to [onSave] means replace.
  */
 @Composable
 internal fun RouteImportScreen(existing: List<Route>, onSave: (Route, Boolean) -> Unit, onBack: () -> Unit) {
@@ -149,7 +150,7 @@ internal fun RouteImportScreen(existing: List<Route>, onSave: (Route, Boolean) -
     }
 }
 
-/** 预览:名字、什么时候用、涉及的 App、每一步做什么。 */
+/** Preview: name, when to use it, apps involved, what each step does. */
 @Composable
 private fun RoutePreview(context: Context, s: RouteShare, labels: ToolLabels) {
     val r = s.route
@@ -165,7 +166,7 @@ private fun RoutePreview(context: Context, s: RouteShare, labels: ToolLabels) {
         style = MikaType.Hint, color = MikaTheme.colors.ink3)
 }
 
-/** 一步的说法:工具在界面上的名字,点的是哪个控件(记下了名字的话)。 */
+/** How a step is described: the tool's name in the UI, and which control is tapped (if its name was recorded). */
 private fun stepText(st: RouteStep, labels: ToolLabels): String {
     val label = labels.label(st.tool)
     val target = st.target?.name?.takeIf { it.isNotBlank() } ?: return label

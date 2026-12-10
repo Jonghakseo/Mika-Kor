@@ -1,6 +1,7 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.shell
 
 import com.wangzan101.mika.cap.phone.shell.HandoffProvider
 
-/** 内置助手交接 Binder 的入口:清单里登记的是这个全名;实现在手机能力里。 */
+/** Entry point of the built-in helper handoff Binder: the manifest registers this full name; the implementation lives in the phone capability. */
 class HelperHandoffProvider : HandoffProvider()

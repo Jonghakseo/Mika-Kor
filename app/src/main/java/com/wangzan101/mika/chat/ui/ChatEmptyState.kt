@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import androidx.compose.animation.AnimatedContent
@@ -61,8 +62,8 @@ import kotlinx.coroutines.withContext
 import java.time.LocalTime
 
 /**
- * 空对话:上面是 App 星云,下面是问候、一句价值主张和一条跟着星云换的示例(推广按顺序最先出)。
- * 键盘弹起时星云停下变淡,问候下面那条示例收起,输入框上方什么都不出。点示例或星云里的图标,把提示词填进输入框。
+ * Empty conversation: the app nebula on top; below it the greeting, a one-line value proposition, and an example that changes with the nebula (promotions come out first, in order).
+ * When the keyboard is up, the nebula stops and fades, the example under the greeting collapses, and nothing shows above the composer. Tapping an example or an icon in the nebula fills its prompt into the composer.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -70,29 +71,29 @@ internal fun EmptyState(
     conversation: String?,
     modifier: Modifier = Modifier,
     reduceMotion: Boolean = false,
-    /** 输入框此刻有焦点:失焦的那一刻星云就亮回来、示例就回来,不等收键盘的动画放完。 */
+    /** The composer has focus at this moment: the instant it loses focus the nebula brightens and the examples come back, without waiting for the keyboard-hide animation to finish. */
     fieldFocused: Boolean = false,
     onPick: (RecommendedTask) -> Unit,
 ) {
     val c = MikaTheme.colors
     val context = LocalContext.current
     val hour = remember(conversation) { LocalTime.now().hour }
-    // 每次打开一个空对话换一种排法
+    // A different arrangement each time an empty conversation is opened
     val seed = remember(conversation) { System.nanoTime() }
     val ideas by produceState<EmptyIdeas?>(null, seed) {
         value = withContext(Dispatchers.IO) { loadEmptyIdeas(context, kotlin.random.Random(seed)) }
     }
     val density = LocalDensity.current
-    // 键盘动画的目标高度:开始收起时它先变 0(焦点还在),页面跟着这一刻回来,和收键盘的动画一起放
+    // Target height of the keyboard animation: when hiding starts it becomes 0 first (focus is still there); the page comes back at that moment, together with the keyboard-hide animation
     val keyboardStaying = WindowInsets.imeAnimationTarget.getBottom(density) > 0
-    // 正在输入:有焦点且键盘没在收。星云变暗、示例收起用同一个信号,退出聚焦时一起动,不等键盘收完
+    // Typing: focused and the keyboard is not hiding. Dimming the nebula and collapsing the examples use the same signal, so they move together on leaving focus, without waiting for the keyboard to finish hiding
     val active = fieldFocused && keyboardStaying
     val dim by animateFloatAsState(if (active) 0.32f else 1f, if (reduceMotion) snap() else tween(360, easing = MikaMotion.Decelerate), label = "nebula-dim")
     var linked by remember(conversation) { mutableStateOf<Linked?>(null) }
     Column(modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth().graphicsLayer { alpha = dim }) {
             ideas?.takeIf { it.apps.isNotEmpty() }?.let { all ->
-                // 图标读完才有星云:淡入并微微放大,不一帧蹦出来
+                // The nebula appears only after the icons are loaded: it fades in and scales up slightly, instead of popping out in one frame
                 val enter = remember(all) { Animatable(if (reduceMotion) 1f else 0f) }
                 LaunchedEffect(all) { enter.animateTo(1f, tween(520)) }
                 AppNebula(
@@ -114,7 +115,7 @@ internal fun EmptyState(
             Text(ChatCopy.greeting(hour), style = EmptyGreeting, color = c.ink, textAlign = TextAlign.Center)
             Text(ChatCopy.EMPTY_VALUE, Modifier.padding(top = 6.dp), style = EmptyLead, color = c.ink3, textAlign = TextAlign.Center)
             Box(Modifier.padding(top = 16.dp).heightIn(min = 40.dp), contentAlignment = Alignment.Center) {
-                // 打字时收起,输入框上方不留任何示例
+                // Collapsed while typing; no example is left above the composer
                 LinkedIdea(linked.takeIf { !active }, reduceMotion) { l ->
                     l.promo?.let { PromoSeen.mark(context, it.id) }
                     onPick(l.idea.task)
@@ -125,7 +126,7 @@ internal fun EmptyState(
     }
 }
 
-/** 问候下面那条:哪个 App 刚被光线打开,就是它的示例。 */
+/** The line below the greeting: whichever app was just lit up by the light, its example is shown. */
 private data class Linked(val idea: Idea, val promo: Promo?)
 
 @Composable
@@ -158,7 +159,7 @@ private fun LinkedIdea(linked: Linked?, reduceMotion: Boolean, onPick: (Linked) 
     }
 }
 
-/** App 图标;手机上没有对应 App 时是浅灰底上的线性图标。 */
+/** App icon; when the phone has no matching app, a line icon on a light gray tile. */
 @Composable
 private fun AppMark(idea: Idea, size: androidx.compose.ui.unit.Dp, tile: Color = MikaTheme.colors.fill) {
     val c = MikaTheme.colors
@@ -169,11 +170,11 @@ private fun AppMark(idea: Idea, size: androidx.compose.ui.unit.Dp, tile: Color =
     } else {
         val site = idea.site
         Box(Modifier.size(size).clip(shape).background(tile), contentAlignment = Alignment.Center) {
-            // 网站标志是单色的,跟着字色走,深色模式下自然变白
+            // Site logos are monochrome and follow the text color, so they turn white in dark mode naturally
             if (site != null) Icon(painterResource(site), null, Modifier.size(size * 0.58f), tint = c.ink)
             else Icon(idea.fallback, null, Modifier.size(size * 0.5f), tint = c.ink2)
         }
     }
 }
 
-// ---------- 一问一答 ----------
+// ---------- Question and answer ----------

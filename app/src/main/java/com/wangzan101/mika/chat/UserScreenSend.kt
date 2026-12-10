@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat
 
 import android.content.Context
@@ -12,9 +13,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * 用户截下的屏幕连同附言发出,悬浮胶囊和默认数字助理共用:先看这一屏的 App 还让不让分享,存进这句话要去的那个对话
- * ([conversationId] 这时才取,新对话这时就定下编号),存完再看一次,写成带屏幕的一句话([UserScreenMessage])交给 [submit]。
- * 不让分享了就提示、调 [onExpired];存不下就不发。在主线程调,[scope] 也在主线程。
+ * Sends a screen captured by the user together with a note, shared by the floating capsule and the default digital assistant: first check whether the app on that screen still allows sharing, store it in the conversation this message is going to
+ * ([conversationId] is only read at this point; a new conversation gets its ID right then), check again after storing, and turn it into a message with a screen ([UserScreenMessage]) handed to [submit].
+ * If sharing is no longer allowed, show a notice and call [onExpired]; if it can't be stored, nothing is sent. Call on the main thread; [scope] is on the main thread too.
  */
 object UserScreenSend {
     private const val TAG = "MikaUserScreenSend"

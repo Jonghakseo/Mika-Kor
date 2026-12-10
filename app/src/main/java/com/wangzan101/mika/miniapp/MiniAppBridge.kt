@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import android.webkit.JavascriptInterface
@@ -29,18 +30,18 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 /**
- * 小应用页面与原生之间的桥（设计稿 §8.3），页面里叫 `MikaBridge`。线上约定见组件库 `mika-ui.js` 顶上的注释：
- * 页面调 `MikaBridge.call(id, method, argsJson)`，这里在 [scope] 里办完后经 [post] 执行 `window.__mikaReply(id, json)`。
+ * The bridge between the mini app page and native code (design doc §8.3), called `MikaBridge` in the page. The wire contract is in the comment at the top of the component library's `mika-ui.js`:
+ * the page calls `MikaBridge.call(id, method, argsJson)`, which is handled here in [scope], and then `window.__mikaReply(id, json)` is run through [post].
  *
- * - run：来源固定 `user`，ask_mika 允许（端口按清单的 uses 放行：没声明 task 回 not_declared）；
- *   调用算页面发起的（[page]）：ask_mika 要用户刚点过这个页面（不然 needs_gesture），ai 同一个小应用同时只跑一个（不然 busy）
- * - query：只读 SQL，最多 1,000 行（不是给模型的 50 行），值原样（money 是分）
- * - undo：按撤销编号，或按行（插入这一行的那一批）；来源 `user`
- * - schema：[scriptsAvailable] 为假（这台手机没有沙箱）时脚本动作带 `"unavailable": "no_sandbox"`，组件据此把按钮置灰（设计稿 §7.5）
- * - toast、share、openFile、pickFile：交给界面一侧 [ui]；没有（试跑、单测）时回 unsupported
+ * - run: source fixed to `user`, ask_mika allowed (the port lets it through by the manifest's uses: without task declared it answers not_declared);
+ *   the call counts as page-initiated ([page]): ask_mika needs the user to have just tapped this page (otherwise needs_gesture), ai runs only one at a time per mini app (otherwise busy)
+ * - query: read-only SQL, at most 1,000 rows (not the 50 rows given to the model), values as is (money is in cents)
+ * - undo: by undo ID, or by row (the batch that inserted this row); source `user`
+ * - schema: when [scriptsAvailable] is false (this phone has no sandbox), script actions carry `"unavailable": "no_sandbox"`, and components grey out the button based on it (design doc §7.5)
+ * - toast, share, openFile, pickFile: handed to the UI side [ui]; when there is none (probe run, unit tests) it answers unsupported
  *
- * 只有注解来自 Android：在 JVM 单测里能直接跑。[scope] 决定在哪个线程办（界面给 IO 线程），[post] 自己回主线程。
- * [page] 是原生记下的「用户刚点过这个页面」（见 [PageTouch]）；不给就当从没点过。
+ * Only the annotations come from Android: it runs directly in JVM unit tests. [scope] decides which thread does the work (the UI gives the IO thread), and [post] goes back to the main thread itself.
+ * [page] is the native record of "the user just tapped this page" (see [PageTouch]); when not given, it is treated as never tapped.
  */
 class MiniAppBridge(
     private val appId: String,
@@ -51,18 +52,18 @@ class MiniAppBridge(
     private val scriptsAvailable: () -> Boolean = { true },
     private val page: PageCaller = PageCaller { false },
 ) {
-    /** 要界面办的几件事。路径都是 data/files 下的相对路径，已检查过不出界。 */
+    /** The few things the UI has to do. Paths are all relative paths under data/files, already checked not to escape it. */
     interface Ui {
         suspend fun toast(text: String)
         suspend fun shareText(text: String)
         suspend fun shareFile(path: String)
-        /** 打开 data/files/ 下的文件；[asText] 为真时只当纯文字给人看（网页、SVG 这类会跑东西的内容）。 */
+        /** Opens a file under data/files/; when [asText] is true, it is shown to people only as plain text (content that runs things, such as web pages and SVG). */
         suspend fun openFile(path: String, asText: Boolean)
 
-        /** 文件开头最多 [ACTIVE_SNIFF] 个字节，用来认出没有扩展名的网页、SVG。 */
+        /** At most [ACTIVE_SNIFF] bytes from the start of the file, used to recognize web pages and SVG without an extension. */
         suspend fun head(path: String): ByteArray
 
-        /** 让用户选一个文件，存进 data/files/ 后返回相对路径；取消了为 null。 */
+        /** Lets the user pick a file, stores it in data/files/ and returns the relative path; null when cancelled. */
         suspend fun pickFile(accept: String?): String?
     }
 
@@ -84,8 +85,8 @@ class MiniAppBridge(
     }
 
     /**
-     * 这个小应用的数据版本变了（不算开始时的那一次）就通知页面重查。
-     * 冷启动后 changes 里还没有它的键（第一次 bump 才有），没有键当 0：第一次 bump 是 0→1 的变化，照样通知。
+     * When this mini app's data version changes (not counting the one at the start), tells the page to query again.
+     * After a cold start, changes doesn't have its key yet (only after the first bump); a missing key counts as 0, so the first bump is a 0->1 change and is still notified.
      */
     fun watch(changes: Flow<Map<String, Long>>): Job = scope.launch {
         changes.map { it[appId] ?: 0L }.distinctUntilChanged().drop(1).collect { post(CHANGED) }
@@ -174,7 +175,7 @@ class MiniAppBridge(
 
     private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
-    /** 写入、撤销的结果；拒绝变成错误。 */
+    /** Results of writes and undos; a refusal becomes an error. */
     private fun value(r: ActionResult): JsonElement = when (r) {
         is ActionResult.Wrote -> buildJsonObject {
             put("batch", r.batch)
@@ -192,16 +193,16 @@ class MiniAppBridge(
     companion object {
         private const val SOURCE = "user"
 
-        /** 认内容时看文件开头多少字节。 */
+        /** How many bytes from the start of the file are looked at to recognize the content. */
         const val ACTIVE_SNIFF = 512
 
-        /** 浏览器、查看器会当网页或脚本跑的扩展名。 */
+        /** Extensions that browsers and viewers run as web pages or scripts. */
         private val ACTIVE_EXT = setOf("html", "htm", "xhtml", "xht", "shtml", "svg", "svgz", "xml", "xsl", "xslt", "mht", "mhtml", "hta")
 
         /**
-         * data/files/ 里的文件是不是会跑东西的内容：按扩展名，或开头（去掉 BOM、空白、NUL）是 `<`。
-         * 导入的数据能带进别人放的网页、SVG（设计稿 §12.2），交给别的 App 用网页方式打开就能跑脚本、联网，
-         * 所以这类文件一律只当文字给人看。
+         * Whether a file in data/files/ is content that runs things: by extension, or its start (after stripping BOM, whitespace, NUL) is `<`.
+         * Imported data can bring in web pages and SVG placed there by someone else (design doc §12.2); handed to another app that opens it as a web page, it could run scripts and go online,
+         * so such files are always shown to people only as text.
          */
         internal fun activeContent(path: String, head: ByteArray): Boolean {
             val name = path.substringAfterLast('/')
@@ -214,8 +215,8 @@ class MiniAppBridge(
         internal const val CHANGED = "window.__mikaChanged && window.__mikaChanged()"
 
         /**
-         * `mika.schema()` 给的：app.json 里的 tables 与 actions，同一个样子（省掉默认值）。试跑的假桥也用它。
-         * [scripts] 为假时每个脚本动作多一个 `"unavailable": "no_sandbox"`（和端口拒绝时的 code 一样）。
+         * What `mika.schema()` gives: the tables and actions from app.json, in the same shape (defaults omitted). The probe run's fake bridge also uses it.
+         * When [scripts] is false, each script action gets an extra `"unavailable": "no_sandbox"` (the same as the code when the port refuses).
          */
         fun schema(manifest: MiniAppManifest, scripts: Boolean = true): JsonObject {
             val full = MiniAppJson.encodeToJsonElement(MiniAppManifest.serializer(), manifest).jsonObject
@@ -228,7 +229,7 @@ class MiniAppBridge(
             }
         }
 
-        /** 脚本动作在这台手机上跑不了的原因码，和 `LocalMiniAppPort` 拒绝时一样。 */
+        /** Reason code for script actions that can't run on this phone, the same as when `LocalMiniAppPort` refuses. */
         internal const val NO_SANDBOX = "no_sandbox"
 
         private fun ok(value: JsonElement) = buildJsonObject {
@@ -244,7 +245,7 @@ class MiniAppBridge(
             })
         }
 
-        /** `window.__mikaReply(id, "json")`：两个参数都是 JS 字符串字面量，U+2028/2029 与 `</` 转义掉。 */
+        /** `window.__mikaReply(id, "json")`: both arguments are JS string literals, with U+2028/2029 and `</` escaped. */
         internal fun replyScript(id: String, reply: JsonObject): String =
             "window.__mikaReply(${jsString(id)}, ${jsString(reply.toString())})"
 

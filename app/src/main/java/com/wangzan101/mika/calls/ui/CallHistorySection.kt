@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls.ui
 
 import android.content.ClipData
@@ -211,7 +212,7 @@ internal fun CallHistorySection(
             }
         }
     }
-    // 清空是危险操作,放在列表最下面,不放在最显眼的顶上
+    // Clearing is destructive, so it sits at the bottom of the list, not at the most visible top
     if (history.isNotEmpty() || historyWriteFailed) {
         GroupCard {
             ListRow(
@@ -576,14 +577,14 @@ private fun CallHistoryItem(
 internal fun CallTranscriptText(line: CallTranscriptLine) {
     Column {
         val who = stringResource(callTranscriptSpeakerLabel(line.role))
-        // 每句带上时刻,看得出谁先谁后、隔了多久
+        // Each line carries its time, to show who spoke first and how long the gap was
         val label = if (line.atMs > 0L) "$who  ${transcriptClock(line.atMs)}" else who
         Text(label, style = MaterialTheme.typography.labelMedium, color = MikaTheme.colors.ink3)
         Text(line.text, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
-/** 原文每句的时刻,本机时区 HH:mm:ss。 */
+/** Time of each transcript line, HH:mm:ss in this phone's time zone. */
 internal fun transcriptClock(atMs: Long): String =
     java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date(atMs))
 
@@ -662,7 +663,7 @@ private fun CallHistoryAccordionCard(
     }
 }
 
-/** 记录行尾的时间:当天只写时刻,其他日子只写日期。 */
+/** Time at the end of a record row: only the time of day for today, only the date for other days. */
 internal fun callShortTime(at: Long, locale: java.util.Locale): String {
     val now = java.util.Calendar.getInstance()
     val then = java.util.Calendar.getInstance().apply { timeInMillis = at }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.wechat
 
 import android.content.Context
@@ -47,7 +48,7 @@ internal fun androidWechatImages(context: Context, api: WechatApi, maxBytes: () 
     return StoredWechatImages(
         File(context.cacheDir, "wechat-images"), api::downloadImage, ::prepareWechatImage,
         { thread -> dirs.workspace(WorkspaceResolver.resolveFor(context, thread)) }, dirs.gate, dirs.tree,
-        // 单文件仍是协议层 WechatImages.MAX_BYTES(10 MB);工作区余量跟设置里的单个工作区上限
+        // A single file is still capped by the protocol layer's WechatImages.MAX_BYTES (10 MB); the workspace headroom follows the per-workspace limit in settings
         { thread -> sandbox.hasRoom(WorkspaceResolver.resolveFor(context, thread)) },
         { uri -> context.contentResolver.openInputStream(Uri.parse(uri)) },
         maxBytes,
@@ -64,7 +65,7 @@ internal class StoredWechatImages(
     private val tree: SandboxTree,
     private val room: (String) -> Boolean,
     private val openExport: (String) -> InputStream?,
-    /** 设置里的单张附件上限,和协议的 10 MiB 取小([ChannelImagePolicy])。 */
+    /** The per-attachment limit in settings, taking the smaller of it and the protocol's 10 MiB ([ChannelImagePolicy]). */
     private val maxBytes: () -> Long = { WechatImages.MAX_BYTES.toLong() },
 ) : WechatImageFiles {
     override suspend fun receive(peer: ChannelPeer, images: List<WechatImageSource>,

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser
 
 import android.content.Context
@@ -8,18 +9,18 @@ import com.wangzan101.mika.core.cap.web.ExternalLink
 import com.wangzan101.mika.core.cap.web.WebUrlPolicy
 
 /**
- * 用户浏览器里跳 App 的链接(intent:、weixin:// 这类自定义协议、tel:、mailto:、应用商店链接)怎么办,按安卓通用的 Intent 解析:
- * 有 App 接 → 问用户要不要打开;没有 → 网站给了备用网址就在这个标签里打开它;链接写明了包名 → 问要不要去应用商店;都没有 → 告诉用户打不开。
- * Agent 的标签不走这里(照旧不跳,告诉模型)。
+ * What to do with links in the user's browser that jump to an app (intent:, custom schemes like weixin://, tel:, mailto:, app store links), resolved as a regular Android Intent:
+ * an app handles it -> ask the user whether to open it; none -> if the site gave a fallback URL, open it in this tab; the link names a package -> ask whether to go to the app store; none of these -> tell the user it can't be opened.
+ * The agent's tabs don't go through here (as before, no jump, and the model is told).
  */
 internal object AppLinks {
-    /** 该做的事。 */
+    /** What to do. */
     sealed interface Plan {
-        /** 问用户要不要交给 [appName](null = 不止一个 App 能接,由系统让用户选)打开;[store] 为去应用商店装。 */
+        /** Ask the user whether to open it with [appName] (null = more than one app can handle it, and the system lets the user choose); [store] means going to the app store to install. */
         class Ask(val intent: Intent, val appName: String?, val store: Boolean) : Plan
-        /** 在这个标签里打开网站给的备用网址。 */
+        /** Open the fallback URL the site gave in this tab. */
         class Fallback(val url: String) : Plan
-        /** 打不开。 */
+        /** Can't be opened. */
         data object None : Plan
     }
 
@@ -34,8 +35,8 @@ internal object AppLinks {
     }
 
     /**
-     * 链接对应的系统 Intent。intent: 按系统规则解析,并照浏览器的通行做法去掉指定的组件和 selector(网页只能按链接的用意找 App);
-     * 应用商店的网页地址换成 market://(否则会被浏览器自己接走);其余按 VIEW 打开。
+     * The system Intent for the link. intent: is parsed by the system rules, and, following common browser practice, the specified component and selector are removed (a web page may only find apps by what the link means);
+     * app store web URLs become market:// (otherwise the browser would take them itself); the rest are opened with VIEW.
      */
     private fun intentOf(link: ExternalLink): Intent? {
         val u = link.url.trim()
@@ -49,7 +50,7 @@ internal object AppLinks {
         return intent.addCategory(Intent.CATEGORY_BROWSABLE)
     }
 
-    /** 能接 [intent] 的 App(不算 Mika 自己):没有为 null;只有一个时是它的名字,不止一个时为空串。 */
+    /** Apps that can handle [intent] (not counting Mika itself): null when none; its name when there is only one; an empty string when there is more than one. */
     private fun handlers(context: Context, intent: Intent): String? {
         val pm = context.packageManager
         val apps = pm.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)

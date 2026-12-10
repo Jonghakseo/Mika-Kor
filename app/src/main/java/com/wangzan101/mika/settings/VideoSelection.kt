@@ -1,21 +1,22 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.model.VideoBackend
 import com.wangzan101.mika.core.model.VideoBackends
 import com.wangzan101.mika.core.model.VideoCapabilities
 
-/** 一家能生成视频的服务商,和它说的视频协议。 */
+/** A provider that can generate video, and the video protocol it speaks. */
 data class VideoProvider(val provider: Provider, val backend: VideoBackend)
 
 /**
- * 存着的视频选择和现在的服务商对不对得上。
- * 对不上([Stale])时不清掉选择(用户把地址改回来就能接着用),但任务里不建生成端口、设置页说明原因,绝不把请求发给不说这种协议的地址。
+ * Whether the stored video choice still matches the current providers.
+ * When it doesn't match ([Stale]) the choice is not cleared (if the user changes the address back, it works again), but tasks get no generation port and the settings page explains why; requests are never sent to an address that doesn't speak this protocol.
  */
 sealed interface VideoSelection {
-    /** 还没选服务商。 */
+    /** No provider chosen yet. */
     data object None : VideoSelection
 
-    /** 选了能用的服务商,但还没填模型。 */
+    /** A usable provider is chosen, but no model has been filled in yet. */
     data class NoModel(val target: VideoProvider) : VideoSelection
 
     data class Ready(val target: VideoProvider, val model: String, val capabilities: VideoCapabilities) : VideoSelection
@@ -23,20 +24,20 @@ sealed interface VideoSelection {
     data class Stale(val reason: Reason) : VideoSelection
 
     enum class Reason {
-        /** 选的服务商删掉了。 */
+        /** The chosen provider was deleted. */
         ProviderRemoved,
 
-        /** 服务商还在,但地址改了,已经不说当初选的那种视频协议(或这个版本不认那种协议)。 */
+        /** The provider still exists, but its address changed and it no longer speaks the video protocol originally chosen (or this version doesn't recognize that protocol). */
         NoLongerCompatible,
     }
 }
 
-/** 按 [VideoBackends] 的声明筛服务商、核对存着的选择;纯函数,不碰存储。 */
+/** Filters providers by what [VideoBackends] declares and checks the stored choice; a pure function that doesn't touch storage. */
 object VideoProviders {
     fun compatible(providers: List<Provider>): List<VideoProvider> =
         providers.mapNotNull { p -> VideoBackends.forBaseUrl(p.baseUrl)?.let { VideoProvider(p, it) } }
 
-    /** 能生成视频的服务商模板的名字(添加服务商时选它们):设置页在一家都没有时提示用户。 */
+    /** Names of the provider templates that can generate video (chosen when adding a provider): the settings page shows them to the user when there is none at all. */
     fun presetLabels(): List<String> =
         ProviderPresets.all.filter { VideoBackends.forBaseUrl(it.baseUrl) != null }.map { it.label }.distinct()
 

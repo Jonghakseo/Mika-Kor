@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import com.wangzan101.mika.R
@@ -65,13 +66,13 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 设置 › 语言:跟随系统、简体中文、繁體中文、English;选了马上换,界面跟着重建。 */
+/** Settings › Language: follow system, Simplified Chinese, Traditional Chinese, English; switches immediately once chosen and the UI is rebuilt. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val flags = remember { FeatureFlags.get(context) }
-    // 跟着设置走:任务里改了外观,这页也对得上
+    // Follows the settings: if a task changed the appearance, this page matches too
     val themeMode by remember(flags) { flags.themeModeChanges() }.collectAsState(flags.themeMode())
     val themeAccent by remember(flags) { flags.themeAccentChanges() }.collectAsState(flags.themeAccent())
     val skin by remember(flags) { flags.skinChanges() }.collectAsState(flags.skin())
@@ -90,7 +91,7 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
     val focusManager = LocalFocusManager.current
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     PageScaffold(stringResource(R.string.appearance_title), onBack, modifier = Modifier.imePadding()) {
-        // 语言和外观放在同一页:都是「界面长什么样」
+        // Language and appearance share one page: both are about "what the UI looks like"
         GroupLabel(stringResource(R.string.appearance_group))
         GroupCard {
             Column(Modifier.fillMaxWidth().focusHighlightTarget(SettingsFocusKey.APPEARANCE)) {
@@ -99,7 +100,7 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
                         appearanceLabel(m), selected = m == themeMode, first = idx == 0,
                         note = if (m == ThemeMode.System) stringResource(R.string.appearance_system_detail) else null,
                         onClick = {
-                            // 界面跟着设置当场换颜色,不重建,页面和滚动位置都不丢
+                            // The UI changes colour right away following the setting, without rebuilding, so neither the page nor the scroll position is lost
                             if (m != themeMode) flags.setThemeMode(m)
                         },
                     )
@@ -110,7 +111,7 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
         GroupCard {
             Column(Modifier.fillMaxWidth().focusHighlightTarget(SettingsFocusKey.ACCENT_COLOR)) {
                 val dark = MikaTheme.colors.isDark
-                // 背景图片的颜色在当强调色时,这里选的暂时不用,行变灰
+                // While the background image's colour serves as the accent colour, the choice here is not used for now, and the rows are greyed out
                 val followingImage = skin.accentHue != null
                 ThemeAccent.entries.forEachIndexed { idx, a ->
                     RadioRow(
@@ -118,7 +119,7 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
                         subtitle = if (a == ThemeAccent.Blue) stringResource(R.string.accent_default) else null,
                         onClick = { if (a != themeAccent) flags.setThemeAccent(a) },
                     ) {
-                        // 色块按此刻的深浅色画,和选上以后看到的一样
+                        // The swatch is drawn in the current light/dark mode, the same as what you see once it is chosen
                         Box(Modifier.size(18.dp).background(accentTone(a, dark).first, CircleShape))
                     }
                 }
@@ -137,7 +138,7 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
         GroupLabel(stringResource(R.string.logo_group))
         GroupCard {
             Column(Modifier.fillMaxWidth().focusHighlightTarget(SettingsFocusKey.CUSTOM_LOGO)) {
-                // 悬浮胶囊和 App 内的 logo 换成用户的图;关于页和桌面图标不变
+                // The floating capsule and the in-app logo are replaced with the user's image; the About page and the home screen icon stay unchanged
                 ListRow(
                     null, stringResource(if (logoVersion != 0L) R.string.skin_change else R.string.skin_pick), first = true,
                     note = stringResource(R.string.logo_about),
@@ -228,7 +229,7 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
     }
 }
 
-/** 语言的名字:每种语言总用它自己的写法(日本語、Español…),「跟随系统」按当前语言写。 */
+/** Name of a language: each language is always written its own way ("日本語", "Español"...); "Follow system" is written in the current language. */
 @Composable
 fun languageLabel(l: AppLanguage): String = stringResource(
     when (l) {
@@ -249,4 +250,4 @@ fun languageLabel(l: AppLanguage): String = stringResource(
     },
 )
 
-// ---------- 隐私与数据 ----------
+// ---------- Privacy and data ----------

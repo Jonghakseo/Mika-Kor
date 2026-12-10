@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.core.assembly.DeskToolIndex
@@ -20,12 +21,12 @@ data class VolcRealtimeConfig(
     val model: String = MODEL,
     /** Tools are enabled only for an owned carrier call, never a briefing or connection test. */
     val enablePhoneDtmf: Boolean = false,
-    /** 应用内语音通话:模型当前台,带前台的用户工具(派单、补充、回答、取消),[systemPrompt] 只放开场时的任务板。 */
+    /** In-app voice call: the model acts as the front desk, with the front desk's user tools (dispatch, add to the task, answer, cancel); [systemPrompt] holds only the task board at the opening. */
     val agentTools: Boolean = false,
     val protocol: CallVoiceProtocol = CallVoiceProtocol.VOLC_DUPLEX,
-    /** [agentTools] 时前台说明用的人格(称呼和人格层),和聊天里的前台同一套。 */
+    /** Persona for the front desk instructions when [agentTools] (form of address and persona layer), the same set as the front desk in chat. */
     val deskPersona: DeskPersona = DeskPersona(),
-    /** [enablePhoneDtmf] 时电话工具说明用的语言,跟通话提示同一种;null 按中文(见 [CallPolicy.isChineseLanguage])。 */
+    /** Language of the phone tool descriptions when [enablePhoneDtmf], the same as the call prompt; null means Chinese (see [CallPolicy.isChineseLanguage]). */
     val languageTag: String? = null,
 ) {
     init {
@@ -86,7 +87,7 @@ internal object VolcRealtimeProtocol {
     fun create(eventId: String, config: VolcRealtimeConfig): String = message("session.create", eventId) {
         putJsonObject("session") {
             put("model", config.model)
-            // 前台说明在前,开场时的任务板(若有)接在后面。
+            // Front desk instructions first, then the task board at the opening (if any).
             val instructions = if (config.agentTools) {
                 listOf(
                     DeskPrompt.user(spoken = true, persona = config.deskPersona, toolIndex = DeskToolIndex.text),
@@ -128,7 +129,7 @@ internal object VolcRealtimeProtocol {
         }
     }
 
-    /** 拨号键工具;说明跟这通电话的语言走:中文通话用中文,其他语言用英文。 */
+    /** Dial pad tools; the descriptions follow this call's language: Chinese for Chinese calls, English for other languages. */
     fun phoneTools(languageTag: String? = null): JsonArray {
         val chinese = CallPolicy.isChineseLanguage(languageTag)
         return JsonArray(listOf(buildJsonObject {
@@ -152,7 +153,7 @@ internal object VolcRealtimeProtocol {
         }))
     }
 
-    /** 运营商电话里的整套工具:拨号键 + 电话前台(只有请示主人)。 */
+    /** The full tool set for carrier phone calls: dial pad + phone front desk (only asking the owner). */
     fun phoneCallTools(languageTag: String? = null) = JsonArray(phoneTools(languageTag) + DeskTools.specs(DeskToolSet.Phone))
 
     fun toolResults(eventId: String, results: List<Pair<String, JsonObject>>): String =
@@ -175,13 +176,13 @@ internal object VolcRealtimeProtocol {
             digits.all { it in '0'..'9' || it == '*' || it == '#' }
     }
 
-    /** 前台的用户工具名;应用内语音通话只认这几个(加上按键)。 */
+    /** Names of the front desk user tools; in-app voice calls only accept these (plus keypresses). */
     val deskToolNames: Set<String> = DeskTools.specs(DeskToolSet.User).map { it.string("name")!! }.toSet()
 
-    /** 电话前台的工具名(只有请示主人);运营商电话里只认这个(加上按键)。 */
+    /** Name of the phone front desk tool (only asking the owner); carrier phone calls only accept this one (plus keypresses). */
     val phoneDeskToolNames: Set<String> = DeskTools.specs(DeskToolSet.Phone).map { it.string("name")!! }.toSet()
 
-    /** 前台工具的参数:只能有说明里列出的字段,值都是字符串,必填的都在且不为空。字数上限在执行时管(原话不截,其余截断)。 */
+    /** Arguments of front desk tools: only the fields listed in the description, all values strings, all required ones present and non-empty. Length limits are enforced at execution (the user's own words are not truncated, the rest are). */
     fun validDeskArguments(name: String, arguments: JsonObject): Boolean {
         val parameters = (DeskTools.specs(DeskToolSet.User) + DeskTools.specs(DeskToolSet.Phone)).firstOrNull { it.string("name") == name }
             ?.get("parameters") as? JsonObject ?: return false

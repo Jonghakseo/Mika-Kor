@@ -1,12 +1,13 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.selfcheck
 
 import com.wangzan101.mika.core.selfcheck.Advice
 import com.wangzan101.mika.core.selfcheck.CheckOutcome
 
 /**
- * 「主屏不受打扰」的结论。虚拟屏没有自己的焦点(安卓 14 以下,或系统没给这个标志)时,
- * 按键和输入可能落到主屏,主屏最上面的任务跟着变是已知的系统限制:照实写出变化的节点,
- * 但按部分支持报,建议与虚拟屏那一项相同;有独立焦点还被动到才算失败。
+ * Verdict for "main screen undisturbed". When the virtual display has no focus of its own (below Android 14, or the system didn't grant this flag),
+ * keys and input may land on the main screen, and the main screen's top task changing with them is a known system limitation: state the changed checkpoints plainly,
+ * but report partial support, with the same advice as the virtual display item; it only fails if it was disturbed despite having its own focus.
  */
 internal object MainScreenOutcome {
     fun of(changed: List<String>, focusShared: Boolean, who: String): CheckOutcome {

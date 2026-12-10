@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,30 +12,30 @@ import androidx.compose.ui.unit.sp
 import com.wangzan101.mika.ui.theme.MikaShapes
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 跳转目标行高亮停留多久(毫秒)。 */
+/** How long the jump target row stays highlighted (milliseconds). */
 internal const val JUMP_HIGHLIGHT_MS = 1_800L
 
-/** 竖线的位置(从左边算起);步骤点、转圈的中心都在这条线上。 */
+/** Position of the vertical line (from the left); step dots and spinner centers are all on this line. */
 internal val StepRail = 8.dp
 
-/** 输入栏外壳的左右留白;空态的推荐卡片也按它和输入框左右对齐。 */
+/** Side margins of the input bar wrapper; the empty-state recommendation cards also use it to align with the composer left and right. */
 internal val ComposerInset = 12.dp
 
 internal val FileTileShape = MikaShapes.Tile
 internal val EmptyLead = MikaType.Value
-/** 空对话的问候:比大标题轻一档(中粗),字距略收。 */
+/** Greeting of an empty conversation: one step lighter than the large title (semibold), letter spacing slightly tightened. */
 internal val EmptyGreeting = MikaType.LargeTitle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, letterSpacing = (-0.3).sp)
 internal val BubbleText = MikaType.Body.copy(fontSize = 15.sp)
-/** 回答:正文字号,两端对齐(中文整段行尾整齐,最后一行除外)。 */
-/** Mika 回答的正文:左对齐(两端对齐会把字撑开)、行高约 1.55 倍(段内紧凑,段与段靠段距拉开)、字距略松。 */
+/** Answer: body text size, justified (line ends of a Chinese paragraph are flush, except the last line). */
+/** Body of Mika's answer: left-aligned (justification stretches the characters), line height about 1.55x (compact within a paragraph, paragraphs separated by paragraph spacing), slightly loose letter spacing. */
 internal val AnswerText = MikaType.Body.copy(fontSize = 15.sp, lineHeight = 23.5.sp, letterSpacing = 0.2.sp, textAlign = TextAlign.Start)
 internal val NowText = MikaType.Value
 internal val ClockText = MikaType.Hint.copy(fontFeatureSettings = "tnum")
 internal val StepText = MikaType.Caption
 internal val StepCurrentText = MikaType.Caption.copy(fontWeight = FontWeight.Medium)
-/** 插话收成的小字:14sp,比正文淡一点点。 */
+/** Small text folded from steers: 14sp, slightly lighter than the body. */
 internal val SupplementText = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal)
-/** 干活中插话的右侧胶囊:比用户气泡小一圈,右下尾角。 */
+/** Steer capsule on the right while working: a size smaller than the user bubble, tail corner at the bottom right. */
 internal val SteerPillShape = RoundedCornerShape(14.dp, 14.dp, 5.dp, 14.dp)
 internal val NoteText = MikaType.Hint
 internal val DoneText = MikaType.Caption
@@ -46,8 +47,8 @@ internal val FileName = MikaType.Body.copy(fontWeight = FontWeight.Medium)
 internal val FileMeta = MikaType.Hint
 
 /**
- * 聊天回答的 Markdown 排版:正文深灰、加粗纯黑,段距 14(比行距多出约半行),标题不放大,列表点淡,
- * 引用和行内代码是比回答气泡深一级的浅色底。
+ * Markdown layout of chat answers: body dark gray, bold pure black, paragraph spacing 14 (about half a line more than line spacing), headings not enlarged, list bullets faint,
+ * quotes and inline code on a light background one level darker than the answer bubble.
  */
 internal fun chatMarkdownLook(c: com.wangzan101.mika.ui.theme.MikaColors): com.wangzan101.mika.ui.MarkdownLook {
     val deeper = if (c.isDark) androidx.compose.ui.graphics.Color(0x14FFFFFF) else androidx.compose.ui.graphics.Color(0xFFE9EBEF)

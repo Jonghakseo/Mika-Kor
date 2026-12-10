@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.frontdesk
 
 import com.wangzan101.mika.MikaApp
@@ -6,8 +7,8 @@ import com.wangzan101.mika.core.prompt.PersonaPrompt
 import com.wangzan101.mika.settings.FeatureFlags
 
 /**
- * 前台此刻用的人格,和后台任务取法一样(见 RunPrepStages):设置里选的在用的那一套,对所有对话一样;
- * 人格功能关着、或没选时是默认的称呼、没有人格层。聊天每一轮、通话每次接通时取一次。
+ * The persona the front desk uses at this moment, picked the same way as for background tasks (see RunPrepStages): the active one selected in settings, the same for all conversations;
+ * when the persona feature is off or none is selected, it is the default form of address with no persona layer. Picked once per chat turn and once each time a call connects.
  */
 fun deskPersona(app: MikaApp): DeskPersona {
     val persona = if (FeatureFlags.get(app).persona()) app.personas.active() else null

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 
@@ -66,8 +67,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * 对话卡片:那个对话的来回在中间滚;要你回答、同意时按钮固定在来回下面,再下面是输入框和「回到 Mika」。
- * 不带任务时是空闲卡片(标题栏能切新对话)。空闲时「教 Mika」收在输入栏上方的箭头里,默认不展开。
+ * Conversation card: that conversation's back-and-forth scrolls in the middle; when you need to answer or approve, the buttons are fixed below it, and below that come the composer and "Back to Mika".
+ * Without a task it is the idle card (the title bar can switch to a new chat). When idle, "Teach Mika" is folded into the arrow above the composer bar and is collapsed by default.
  */
 @Composable
 internal fun ChatCard(
@@ -83,21 +84,21 @@ internal fun ChatCard(
             actions, handle,
         )
         Box(Modifier.padding(top = 8.dp).weight(1f).fillMaxWidth()) {
-            // 换了对话(空闲卡片切到新对话)时从那个对话的最新一问重新读起
+            // When the conversation changes (the idle card switched to a new chat), load again from that conversation's latest question
             if (thread != null) key(card.target) { ThreadList(thread, card.conversationId, actions) }
         }
         if (r != null) Pinned(card.content, r.run.key, actions)
         QueuedLine(queuedCount, onQueued)
         if (r == null) TeachShelf(actions::teach, actions::voiceChat)
         input()
-        // 那件在等手机座位时回到占着手机的那个对话
+        // When that item is waiting for a phone seat, go back to the conversation that holds the phone
         FooterLinks(actions, card.target?.let { id -> CardCopy.BACK_TO_MIKA to { actions.openMika(r?.run?.state?.jumpTarget(id) ?: id) } })
     }
 }
 
 /**
- * 空闲卡片输入栏正上方的「教 Mika」:默认只留一个箭头,点开才出现入口,再点收起。
- * 收起时箭头朝上,展开时朝下。学习中的浮层不走这里。
+ * "Teach Mika" right above the idle card's composer bar: by default only an arrow is left; tapping it shows the entry point, tapping again collapses it.
+ * The arrow points up when collapsed and down when expanded. The overlay shown while learning does not use this.
  */
 @Composable
 private fun TeachShelf(onTeach: () -> Unit, onVoiceChat: () -> Unit) {
@@ -131,8 +132,8 @@ private fun TeachShelf(onTeach: () -> Unit, onVoiceChat: () -> Unit) {
 }
 
 /**
- * 卡片最底下一行:[primary](「查看过程」「回到 Mika」;空闲卡片还没有对话时没有)和灰色的「关闭悬浮胶囊」。
- * 右上角的 × 只是收起;想让胶囊不再出现的人在这里关,不用去找设置。
+ * Bottom row of the card: [primary] ("See how it went", "Back to Mika"; absent on the idle card when there is no conversation yet) and the grey "Turn off capsule".
+ * The × at the top right only collapses; people who want the capsule to stop appearing turn it off here, without hunting for the setting.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -154,8 +155,8 @@ internal fun FooterLinks(actions: CardActions, primary: Pair<String, () -> Unit>
 }
 
 /**
- * 对话的来回(旧的在上):打开时最新那句你说的话停在顶上;滚到顶往前多加载几轮,列表按每条的 key 停在原处;
- * 往下长的字只在你本来就在底部时跟着往下(同对话页);来了新的一问时滚到它。[footer] 排在最后一条后面。
+ * The conversation's back-and-forth (oldest at the top): on open, your latest message sits at the top; scrolling to the top loads a few earlier turns, and the list stays in place by each item's key;
+ * text that grows downward is followed only if you were already at the bottom (same as the chat screen); when a new question arrives it scrolls to it. [footer] comes after the last item.
  */
 @Composable
 internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: CardActions, footer: (@Composable () -> Unit)? = null) {
@@ -190,7 +191,7 @@ internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: Ca
         state.scrollToItem(thread.anchor)
         following = !state.canScrollForward
     }
-    // 回答按 Markdown 排版(流式时在后台解析),排好了高度才变:按条数和最后一条排出来的高度跟,不按字数
+    // Answers are laid out as Markdown (parsed in the background while streaming), and the height changes only once laid out: follow by item count and the laid-out height of the last item, not by character count
     LaunchedEffect(state) {
         snapshotFlow {
             val info = state.layoutInfo
@@ -207,7 +208,7 @@ internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: Ca
         LazyColumn(Modifier.testTag("capsule-thread").fillMaxSize().glassSource(backdrop), state = state) {
             items(thread.items, key = { it.key }) { item ->
                 when (item) {
-                    // 带着屏幕的那句:缩略图和「你此刻的屏幕 · App · 时刻」,附言另起一个气泡
+                    // A message with a screen attached: thumbnail and "Your screen right now · app · time", with the accompanying note in a separate bubble
                     is ThreadItem.User -> BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), contentAlignment = Alignment.CenterEnd) {
                         val maxWidth = maxWidth
                         Column(horizontalAlignment = Alignment.End) {
@@ -218,7 +219,7 @@ internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: Ca
                                     style = Body, color = c.onAccent,
                                 )
                             }
-                            // 插的话的去向(已收到、已加入、下一件事)
+                            // Where the steer message went (received, added, next one)
                             item.note?.let { Text(it, Modifier.padding(top = 2.dp, end = 4.dp), style = Sub, color = c.ink3) }
                         }
                     }
@@ -226,17 +227,17 @@ internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: Ca
                         item.text, Modifier.padding(bottom = 4.dp), style = Sub,
                         color = if (item.kind.needsYou) c.warn else c.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
-                    // 表格、代码块在自己那块里左右滑,不撑宽卡片;链接另开任务打开,浮层里也能点
+                    // Tables and code blocks scroll sideways in their own block without widening the card; links open in a separate task and can be tapped in the overlay too
                     is ThreadItem.Answer -> if (!item.cut) {
                         MarkdownText(item.text, Body.copy(color = c.ink), Modifier.fillMaxWidth().padding(bottom = 8.dp), streaming = item.streaming)
                     } else Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                        // 被插话打断的那段:淡色,下面一行小字(和对话页同一句话)
+                        // The part interrupted by a steer message: faded, with a line of small text below (same text as in the chat screen)
                         MarkdownText(item.text, Body.copy(color = c.ink2), Modifier.fillMaxWidth(), streaming = false)
                         Text(tr(R.string.steer_interrupted_reply), Modifier.padding(top = 2.dp), style = Sub, color = c.ink3)
                     }
                 }
             }
-            // 接在来回后面的一段(浏览器页面板里此刻的步骤):紧跟着最后一条,跟到底部时一起往下
+            // A section after the back-and-forth (the current steps in the browser page panel): right after the last item, and moves down with it when following to the bottom
             footer?.let { f -> item(FOOTER_KEY) { f() } }
         }
         ScrollToBottomButton(
@@ -266,8 +267,8 @@ internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: Ca
 
 private const val FOOTER_KEY = "thread-footer"
 
-/** 卡片来回里截图缩略图的宽。 */
+/** Width of screenshot thumbnails in the card's back-and-forth. */
 private val ThreadThumbWidth = 78.dp
 
-/** 跟到底部时滚到最后一条再往下这么多像素,由列表夹到真正的底。 */
+/** When following to the bottom, scroll this many pixels past the last item; the list clamps it to the real bottom. */
 private const val END_OFFSET = 1_000_000

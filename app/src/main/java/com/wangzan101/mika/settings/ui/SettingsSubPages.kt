@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import android.content.Context
@@ -38,23 +39,23 @@ import com.wangzan101.mika.browser.ui.WebSitesState
 import com.wangzan101.mika.ui.Route
 import com.wangzan101.mika.ui.MainActivity
 
-// ---------- 手机操作 ----------
+// ---------- Phone control ----------
 
-/** 设置 › 网站登录。 */
+/** Settings › Website sign-ins. */
 @Composable
 fun WebSitesScreen(state: WebSitesState, onBack: () -> Unit) {
     PageScaffold(stringResource(R.string.settings_web_logins), onBack) { WebSitesSection(state, labeled = false) }
 }
 
-// ---------- 高级 ----------
+// ---------- Advanced ----------
 
-/** 设置 › 文件与计算环境:允许脚本联网、网络代理、已用空间(按对话清理工作区)、重置运行环境。 */
+/** Settings › Files & computing environment: allow scripts to go online, network proxy, space used (clear workspaces per conversation), reset environment. */
 @Composable
 fun SandboxScreen(onBack: () -> Unit) {
     PageScaffold(stringResource(R.string.settings_sandbox), onBack) { AdvancedSettings() }
 }
 
-/** 设置 › 恢复与修复:手机操作的几个授权开关,下面是兼容性自检的入口;[scrollState] 由切页的一方给进来,从自检回来才停在原来的位置。 */
+/** Settings › Recovery & repair: the phone control authorization switches, with the entry point to the compatibility self-check below; [scrollState] is passed in by the side that switches pages, so coming back from the self-check lands at the previous position. */
 @Composable
 fun RecoveryScreen(onBack: () -> Unit, onOpenSelfCheck: () -> Unit = {}, scrollState: ScrollState = rememberScrollState()) {
     val activity = LocalContext.current.mainActivity()
@@ -79,7 +80,7 @@ private tailrec fun Context.mainActivity(): MainActivity? = when (this) {
     else -> null
 }
 
-/** 外观的当前说法(设置页和这一行都用)。 */
+/** The current wording for the appearance (used by both the settings page and this row). */
 fun appearanceLabel(mode: ThemeMode): String = tr(
     when (mode) {
         ThemeMode.System -> R.string.appearance_system
@@ -89,8 +90,8 @@ fun appearanceLabel(mode: ThemeMode): String = tr(
 )
 
 /**
- * 背景图片的调节:遮罩浓度、图片位置、模糊、强调色跟不跟图片、换回纯色。
- * 页面底下就是这张图,拖的时候当场看到效果;值变了才写设置(整数百分比、位置按 5% 一档),不是每一帧都写。
+ * Background image adjustments: overlay strength, image position, blur, whether the accent colour follows the image, back to a plain colour.
+ * The image is right under the page, so the effect shows live while dragging; settings are written only when the value changes (whole-number percentages, position in 5% steps), not on every frame.
  */
 @Composable
 internal fun SkinControls(skin: SkinSpec, onChange: (SkinSpec) -> Unit, onClear: () -> Unit) {

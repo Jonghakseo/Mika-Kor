@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui.components
 
 import com.wangzan101.mika.R
@@ -41,8 +42,8 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
 /**
- * 二级页的骨架:页面底 + 顶栏(左上角返回)+ 下面可滚动的内容(左右各 16)。
- * 内容很长、要懒加载的页面不用它,自己在 [TopBar] 下面放 LazyColumn。
+ * Skeleton of a second-level page: page background + top bar (back at the top left) + scrollable content below (16 on each side).
+ * Pages with very long content that needs lazy loading do not use it, and put a LazyColumn under the [TopBar] themselves.
  */
 @Composable
 fun SubPage(
@@ -64,7 +65,7 @@ fun SubPage(
     }
 }
 
-/** 行下面的一排操作按钮(小号胶囊),和行的文字对齐。 */
+/** A row of action buttons (small capsules) under a row, aligned with the row's text. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RowActions(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -76,8 +77,8 @@ fun RowActions(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 }
 
 /**
- * 搜索框:浅填充底、圆角 14、高 40,左边放大镜。给了 [onSubmit] 时键盘上是「前往」,按下交给它。
- * 给了 [onClear] 时,有字就在右边放一个清除按钮([clearTag] 是它的测试标签)。
+ * Search field: tonal background, corner radius 14, 40 high, magnifier on the left. When [onSubmit] is given the keyboard shows "Go", and pressing it calls that.
+ * When [onClear] is given, a clear button appears on the right whenever there is text ([clearTag] is its test tag).
  */
 @Composable
 fun SearchField(
@@ -115,8 +116,8 @@ fun SearchField(
 }
 
 /**
- * 空状态:一两句居中的说明。
- * [loading] 为真时是加载态:说明上面多一个转圈(例如「正在加载…」),位置和空状态一致,加载完换成空状态不跳动。
+ * Empty state: one or two centered sentences.
+ * When [loading] is true it is the loading state: a spinner above the text (for example "Loading..."), in the same position as the empty state, so nothing jumps when loading ends and it switches to the empty state.
  */
 @Composable
 fun EmptyNote(text: String, modifier: Modifier = Modifier, loading: Boolean = false) {
@@ -126,7 +127,7 @@ fun EmptyNote(text: String, modifier: Modifier = Modifier, loading: Boolean = fa
         Text(text, padded, style = MikaType.Body, color = c.ink3, textAlign = TextAlign.Center)
         return
     }
-    // 合并语义:读屏和测试把转圈和说明当成一个节点
+    // Merge semantics: the screen reader and tests treat the spinner and the text as one node
     Column(
         padded.semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,

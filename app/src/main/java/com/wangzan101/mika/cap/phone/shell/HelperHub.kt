@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import android.content.ContentProvider
@@ -29,9 +30,9 @@ import java.io.IOException
 import com.wangzan101.mika.shell.IMikaShell
 
 /**
- * Mika 进程里内置助手 Binder 的落点。助手经 [HandoffProvider] 交来 Binder,在这里核对后收下;
- * 由 [com.wangzan101.mika.cap.phone.PhoneServices] 建一份(助手只认一个进程里的一个落点),
- * [BuiltinShellConnection] 和看门狗都看它的 [shell]。
+ * Where the built-in helper's Binder lands in the Mika process. The helper hands over the Binder via [HandoffProvider]; it is checked and accepted here;
+ * one instance is created by [com.wangzan101.mika.cap.phone.PhoneServices] (the helper only accepts one landing point in one process),
+ * and [BuiltinShellConnection] and the watchdog both look at its [shell].
  */
 class HelperHub internal constructor(
     context: Context,
@@ -39,23 +40,23 @@ class HelperHub internal constructor(
     initialShell: IMikaShell? = null,
 ) {
     private val app = context.applicationContext
-    /** 用户暂停了 Mika:交接一律拒绝,见 [offer]、[attachShizuku]。读持久化的暂停标记,每次交接时现读。 */
+    /** The user paused Mika: handoffs are always refused, see [offer], [attachShizuku]. Reads the persisted pause flag, read fresh on each handoff. */
     private val pause = com.wangzan101.mika.settings.MikaPause.get(app)
 
     private val _shell = MutableStateFlow<IMikaShell?>(initialShell)
-    /** 现在手里的助手接口;助手进程死了就变回 null。 */
+    /** The helper interface currently held; goes back to null when the helper process dies. */
     val shell: StateFlow<IMikaShell?> = _shell.asStateFlow()
 
     private val _restores = MutableStateFlow<HelperRestoreReport?>(null)
-    /** 助手交接时报来的「Mika 被杀后由它拉起来」的记录(诊断信息用);没拉过为 null。 */
+    /** The record, reported by the helper at handoff, of it bringing Mika back up after Mika was killed (for diagnostics); null if it never did. */
     val restores: StateFlow<HelperRestoreReport?> = _restores.asStateFlow()
 
     private val handoffDiagnostics = HandoffDiagnostics()
 
-    /** 本次启动尝试的交接拒绝;不含口令、Binder、包路径或具体 UID。 */
+    /** Handoff rejection for this launch attempt; contains no nonce, Binder, package path or specific UID. */
     val lastHandoffRejection: String? get() = handoffDiagnostics.lastRejection
 
-    /** 经助手代连本进程的 WebView 调试套接字;助手不在时抛 IOException,助手拒绝或连不上为 null。 */
+    /** Connects to this process's WebView debugging socket through the helper; throws IOException when the helper is not there, null when the helper refuses or can't connect. */
     fun openDevtoolsSocket(endpoint: String): ParcelFileDescriptor? {
         val sh = shell.value ?: throw IOException("phone helper is not running")
         return sh.openDevtoolsSocket(endpoint)
@@ -101,32 +102,32 @@ class HelperHub internal constructor(
         } else response
     }
 
-    /** 以助手的 shell 权限列目录;字段及错误见 IMikaShell.listFiles。 */
+    /** Lists a directory with the helper's shell permissions; for fields and errors see IMikaShell.listFiles. */
     fun listFiles(path: String, afterName: String?, limit: Int): Bundle = deviceFileCall { it.listFiles(path, afterName, limit) }
 
     fun searchFiles(path: String, name: String?, extension: String?, after: Long, before: Long, depth: Int, entries: Int, timeout: Int): Bundle =
         deviceFileCall { it.searchFiles(path, name, extension, after, before, depth, entries, timeout) }
 
-    /** 成功时调用方须关闭返回的 fd。 */
+    /** On success the caller must close the returned fd. */
     fun openFile(path: String): Bundle = deviceFileCall { it.openFile(path) }
 
-    /** 交给助手的本进程令牌:Mika 进程一死,助手就从它的死亡通知得知,撤掉 Mika 留下的改动。 */
+    /** This process's token, handed to the helper: once the Mika process dies, the helper learns of it from the token's death notification and undoes the changes Mika left behind. */
     private val token = Binder()
     private val nonces: HandoffNonces by lazy { HandoffNonces(PrefsNonceStore(app), SystemClock::elapsedRealtime, System::currentTimeMillis) }
 
-    /** 经 adbd 起新助手前调:这个一次性口令经 exec 流的标准输入交给助手。 */
+    /** Call before starting a new helper through adbd: this one-time nonce is handed to the helper on the standard input of the exec stream. */
     fun issueLaunchNonce(): String {
         handoffDiagnostics.launchStarted()
         return nonces.issueLaunch()
     }
 
-    /** 写进「用电脑启动」脚本的一次性口令(见 [HandoffNonces.usbNonce]);交接走的是同一个 [offer]。 */
+    /** The one-time nonce written into the "Start from a computer" script (see [HandoffNonces.usbNonce]); the handoff goes through the same [offer]. */
     fun usbNonce(): String = nonces.usbNonce()
 
-    /** 口令被整体作废的次数(见 [HandoffNonces.resets]):「用电脑启动」脚本跟着它重写。 */
+    /** How many times the nonces were invalidated as a whole (see [HandoffNonces.resets]): the "Start from a computer" script is rewritten to follow it. */
     val nonceResets: StateFlow<Int> get() = nonces.resets
 
-    /** 解除配对:口令全部作废(还活着的助手下次交接会被拒绝并退出),手里的接口也放掉。 */
+    /** Unpair: invalidates all nonces (a helper still alive will be refused on its next handoff and exit), and drops the interface currently held. */
     fun forget() {
         nonces.clear()
         handoffDiagnostics.clear()
@@ -137,8 +138,8 @@ class HelperHub internal constructor(
     }
 
     /**
-     * 助手来交接。只收 shell(uid 2000)、自报 uid/pid 与调用方一致、跑的是当前这份 APK、口令对的;
-     * 再调一次 Binder 确认它确实在来交接的这个进程里,最后才用掉口令并换发下一枚。
+     * A helper comes to hand off. Only accepted from shell (uid 2000), when the self-reported uid/pid match the caller, it runs the current APK, and the nonce is correct;
+     * then one more Binder call confirms it really is in the process doing the handoff, and only at the end is the nonce used up and the next one issued.
      */
     @Synchronized
     fun offer(extras: Bundle?, callingUid: Int, callingPid: Int): Bundle {
@@ -151,11 +152,11 @@ class HelperHub internal constructor(
             appApk = app.applicationInfo.sourceDir,
             hasBinder = binder != null,
         )?.let { return reject(callingUid, it) }
-        // 暂停时不碰口令也不碰 Binder:助手被拒后自己退出,恢复后由看门狗按已配对的连接重起
+        // While paused, touch neither the nonce nor the Binder: the refused helper exits by itself, and after resuming the watchdog restarts it over the paired connection
         if (pause.paused()) return reject(callingUid, HelperHandoff.Reject.Paused)
         val gate = nonces
         val nonce = extras?.getString(HelperHandoff.KEY_NONCE)
-        // 口令不对就不碰对方给的 Binder
+        // If the nonce is wrong, don't touch the Binder the other side gave
         if (!gate.matches(nonce)) return reject(callingUid, HelperHandoff.Reject.BadNonce)
         val shell = IMikaShell.Stub.asInterface(binder!!)
         val ids = runCatching { shell.identity() }.getOrNull()
@@ -168,7 +169,7 @@ class HelperHub internal constructor(
         } catch (e: Exception) {
             return reject(callingUid, HelperHandoff.Reject.NoBinder)
         }
-        // 换了新的助手:旧的随后会被新的结束,它的死亡通知因为不是当前这个而被忽略
+        // A new helper replaced the old one: the old one will then be ended by the new one, and its death notification is ignored because it is not the current one
         handoffDiagnostics.clear()
         synchronized(deviceFilesLock) {
             directoryStore.clearSync()
@@ -193,7 +194,7 @@ class HelperHub internal constructor(
      */
     @Synchronized
     fun attachShizuku(binder: IBinder): IMikaShell? {
-        // 启动前查过暂停、Binder 却在暂停之后才到:不收,调用方见 null 会解绑
+        // Pause was checked before starting, but the Binder arrived after the pause: don't accept it; the caller sees null and unbinds
         if (pause.paused()) {
             Log.w(TAG, "shizuku helper refused: Mika is paused")
             return null
@@ -262,7 +263,7 @@ class HelperHub internal constructor(
             prefs.getString("resume", null), prefs.getString("launch", null), prefs.getLong("launchAt", 0),
             prefs.getString("usb", null), prefs.getLong("usbAt", 0),
         )
-        // 同步写:助手拿到新口令后 Mika 可能马上被杀,新进程要认得它
+        // Write synchronously: Mika may be killed right after the helper gets the new nonce, and the new process must recognize it
         override fun save(slots: NonceSlots) {
             prefs.edit().putString("resume", slots.resume).putString("launch", slots.launch).putLong("launchAt", slots.launchAt)
                 .putString("usb", slots.usb).putLong("usbAt", slots.usbAt).commit()
@@ -271,10 +272,10 @@ class HelperHub internal constructor(
 }
 
 /**
- * 内置助手交接 Binder 的入口。要对 shell 开放所以是 exported,清单里另要求 INTERACT_ACROSS_USERS_FULL
- * (shell 有,普通 App 没有),普通 App 连 provider 都拿不到;真正的把关在 [HelperHub.offer]。
- * 落点是 App 的那一份([PhoneServices.of]):App 对象在 provider 之前就构造好了,但交接调用可能早于或与 Application.onCreate 同时到达;
- * 安全靠 MikaApp.phone 与 [HelperHub] 里口令都是同步的 lazy(谁先到谁建、只建一次),[HelperHub.offer] 本身也加了锁,不依赖 onCreate 先跑完。
+ * Entry point for the built-in helper's Binder handoff. It must be open to shell, so it is exported; the manifest also requires INTERACT_ACROSS_USERS_FULL
+ * (shell has it, ordinary apps don't), so ordinary apps can't even get the provider; the real gatekeeping is in [HelperHub.offer].
+ * The landing point is the app's instance ([PhoneServices.of]): the App object is constructed before the provider, but the handoff call may arrive before or at the same time as Application.onCreate;
+ * safety relies on MikaApp.phone and the nonces in [HelperHub] both being synchronized lazies (whoever arrives first creates it, only once), and [HelperHub.offer] itself is locked, so it does not depend on onCreate finishing first.
  */
 open class HandoffProvider : ContentProvider() {
     override fun onCreate() = true

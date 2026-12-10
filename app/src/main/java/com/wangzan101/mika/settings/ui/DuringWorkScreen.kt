@@ -44,10 +44,10 @@ import com.wangzan101.mika.core.model.usage.TokenBudgetLimits
 import com.wangzan101.mika.device.ui.DeviceAccessSection
 
 /**
- * 设置 › 任务运行:自主模式默认关;屏幕常亮、被操作的 App 静音默认开,可以关;[parallel] 是同时操作手机的任务数(手机座位)。
- * 下面一组是操作节奏:快(默认) / 标准 / 像人,选了下一个任务起生效。
- * [deviceAccess] 非空时挂「锁屏时运行本机任务」一组:与「连接电脑」的远程开关互不影响,凭据编辑区共用。
- * [scrollState] 由切页的一方给进来,从「操作节奏」回来才停在原来的位置。
+ * Settings › Task running: Autonomous mode is off by default; keeping the screen on and muting the operated app are on by default and can be turned off; [parallel] is the number of tasks operating the phone at once (phone seats).
+ * The group below is the operating pace: fast (default) / standard / human-like; a choice takes effect from the next task.
+ * When [deviceAccess] is non-null, the "Run tasks while locked" group is attached: it does not affect the remote switch under "Connect a computer", and they share the credential editor.
+ * [scrollState] is passed in by the side that switches pages, so that coming back from "Operating pace" lands at the previous position.
  */
 @Composable
 fun DuringWorkScreen(
@@ -177,7 +177,7 @@ fun DuringWorkScreen(
             }
             ParallelRow(parallel, onParallelMax, Modifier.focusHighlightTarget(SettingsFocusKey.PARALLEL_TASKS))
         }
-        // 锁屏时运行本机任务:独立开关 + 共用的锁屏凭据编辑区(组名/脚注说清与远程开关互不影响)
+        // Run tasks while locked: its own switch + the shared lock-screen credential editor (the group name/footnote make clear it doesn't affect the remote switch)
         deviceAccess?.let { DeviceAccessSection(it, localTasks = true) }
         if (editingLimit) StepLimitDialog(
             current = stepLimit,
@@ -200,7 +200,7 @@ fun DuringWorkScreen(
             onPick = { onTokenBudget(it); editingTokenBudget = false },
             onDismiss = { editingTokenBudget = false },
         )
-        // 允许 Mika 改自己的设置:默认关,打开后任务里才有 settings_list、settings_set
+        // Allow Mika to change its own settings: off by default; only when on do tasks have settings_list and settings_set
         GroupCard(note = stringResource(R.string.settings_self_config_sub)) {
             ListRow(
                 MikaIcons.Spark, stringResource(R.string.settings_self_config),
@@ -211,7 +211,7 @@ fun DuringWorkScreen(
                 MikaSwitch(selfConfig, onSelfConfig, Modifier.testTag("work-self-config"))
             }
         }
-        // 允许 Mika 操作自己的界面:默认关;打开后任务里才有 mika_open_screen/open_file/notify/copy
+        // Allow Mika to operate its own UI: off by default; only when on do tasks have mika_open_screen/open_file/notify/copy
         GroupCard(note = stringResource(R.string.settings_self_operate_sub)) {
             ListRow(
                 MikaIcons.Screens, stringResource(R.string.settings_self_operate),
@@ -222,7 +222,7 @@ fun DuringWorkScreen(
                 MikaSwitch(selfOperate, onSelfOperate, Modifier.testTag("work-self-operate"))
             }
         }
-        // 允许你在对话里的小窗直接操作虚拟屏(点/滑/返回);默认关,开着时展开小窗就能直接点
+        // Lets you operate the virtual display directly in the small window in the conversation (tap/swipe/back); off by default, when on you can tap directly once the small window is expanded
         GroupCard {
             ListRow(
                 MikaIcons.Back, stringResource(R.string.settings_pip_operate),
@@ -233,7 +233,7 @@ fun DuringWorkScreen(
                 MikaSwitch(pipOperate, onPipOperate, Modifier.testTag("work-pip-operate"))
             }
         }
-        // 允许外部脚本经广播建定时任务;默认关,开着时仍受每分钟限流并标记来源
+        // Allow external scripts to create scheduled tasks via broadcast; off by default, and when on it is still rate-limited per minute and the source is marked
         GroupCard(note = stringResource(R.string.settings_external_schedule_sub)) {
             ListRow(
                 MikaIcons.Code, stringResource(R.string.settings_external_schedule),
@@ -251,7 +251,7 @@ fun DuringWorkScreen(
                     RadioRow(paceLabel(p), selected = p == operatingPace, onClick = { onOperatingPace(p) }, note = paceDetail(p), first = i == 0)
                 }
             }
-            // 按应用覆盖:单个 App 单独设快慢,没设的跟着上面选的全局档
+            // Per-app overrides: set fast or slow for a single app; apps not set follow the global level chosen above
             ListRow(
                 null, stringResource(R.string.settings_pace_per_app), note = stringResource(R.string.settings_pace_per_app_sub),
                 onClick = onOpenAppPace,
@@ -260,10 +260,10 @@ fun DuringWorkScreen(
     }
 }
 
-/** 步数上限的几个现成选项;别的数在输入框里填。 */
+/** Ready-made options for the step limit; other numbers are typed into the input field. */
 private val STEP_LIMIT_PRESETS = listOf(30, 60, 120, 240)
 
-/** 定时任务最长运行时间:不限制或几档分钟数,选了就生效。 */
+/** Maximum run time of a scheduled task: unlimited or a few levels in minutes; takes effect when chosen. */
 @Composable
 private fun TriggerRunLimitDialog(current: Int?, onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
     MikaDialog(
@@ -340,7 +340,7 @@ private fun paceDetail(p: OperatingPace): String = stringResource(
     },
 )
 
-/** 同时进行几个任务:设备不支持时灰掉、写明原因,上限固定为 1。 */
+/** How many tasks run at once: greyed out with the reason written when the device doesn't support it, and the limit is fixed at 1. */
 @Composable
 private fun ParallelRow(p: ParallelSetting, onMax: (Int) -> Unit, modifier: Modifier = Modifier) {
     val supported = p.limit.reason == null
@@ -366,4 +366,4 @@ private fun ParallelRow(p: ParallelSetting, onMax: (Int) -> Unit, modifier: Modi
     }
 }
 
-// ---------- 悬浮胶囊 ----------
+// ---------- Floating capsule ----------

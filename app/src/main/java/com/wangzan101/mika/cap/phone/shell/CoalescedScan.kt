@@ -1,6 +1,7 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
-/** 一批事件只排一次扫描;后来的事件不推迟已排好的扫描,连续事件也能及时处理。 */
+/** One batch of events schedules only one scan; later events don't delay a scan already scheduled, so continuous events are still handled promptly. */
 internal class CoalescedScan(
     private val schedule: (Runnable) -> Unit,
     private val cancel: (Runnable) -> Unit,

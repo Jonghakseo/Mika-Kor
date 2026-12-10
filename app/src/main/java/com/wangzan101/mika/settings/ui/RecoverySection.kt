@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import com.wangzan101.mika.i18n.ClockFormat
@@ -41,8 +42,8 @@ import com.wangzan101.mika.ui.components.MikaSwitch
 import com.wangzan101.mika.ui.theme.MikaType
 
 /**
- * 设置 › 恢复与修复 里手机操作的几个授权开关的文字(纯函数,便于测试)。和引导页一样说大白话,
- * 每一项都写清楚打开后 Mika 会做什么、怎么关;说明一直写在开关下面。都默认打开,配好手机操作后 Mika 自己补上。
+ * Text for the phone control authorization switches in Settings › Recovery & repair (pure functions, easy to test). Plain language like the onboarding page;
+ * each item says clearly what Mika will do once it's on and how to turn it off; the description is always written under the switch. All are on by default, and Mika fills them in itself once phone control is set up.
  */
 object RecoveryCopy {
     data class SwitchCopy(val title: String, val subtitle: String, val explain: String)
@@ -76,28 +77,28 @@ object RecoveryCopy {
     val LEARN: String get() = tr(R.string.rec_learn_what)
 
     /**
-     * 系统没让 Mika 授权、改设置时的说明:先说没能完成,再写系统给的原因(有就写),
-     * 最后按厂商附一句去「开发者选项」里改哪个开关([ShellGrantHints])。
+     * Explanation when the system didn't let Mika grant a permission or change a setting: first say it couldn't be done, then the reason the system gave (if any),
+     * and finally a vendor-specific sentence on which switch to change in "Developer options" ([ShellGrantHints]).
      */
     fun failed(detail: String?, @StringRes hint: Int = ShellGrantHints.hintFor()): String = lines(FAILED, detail, hint)
 
     private fun lines(head: String, detail: String?, @StringRes hint: Int): String =
         listOfNotNull(head, detail?.takeIf { it.isNotBlank() }?.let { tr(R.string.rec_failed_reason, it) }, tr(hint)).joinToString("\n")
 
-    /** 开关拨动后的反馈;成功时不多说。 */
+    /** Feedback after flipping a switch; nothing more is said on success. */
     fun result(r: PermissionResult, @StringRes hint: Int = ShellGrantHints.hintFor()): String? = when (r) {
         PermissionResult.Done -> null
         PermissionResult.NoRunner -> NEED_SETUP
         is PermissionResult.Failed -> failed(r.detail, hint)
     }
 
-    /** 要靠配对过的无线调试才起作用的几项:只用 USB 启动命令起过助手时用不上。 */
+    /** Items that only work through paired Wireless debugging: not usable when the helper has only been started with the USB command. */
     private val NEEDS_PAIRING = setOf(RecoveryCapability.RestoreAfterReboot, RecoveryCapability.AutoWirelessDebugging)
 
     /**
-     * 默认打开、还没生效的那一项下面说一句:没配好手机操作就提示先完成设置(配好后自动打开),
-     * 自动打开没成功就照实说(带上系统给的原因和去哪里改);生效了或用户关掉了不多说。
-     * 助手只用 USB 启动命令起过([HelperRestart.UsbCommand])时,靠无线调试重起助手的两项说清用不上、重启后要再运行命令。
+     * A line under an item that is on by default but not yet in effect: if phone control isn't set up, prompt to finish setup first (it turns on automatically once set up);
+     * if turning it on automatically failed, say so truthfully (with the reason the system gave and where to change it); nothing more once it is in effect or the user turned it off.
+     * When the helper has only been started with the USB command ([HelperRestart.UsbCommand]), the two items that restart the helper via Wireless debugging say they can't be used, and that the command must be run again after a restart.
      */
     fun pending(
         c: RecoveryCapability, consent: RecoveryConsent, paired: Boolean, autoFailed: Map<RecoveryCapability, String>,
@@ -113,15 +114,15 @@ object RecoveryCopy {
         else -> null
     }
 
-    /** 「替我打开无障碍」下面,上次自动重启无障碍服务成功的时间;没成功时不说,界面顶上的提示照旧给手动处理的办法。 */
+    /** Under "Turn on accessibility for me", the time the accessibility service was last restarted automatically with success; nothing when it failed, and the prompt at the top of the UI still gives the manual fix. */
     fun restarted(o: RepairOutcome?, zone: ZoneId = ZoneId.systemDefault()): String? =
         o?.takeIf { it.restarted }?.let { tr(R.string.rec_restarted_at, ClockFormat.clock(it.atMillis, zone)) }
 
-    /** 「替我打开无障碍」下面,上次自动重启无障碍服务时写系统设置失败的原因和去哪里改;成功了或只是没连上时不说。 */
+    /** Under "Turn on accessibility for me", why writing system settings failed during the last automatic restart of the accessibility service, and where to change it; nothing when it succeeded or merely didn't connect. */
     fun restartFailed(o: RepairOutcome?, @StringRes hint: Int = ShellGrantHints.hintFor()): String? =
         o?.takeIf { !it.restarted }?.error?.let { lines(tr(R.string.rec_restart_failed), it, hint) }
 
-    /** 「自动打开无线调试」下面,替你打开没成功、先停下的原因;系统拒绝写入时带上系统给的原因和去哪里改。没停下不多说。 */
+    /** Under "Turn on Wireless debugging automatically", why turning it on for you failed and it stopped; when the system refused the write, include the reason the system gave and where to change it. Nothing more when it hasn't stopped. */
     fun autoOnBlocked(b: AutoOnBlock?, refusal: String? = null, @StringRes hint: Int = ShellGrantHints.hintFor()): String? = when (b) {
         null -> null
         AutoOnBlock.NotAllowedHere -> tr(R.string.rec_not_allowed_here)
@@ -129,7 +130,7 @@ object RecoveryCopy {
         AutoOnBlock.GaveUp -> tr(R.string.rec_gave_up)
     }
 
-    /** 「重启后自动恢复」下面,上次开机的结果;授权被收回、写入被拒时附上去哪里改。正常恢复了不多说。 */
+    /** Under "Restore after restart", the result of the last boot; when authorization was revoked or the write was refused, add where to change it. Nothing more when it restored normally. */
     fun lastRestore(o: RestoreOutcome?, @StringRes hint: Int = ShellGrantHints.hintFor()): String? = when (o) {
         null, RestoreOutcome.Restored -> null
         RestoreOutcome.PermissionMissing -> lines(tr(R.string.rec_permission_missing), null, hint)
@@ -138,7 +139,7 @@ object RecoveryCopy {
     }
 }
 
-/** 接上真实状态的几个开关:选择存在 [com.wangzan101.mika.settings.RecoverySettings],执行走已配对的连接。 */
+/** The switches wired to real state: the choices are stored in [com.wangzan101.mika.settings.RecoverySettings], and execution goes through the paired connection. */
 @Composable
 fun RecoverySwitches() {
     val context = LocalContext.current
@@ -165,7 +166,7 @@ fun RecoverySwitches() {
         onToggle = { cap, on ->
             busy = cap
             message = null
-            // 不跟页面走:用户离开设置页时命令也要跑完,选择才和系统一致
+            // Not tied to the page: the command must finish even if the user leaves the settings page, so the choice matches the system
             phone.pairing.scope.launch {
                 val r = phone.recovery.permissions.set(cap, on)
                 message = RecoveryCopy.result(r)?.let { cap to it }
@@ -176,10 +177,10 @@ fun RecoverySwitches() {
 }
 
 /**
- * 不带状态的几个开关,便于测试。开关显示用户要不要这一项(没亲手关掉就是打开),拨动直接执行,不再确认;
- * [notes] 是某一项下面的一行提示(拨动的结果、要先完成设置、自动打开没成功);
- * [restartNote] 是「替我打开无障碍」下面的一行说明(上次自动重启过无障碍服务);
- * [autoOnNote] 是「自动打开无线调试」下面的一行说明(替你打开没成功、先停下了)。
+ * The stateless switches, easy to test. A switch shows whether the user wants the item (on unless turned off by hand); flipping it acts directly without another confirmation;
+ * [notes] is a one-line hint under an item (the result of flipping, setup to finish first, automatic turn-on failed);
+ * [restartNote] is a one-line note under "Turn on accessibility for me" (the accessibility service was restarted automatically last time);
+ * [autoOnNote] is a one-line note under "Turn on Wireless debugging automatically" (turning it on for you failed and it stopped).
  */
 @Composable
 fun RecoverySection(

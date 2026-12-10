@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.media
 
 import android.graphics.Bitmap
@@ -11,12 +12,12 @@ import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** 用系统 Bitmap 实现的图像处理;改过的图按 PNG 输出(不丢细节),只有 [toJpeg] 出 JPEG。 */
+/** Image processing implemented with the system Bitmap; modified images are output as PNG (no detail lost), only [toJpeg] outputs JPEG. */
 object BitmapImageOps : ImageOps {
-    /** 亮度低于它的像素算黑。 */
+    /** Pixels darker than this count as black. */
     private const val BLACK_LUMA = 16
     private const val BLACK_SHARE = 0.98
-    /** 判全黑时最多抽这么多个点,整屏逐点看太慢。 */
+    /** At most this many points are sampled when judging all-black; checking every point of the whole screen is too slow. */
     private const val SAMPLE_SIDE = 64
 
     private fun decode(img: ByteArray): Bitmap =
@@ -30,7 +31,7 @@ object BitmapImageOps : ImageOps {
     private fun Bitmap.encode(format: Bitmap.CompressFormat, quality: Int): ByteArray =
         ByteArrayOutputStream().also { compress(format, quality, it) }.toByteArray()
 
-    /** 编码后回收;结果可能就是原图(尺寸没变时系统直接返回原图),重复回收无害。 */
+    /** Recycles after encoding; the result may be the original image itself (the system returns the original when the size hasn't changed), and recycling twice is harmless. */
     private fun Bitmap.png(): ByteArray = try { encode(Bitmap.CompressFormat.PNG, 100) } finally { recycle() }
 
     private fun toPx(n: Int, size: Int) = (n * (size - 1) / 999.0).roundToInt().coerceIn(0, size - 1)
@@ -44,7 +45,7 @@ object BitmapImageOps : ImageOps {
         return o.outWidth to o.outHeight
     }
 
-    /** 每块取真平均:一步缩到 8×8 只是抽点,同一画面两次结果可能不同。逐行读,不一次拿整屏像素。 */
+    /** Takes the true average of each block: scaling straight down to 8x8 only samples points, and the same screen image could give different results twice. Reads row by row instead of taking all the screen's pixels at once. */
     override fun aHash(img: ByteArray): Long = use(img) { bmp ->
         val w = bmp.width; val h = bmp.height
         val sum = LongArray(64); val count = IntArray(64)
@@ -74,7 +75,7 @@ object BitmapImageOps : ImageOps {
         require(box.size == 4) { "box must be [l, t, r, b]" }
         val out = bmp.copy(Bitmap.Config.ARGB_8888, true)
         val half = strokePx / 2f
-        // 描边以线为中心;右、下边的像素格是 [r, r+1),所以线要落在 r+1 上,四条边才一样宽且都在框内
+        // The stroke is centered on the line; the pixel cell of the right and bottom edges is [r, r+1), so the line must fall on r+1 for all four sides to be the same width and inside the box
         val rect = RectF(
             toPx(box[0], out.width) - expandPx + half, toPx(box[1], out.height) - expandPx + half,
             toPx(box[2], out.width) + 1 + expandPx - half, toPx(box[3], out.height) + 1 + expandPx - half,
@@ -104,7 +105,7 @@ object BitmapImageOps : ImageOps {
 
     override fun isMostlyBlack(img: ByteArray): Boolean = use(img) { isMostlyBlack(it) }
 
-    /** 和字节版同一套抽样:防截屏页面在安卓 14 以前截出来几乎全黑。 */
+    /** Same sampling as the byte version: before Android 14, screenshots of screenshot-protected pages come out almost all black. */
     fun isMostlyBlack(bmp: Bitmap): Boolean {
         val sx = max(1, bmp.width / SAMPLE_SIDE); val sy = max(1, bmp.height / SAMPLE_SIDE)
         var total = 0; var black = 0

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.core.model.Author
@@ -32,7 +33,7 @@ internal object CallSummaryGenerator {
         }
         val input = transcript.asSequence().mapNotNull { line ->
             // Device submission status is metadata, never a statement by either party.
-            // 没能转告的主人回复也不是通话里说过的话
+            // An owner reply that could not be relayed is not something said in the call either
             if (line.role == "system" || line.role == CallTranscriptLine.OWNER_UNRELAYED) return@mapNotNull null
             val text = line.text.trim().takeIf(String::isNotBlank) ?: return@mapNotNull null
             "${if (line.role == "assistant") "Mika" else otherParty}: $text"

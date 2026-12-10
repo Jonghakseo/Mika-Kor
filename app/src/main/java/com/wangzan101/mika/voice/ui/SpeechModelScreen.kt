@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.ui
 
 import androidx.activity.compose.BackHandler
@@ -80,31 +81,31 @@ import com.wangzan101.mika.settings.ui.models.pickSpeech
 import com.wangzan101.mika.settings.ui.models.pickSpeechModel
 import com.wangzan101.mika.settings.ui.models.pickSttModel
 
-/** 选择页上的动作。 */
+/** Actions on the selection page. */
 class SpeechPickActions(
-    /** 「手机自带」或「不用」:当场生效并返回。 */
+    /** "Built into the phone" or "None": takes effect right away and returns. */
     val pick: (SpeechChoice) -> Unit = {},
-    /** 迁移后的目录模型:只保存引用,不联网。 */
+    /** Catalog model after the migration: only saves the reference, no network. */
     val pickRef: (VoiceModelRef) -> Unit = {},
-    /** (服务商 id, 模型名):先试转,通了才选上并返回;列表里点的和手填的都走这里。 */
+    /** (provider id, model name): test a transcription first, and only select it and return if that works; both models tapped in the list and typed-in ones go through here. */
     val pickModel: (String, String) -> Unit = { _, _ -> },
-    /** 进豆包流式识别的设置页。 */
+    /** Open the settings page of Doubao streaming recognition. */
     val openDoubao: () -> Unit = {},
-    /** (API Key, App ID, Access Token, 计费方式):加密存下凭据并选用;不联网。 */
+    /** (API Key, App ID, Access Token, billing mode): save the credentials encrypted and select it; no network. */
     val saveDoubao: (String, String, String, String) -> Unit = { _, _, _, _ -> },
-    /** 沿用已存的凭据,换成这种计费方式并选用。 */
+    /** Keep the saved credentials, switch to this billing mode and select it. */
     val useDoubao: (String) -> Unit = {},
     val clearDoubao: () -> Unit = {},
-    /** 进自建 Fun-ASR、百炼的设置页。 */
-    /** 进「千问实时语音识别」的设置页(自建、百炼北京、百炼新加坡三个分页)。 */
+    /** Open the settings page of self-hosted Fun-ASR and Bailian. */
+    /** Open the settings page of "Qwen real-time speech recognition" (three tabs: Self-hosted, Bailian Beijing, Bailian Singapore). */
     val openFunAsr: () -> Unit = {},
-    /** 沿用上次那种(自建的地址,或百炼某个地域的模型),当场选用。 */
+    /** Reuse the kind used last time (the self-hosted address, or the model of a Bailian region) and select it right away. */
     val useFunAsr: () -> Unit = {},
 )
 
 /**
- * 设置 › 模型 › 语音转文字:自己带一个模型状态,可以从别处(例如输入框的「还不能语音输入」)直接进入。
- * 选好(手机自带、不用、试转通过的服务商模型)后回到进来的那一页。
+ * Settings › Model › Speech to text: holds its own model state, and can be entered directly from elsewhere (for example "Voice input isn't ready" in the input field).
+ * After a choice is made (built into the phone, none, or a provider model that passed the test transcription) it returns to the page it came from.
  */
 @Composable
 fun SpeechModelScreen(
@@ -115,9 +116,9 @@ fun SpeechModelScreen(
     val settings = (context.applicationContext as? MikaApp)?.speech
     val voiceModels = remember { VoiceModelEnvironment.get(context) }
     var doubaoConfigured by remember { mutableStateOf(settings?.hasDoubaoCredentials == true) }
-    // 豆包的设置页叠在这一页上面;返回键先关它
+    // Doubao's settings page is stacked on top of this page; the back key closes it first
     var doubaoOpen by remember { mutableStateOf(false) }
-    // 「千问实时语音识别」三个分页的已存内容;存、删之后重读
+    // Saved contents of the three tabs of "Qwen real-time speech recognition"; reread after saving or deleting
     fun funAsrSaved() = settings?.let { s ->
         FunAsrSaved(
             s.funAsrUrl, BailianRegion.entries.filter(s::hasBailianKey).toSet(),
@@ -129,7 +130,7 @@ fun SpeechModelScreen(
     var funAsrLast by remember { mutableStateOf(settings?.lastLive) }
     var funAsrOpen by remember { mutableStateOf(false) }
     var liveProbe by remember { mutableStateOf(LiveProbeUi()) }
-    // 先连一次走一遍开场和收尾,通了才存;失败留在设置页上说原因
+    // Connect once first and run through the opening and the closing, save only if that works; on failure stay on the settings page and say why
     fun probeThen(protocol: com.wangzan101.mika.voice.LiveAsrProtocol, url: String, headers: Map<String, String>, save: () -> Unit) {
         if (liveProbe.testing) return
         liveProbe = LiveProbeUi(testing = true)
@@ -164,7 +165,7 @@ fun SpeechModelScreen(
         pickRef = { vm.pickSttModel(it) },
         pickModel = { pid, model -> vm.pickSpeechModel(pid, model, onPicked = onBack) },
         openDoubao = { doubaoOpen = true },
-        // 存好后回到语音转文字页,看得到它已选上
+        // After saving, go back to the speech-to-text page, where it can be seen as selected
         saveDoubao = { key, appId, token, resource ->
             checkNotNull(settings).saveDoubao(DoubaoCredentials(key, appId, token), resource)
             doubaoConfigured = true
@@ -179,7 +180,7 @@ fun SpeechModelScreen(
             doubaoOpen = false
         },
         openFunAsr = { liveProbe = LiveProbeUi(); funAsrOpen = true },
-        // 沿用上次那种(自建或百炼的某个地域);用不了时进设置页
+        // Reuse the kind used last time (self-hosted or a Bailian region); when it cannot be used, open the settings page
         useFunAsr = {
             when (val last = settings?.lastLive) {
                 is SpeechChoice.FunAsr -> { settings.saveFunAsr(last.url, last.language); vm.pickSpeech(settings.choice.value) }
@@ -224,7 +225,7 @@ fun SpeechModelScreen(
     }
 }
 
-/** 迁移后只选择目录里的模型;系统健康说明保留,模型选择本身不发送请求。 */
+/** After the migration only models from the catalog are chosen; the system health notes stay, and choosing a model itself sends no request. */
 @Composable
 private fun MigratedSpeechModelContent(
     ui: ModelSetupUi, actions: SpeechPickActions, onBack: () -> Unit, onOpenServices: (() -> Unit)?,
@@ -233,7 +234,7 @@ private fun MigratedSpeechModelContent(
     val context = LocalContext.current
     val environment = remember { VoiceModelEnvironment.get(context) }
     val voiceVm = rememberVoiceCatalogViewModel(environment)
-    // 文件可能在别处被删(或下好了):回到这一页时重看「需要下载」
+    // The file may have been deleted elsewhere (or finished downloading): recheck "Needs download" when coming back to this page
     val resumed = rememberResumeCount()
     val packsAvailable = remember { environment.hasRunnableVoicePacks() }
     val catalog = requireNotNull(ui.sttCatalog)
@@ -293,7 +294,7 @@ private fun MigratedSpeechModelContent(
     }
 }
 
-/** 不带状态的选择页,便于测试:顶上一段说明,「手机自带」「不用」,下面按服务商分组单选。 */
+/** Stateless selection page, easy to test: a note at the top, "Built into the phone" and "None", and below them single choices grouped by provider. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SpeechModelContent(
@@ -303,8 +304,8 @@ fun SpeechModelContent(
     val c = MikaTheme.colors
     val system = ui.systemSpeech
     val choice = ui.speech
-    // 没选过时有手机自带就是在用它,所以「没选过」也把它标成选中
-    // 记成不响应时不标选中;行仍可点,重新选它就清掉记号再试
+    // When nothing was chosen yet and the phone has its own recognition, that is what is in use, so "not chosen yet" also marks it as selected
+    // Not marked as selected when recorded as not responding; the row can still be tapped, and choosing it again clears the marker and retries
     val systemSelected = system.usable && (choice == SpeechChoice.System || choice == SpeechChoice.Auto)
     Page(tr(R.string.role_speech), onBack) {
         PageIntro(tr(R.string.speech_hint))
@@ -338,7 +339,7 @@ fun SpeechModelContent(
             val p = g.provider
             val testing = ui.speechTesting == p.id
             GroupLabel(ModelsCopy.providerName(p))
-            // 手填选上的模型不在列表里,也补一行标成选中,让人看得出现在用的是哪个
+            // A typed-in selected model is not in the list, so add a row for it marked as selected, so one can see which one is in use now
             val picked = (choice as? SpeechChoice.Provider)
                 ?.takeIf { it.providerId == p.id }?.model
             val rows = if (picked != null && picked !in g.models) g.models + picked else g.models
@@ -350,14 +351,14 @@ fun SpeechModelContent(
                         trailing = { CapabilityTag(tr(R.string.speech_tag_speech)) },
                     )
                 }
-                // 列表里没有的(列表不全、或这家不给列表)手填
+                // Typed in for models not in the list (the list is incomplete, or this provider gives no list)
                 Box(Modifier.testTag("speech-manual-${p.name}")) {
                     ManualModel(p, if (testing) ListState.Running else null, first = rows.isEmpty()) { actions.pickModel(p.id, it) }
                 }
             }
             when {
                 probe[p.id] != null -> {
-                    // 列表长时原因落在屏幕外,点了像没反应:出来时滚到看得见
+                    // With a long list the reason lands off screen and the tap seems to do nothing: scroll it into view when it appears
                     val why = probe.getValue(p.id)
                     val into = remember { BringIntoViewRequester() }
                     LaunchedEffect(why) { into.bringIntoView() }
@@ -371,9 +372,9 @@ fun SpeechModelContent(
 }
 
 /**
- * 「边说边转的语音服务」一组:豆包和「千问实时语音识别」(自建服务、百炼北京、百炼新加坡三选一,在它的设置页里分页)各一行。
- * 没设置过时点行进设置页;设置过以后点圆圈就用它(Fun-ASR 沿用上次那种),右边「设置」进去改或删掉。
- * 凭据和聊天服务商分开存,不列模型、不试转。
+ * The "Live speech services" group: one row each for Doubao and "Qwen real-time speech recognition" (one of self-hosted server, Bailian Beijing, Bailian Singapore, as tabs in its settings page).
+ * When not set up yet, tapping the row opens the settings page; once set up, tapping the circle uses it (Fun-ASR reuses the kind used last time), and "Settings" on the right opens it to change or delete.
+ * Credentials are stored separately from chat providers; no model list, no test transcription.
  */
 @Composable
 private fun LiveRows(choice: SpeechChoice, doubao: Boolean, funAsr: Boolean, actions: SpeechPickActions) {
@@ -404,8 +405,8 @@ private fun planName(resource: String): Int =
     if (resource == DoubaoProtocol.CONCURRENT) R.string.speech_doubao_concurrent else R.string.speech_doubao_duration
 
 /**
- * 豆包流式识别的设置页:填凭据(新版控制台的 API Key,或旧版的 App ID + Access Token)、选计费方式。
- * 保存不联网;已存的凭据不回填,输入框也不进可恢复的状态。只改计费方式、不重填凭据时沿用已存的凭据。
+ * Settings page of Doubao streaming recognition: enter the credentials (the API Key of the new console, or App ID + Access Token of the old one) and choose the billing mode.
+ * Saving does not use the network; saved credentials are not filled back in, and the input fields do not go into restorable state. When only the billing mode changes without re-entering credentials, the saved credentials are kept.
  */
 @Composable
 fun DoubaoSetupPage(choice: SpeechChoice, configured: Boolean, actions: SpeechPickActions, onBack: () -> Unit) {

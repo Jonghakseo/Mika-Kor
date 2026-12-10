@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import com.wangzan101.mika.core.device.shell.HelperLink
@@ -9,12 +10,12 @@ import kotlinx.coroutines.flow.StateFlow
 import com.wangzan101.mika.shell.IMikaShell
 
 /**
- * 内置助手的连接。助手进程常驻,不跟着解绑结束:解绑时让它撤掉这次的改动([IMikaShell.releaseAll]),
- * 效果与服务结束相同;再绑定时直接用手里的 Binder。没有助手时请看门狗起一个。
+ * Connection to the built-in helper. The helper process stays resident and doesn't end on unbind: on unbind it is asked to undo this session's changes ([IMikaShell.releaseAll]),
+ * with the same effect as the service ending; on rebind the Binder at hand is used directly. When there is no helper, ask the watchdog to start one.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class BuiltinShellConnection(hub: HelperHub, need: () -> Unit) : ShellBinding {
-    // 单线程:撤销和下一次发布按先后执行;撤销是同步 binder 调用,不放主线程
+    // Single thread: undo and the next publish run in order; undo is a synchronous binder call, kept off the main thread
     private val link = HelperLink(
         hub.shell,
         CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1)),

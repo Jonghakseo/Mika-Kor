@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat
 
 import android.content.Context
@@ -15,8 +16,8 @@ import java.io.File
 import java.util.UUID
 
 /**
- * 项目分组:一组共用同一个沙箱工作区的对话。
- * v1 只保留核心标识、名字和时间戳;更多配置(默认人格、项目说明)以后按可选字段加进 JSON。
+ * Project grouping: a group of conversations sharing the same sandbox workspace.
+ * v1 keeps only the core identifier, name and timestamps; more settings (default persona, project description) will be added to the JSON later as optional fields.
  */
 @Serializable
 data class Project(
@@ -30,8 +31,8 @@ data class Project(
 private data class ProjectFile(val version: Int = 1, val projects: List<Project> = emptyList())
 
 /**
- * 项目列表:`files/projects/projects-v1.json`。原子写、带版本号,读不懂时把原文件另存成 `.bad-<时间>` 并当空列表。
- * 同一进程一份,由 [com.wangzan101.mika.MikaApp] 给出。
+ * The project list: `files/projects/projects-v1.json`. Written atomically, with a version number; when it can't be understood, the original file is saved aside as `.bad-<time>` and treated as an empty list.
+ * One per process, provided by [com.wangzan101.mika.MikaApp].
  */
 class ProjectStore(
     private val dir: File,
@@ -108,7 +109,7 @@ class ProjectStore(
                 .filter { isValidId(it.id) && it.name.isNotBlank() }
                 .distinctBy { it.id }
         }.getOrElse {
-            // 读不懂的旧文件留着,别被下一次保存直接盖掉
+            // Keep the unreadable old file, so the next save doesn't simply overwrite it
             runCatching { AtomicFiles.quarantine(file, AtomicFiles.Quarantine.RenameBad, now = clock(), dedupe = false) }
             emptyList()
         }

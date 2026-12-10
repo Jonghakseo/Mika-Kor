@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import android.content.Context
@@ -23,14 +24,14 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 把 [marks] 画成列表里的几行;[highlightKey] 是从通话记录跳过来时要亮一下的那行。 */
+/** Draws [marks] as a few rows in the list; [highlightKey] is the row to flash when jumping here from the call log. */
 internal fun LazyListScope.callMarkRows(marks: List<CallMark>, highlightKey: String?, reduceMotion: Boolean) {
     marks.forEach { mark ->
         item(mark.key) { CallMarkLine(mark, highlightKey == mark.key, reduceMotion) }
     }
 }
 
-/** 一行浅色小字,居中:听筒 + 「语音通话 · 9:41」/「通话结束 · 3:12」/「语音通话 · 0:05 · 没有说话」。 */
+/** One line of small light text, centered: handset + "Voice call · 9:41" / "Call ended · 3:12" / "Voice call · 0:05 · nothing said". */
 @Composable
 private fun CallMarkLine(mark: CallMark, highlighted: Boolean, reduceMotion: Boolean) {
     val c = MikaTheme.colors
@@ -56,7 +57,7 @@ private fun CallMarkLine(mark: CallMark, highlighted: Boolean, reduceMotion: Boo
     }
 }
 
-/** 通话接通的时刻:今天的只给时间,更早的带上日期。 */
+/** The moment the call connected: only the time for today, with the date for earlier ones. */
 internal fun callTime(context: Context, ms: Long): String {
     val flags = DateUtils.FORMAT_SHOW_TIME or
         if (DateUtils.isToday(ms)) 0 else DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH

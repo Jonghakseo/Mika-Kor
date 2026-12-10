@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.model
 
 import android.content.Context
@@ -34,11 +35,11 @@ class VoiceModelEnvironment(
     /** Writable voice-owned credential store; null in tests that never persist owned accounts. */
     val credentialStore: VoiceCredentialStore? = null,
     private val migrationMarker: MigrationMarker = MigrationMarker.None,
-    /** 本机语音包的存放(`filesDir/voice-models`),App 里共用这一份;测试里不用时为 null。 */
+    /** Storage of voice packs (`filesDir/voice-models`), one shared instance in the app; null in tests that don't use it. */
     val voicePacks: VoicePackStore? = null,
-    /** 随 APK 的语音包清单,第一次用到时读;测试里不用时为 null。 */
+    /** Voice pack manifest shipped with the APK, read on first use; null in tests that don't use it. */
     val voicePackCatalog: (() -> VoicePackCatalog)? = null,
-    /** 本机识别引擎(看设备跑不跑得了某个语音包);测试里不用时为 null。 */
+    /** On-device recognition engines (whether the device can run a given voice pack); null in tests that don't use it. */
     val voicePackBackends: OnDeviceBackends? = null,
 ) {
     /** Set when the one-time legacy migration failed; the catalog page surfaces it while legacy behavior is retained. */
@@ -71,7 +72,7 @@ class VoiceModelEnvironment(
             if (existingTts == null) {
                 catalog.upsertModel(TtsSelectionController.SYSTEM_TTS_MODEL)
             } else {
-                // 内置绑定按当前版本重写,只留用户选的引擎
+                // The built-in binding is rewritten for the current version, keeping only the engine the user chose
                 val repaired = TtsSelectionController.SYSTEM_TTS_MODEL.tts!!.copy(engine = existingTts.tts?.engine.orEmpty())
                 if (existingTts.tts != repaired) catalog.upsertModel(existingTts.copy(tts = repaired))
             }
@@ -80,7 +81,7 @@ class VoiceModelEnvironment(
         }
     }
 
-    /** 目录里服务商已下线的模型换成替代 id,见 [VoiceCatalogStore.retireModels]。 */
+    /** Replaces catalog models the provider has retired with their replacement ids, see [VoiceCatalogStore.retireModels]. */
     private fun retireModels() = catalog.retireModels(accountResolver::providerBaseUrl)
 
     /** Runs the one-time legacy migration; a failed read is recorded and legacy behavior is retained. */
@@ -134,7 +135,7 @@ class VoiceModelEnvironment(
     val realtime: RealtimeSelectionController by lazy { RealtimeSelectionController(this) }
 
     companion object {
-        /** 语音包在 `filesDir` 下的目录;备份不包含它。 */
+        /** Directory of voice packs under `filesDir`; not included in backups. */
         const val VOICE_PACK_DIR = "voice-models"
 
         @Volatile

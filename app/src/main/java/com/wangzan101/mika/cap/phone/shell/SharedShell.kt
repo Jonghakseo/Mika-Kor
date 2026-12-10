@@ -1,11 +1,12 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import android.os.Handler
 import android.os.Looper
 
 /**
- * 进程内共用一条 shell 连接,按引用计数绑定/解绑;由 [com.wangzan101.mika.cap.phone.PhoneServices] 建一份。
- * 解绑会撤掉 shell 一侧的虚拟屏等改动,所以任务和启动恢复不能各自绑一条再各自解绑。[create] 第一次要用时建连接。
+ * One shell connection shared within the process, bound/unbound by reference count; one instance is created by [com.wangzan101.mika.cap.phone.PhoneServices].
+ * Unbinding undoes the virtual displays and other changes on the shell side, so tasks and startup recovery can't each bind their own and unbind it on their own. [create] builds the connection on first use.
  */
 class SharedShell(private val create: () -> ShellBinding) {
     private var connection: ShellBinding? = null
@@ -28,13 +29,13 @@ class SharedShell(private val create: () -> ShellBinding) {
         }
     }
 
-    /** 「重新连接」:已绑定却没有助手时请看门狗马上再起一次;没人绑着就什么也不做。 */
+    /** "Reconnect": when bound but there is no helper, asks the watchdog to start one again right away; when nobody is bound, does nothing. */
     @Synchronized
     fun reconnect() {
         connection?.takeIf { users > 0 }?.reconnect()
     }
 
-    // 绑定/解绑统一放到主线程,避免与连接回调交错
+    // Binding/unbinding always happens on the main thread, so it doesn't interleave with connection callbacks
     private fun onMain(block: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) block() else main.post(block)
     }

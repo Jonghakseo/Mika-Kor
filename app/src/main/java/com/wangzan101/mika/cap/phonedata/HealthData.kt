@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phonedata
 
 import android.content.Context
@@ -36,8 +37,8 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * 健康数据经系统的 Health Connect(安卓 14 起是系统自带的)读写。更早的系统、或厂商把数据只放在自己 App 里时,
- * 如实报不可用 / 没有数据,模型可以改去操作那个健康 App 的界面。
+ * Health data is read and written through the system's Health Connect (built into the system from Android 14). On older systems, or when the vendor keeps the data only in its own app,
+ * it reports truthfully that it is unavailable / there is no data, and the model can operate that health app's UI instead.
  */
 internal class HealthData(private val context: Context) {
     companion object {

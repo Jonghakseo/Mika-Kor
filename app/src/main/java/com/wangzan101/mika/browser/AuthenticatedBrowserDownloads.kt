@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser
 
 import android.app.DownloadManager
@@ -68,10 +69,10 @@ internal class AuthenticatedBrowserDownloads(context: Context) {
     }.getOrNull()
 
     /**
-     * 页面自己生成的内容(blob:、data:)已在内存里:直接写进下载目录,和别的下载一样出现在下载面板里。
-     * 和 [enqueue] 一样先清掉上次进程留下的半截记录;分块写入,块与块之间让协程检查取消;
-     * 写完才发布(IS_PENDING),任何失败、发布出错或被取消都会删掉这条没发布的记录,不留占位。
-     * 返回实际保存的名字(重名时系统会加编号);写不进去时为 null。
+     * Content the page generated itself (blob:, data:) is already in memory: write it straight into the Downloads directory, where it shows in the downloads panel like other downloads.
+     * Like [enqueue], first clears half-finished records left by the previous process; writes in chunks, letting the coroutine check for cancellation between chunks;
+     * publishes only after writing (IS_PENDING); any failure, publish error or cancellation deletes this unpublished record, leaving no placeholder.
+     * Returns the name actually saved (the system adds a number on a name clash); null when it can't be written.
      */
     suspend fun save(bytes: ByteArray, name: String, mime: String?): String? =
         withContext(Dispatchers.IO) { write(bytes, name, mime) }
@@ -100,7 +101,7 @@ internal class AuthenticatedBrowserDownloads(context: Context) {
             }
             published = true
         } catch (e: CancellationException) {
-            // 取消照常往上走;没发布的记录由 finally 删掉
+            // Cancellation propagates as usual; the unpublished record is deleted by finally
             throw e
         } catch (_: Exception) {
             return null
@@ -110,14 +111,14 @@ internal class AuthenticatedBrowserDownloads(context: Context) {
         return displayName(uri) ?: name
     }
 
-    /** 这一条在下载目录里的名字(系统可能因重名改过)。 */
+    /** Name of this entry in the Downloads directory (the system may have changed it because of a name clash). */
     private fun displayName(uri: Uri): String? = runCatching {
         resolver.query(uri, arrayOf(MediaColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) c.getString(0) else null
         }
     }.getOrNull()
 
-    /** 在下载目录里建一条待发布的记录。 */
+    /** Creates a pending entry in the Downloads directory. */
     private fun create(name: String, mime: String?): Uri? = resolver.insert(collection, ContentValues().apply {
         put(MediaColumns.DISPLAY_NAME, name)
         put(MediaColumns.RELATIVE_PATH, DIRECTORY)
@@ -205,7 +206,7 @@ internal class AuthenticatedBrowserDownloads(context: Context) {
 
     private companion object {
         val DIRECTORY = "${Environment.DIRECTORY_DOWNLOADS}/Mika Browser/"
-        /** 写入分块的大小:块与块之间让协程检查取消。 */
+        /** Write chunk size: the coroutine checks for cancellation between chunks. */
         const val SAVE_CHUNK = 64 * 1024
         val COLUMNS = arrayOf(MediaColumns._ID, MediaColumns.DISPLAY_NAME, MediaColumns.SIZE, MediaColumns.MIME_TYPE, MediaColumns.DATE_ADDED)
     }

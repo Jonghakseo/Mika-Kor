@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web
 
 import android.os.Looper
@@ -17,9 +18,9 @@ import kotlin.coroutines.resume
 import kotlin.math.max
 
 /**
- * 网页标签的真实输入:触摸经 dispatchTouchEvent、文字经输入连接 commitText、按键经 dispatchKeyEvent,
- * 页面收到的都是可信事件(isTrusted),和人手操作一样。不用脚本点击或脚本赋值代替。
- * 输入连接直接拿 WebView 的,不经系统输入法:主屏上不会弹键盘。坐标是 WebView 视图像素。
+ * Real input for a web tab: touches through dispatchTouchEvent, text through the input connection's commitText, keys through dispatchKeyEvent,
+ * so the page receives trusted events (isTrusted), the same as a human hand. Script clicks or script assignments are not used instead.
+ * The input connection is taken directly from WebView, not through the system IME: no keyboard pops up on the main screen. Coordinates are WebView view pixels.
  */
 class WebInput(private val tab: WebTab) {
     private val view get() = tab.view
@@ -31,7 +32,7 @@ class WebInput(private val tab: WebTab) {
         touch(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, xPx.toFloat(), yPx.toFloat())
     }
 
-    /** 在这一点上按住 [holdMs] 毫秒再抬手(长按):手指按下不动,到点抬起。 */
+    /** Presses at this point for [holdMs] milliseconds, then lifts (long press): the finger goes down, stays still, and lifts when time is up. */
     suspend fun hold(xPx: Int, yPx: Int, holdMs: Long) {
         val x = xPx.toFloat()
         val y = yPx.toFloat()
@@ -43,7 +44,7 @@ class WebInput(private val tab: WebTab) {
             touch(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x, y)
             lifted = true
         } finally {
-            // 等待期间被取消(停止任务、换了动作)时抬起不会发出:补一笔取消,别让页面停在按下态
+            // When cancelled while waiting (task stopped, action changed), the lift won't be sent: send a cancel so the page isn't left in the pressed state
             if (!lifted) withContext(NonCancellable + Dispatchers.Main) {
                 dispatchTouch(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_CANCEL, x, y)
             }
@@ -62,24 +63,24 @@ class WebInput(private val tab: WebTab) {
         touch(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x2.toFloat(), y2.toFloat())
     }
 
-    /** 把整段文字交给当前获得焦点的网页输入框;拿不到输入连接(没有可编辑的焦点)返回 false。 */
+    /** Hands the whole text to the web input field that has focus; returns false when no input connection is available (no editable focus). */
     suspend fun commitText(text: String): Boolean = withConnection { it.commitText(text, 1) }
 
     suspend fun key(keyCode: Int) = key(keyCode, 0)
 
-    /** 全选(Ctrl+A)后删除;有的编辑器不认组合键,再用输入连接全选并清掉。 */
+    /** Select all (Ctrl+A), then delete; some editors don't accept key combinations, so also select all through the input connection and clear it. */
     suspend fun selectAllAndDelete() {
         key(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON)
         key(KeyEvent.KEYCODE_DEL, 0)
     }
 
-    /** 输入连接里全选再写空串:组合键没清干净时的退路。 */
+    /** Select all in the input connection, then write an empty string: the fallback when the key combination didn't clear everything. */
     suspend fun selectAllAndCommitEmpty(): Boolean = withConnection {
         it.performContextMenuAction(android.R.id.selectAll)
         it.commitText("", 1)
     }
 
-    /** [meta] 是 KeyEvent 的修饰状态(META_CTRL_ON 一类),组合键用。 */
+    /** [meta] is the KeyEvent modifier state (META_CTRL_ON and the like), for key combinations. */
     suspend fun key(keyCode: Int, meta: Int) {
         val down = SystemClock.uptimeMillis()
         withContext(Dispatchers.Main) {
@@ -95,7 +96,7 @@ class WebInput(private val tab: WebTab) {
         dispatchTouch(down, at, action, x, y)
     }
 
-    // 必须在主线程调用。标明是手指:不设工具类型时页面看到的 pointerType 是空串,真手指是 touch
+    // Must be called on the main thread. Mark it as a finger: without a tool type the page sees an empty pointerType, while a real finger gives touch
     private fun dispatchTouch(down: Long, at: Long, action: Int, x: Float, y: Float) {
         val props = MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_FINGER }
         val coords = MotionEvent.PointerCoords().apply { this.x = x; this.y = y; pressure = 1f; size = 1f }
@@ -107,7 +108,7 @@ class WebInput(private val tab: WebTab) {
         }
     }
 
-    // 浏览器内核的输入连接有自己的线程:有 handler 就到那个线程上调,否则在主线程调
+    // The browser engine's input connection has its own thread: call on that thread when there is a handler, otherwise on the main thread
     private suspend fun withConnection(block: (InputConnection) -> Boolean): Boolean {
         val ic = withContext(Dispatchers.Main) {
             if (!view.hasFocus()) view.requestFocus()

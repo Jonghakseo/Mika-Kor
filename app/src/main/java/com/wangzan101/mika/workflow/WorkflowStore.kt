@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.workflow
 
 import com.wangzan101.mika.core.workspace.AtomicFiles
@@ -30,7 +31,7 @@ import java.util.UUID
 @Serializable data class WorkflowData(val templates: List<WorkflowTemplate> = emptyList(), val runs: List<WorkflowRun> = emptyList())
 enum class WorkflowProblem {
     Invalid, Full, Changed, Busy, Read, Write, ResultTooLong,
-    /** 用户暂停了 Mika:不开始、不继续,恢复后再操作。 */
+    /** The user has paused Mika: no start, no continue; act again after resuming. */
     Paused,
 }
 class WorkflowException(val problem: WorkflowProblem) : Exception(problem.name)

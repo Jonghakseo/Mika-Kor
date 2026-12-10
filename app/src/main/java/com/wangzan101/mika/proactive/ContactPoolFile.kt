@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.proactive
 
 import com.wangzan101.mika.core.proactive.ContactPoolData
@@ -7,22 +8,22 @@ import java.io.File
 import java.io.IOException
 
 /**
- * 归纳出来的联系人,整份加密成 `proactive/contacts.bin`(AES-GCM,正式用 `KeystoreKeyCipher("mika-proactive-contacts")`),
- * 和话题池([TopicPoolFile])分开放、各用各的密钥。里面有别人的显示名(通知标题)、类型和关系的票、日子、连着的话题 id,
- * 还有删掉后「不再记录」的身份 id;没有消息原文。照 [com.wangzan101.mika.memory.EncryptedMemoryFile] 的做法:
- * 写临时文件后原子改名;确实坏了就改名另存,从空开始;这会儿读不了的(密钥库忙、取钥出错)照常抛出,文件不动(哪些算坏见 [StoreCodec])。
- * 另存的旧文件和 [TopicPoolFile] 的一样,用户删东西时一并删掉。
+ * Learned contacts, encrypted as a whole into `proactive/contacts.bin` (AES-GCM; in production `KeystoreKeyCipher("mika-proactive-contacts")`),
+ * kept apart from the topic pool ([TopicPoolFile]), each with its own key. It holds other people's display names (notification titles), votes for type and relationship, days, linked topic ids,
+ * and the identity ids that are "no longer recorded" after deletion; no message text. Same approach as [com.wangzan101.mika.memory.EncryptedMemoryFile]:
+ * write a temp file, then rename atomically; a file that is really broken is renamed aside and we start empty; one that can't be read right now (keystore busy, key fetch error) throws as usual and the file is left alone (what counts as broken: see [StoreCodec]).
+ * The renamed old files, like those of [TopicPoolFile], are deleted together when the user deletes things.
  */
 class ContactPoolFile(dir: File, private val cipher: KeyCipher, private val clock: () -> Long = System::currentTimeMillis) : ContactPoolStore {
     private val poolDir = File(dir, "proactive")
     private val file = File(poolDir, FILE)
     private val tmp = File(poolDir, "$FILE.tmp")
 
-    /** 读出来;没有文件为空的。坏文件另存后也是空的。 */
+    /** Read it; empty when there is no file. Also empty after a broken file is renamed aside. */
     @Synchronized
     override fun load(): ContactPoolData {
         if (!file.exists()) return ContactPoolData()
-        val bytes = file.readBytes() // 读不了是 IO 故障,照常抛出
+        val bytes = file.readBytes() // Can't read: that is an IO failure, throw as usual
         return StoreCodec.read(bytes, cipher, ContactPoolData.serializer(), VERSION) ?: run {
             moveAside()
             ContactPoolData()
@@ -36,13 +37,13 @@ class ContactPoolFile(dir: File, private val cipher: KeyCipher, private val cloc
         AtomicFiles.write(file, bytes, durable = true, temp = tmp)
     }
 
-    /** 删掉另存的旧文件(`$FILE.broken-…`)。 */
+    /** Delete the old files renamed aside (`$FILE.broken-…`). */
     @Synchronized
     override fun dropBroken() {
         poolDir.listFiles { f -> f.name.startsWith("$FILE.broken-") }.orEmpty().forEach(::delete)
     }
 
-    /** 整份删掉:文件、临时文件、另存的旧文件。 */
+    /** Delete everything: the file, the temp file, the old files renamed aside. */
     @Synchronized
     override fun wipe() {
         delete(file)
@@ -59,7 +60,7 @@ class ContactPoolFile(dir: File, private val cipher: KeyCipher, private val cloc
     }
 
     companion object {
-        /** 这份存盘现在的写法是第几版;读到更新的就不碰(见 [StoreCodec])。改了写法、旧代码读了会出错或丢东西时加一。 */
+        /** The version of the current on-disk format; a newer one read from disk is left alone (see [StoreCodec]). Bump it when a format change would make old code fail or lose data. */
         const val VERSION = 1
         const val FILE = "contacts.bin"
         const val KEY_ALIAS = "mika-proactive-contacts"

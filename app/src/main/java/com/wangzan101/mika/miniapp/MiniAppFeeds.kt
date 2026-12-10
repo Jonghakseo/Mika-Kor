@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import android.content.Context
@@ -10,27 +11,27 @@ import java.time.ZoneId
 import java.util.UUID
 
 /**
- * 开关小应用的数据来源（设计稿 §9.1）。定时、网页条件的开启 = 排一条普通计划（[Feeds.trigger]），计划编号记进 [FeedState]；
- * 关掉、删掉小应用时撤掉对应计划。通知类只改 [FeedState]，分发在通知那边（[NoticeFeedDispatcher]），这里不排任何东西；
- * 每次开关之后经 [NoticeFeedListener.sync] 对齐通知监听（有开着的通知类时启用组件、请系统绑上）。
- * 一次开关是先后几步（排计划、改登记、撤旧计划），整个对象串行。
+ * Switches a mini app's data sources on and off (design doc §9.1). Turning on a scheduled or web-condition source = scheduling one regular plan ([Feeds.trigger]), and the plan ID goes into [FeedState];
+ * turning it off or deleting the mini app removes that plan. Notification sources only change [FeedState]; dispatch happens on the notification side ([NoticeFeedDispatcher]), and nothing is scheduled here;
+ * after every switch, [NoticeFeedListener.sync] aligns the notification listener (enables the component and asks the system to bind it when a notification source is on).
+ * One switch is several steps in order (schedule the plan, update the registry, remove the old plan), so the whole object is serialized.
  */
 object MiniAppFeeds {
-    /** 开启 [appId] 的数据来源 [feedId]；[apps] 是通知类绑定的应用包名（别的种类照存，不用）。 */
+    /** Turns on data source [feedId] of [appId]; [apps] are the package names bound to a notification source (stored as is for other kinds, but unused). */
     @Synchronized fun enable(context: Context, appId: String, feedId: String, apps: List<String>): Result<Unit> =
         try { switch(context).enable(appId, feedId, apps) } finally { NoticeFeedListener.sync(context) }
 
-    /** 关掉一条数据来源：撤掉它的计划，绑定的应用留着，下次开还在。 */
+    /** Turns off one data source: removes its plan; the bound apps stay, so they are still there the next time it is turned on. */
     @Synchronized fun disable(context: Context, appId: String, feedId: String) =
         try { switch(context).disable(appId, feedId) } finally { NoticeFeedListener.sync(context) }
 
-    /** 删除小应用时（Task 23）：撤掉它全部的计划，包括登记里已经找不到的。 */
+    /** When a mini app is deleted (Task 23): removes all of its plans, including ones that can no longer be found in the registry. */
     @Synchronized fun removeAll(context: Context, appId: String) =
         try { switch(context).removeAll(appId) } finally { NoticeFeedListener.sync(context) }
 
     /**
-     * 当前版本换了之后（存了新版本，设计稿 §11.3；回退成功，§11.4；都经 [MiniApps] 的保存回调）：
-     * 开着的数据来源按当前版本重排，当前版本没有的关掉；返回没能重开的数据来源 id。
+     * After the current version changes (a new version saved, design doc §11.3; a successful rollback, §11.4; both through the save callback of [MiniApps]):
+     * data sources that are on are rescheduled from the current version, and those the current version lacks are turned off; returns the IDs of data sources that could not be turned back on.
      */
     @Synchronized fun resync(context: Context, appId: String): List<String> =
         try { switch(context).resync(appId) } finally { NoticeFeedListener.sync(context) }
@@ -51,8 +52,8 @@ object MiniAppFeeds {
 }
 
 /**
- * [MiniAppFeeds] 的规则本身，不碰安卓：排计划、撤计划、列计划、找绑定对话都由调用方给。
- * [conversationFor] 给出小应用绑定的对话（没有就新建并绑上），数据来源的 Run 写在那里。
+ * The rules of [MiniAppFeeds] themselves, without touching Android: scheduling, removing and listing plans and finding the bound conversation are all supplied by the caller.
+ * [conversationFor] gives the conversation bound to the mini app (creating and binding one if there is none); the data source's Runs are written there.
  */
 internal class FeedSwitch(
     private val store: MiniAppStore,
@@ -74,7 +75,7 @@ internal class FeedSwitch(
         }
         val thread = conversationFor(appId) ?: throw NoSuchElementException("no mini app $appId")
         val plan = Feeds.trigger(appId, feed, thread, newId(), store.clock(), zone)
-        // 先排上新的再改登记：中途失败时最多多一条计划（删除小应用时按 miniappId 也会扫掉），不会登记了却没排上
+        // Schedule the new one before updating the registry: a failure midway leaves at most one extra plan (deleting the mini app also sweeps it up by miniappId), never a registered source with no plan
         schedule(plan)
         try {
             store.update(appId) { e -> e.copy(feeds = e.feeds + (feedId to old.copy(enabled = true, apps = apps, triggerId = plan.id))) }
@@ -82,7 +83,7 @@ internal class FeedSwitch(
             runCatching { unschedule(plan.id) }
             throw e
         }
-        // 再开一次（改了时间、换了版本）：旧的那条撤掉
+        // Turned on again (time changed, version changed): remove the old plan
         old.triggerId?.takeIf { it != plan.id }?.let(unschedule)
     }
 
@@ -107,8 +108,8 @@ internal class FeedSwitch(
     }
 
     /**
-     * 当前版本和计划对齐（存新版本后，设计稿 §11.3；回退后，§11.4「数据来源回到那一版」）：计划里写死了那一版的目标和时间，换了版本要重排。
-     * 开着的先关再按当前清单开（种类变了也不留旧计划）；当前清单里没有的只关掉，绑定的应用留着。返回没能重开的 id。
+     * Align plans with the current version (after a new version is saved, design doc §11.3; after a rollback, §11.4 "data sources go back to that version"): a plan hard-codes that version's goal and time, so a version change needs rescheduling.
+     * Sources that are on are first turned off, then turned on again from the current manifest (no old plan is kept even if the kind changed); those missing from the current manifest are only turned off, and the bound apps stay. Returns the IDs that could not be turned back on.
      */
     fun resync(appId: String): List<String> {
         val entry = store.entry(appId) ?: return emptyList()
@@ -120,7 +121,7 @@ internal class FeedSwitch(
         }
     }
 
-    /** 小应用在这期间被删了就算了：计划已经撤掉。 */
+    /** If the mini app was deleted in the meantime, let it go: the plan has already been removed. */
     private fun updateIfPresent(appId: String, f: (com.wangzan101.mika.core.miniapp.MiniAppEntry) -> com.wangzan101.mika.core.miniapp.MiniAppEntry) {
         try {
             store.update(appId, f)

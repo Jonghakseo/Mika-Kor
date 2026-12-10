@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import kotlinx.coroutines.CancellationException
@@ -39,17 +40,17 @@ internal class CallPcmBridge(
         onFinalTranscript: (String, String) -> Unit = { _, _ -> },
         playedOutputFrames: suspend () -> Long = { 0L },
         /**
-         * 播放轨在第 epoch 段(每次成对清空 +2,和 [CallFarewellFence] 同一计数)里真正播出去的帧数;
-         * 段号对不上(中途清空或重建过)、播放头不新鲜时为 null。给要校准播放进度的会话用([CallRealtimeSession.tracksPlayback])。
+         * Frames actually played by the playback track within segment epoch (+2 per paired flush, the same counter as [CallFarewellFence]);
+         * null when the segment number doesn't match (flushed or rebuilt midway) or the playhead is stale. For sessions that need to calibrate playback progress ([CallRealtimeSession.tracksPlayback]).
          */
         playedFramesInEpoch: (suspend (epoch: Long) -> Long?)? = null,
         awaitFarewellDrain: suspend (CallFarewellFence) -> Boolean = { false },
         commitFarewell: () -> Boolean = { false },
         sendDtmf: suspend (String) -> CallDtmfResult = { CallDtmfResult.rejected("unavailable", it.length) },
         onStage: (CallVoiceStage) -> Unit = {},
-        /** 拨号键以外的工具交给电话前台([PhoneDesk.execute]);没有前台时一律 unsupported。 */
+        /** Tools other than the dial keys go to the phone front desk ([PhoneDesk.execute]); without a front desk they are always unsupported. */
         desk: (suspend (String, JsonObject) -> JsonObject)? = null,
-        /** 用户开了通话录音时:对方送出去的帧、AI 真正写进上行的块各抄一份(#820)。 */
+        /** When the user has turned on call recording: copy each frame sent from the other party and each chunk the AI actually writes to the uplink (#820). */
         recorder: CallRecorder? = null,
     ): Unit = coroutineScope {
         var stage = CallVoiceStage.Listening
@@ -59,7 +60,7 @@ internal class CallPcmBridge(
         val farewell = CallFarewellPlayback()
         val finished = CompletableDeferred<Unit>()
         var toolJob: Job? = null
-        // 最近一次清空以来交给播放的字节数和清空段号;清空时先归零字节数再换段号,进度轮询前后段号一致才采信
+        // Bytes handed to playback since the last flush and the flush segment number; on flush, reset the bytes first and then change the segment number; progress polling is trusted only when the segment number is the same before and after
         val outputSent = AtomicLong()
         val outputEpoch = AtomicLong()
         var farewellWaiter: Job? = null
@@ -120,7 +121,7 @@ internal class CallPcmBridge(
                     }
                 }
             }
-            // 送出的声音还没播完时,每 100ms 把还剩多少没播告诉会话;播完一次就停,有新声音再接着报
+            // While sent audio has not finished playing, tell the session every 100ms how much is left; stop once it has all played, and resume reporting when new audio comes
             val progress = playedFramesInEpoch?.takeIf { session.tracksPlayback }?.let { played ->
                 launch {
                     var drained = 0L
@@ -209,7 +210,7 @@ internal class CallPcmBridge(
                                 cancelFarewellWaiter()
                                 farewell.cancelCandidate()
                                 if (callToolRoute(event.name) == CallToolRoute.Desk) {
-                                    // 前台工具立刻返回(请示主人不等回复),也放在旁边跑,不挡音频
+                                    // Front desk tools return immediately (asking the owner doesn't wait for the reply), and also run on the side, not blocking audio
                                     launch {
                                         val result = try {
                                             desk?.invoke(event.name, event.arguments) ?: buildJsonObject { put("status", "unsupported") }
@@ -276,7 +277,7 @@ internal class CallPcmBridge(
     }
 }
 
-/** 通话里模型调的工具交给谁:拨号键由桥自己按,其余(请示主人、编造或不属于电话的名字)都交给电话前台。 */
+/** Who handles the tools the model calls during a call: the bridge presses dial keys itself; everything else (ask the owner, made-up names or names not belonging to calls) goes to the phone front desk. */
 internal enum class CallToolRoute { Dtmf, Desk }
 
 internal fun callToolRoute(name: String): CallToolRoute =
@@ -361,16 +362,16 @@ internal class CallPlaybackQueue(capacityBytes: Int = MAX_PENDING_BYTES) {
     companion object {
         private const val BYTES_PER_SECOND = VolcRealtimeClient.OUTPUT_SAMPLE_RATE * 2
         const val WRITE_BYTES = BYTES_PER_SECOND / 50
-        // 云端按 24kHz 实时生成，播放必须跟上。个别手机(见 #695)的电话 AudioTrack 会反复死/重建、
-        // 播放线程欠载，消费阶段性落后于生成；8 秒太小，会把这可恢复的设备抖动升级成「积压超限」。
-        // 放宽到 20 秒吸收累计缺口，同时保留硬上限：真卡死仍会交还系统，不会让音频无限延迟。
+        // The cloud generates in realtime at 24kHz, and playback must keep up. On some phones (see #695) the call AudioTrack repeatedly dies/rebuilds,
+        // the playback thread underruns, and consumption periodically falls behind generation; 8 seconds is too small and escalates this recoverable device jitter into "backlog over limit".
+        // Widened to 20 seconds to absorb the accumulated gap, while keeping a hard cap: a real stall still hands back to the system, so audio is not delayed forever.
         const val MAX_PENDING_BYTES = BYTES_PER_SECOND * 20
     }
 }
 
 /**
- * 双向音频算建好了:收到了对方的声音,并且开场白已经送出去声音,或者已经听出对方说的话。
- * 对方一接起来就说话时开场白会晚出声,等一轮「听、想、说」常超过门狗的 7 秒;听得出对方的话就说明电话是通的。
+ * Two-way audio counts as established: the other party's audio was received, and either the greeting has sent out audio or the other party's speech has been recognized.
+ * When the other party starts talking as soon as they pick up, the greeting comes out late, and one round of "listen, think, speak" often exceeds the watchdog's 7 seconds; recognizing the other party's words shows the call is through.
  */
 internal fun callAudioHasStarted(greeting: String, downBytes: Long, upBytes: Long, heardOther: Boolean = false): Boolean =
     downBytes > 0 && (greeting.isBlank() || upBytes > 0 || heardOther)

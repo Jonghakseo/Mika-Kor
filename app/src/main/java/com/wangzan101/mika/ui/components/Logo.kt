@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui.components
 
 import androidx.compose.foundation.Image
@@ -22,7 +23,7 @@ import com.wangzan101.mika.ui.theme.LogoImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Mika 的标志:圆角方块里的图标画。圆角默认按边长的 0.28(36dp 约 10,76dp 约 22)。用户换过 logo 就画用户的图。 */
+/** Mika's logo: the icon drawing in a rounded square. The corner radius defaults to 0.28 of the side length (about 10 at 36dp, about 22 at 76dp). If the user has changed the logo, draw the user's image. */
 @Composable
 fun MikaLogo(size: Dp, modifier: Modifier = Modifier, corner: Dp = size * 0.28f) {
     Image(
@@ -32,7 +33,7 @@ fun MikaLogo(size: Dp, modifier: Modifier = Modifier, corner: Dp = size * 0.28f)
     )
 }
 
-/** 此刻的 logo:用户在设置里换过就是那张图,否则是原 logo。换图或恢复默认时当场跟着变。关于页不用它,始终原 logo。 */
+/** The logo at this moment: the image the user chose in settings, if they changed it, otherwise the original logo. It follows immediately when the image is changed or reset to default. The About page does not use it and always shows the original logo. */
 @Composable
 fun rememberMikaLogoPainter(): Painter {
     val context = LocalContext.current

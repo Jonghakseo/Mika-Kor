@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.assistant.ui
 
 import androidx.compose.foundation.Image
@@ -52,12 +53,12 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import com.wangzan101.mika.voice.HoldToTalk
 
-/** 按住话筒这么久才算按住说话;更短的是点一下(开始 / 结束听写)。 */
+/** The mic must be held this long to count as hold to talk; anything shorter is a tap (start / stop dictation). */
 private const val HOLD_MS = 300L
 
 /**
- * 默认数字助理的面板:铺在系统给助手的窗口底部,点上面空白处收起。上面一行是这一屏(缩略图、App 名,可以不附;
- * 防截屏的页面只说截不到;禁止名单里的 App 先问放不放行),中间是在听的字和提示,底下输入框、话筒、发送。
+ * Panel of the default digital assistant: laid at the bottom of the window the system gives the assistant; tapping the empty area above closes it. The top row is this screen (thumbnail, app name, can be left out;
+ * for pages that block screenshots it only says it can't be captured; for apps on the blocklist it first asks whether to allow them), the middle shows the text being heard and hints, the bottom has the input field, mic and send.
  */
 @Composable
 internal fun AssistantPanel(
@@ -166,7 +167,7 @@ private fun ScreenRow(ui: AssistantUi, onShareChoice: (Int) -> Unit) {
     }
 }
 
-/** 在听时的字(按住说的、点一下听写的都显示在这里),或一句提示。 */
+/** Text while listening (both hold-to-talk and tap-to-dictate show here), or a hint. */
 @Composable
 private fun Heard(ui: AssistantUi, talk: CapsuleTalk, onOpenMika: () -> Unit) {
     val colors = MikaTheme.colors
@@ -186,7 +187,7 @@ private fun Heard(ui: AssistantUi, talk: CapsuleTalk, onOpenMika: () -> Unit) {
     }
 }
 
-/** 话筒:按住说话、松开发出;点一下开始听写、再点一下结束(字进输入框)。 */
+/** Mic: hold to talk, release to send; tap to start dictating, tap again to stop (the text goes into the input field). */
 @Composable
 private fun MicButton(talk: CapsuleTalk, onTap: () -> Unit, onHoldStart: () -> Unit, onHoldEnd: () -> Unit) {
     val colors = MikaTheme.colors
@@ -199,7 +200,7 @@ private fun MicButton(talk: CapsuleTalk, onTap: () -> Unit, onHoldStart: () -> U
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown()
-                    // null:按满了还没松开;true:点了一下;false:手势被别处收走
+                    // null: held for the full time without release; true: a tap; false: the gesture was taken by something else
                     val tapped = withTimeoutOrNull(HOLD_MS) { waitForUpOrCancellation() != null }
                     if (tapped != null) {
                         if (tapped) onTap()

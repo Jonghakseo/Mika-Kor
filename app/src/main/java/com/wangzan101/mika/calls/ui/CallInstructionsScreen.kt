@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls.ui
 
 import androidx.activity.compose.BackHandler
@@ -51,7 +52,7 @@ internal fun ExpiryPreset.expiresAt(nowMs: Long, zone: ZoneId = ZoneId.systemDef
     ExpiryPreset.TwoHours -> nowMs + 2 * 60 * 60 * 1_000L
 }
 
-/** 已存的有效期对应哪个预设;自定义时间(含早先选的「两小时」)不对应任何一个,保存时原样保留。 */
+/** Which preset a saved expiry matches; a custom time (including the earlier "Two hours") matches none and is kept as is on save. */
 internal fun expiryPresetOf(expiresAtMs: Long?, nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): ExpiryPreset? =
     listOf(ExpiryPreset.Forever, ExpiryPreset.Tonight).firstOrNull { it.expiresAt(nowMs, zone) == expiresAtMs }
 
@@ -185,7 +186,7 @@ private fun RuleCard(rule: CallInstruction, onToggle: (Boolean) -> Unit, onEdit:
     }
 }
 
-/** 到期时间一行:没到期是时钟图标,到期了换成「已过期」胶囊。规则卡片和编辑弹窗共用。 */
+/** Expiry line: a clock icon before it expires, replaced by an "Expired" pill once expired. Shared by the rule card and the edit dialog. */
 @Composable
 private fun ExpiryLine(expiresAtMs: Long, modifier: Modifier = Modifier) {
     val c = MikaTheme.colors

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.model.GroupMember
@@ -41,8 +42,8 @@ import com.wangzan101.mika.settings.ProviderStore.Companion.USE_MAIN
 import com.wangzan101.mika.settings.ProviderStore.Companion.USE_NONE
 import com.wangzan101.mika.settings.ProviderStore.Companion.get
 
-// 服务商存储:读写配置文件、迁移与修复旧数据
-/** 删掉没有用途、组或对话在用的模型配置。Key 存在服务商上,不受影响。 */
+// Provider store: reading and writing the config file, migrating and repairing old data
+/** Deletes model configs that no role, group or conversation uses. Keys live on providers and are not affected. */
 internal fun ProviderStore.prune() {
     val used = _roles.value.referenced + _groups.value.flatMap { g -> g.members.map { it.configId } } + externalConfigReferences()
     _configs.value = _configs.value.filter { it.id in used }
@@ -65,13 +66,13 @@ internal fun ProviderStore.load() {
     }
     migrate()
     repairStaleContextDefaults()
-    // 组成员指向的配置不在了(旧文件、服务商被删):从组里去掉;成员全没了的组删掉
+    // Group members whose config is gone (old files, deleted providers): removed from the group; groups left with no members are deleted
     val validConfigIds = _configs.value.map { it.id }.toSet()
     _groups.value = _groups.value
         .map { g -> g.copy(members = g.members.filter { it.configId in validConfigIds }) }
         .filter { it.members.isNotEmpty() }
     repairGroupRoles()
-    // 指向不存在的配置/组的选择退回默认,没人用的配置删掉;和文件里的不一样(含刚迁移的用途)才写回
+    // Choices pointing to missing configs/groups go back to the default, unused configs are deleted; written back only when different from the file (including just-migrated roles)
     _roles.value = _roles.value.keepOnly(validConfigIds, usableGroupIds())
     dropMainFromFallbacks()
     repairUnavailableReasoningEfforts()
@@ -83,8 +84,8 @@ internal fun ProviderStore.load() {
 }
 
 /**
- * 旧版本的 `roles` 只记显式指定的配置 id,没指定的按默认规则分配:主模型取第一个配置,看图在主模型能看图时由它兼任,
- * 轻量跟随主模型。这里把那时实际生效的分配写明成 [RoleChoices],之后不再有隐含的规则。
+ * In old versions `roles` only recorded explicitly assigned config ids; unassigned ones followed default rules: main model took the first config, vision was covered by the main model when it could see images,
+ * and light followed the main model. Here the assignment then in effect is written out as [RoleChoices], so no implicit rules remain afterwards.
  */
 internal fun ProviderStore.migrateRoles(old: JsonObject?): RoleChoices {
     val ids = _configs.value.map { it.id }.toSet()
@@ -99,9 +100,9 @@ internal fun ProviderStore.migrateRoles(old: JsonObject?): RoleChoices {
 }
 
 /**
- * 把没有归属的模型配置(旧版本的文件)归到服务商下:按 [ProviderConnection.keyOf] 分组,每组一个服务商,
- * Key 取组里任一条按配置 id 存的(密文原样搬过去)。先写含新旧两份的 Key 文件,再写配置,最后清掉不属于任何服务商的 Key;
- * 中途断掉的话,下次读入时没归属的配置还在,会重做。都归好了就只清理残留的 Key。
+ * Assigns model configs with no owner (files from old versions) to providers: grouped by [ProviderConnection.keyOf], one provider per group,
+ * the key taken from any one stored under a config id in the group (ciphertext moved as is). First the key file with both old and new is written, then the configs, and finally keys belonging to no provider are cleared;
+ * if interrupted midway, the unowned configs are still there at the next load and it is redone. Once all are assigned, only leftover keys are cleaned up.
  */
 internal fun ProviderStore.migrate() {
     val known = _providers.value.map { it.id }.toSet()
@@ -128,12 +129,12 @@ internal fun ProviderStore.migrate() {
 }
 
 /**
- * 模型目录或客户端认识的档位变化后,旧选择不能继续原样发给服务端:能确定当前选项时,失效项退回默认;
- * 没有档位元数据、协议本就不提供这项设置的旧配置不动,避免把仍可由服务端处理的值误删。
+ * After the levels known to the model catalog or the client change, old choices can't keep being sent to the server as is: when the current options are known, invalid entries go back to the default;
+ * old configs without level metadata, where the protocol never offered this setting, are left alone, to avoid wrongly deleting values the server can still handle.
  */
 internal fun ProviderStore.repairUnavailableReasoningEfforts() {
     val repaired = _roles.value.reasoningEfforts.mapNotNull { (role, effort) ->
-        // 组里只要有一个成员支持这个档位就留着:路由到不支持的成员时由 memberReasoningEffort 去掉
+        // Keep it as long as one member of the group supports this level: when routed to a member that doesn't, memberReasoningEffort drops it
         val cfgs = groupFor(role)?.enabledMembers?.mapNotNull { m -> _configs.value.firstOrNull { it.id == m.configId } }
             ?: listOfNotNull(configFor(role))
         if (cfgs.isEmpty()) return@mapNotNull null
@@ -148,9 +149,9 @@ internal fun ProviderStore.repairUnavailableReasoningEfforts() {
 }
 
 /**
- * 预设的默认上下文更新后,把当年按旧默认存下的配置跟上去:仅当存着的正是旧默认、这家预设现在的默认已经不同、
- * 用户没给这个模型单独写过窗口时才改;用户改过的任何值一律不动。只在 [load] 读入后跑一次,
- * 改动随读入后的统一写回落盘。窗口按旧值 64k 时,压缩会频繁改写请求前缀,服务商的前缀缓存整段失效(见 [ProviderPresets])。
+ * After a preset's default context is updated, brings configs saved under the old default up to date: only when the stored value is exactly the old default, this preset's current default differs,
+ * and the user never set a window for this model themselves; any value the user changed is never touched. Runs once only, after [load] reads,
+ * and the change is persisted with the general write-back after loading. With the old 64k window, compaction rewrites the request prefix often and the provider's prefix cache is invalidated entirely (see [ProviderPresets]).
  */
 internal fun ProviderStore.repairStaleContextDefaults() {
     val fixed = _configs.value.mapNotNull { c ->
@@ -171,7 +172,7 @@ internal fun ProviderStore.providerOf(o: JsonObject) = Provider(
     name = o.str("name"),
     kind = ProviderConfig.Kind.valueOf(o.str("kind")),
     baseUrl = o.str("baseUrl"),
-    // 旧版本存下的没有这一项:按地址对得上的预设补上(读入后写回文件时记进去)
+    // Saved by old versions without this entry: filled from the preset matching the address (recorded when the file is written back after loading)
     sessionHeader = o["sessionHeader"]?.jsonPrimitive?.content ?: ProviderPresets.forBaseUrl(o.str("baseUrl"))?.sessionHeader,
     signIn = o["signIn"]?.jsonPrimitive?.content,
     dailyTokenBudget = o.positiveLong("dailyTokenBudget")?.takeIf(TokenBudgetLimits::valid),
@@ -193,9 +194,9 @@ internal fun ProviderStore.providerOf(o: JsonObject) = Provider(
     ttsModels = (o["ttsModels"] as? JsonArray).orEmpty().mapNotNull {
         (it as? JsonPrimitive)?.takeIf { value -> value.isString }?.content?.trim()?.takeIf(String::isNotEmpty)
     }.toSet(),
-    // 旧版本存下的没有这一项:没起备注
+    // Saved by old versions without this entry: no note set
     nickname = Provider.cleanNickname((o["nickname"] as? JsonPrimitive)?.takeIf { it.isString }?.content),
-    // 旧版本存下的没有这一项:那时每一家都走过「测试并保存」,按测过算
+    // Saved by old versions without this entry: back then every provider went through "Test and save", so it counts as tested
     savedUntested = o["untested"]?.jsonPrimitive?.booleanOrNull ?: false,
     models = o["models"]?.jsonArray?.map { e ->
         val m = e.jsonObject
@@ -265,7 +266,7 @@ internal fun ProviderStore.groupOf(o: JsonObject) = ModelGroup(
     } ?: GroupLimits(),
 )
 
-/** `uses` 里的一个用途:`{"use":"model","config":id}`、`{"use":"group","group":id}`、`{"use":"main"}` 或 `{"use":"none"}`;认不出的按默认。 */
+/** One role in `uses`: `{"use":"model","config":id}`, `{"use":"group","group":id}`, `{"use":"main"}` or `{"use":"none"}`; unrecognized ones use the default. */
 internal fun ProviderStore.choicesOf(o: JsonObject): RoleChoices {
     fun choice(role: ModelRole): RoleChoice? {
         val c = runCatching { o[role.name]?.jsonObject }.getOrNull() ?: return null

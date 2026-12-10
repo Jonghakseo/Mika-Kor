@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import android.app.KeyguardManager
@@ -18,31 +19,31 @@ import com.wangzan101.mika.core.device.DeviceCredential
 import com.wangzan101.mika.device.MainScreen
 
 /**
- * 只由已认证的 Mika Binder 调用。主屏专用;凭据从不进命令行、剪贴板、截图或日志。
- * 凭据的每个按键都经 [injectTo] 只投给 SystemUI 拥有的焦点窗口:锁屏上方另有窗口(锁屏时显示的 App、来电、
- * 全屏通知)或已经解锁回到 App 时,系统拒绝注入,按键不会落到别处。[inject] 只用于不含秘密的亮屏键。
+ * Called only by an authenticated Mika Binder. Main screen only; credentials never go into a command line, clipboard, screenshot or log.
+ * Every key of the credential goes through [injectTo] only to the focused window owned by SystemUI: when another window sits above the lock screen (an app shown over the lock screen, an incoming call,
+ * a full-screen notification) or it has already unlocked back into an app, the system rejects the injection and the keys don't land anywhere else. [inject] is used only for the wake key, which carries no secret.
  */
 internal class DeviceUnlockInput(private val context: Context, private val inject: (InputEvent) -> Boolean,
     private val injectTo: (InputEvent, Int) -> Boolean, private val command: (List<String>) -> Boolean,
-    /** 只点亮主屏所在的显示组,见 [DisplayWake];系统没有这条路时返回 false。 */
+    /** Wakes only the display group the main screen is in; see [DisplayWake]; returns false when the system has no such path. */
     private val wakeMain: () -> Boolean) {
     private val keyguard = context.getSystemService(KeyguardManager::class.java)
     private val power = context.getSystemService(PowerManager::class.java)
-    /** 锁屏在主屏上:「亮着」看主屏自己,不看任意显示组(见 [MainScreen])。 */
+    /** The lock screen is on the main screen: "on" looks at the main screen itself, not at any display group (see [MainScreen]). */
     private val mainScreen = MainScreen(context)
-    /** 锁屏界面属于 SystemUI;查不到它的 uid 时不输入凭据。 */
+    /** The lock screen UI belongs to SystemUI; if its uid can't be found, no credential is entered. */
     private val systemUiUid: Int? by lazy { runCatching { context.packageManager.getPackageUid(SYSTEM_UI, 0) }.getOrNull() }
 
     /**
-     * 先按屏号只唤醒主屏(安卓 16 起的 wakeUpWithDisplayId);没有这条路、或调用没报错但主屏没亮起来,
-     * 再走 [wakeLegacy]。见 [DisplayWake.wakeMain]。
+     * First wake only the main screen by display ID (wakeUpWithDisplayId from Android 16); if that path doesn't exist, or the call reported no error but the main screen didn't turn on,
+     * fall back to [wakeLegacy]. See [DisplayWake.wakeMain].
      */
     fun wake(): Boolean = DisplayWake.wakeMain(wakeMain, { mainScreen.on }, ::wakeLegacy, SystemClock::sleep)
 
     @Suppress("DEPRECATION")
     private fun wakeLegacy(): Boolean {
-        // WakeLock + ACQUIRE_CAUSES_WAKEUP 是旧式但兼容的亮屏路;注入 KEYCODE_WAKEUP / input keyevent 224 在部分 ROM 上失效(#618)。
-        // 这里只负责「尽力唤醒」，是否真亮屏由 DeviceAccess 读系统状态判断。
+        // WakeLock + ACQUIRE_CAUSES_WAKEUP is the old-style but compatible way to turn on the screen; injecting KEYCODE_WAKEUP / input keyevent 224 doesn't work on some ROMs (#618).
+        // This only makes a best-effort wake; whether the screen really turned on is judged by DeviceAccess reading the system state.
         val woken = runCatching {
             power.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "mika:wake").acquire(1_000)
         }.isSuccess
@@ -59,7 +60,7 @@ internal class DeviceUnlockInput(private val context: Context, private val injec
         return Rect(0, 0, size.x, size.y)
     }
 
-    /** 安全锁屏仍停在通知/指纹页时做一次通用的上滑。事件定向给 SystemUI,解锁中途完成也不会落进前台 App。 */
+    /** Do one generic swipe up when the secure lock screen is still on the notification/fingerprint page. The events target SystemUI, so even if unlocking completes midway they don't land in the foreground app. */
     fun reveal(): Boolean {
         val target = systemUiUid ?: return false
         if (!mainScreen.on || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) return false
@@ -94,7 +95,7 @@ internal class DeviceUnlockInput(private val context: Context, private val injec
         }
     }
 
-    /** 对 SystemUI 做一次定向点击,用于点「用密码解锁」这类回退按钮;不含凭据。 */
+    /** Do one targeted tap on SystemUI, used to tap fallback buttons such as "Use password"; carries no credential. */
     fun tap(x: Int, y: Int): Boolean {
         val target = systemUiUid ?: return false
         if (!mainScreen.on || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) return false
@@ -126,8 +127,8 @@ internal class DeviceUnlockInput(private val context: Context, private val injec
             if (!DeviceCredential.valid(type, chars)) return false
             val map = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD)
             val events = if (type == CredentialKind.Password) map.getEvents(chars) ?: return false else null
-            // 已由调用方确认 SystemUI 的凭据输入框。只按已有输入的长度回删残留半截,空框不删:
-            // 部分系统在空输入框上收到 DEL 会直接关掉密码页,盲发 16 次 DEL 会让后面的数字全部落空。
+            // The caller has already confirmed SystemUI's credential input field. Delete leftover partial input only up to the length already entered, and don't delete on an empty field:
+            // some systems close the password page right away when they get DEL on an empty input field, and blindly sending DEL 16 times would make all the following digits miss.
             if (type == CredentialKind.Pin) {
                 repeat(clear.coerceIn(0, MAX_CLEAR)) { if (!key(KeyEvent.KEYCODE_DEL, send = ::toKeyguard)) return false }
             } else if (!key(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON, ::toKeyguard) ||
@@ -143,12 +144,12 @@ internal class DeviceUnlockInput(private val context: Context, private val injec
                     if (SystemClock.uptimeMillis() > deadline || !keyguard.isKeyguardLocked || !mainScreen.on || !toKeyguard(event)) return false
                 }
             }
-            // 某些系统在最后一位自动提交。回车同样只投给 SystemUI:这期间已经解锁回到 App 时被系统拒绝,不会发进 App。
+            // Some systems submit automatically on the last digit. Enter also goes only to SystemUI: if it already unlocked back into an app in the meantime, the system rejects it and it isn't sent to the app.
             SystemClock.sleep(200)
             return !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked || key(KeyEvent.KEYCODE_ENTER, send = ::toKeyguard)
         } finally {
             bytes.fill(0); chars.fill('\u0000')
-            // 密码里的符号可能用到修饰键;发过按键才释放,同样只投给 SystemUI,不往前台 App 发任何事件。
+            // Symbols in the password may use modifier keys; release them only if keys were sent, and likewise only to SystemUI, never sending any event to the foreground app.
             if (sent && target != null) for (code in MODIFIERS) {
                 val now = SystemClock.uptimeMillis()
                 injectTo(KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0,

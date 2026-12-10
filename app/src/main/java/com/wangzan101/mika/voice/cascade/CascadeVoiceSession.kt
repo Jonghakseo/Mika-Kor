@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.cascade
 
 import com.wangzan101.mika.calls.CallRealtimeSession
@@ -68,15 +69,15 @@ class CascadeVoiceSession internal constructor(
     private val maxFailures: Int = 3,
     meter: ConversationMeter? = null,
     /**
-     * 线路回声晚到的量:Mika 的声音真正播完后这么久之内,听到的声音仍按「Mika 还在说」判断(不开新话、打断门槛照旧抬高)。
-     * 只用于判断输入;打断、收尾等待、开场白仍按 [audibleUntil]。
+     * How late line echo arrives: for this long after Mika's voice really finishes playing, heard sound is still judged as "Mika is still speaking" (no new turn, interruption threshold stays raised).
+     * Only used to judge input; interruption, finish waits and the greeting still go by [audibleUntil].
      */
     private val echoTailMs: Long = 0L,
-    /** 回声尾巴过后再这么久,只认更响、更长的声音(检测器的 strict 门槛),不再完全不听。 */
+    /** For this long after the echo tail, only louder, longer sound counts (the detector's strict threshold) instead of not listening at all. */
     private val strictTailMs: Long = 0L,
     /** Loudness needed to open / keep a turn; null keeps the detector's defaults (tuned for a handset mic). */
     listenLevels: UtteranceDetector.Levels? = null,
-    /** 边合成边出声的朗读;出错且还没出声时退回 [speak]。null 为整句合成。 */
+    /** Read-aloud that plays while synthesising; on an error before any sound, falls back to [speak]. null means whole-sentence synthesis. */
     private val speakStream: ((String) -> Flow<PcmAudioOut>)? = null,
 ) : CallRealtimeSession {
     /** Synthesized speech: 16-bit mono PCM at [sampleRate]. */
@@ -94,7 +95,7 @@ class CascadeVoiceSession internal constructor(
         UtteranceDetector(silenceMs, INPUT_RATE, minStart = listenLevels.start, minKeep = listenLevels.keep,
             relativeKeep = listenLevels.relativeKeep, minFloor = listenLevels.minFloor)
     else UtteranceDetector(silenceMs, INPUT_RATE)
-    /** 先合成好的句子(按 [pieces] 切过),播的时候取走;合成失败的那句下次重来。 */
+    /** Sentences synthesised ahead (split by [pieces]), taken out when played; a sentence whose synthesis failed is retried next time. */
     private val prepared = ConcurrentHashMap<String, Deferred<PcmAudioOut>>()
     @Volatile private var closed = false
     @Volatile private var muted = false
@@ -105,20 +106,20 @@ class CascadeVoiceSession internal constructor(
     private var turnSerial = 0
     private val turns = Channel<Pair<Int, CompletableDeferred<Heard>>>(Channel.UNLIMITED)
     private var held = ""
-    /** 开了头、还没想完的用户话数:有这样的话在,说明用户在说或刚说完还没回。 */
+    /** Number of user utterances started but not yet thought through: while there is one, the user is speaking or just finished and has not been answered. */
     private var unheard = 0
 
     // Speaking state.
     @Volatile private var reply: Job? = null
     /**
-     * 开场白(和道别)这段回复:对方一接起来常先说一句「喂」,开场白还没出声时不被它打断;
-     * Mika 想好的回复也不打断它,排在它后面说:声音已经全部送出、还没播完时也一样。
-     * 只有开场白已经在播、对方插话时才停。guarded by lock
+     * The greeting (and farewell) reply: the other party often says "喂" (hello) on picking up; before the greeting is audible it is not interrupted by that;
+     * a reply Mika has thought up does not interrupt it either and is queued after it: also when all its audio has been sent but not yet played.
+     * Only stops when the greeting is already playing and the other party cuts in. guarded by lock
      */
     private var greeting: Job? = null
     // Keep cancelled replies until they finish, even if a replacement is itself interrupted while waiting.
     private val replyJobs = mutableSetOf<Job>() // guarded by lock
-    // 等着说的后台消息及各自的收尾回调:手上的回复说完、用户也没在说时才轮到;排着的用户插话也不丢。guarded by lock
+    // Background messages waiting to be spoken and their finish callbacks: their turn comes when the current reply is done and the user is not speaking; queued user interjections are not lost either. guarded by lock
     private val notices = ArrayDeque<Pair<String, (Boolean) -> Unit>>()
     @Volatile private var audibleUntil = 0L
     private val failures = AtomicInteger(0)
@@ -176,7 +177,7 @@ class CascadeVoiceSession internal constructor(
         pieces(text).forEach(::prepare)
     }
 
-    /** 在后台先合成 [piece];已经有一份在合成或合成好了就不再起。返回新起的那份。 */
+    /** Synthesises [piece] ahead in the background; does not start another if one is already synthesising or done. Returns the newly started one. */
     private fun prepare(piece: String): Deferred<PcmAudioOut>? {
         val old = prepared[piece]
         if (old != null && !(old.isCompleted && (old.isCancelled || old.getCompletionExceptionOrNull() != null))) return null
@@ -211,7 +212,7 @@ class CascadeVoiceSession internal constructor(
         return true
     }
 
-    /** 标准通话的汇报本来就是记进模型历史、由模型自己回的一轮(见 [DeskBrain.notice]),不是照念:提示走同一条路。 */
+    /** In standard calls a report is already a turn recorded into the model history and answered by the model itself (see [DeskBrain.notice]), not read out verbatim: cues take the same path. */
     override fun sendCue(text: String, ended: (spoken: Boolean) -> Unit): Boolean = sendNotice(text, ended)
 
     override fun sendUserText(text: String): Boolean {
@@ -231,7 +232,7 @@ class CascadeVoiceSession internal constructor(
             notices.toList().also { notices.clear() }
         }
         scope.cancel()
-        // 没轮到说的消息也要有交代:算没说出去,调用方改走别的路
+        // Messages that never got their turn must be accounted for too: count as not spoken, so the caller takes another path
         unspoken.forEach { (_, ended) -> ended(false) }
         pendingTools.values.forEach { it.cancel() }
         out.trySend(VolcRealtimeEvent.Closed)
@@ -302,7 +303,7 @@ class CascadeVoiceSession internal constructor(
             val stop = try {
                 think(result, current)
             } finally {
-                // 这句想完了(回复已经起头,或没听清):用户这会儿不在说话的话,轮到排着的消息
+                // This utterance is thought through (a reply has started, or it was not understood): if the user is not speaking right now, queued messages get their turn
                 synchronized(lock) {
                     unheard--
                     nextNotice()
@@ -321,7 +322,7 @@ class CascadeVoiceSession internal constructor(
             }
             is Heard.Text -> {
                 failures.set(0)
-                // 只有标点的识别结果(「。」)不算一句话
+                // A recognition result with only punctuation ("。") does not count as a sentence
                 val own = result.text.takeIf { t -> t.any(Char::isLetterOrDigit) }.orEmpty()
                 val text = listOf(held, own).filter { it.isNotBlank() }.joinToString(" ")
                 when {
@@ -360,14 +361,14 @@ class CascadeVoiceSession internal constructor(
 
     private fun isAudible(): Boolean = audibleUntil > clock()
 
-    /** 输入判断用:还在出声,或刚播完 [echoTailMs] 之内(线路把 Mika 自己的声音晚一点传回来)。 */
+    /** For judging input: still making sound, or within [echoTailMs] after playback ends (the line sends Mika's own voice back a little late). */
     private fun echoing(): Boolean = audibleUntil > 0L && audibleUntil + echoTailMs > clock()
 
     override val tracksPlayback: Boolean get() = true
 
     /**
-     * 播放端回报还有 [ms] 毫秒的声音没真正播出去:[audibleUntil] 按送出的时长估,桥接排队、管道和电话播放轨都会让真实播放晚于它,
-     * 按回报往后推。被打断(或还没出过声)时 [audibleUntil] 为 0,这时的回报来自清空前,不采信。
+     * The player reports [ms] milliseconds of sound not yet actually played: [audibleUntil] is estimated from the duration sent, and bridge queueing, pipes and the phone playback track all make real playback later than that,
+     * so push it back by the report. When interrupted (or nothing has been audible yet) [audibleUntil] is 0; the report then predates the clear and is ignored.
      */
     override fun playbackPending(ms: Long) {
         synchronized(lock) {
@@ -378,21 +379,21 @@ class CascadeVoiceSession internal constructor(
 
     /**
      * Stops the current reply; the bridge is told so it drops audio already queued.
-     * 开场白例外(见 [greeting]):[byUser] 为对方开口,开场白已经在播才停;Mika 自己的新回复不停开场白,
-     * 开场白没播完之前都不停。Called under [lock].
+     * The greeting is an exception (see [greeting]): when [byUser] is the other party speaking, it stops only if the greeting is already playing; a new reply from Mika itself does not stop the greeting
+     * and never stops it before it has finished playing. Called under [lock].
      */
     private fun interrupt(byUser: Boolean) {
         val opening = greeting?.takeIf { it.isActive }
         if (opening != null && (!byUser || !isAudible())) {
-            // 留着开场白,只撤掉排在它后面、还没出声的回复
+            // Keep the greeting, only drop the replies queued after it that are not yet audible
             reply?.takeIf { it !== opening }?.cancel()
             reply = opening
             return
         }
-        // 开场白这段回复已经结束,送出去的声音还没播完:新回复接在后面说,不清掉还没播的开场白
+        // The greeting reply has ended but the audio sent is not done playing: the new reply follows it, do not clear the unplayed greeting
         if (!byUser && reply != null && reply === greeting && isAudible()) return
         greeting = null
-        // 开场白后面排着回复时 reply 指向那条回复,开场白得一起停
+        // When a reply is queued after the greeting, reply points to that reply, so the greeting has to stop as well
         opening?.cancel()
         val job = reply ?: return
         reply = null
@@ -402,8 +403,8 @@ class CascadeVoiceSession internal constructor(
     }
 
     /**
-     * 没在回复、用户也没在说(没有说到一半或刚说完还没回的话)时说下一条后台消息;
-     * 不然就等(回复结束、用户这句想完时会再来叫)。Called under [lock].
+     * Speaks the next background message when not replying and the user is not speaking (no utterance half-spoken or just finished and not yet answered);
+     * otherwise waits (called again when the reply ends or when Mika has finished thinking about the user's utterance). Called under [lock].
      */
     private fun nextNotice() {
         if (closed || reply?.isActive == true || detector.inSpeech || unheard > 0) return
@@ -411,7 +412,7 @@ class CascadeVoiceSession internal constructor(
         startReply(interruptCurrent = false, ended = ended) { brain.notice(text, it) }
     }
 
-    /** [ended] 在这段回复收尾时回一次:完整说完为 true,被打断、出错或通话断了为 false。 */
+    /** [ended] is called once when this reply wraps up: true if fully spoken, false if interrupted, errored or the call dropped. */
     private fun startReply(
         interruptCurrent: Boolean = true,
         ended: ((Boolean) -> Unit)? = null,
@@ -426,7 +427,7 @@ class CascadeVoiceSession internal constructor(
                 previous.forEach { it.join() }
                 try {
                     speakReply(block)
-                    // 要交代说没说完的,等已经排出去的声音真的播完;这段里被插话打断照样算没说完
+                    // When we must report whether it was fully spoken, wait until the queued audio really finishes playing; being cut off in this window still counts as not finished
                     if (ended != null) while (isAudible()) delay(chunkMs.toLong())
                     spoken = true
                 } catch (e: CancellationException) {
@@ -451,9 +452,9 @@ class CascadeVoiceSession internal constructor(
         val pieces = Channel<String>(Channel.UNLIMITED)
         val splitter = SentenceSplitter()
         val player = launch { play(pieces) }
-        // 流式朗读时:这段回复第一句没准备好的留给 play() 边合成边播,后面的句子一到就在后台整句合成,轮到时已经好了
+        // With streaming read-aloud: the first sentence of this reply that is not ready is left to play() to synthesise while playing, later sentences are synthesised whole in the background as they arrive, ready by their turn
         var streamTaken = false
-        // 这段回复自己在后台起的合成;回复被打断时还没播的一并取消,不留在缓存里
+        // Synthesis this reply started in the background; when the reply is interrupted the unplayed ones are cancelled too, not kept in the cache
         val mine = mutableListOf<Pair<String, Deferred<PcmAudioOut>>>()
         suspend fun enqueue(piece: String) {
             if (speakStream != null && !prepared.containsKey(piece)) {
@@ -494,7 +495,7 @@ class CascadeVoiceSession internal constructor(
 
     private suspend fun play(pieces: Channel<String>) {
         var started = false
-        /** 送出一块声音;[first] 为这句的第一块,这时出这句的文字。 */
+        /** Sends one chunk of sound; [first] marks the first chunk of the sentence, when the sentence's text is emitted. */
         suspend fun send(pcm: ByteArray, piece: String, first: Boolean) {
             if (pcm.isEmpty()) return
             if (!started) {
@@ -517,7 +518,7 @@ class CascadeVoiceSession internal constructor(
         for (piece in pieces) {
             val ready = preparedSpeech(piece)
             if (ready == null && speakStream != null && !prepared.containsKey(piece)) {
-                // 边合成边播;出错时还没出声就退回整句合成,已经出声就跳过这句剩下的
+                // Synthesise while playing; on an error before any sound, fall back to whole-sentence synthesis, after sound has started skip the rest of this sentence
                 var any = false
                 try {
                     speakStream.invoke(piece).collect { part ->
@@ -552,7 +553,7 @@ class CascadeVoiceSession internal constructor(
         }
     }
 
-    /** 取走先合成好的这句;没有、被取消或合成失败为 null(失败的那句也从缓存里拿掉,下次重来)。 */
+    /** Takes the presynthesised sentence; null if there is none, it was cancelled or synthesis failed (a failed one is also removed from the cache and retried next time). */
     private suspend fun preparedSpeech(piece: String): PcmAudioOut? {
         val d = prepared[piece] ?: return null
         return try {
@@ -582,7 +583,7 @@ class CascadeVoiceSession internal constructor(
         const val OUTPUT_RATE = 24_000
         private const val FRAME = INPUT_RATE / 50
 
-        /** 一段话按朗读切成的句子;先合成好的缓存按它存取,和 [speakReply] 切出来的对得上。 */
+        /** A text split into sentences for reading aloud; the presynthesis cache is keyed by these, matching what [speakReply] splits. */
         internal fun pieces(text: String): List<String> {
             val splitter = SentenceSplitter()
             return splitter.push(text) + listOfNotNull(splitter.flush())

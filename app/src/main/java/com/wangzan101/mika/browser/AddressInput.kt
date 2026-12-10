@@ -1,13 +1,14 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser
 
 import com.wangzan101.mika.core.cap.web.WebUrlPolicy
 
 /**
- * 地址栏和首页搜索框里输入的一句话 → 要打开的网址。
- * - 带 `://` 的原样打开(能不能打开由 [WebUrlPolicy.checkNavigable] 再判);
- * - localhost、IPv4、方括号里的 IPv6(可带端口和路径)补上 http://;
- * - 像域名的(由点隔开的英文字母、数字、连字符,最后一段是至少两个字母或 xn-- 开头,可带端口和路径)补上 https://;
- * - 其余(含空格、中文、只有一个词、邮箱这类)用 [engine] 搜索,默认必应。
+ * A line typed into the address bar or the start page search box -> the URL to open.
+ * - With `://`: opened as is (whether it can be opened is decided again by [WebUrlPolicy.checkNavigable]);
+ * - localhost, IPv4, IPv6 in square brackets (optionally with port and path): add http://;
+ * - Domain-like (letters, digits and hyphens separated by dots, the last label at least two letters or starting with xn--, optionally with port and path): add https://;
+ * - Everything else (with spaces, Chinese, a single word, emails and the like) is searched with [engine], Bing by default.
  */
 object AddressInput {
     private val SCHEME = Regex("^[A-Za-z][A-Za-z0-9+.-]*://")
@@ -17,7 +18,7 @@ object AddressInput {
     private val IPV6 = Regex("^\\[[0-9A-Fa-f:.]+]$")
     private val PORT = Regex("^\\d{1,5}$")
 
-    /** 输入为空(只有空白)时为 null。 */
+    /** Null when the input is empty (whitespace only). */
     fun resolve(input: String, engine: SearchEngineSpec = SearchEngine.Bing): String? {
         val s = input.trim()
         if (s.isEmpty()) return null
@@ -34,11 +35,11 @@ object AddressInput {
 
     fun search(query: String, engine: SearchEngineSpec = SearchEngine.Bing): String = engine.searchUrl(query)
 
-    /** 网址是 [engines] 里某个搜索引擎的搜索结果页时为搜的词,否则为 null。 */
+    /** The search terms when the URL is a search results page of one of [engines], otherwise null. */
     fun searchQuery(url: String, engines: List<SearchEngineSpec> = SearchEngine.entries): String? =
         SearchEngineSpec.match(url, engines)?.second
 
-    /** 开头到第一个 / ? # 为止的主机名和端口;里面带 @ 等不像主机名的字符时为 null。 */
+    /** Host name and port from the start up to the first / ? #; null when it contains @ or other characters that don't look like a host name. */
     private fun authority(s: String): Pair<String, String?>? {
         val auth = s.substringBefore('/').substringBefore('?').substringBefore('#')
         if (auth.isEmpty() || '@' in auth) return null

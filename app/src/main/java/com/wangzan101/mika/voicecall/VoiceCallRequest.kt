@@ -1,55 +1,56 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voicecall
 
 import com.wangzan101.mika.core.frontdesk.DeskWords
 
-/** 回声窗容量:只保留助手最近说过的这么多个字,更早的内容不再参与回声判定。 */
+/** Echo window capacity: only this many characters the assistant said most recently are kept; older content no longer takes part in echo detection. */
 const val ECHO_WINDOW_CAPACITY_CHARS = 500
 
 /**
- * 语音请求执行安全闸:通话里模型调前台工具时带的用户原话(words),必须先过这几条规则才允许执行。
+ * Safety gate for executing voice requests: the user's original words (words) the model passes when calling front desk tools in a call must pass these rules before execution is allowed.
  *
- * ① 无当轮转写 → Reject(例外:这通会话里服务端从没回过任何转写结果——比如兼容服务没开转写——用户又开过口,
- * 没有转写可核对,就认模型给的原话,不让工具永远过不了闸);② callId 已见过(含跨轮重放)→ Reject;
- * ③ utterance 不是在复述当轮转写([DeskWords.matches]:容忍改写——实时模型听的是声音,不是那份转写,数字写法、
- * 省略的词、标点、语言变体都会不同;添了大段用户没说的话、或说的是另一件事则拒)→ Reject;
- * ④ 当轮整句转写大半是回声窗里助手刚说过的话(播音回流成了用户转写)→ Reject。按整句判,不按模型摘的片段判:
- * 用户从刚念的问题里挑一个选项回答(「七点还是八点?」→「七点吧」)不算回声;太短的一句(不到
- * [ECHO_MIN_CHARS] 个字)分不清是回声还是简短回答,也不算;
- * ⑤ 通过 → Accept(用户整句原文)。交给后台的永远是整句——模型摘片段只用来核对,摘掉否定词、条件改不了用户的意思。
- * 一句话可以办几件事:放行不消费转写,同一轮里各次调用都带整句,各件办哪部分由前台的标题、备注说明;
- * 用户下一轮开口([onUserTurnStart])或新转写登记时,上一轮转写作废。
+ * ① No transcript for this turn -> Reject (exception: in this call the server has never returned any transcription result, for example a compatible service without transcription, and the user has spoken;
+ * with no transcript to check against, the words given by the model are accepted, so tools are not blocked by the gate forever); ② callId already seen (including replays across turns) -> Reject;
+ * ③ utterance is not restating this turn's transcript ([DeskWords.matches]: rewording is tolerated, since the real-time model hears the audio, not that transcript, so number formats,
+ * omitted words, punctuation and language variants will differ; adding long passages the user did not say, or talking about something else, is rejected) -> Reject;
+ * ④ Most of this turn's whole transcript is what the assistant just said in the echo window (playback fed back as a user transcript) -> Reject. Judged on the whole sentence, not on the fragment the model picked:
+ * a user answering by picking an option from the question just read ("七点还是八点?" (seven or eight?) -> "七点吧" (seven then)) is not an echo; a sentence that is too short (under
+ * [ECHO_MIN_CHARS] characters) cannot be told apart as echo or a short answer, and does not count either;
+ * ⑤ Passed -> Accept (the user's whole original sentence). What goes to the background is always the whole sentence; the model's fragment is only used for checking, so dropping a negation or changing a condition cannot change what the user meant.
+ * One sentence can ask for several things: letting a call through does not consume the transcript, every call in the same turn carries the whole sentence, and which part each one handles is stated by the front desk's title and notes;
+ * when the user speaks in the next turn ([onUserTurnStart]) or a new transcript is registered, the previous turn's transcript is void.
  *
- * 它也是这通电话给前台执行器的原话核对([DeskWords]):过闸时 words 已换成整句,执行时再核对一遍是放行过的。
+ * It is also this call's check of original words for the front desk executor ([DeskWords]): when passing the gate the words are already replaced by the whole sentence, and at execution it is checked again that it was let through.
  *
- * @param echoWindow 助手已说内容的环形缓冲,容量 [ECHO_WINDOW_CAPACITY_CHARS] 字。
+ * @param echoWindow ring buffer of what the assistant has said, capacity [ECHO_WINDOW_CAPACITY_CHARS] characters.
  */
 class VoiceCallRequest(
     private val echoWindow: RingBuffer<String> = RingBuffer(ECHO_WINDOW_CAPACITY_CHARS),
 ) : DeskWords {
-    /** offer 过的 callId 即刻作废:即使当时被拒,之后用同一 callId 重放也一律 Reject。 */
+    /** A callId that has been offered is void at once: even if it was rejected then, later replays with the same callId are always Reject. */
     private val seenCallIds = mutableSetOf<String>()
 
-    /** 当轮用户转写,只留最新一条;用户下一轮开口时作废。 */
+    /** The user transcript of this turn, only the latest one kept; void when the user speaks in the next turn. */
     private var currentTranscript: String? = null
 
-    /** 这通会话里服务端回过转写结果(有字、空的、失败的都算):回过就说明它在转写,当轮没转写就拒。 */
+    /** The server has returned transcription results in this call (with text, empty or failed all count): if so, it is transcribing, and a turn without a transcript is rejected. */
     private var transcribing = false
 
-    /** 用户开过口(服务端报过开始说话)。 */
+    /** The user has spoken (the server has reported speech start). */
     private var userSpoke = false
 
-    /** 最近放行过的原话(过闸的转写、用户打的字),前台执行工具时据此核对;只留最近 [ACCEPTED_KEPT] 条。 */
+    /** Original words recently let through (transcripts that passed the gate, text the user typed), checked against when the front desk executes a tool; only the latest [ACCEPTED_KEPT] are kept. */
     private val accepted = ArrayDeque<String>()
 
-    /** 这句是最近放行过的用户原话时原样返回(过闸时已是整句)。 */
+    /** Returned as is when this sentence is the user's original words recently let through (already the whole sentence when passing the gate). */
     @Synchronized
     override fun said(fragment: String): String? = fragment.takeIf { it in accepted }
 
-    /** 取消只认最近放行的那一句:用户此刻说的,不是更早的。 */
+    /** Cancellation only accepts the sentence let through most recently: what the user says now, not something earlier. */
     @Synchronized
     override fun saidNow(fragment: String): String? = fragment.takeIf { it == accepted.lastOrNull() }
 
-    /** 用户打的字本就是亲述(闸防的是模型伪造),直接记成放行过的原话。 */
+    /** Text the user typed is their own statement anyway (the gate guards against the model forging words), so record it directly as original words let through. */
     @Synchronized
     fun acceptTyped(text: String) {
         remember(text)
@@ -61,20 +62,20 @@ class VoiceCallRequest(
         while (accepted.size > ACCEPTED_KEPT) accepted.removeFirst()
     }
 
-    /** 用户又开口了:上一轮的转写不再能授权任何调用。 */
+    /** The user spoke again: the previous turn's transcript can no longer authorize any call. */
     @Synchronized
     fun onUserTurnStart() {
         currentTranscript = null
         userSpoke = true
     }
 
-    /** 服务端回了一次转写结果(final、空、失败都算)。 */
+    /** The server returned one transcription result (final, empty and failed all count). */
     @Synchronized
     fun onTranscriptionObserved() {
         transcribing = true
     }
 
-    /** 登记当轮 final+complete 的用户转写;新一轮覆盖旧转写。[fromProvider] 为 false 是用户打的字,不说明服务端在转写。 */
+    /** Register the final+complete user transcript of this turn; a new turn overwrites the old transcript. [fromProvider] false means text the user typed, which does not show the server is transcribing. */
     @Synchronized
     fun onUserTranscript(text: String, fromProvider: Boolean = true) {
         currentTranscript = text
@@ -84,7 +85,7 @@ class VoiceCallRequest(
     @Synchronized
     fun offer(callId: String, utterance: String): VoiceCallDecision {
         if (!seenCallIds.add(callId)) return VoiceCallDecision.Reject
-        // 服务端从没回过转写时没有可核对的,模型给的原话就是这一轮唯一的记录
+        // When the server has never returned a transcript there is nothing to check against, and the words given by the model are the only record of this turn
         val transcript = currentTranscript
             ?: utterance.takeIf { !transcribing && userSpoke && it.isNotBlank() }
             ?: return VoiceCallDecision.Reject
@@ -102,29 +103,29 @@ class VoiceCallRequest(
 }
 
 sealed interface VoiceCallDecision {
-    /** 放行,携带原始(未归一化)的当轮用户整句转写。 */
+    /** Let through, carrying the original (not normalized) whole user transcript of this turn. */
     data class Accept(val text: String) : VoiceCallDecision
 
     data object Reject : VoiceCallDecision
 }
 
-/** 归一化,和原话核对同一套([DeskWords.normalize])。 */
+/** Normalization, the same as for checking original words ([DeskWords.normalize]). */
 private fun normalizeForMatch(text: String): String = DeskWords.normalize(text)
 
-/** 一句至少这么多个字(归一化后)才可能判成回声。 */
+/** A sentence needs at least this many characters (after normalization) to possibly be judged an echo. */
 private const val ECHO_MIN_CHARS = 4
 
-/** 回声盖住一句的比例到这个份上,就当这句是播音回流。 */
+/** When the echo covers this share of a sentence, the sentence is taken as playback fed back. */
 private const val ECHO_COVER_RATIO = 0.8
 
-/** 归一化后的整句 [turn] 里,和回声 [echo] 最长的一段公共连续内容盖住了这句的大半(且这段不太短)。 */
+/** In the normalized whole sentence [turn], the longest common contiguous run with the echo [echo] covers most of the sentence (and the run is not too short). */
 private fun isMostlyEcho(turn: String, echo: String): Boolean {
     if (turn.length < ECHO_MIN_CHARS || echo.isEmpty()) return false
     val covered = longestCommonRun(turn, echo)
     return covered >= ECHO_MIN_CHARS && covered >= turn.length * ECHO_COVER_RATIO
 }
 
-/** 两串最长公共连续子串的长度(按行滚动的动态规划)。 */
+/** Length of the longest common contiguous substring of two strings (dynamic programming rolled row by row). */
 private fun longestCommonRun(a: String, b: String): Int {
     var best = 0
     var previous = IntArray(b.length + 1)
@@ -142,8 +143,8 @@ private fun longestCommonRun(a: String, b: String): Int {
 }
 
 /**
- * 按字符计容量的环形缓冲:逐条追加,总字符数超出 [capacityChars] 时从最旧整条丢弃;
- * 单条超过容量只保留尾部最近的内容。
+ * Ring buffer with capacity counted in characters: appended item by item, and when the total characters exceed [capacityChars] whole items are dropped starting with the oldest;
+ * a single item over capacity keeps only its most recent tail.
  */
 class RingBuffer<T : CharSequence>(private val capacityChars: Int) {
     init {

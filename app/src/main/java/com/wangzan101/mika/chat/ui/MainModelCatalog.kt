@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.core.model.ModelRole
@@ -12,7 +13,7 @@ import com.wangzan101.mika.settings.usableMainChoice
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
-/** 对话页模型面板的一项；[choice] 只允许具体配置或模型组。 */
+/** One item in the chat screen's model panel; [choice] may only be a concrete configuration or a model group. */
 data class MainModelOption(
     val choice: ModelChoice,
     val title: String,
@@ -21,7 +22,7 @@ data class MainModelOption(
     val memberCount: Int = 0,
 )
 
-/** chip 的显示状态；失效的 [override] 保留用于恢复/审计，[label] 显示实际回退。 */
+/** Display state of the chip; an invalid [override] is kept for restore/audit, [label] shows the actual fallback. */
 data class MainModelUi(
     val available: Boolean = false,
     val override: ModelChoice? = null,
@@ -30,10 +31,10 @@ data class MainModelUi(
     val fallback: Boolean = false,
     val globalLabel: String? = null,
     val options: List<MainModelOption> = emptyList(),
-    /** 这个对话自己选的思考档位；null 跟随全局的 [globalEffort]（也是 null 时不指定）。 */
+    /** The thinking level this conversation picked itself; null follows the global [globalEffort] (when that is also null, none is specified). */
     val effort: String? = null,
     val globalEffort: String? = null,
-    /** 当前主模型能选的档位；空表示这个模型没有思考档位，「＋」面板不出这一行。 */
+    /** Levels the current main model offers; empty means this model has no thinking levels, and the "+" panel does not show this row. */
     val efforts: List<String> = emptyList(),
 )
 
@@ -44,13 +45,13 @@ interface MainModelCatalog {
     fun label(choice: ModelChoice): String?
     fun globalLabel(): String?
     fun isGroup(choice: ModelChoice): Boolean
-    /** 对话用 [choice]（null 为全局主模型）时能选的思考档位，和设置页主模型那一项给的一样。 */
+    /** Thinking levels available when the conversation uses [choice] (null for the global main model), the same as the main model item on the settings screen offers. */
     fun reasoningLevels(choice: ModelChoice?): List<String> = emptyList()
-    /** 全局设置里主模型的思考档位；没指定为 null。 */
+    /** Thinking level of the main model in global settings; null when not specified. */
     fun globalReasoningEffort(): String? = null
 }
 
-/** 全局 ProviderStore 的只读目录；任何配置、组或角色变化都通知当前对话重算。 */
+/** Read-only catalog over the global ProviderStore; any change to a configuration, group or role makes the current conversation recompute. */
 class ProviderMainModelCatalog(private val store: ProviderStore) : MainModelCatalog {
     override val changes: Flow<Unit> =
         combine(store.providers, store.configs, store.groups, store.roles) { _, _, _, _ -> }

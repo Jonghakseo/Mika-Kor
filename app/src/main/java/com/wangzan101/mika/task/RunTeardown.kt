@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.diag.MikaLog
@@ -39,7 +40,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-/** 学习相关的一组运行时依赖;由 execute 开局时拼好,收尾/学习阶段读它。 */
+/** A set of learning-related runtime dependencies; assembled by execute at the start of the run, read in the finishing/learning stage. */
 internal class LearnKit(
     val switches: MemorySwitches, val memory: MemoryStore?, val utterances: UserUtterances?, val dispatcher: ToolDispatcher,
     val agent: AgentLoop, val catalog: GuideCatalog, val knowledge: KnowledgeStore,
@@ -48,8 +49,8 @@ internal class LearnKit(
 )
 
 /**
- * 收尾后的交代与学习(断点交代、停止交代、结局判定、记忆提取、路线记录)。原 TaskRun 里的对应函数整体搬到这里。
- * 需要读的 TaskRun 瞬时字段经 lambda 注入。
+ * Notes and learning after finishing (checkpoint summary, stop wrap-up note, outcome judgment, memory extraction, route recording). The matching functions of the old TaskRun moved here as a whole.
+ * The transient TaskRun fields it needs to read are injected via lambdas.
  */
 internal class RunTeardown(
     private val service: TaskService,
@@ -65,7 +66,7 @@ internal class RunTeardown(
     private val noticeTainted: () -> Boolean,
     private val provenance: () -> RunProvenance,
 ) {
-    /** 真正失败后的断点交代:只按记录拼,不再请模型,也不把短失败原因改写成成功。 */
+    /** Checkpoint summary after a real failure: built only from the record, no further model request, and it does not rewrite a short failure reason into a success. */
     suspend fun checkpointSummary(): String? {
         val k = kit()
         val runId = state._runId.value
@@ -88,8 +89,8 @@ internal class RunTeardown(
     }
 
     /**
-     * 用户停止之后:按这次已经做了的事写几行交代(见 [StopSummary]),只读运行记录,不再操作任何东西。
-     * 轻量模型优先,没配用主模型;没模型、出错、超时就按记录直接拼。没什么可交代的为 null。
+     * After the user stops: write a few lines of wrap-up note on what was already done this time (see [StopSummary]), only reading the run record and operating nothing.
+     * The light model first, the main model when none is set; with no model, an error or a timeout, build it directly from the record. null when there is nothing to report.
      */
     suspend fun stopSummary(draft: String?): String? {
         val k = kit()
@@ -97,7 +98,7 @@ internal class RunTeardown(
         val recorded = withContext(Dispatchers.IO) { runId?.let { id -> runCatching { k?.runStore?.events(id) }.getOrNull() } }
         val events = recorded?.takeIf { e -> e.any { it is RunEvent.Activity } } ?: synchronized(state.activityLog) { state.activityLog.toList() }
         if (!StopSummary.worthSaying(events, draft)) return null
-        // 还没完成装配就停下的也用开局快照，绝不在收尾时重读已经改变的设置。
+        // A run stopped before assembly finished also uses the snapshot from the start; settings that have changed are never re-read while finishing.
         val (main, light) = if (k != null) k.model to k.light else snapshot()?.let { it.oneShotMain to it.oneShotLight } ?: (null to null)
         val lang = com.wangzan101.mika.i18n.AppLanguage.resolved(service).tag
         val labels = ToolLabels()
@@ -107,10 +108,10 @@ internal class RunTeardown(
     }
 
     /**
-     * 结果交给用户之后调用(不拖慢、不改交出的回答):回答按用户的要求判结局([OutcomeJudge],轻量模型优先),
-     * 记进运行记录和这一轮对话;只有办成的([LearnGate])才记路线、给回放的路线记成功。
-     * 放弃、失败、取消的不判(结局已经清楚);没动过手的(纯问答、只查了记忆知识,见 [AgentLoop.handsOn])也不判,
-     * 没有要核对是否办成的动作。这些返回 null;判不成是 [RunOutcome.Unknown]。
+     * Called after the result is handed to the user (does not slow it down or change the answer handed over): the outcome is judged by whether the answer meets the user's request ([OutcomeJudge], light model first),
+     * and recorded in the run record and in this turn of the conversation; only runs that got done ([LearnGate]) record a route and record success for a replayed route.
+     * Given-up, failed and cancelled runs are not judged (the outcome is already clear); runs that did nothing hands-on (pure Q&A, only looked up memory or knowledge, see [AgentLoop.handsOn]) are not judged either,
+     * as there is no action whose success needs checking. These return null; a judgment that fails is [RunOutcome.Unknown].
      */
     suspend fun settleOutcome(end: TaskState, conversations: ConversationStore): JudgedOutcome? {
         val k = kit() ?: return null
@@ -124,7 +125,7 @@ internal class RunTeardown(
                 .onFailure { MikaLog.w(TAG, "could not save run outcome", it) }
         }
         k.agent.noteOutcome(judged.outcome)
-        // 只有办成的才记成路线;从落盘的运行事件里取
+        // Only runs that got done are recorded as routes; taken from the run events persisted to disk
         if (workflowAttemptId() == null && runId != null && LearnGate.shouldSaveRoute(k.routesOn, end, judged.outcome, runId, goal)) k.runStore?.let { s ->
             saveRoute(goal, withContext(Dispatchers.IO) { s.events(runId) }, k.dispatcher.index)
         }
@@ -132,8 +133,8 @@ internal class RunTeardown(
     }
 
     /**
-     * 结果通知发出之后调用:记下用到的个人技能的结果、提取记忆、起草技能,提示挂到这一轮的结果卡片上并存进对话。
-     * 在进程级的作用域里跑,服务退出也不中断。
+     * Called after the result notification is sent: records the results of personal skills used, extracts memories, drafts skills, and attaches the notices to this turn's result card and saves them in the conversation.
+     * Runs in the process-level scope, so it is not interrupted when the service exits.
      */
     suspend fun learnAfter(end: TaskState, outcome: RunOutcome?, conversations: ConversationStore) {
         rememberTask()
@@ -169,12 +170,12 @@ internal class RunTeardown(
     }
 
     /**
-     * 任务结束之后:按这次运行的事件记一条跨会话摘要(不拖慢交付,失败不影响任务结局)。
+     * After the task ends: record a cross-conversation summary from this run's events (does not slow down delivery; a failure does not affect the task outcome).
      */
     private suspend fun rememberTask() {
         val runId = state._runId.value ?: return
         val settings = memoryRuntime.settings()
-        // 这一轮开跑时定下的开关也要开着:不是主人在说话的那一轮(TaskRun.guest)开跑时就关了,不进主人的任务摘要
+        // The switch fixed when this turn started must also be on: a turn where it is not the owner speaking (TaskRun.guest) has it off from the start, so it does not go into the owner's task summaries
         if (kit()?.switches?.taskMemoryEnabled == false || !settings.switches.value.taskMemoryEnabled) return
         val events = withContext(Dispatchers.IO) { runCatching { kit()?.runStore?.events(runId) }.getOrNull() } ?: return
         val labels = ToolLabels()
@@ -189,7 +190,7 @@ internal class RunTeardown(
         }
     }
 
-    /** 办成的运行记成路线;记不成(不该记、写盘失败)不影响任务结局。 */
+    /** Runs that got done are recorded as routes; failing to record (should not be recorded, write to disk failed) does not affect the task outcome. */
     private suspend fun saveRoute(goal: String, events: List<RunEvent>, tools: ToolIndex) = withContext(Dispatchers.IO) {
         runCatching {
             val route = RouteRecorder.record(goal, events, System.currentTimeMillis(), tools) ?: return@runCatching

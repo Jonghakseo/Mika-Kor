@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.root
 
 import android.os.SystemClock
@@ -17,12 +18,12 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
 /**
- * Agent 的 root 命令:经 `su -c` 以 root 跑,标准输出、标准错误分开收(各最多 1 MB),到时限结束。
- * 命令先编成 base64 再在 root 的 sh 里解开交给 `sh -c`:外层那一行总是合法的 sh,命令里的引号、换行原样到达,
- * 写错的命令由里层 sh 报错,和「su 拒绝了」分得开(外层先打一行标记,拿不到标记就是 su 没跑)。
- * Root 侧独立监督命令进程组。App 到时限或取消时关闭标准输入，通知 Root 侧结束进程组。
- * [allowed] 每次执行前都重新检查:任务装着端口时用户关掉设置,后面的调用也不能再启动 su。
- * [su] 给出 su 的完整路径(找不到为 null);su 没跑这条命令时经 [refused] 报出去(null 是 su 不在了),由设置那边记下并关掉这一项。
+ * The agent's root commands: run as root through `su -c`, collecting stdout and stderr separately (up to 1 MB each), ending at the time limit.
+ * The command is first encoded as base64, then decoded in root's sh and handed to `sh -c`: the outer line is always valid sh, and quotes and newlines in the command arrive unchanged;
+ * a malformed command is reported by the inner sh and can be told apart from "su refused" (the outer layer first prints a marker line; no marker means su didn't run).
+ * The root side supervises the command's process group on its own. On time limit or cancellation the app closes stdin, telling the root side to end the process group.
+ * [allowed] is rechecked before every run: if the user turns the setting off while a task holds the port, later calls can't start su either.
+ * [su] gives the full path of su (null when not found); when su didn't run this command it is reported through [refused] (null means su is gone), and the settings side records it and turns this option off.
  */
 class RootCommands(
     private val su: () -> String?,
@@ -30,7 +31,7 @@ class RootCommands(
     private val refused: (SuAnswer?) -> Unit,
 ) : RootPort {
     override suspend fun run(command: String, timeoutMs: Long): RootRun = runInterruptible(Dispatchers.IO) {
-        // 设置是任务运行期间也能改的;端口只是装配结果,不是长期有效的授权凭证
+        // The setting can change while a task is running; the port is only an assembly result, not a long-lived authorization
         if (!allowed()) return@runInterruptible RootRun.Denied
         val su = su() ?: return@runInterruptible RootRun.Unavailable.also { refused(null) }
         val started = SystemClock.elapsedRealtime()
@@ -47,7 +48,7 @@ class RootCommands(
         val (stdout, outDropped) = awaitOutput(out)
         val (stderr, errDropped) = awaitOutput(err)
         if (!stdout.startsWith(MARK)) {
-            // 标记都没打出来:su 没跑这条命令
+            // Not even the marker was printed: su didn't run this command
             val a = if (!exited) SuAnswer.NoAnswer else SuAnswer.Denied
             refused(a)
             return@runInterruptible if (a == SuAnswer.NoAnswer) RootRun.NoAnswer else RootRun.Denied
@@ -57,7 +58,7 @@ class RootCommands(
     }
 
     private fun stop(p: Process) {
-        // 即使 su 是守护进程的客户端，关闭管道也会通知实际执行命令的 Root 端。
+        // Even when su is a client of a daemon, closing the pipe notifies the root side that actually runs the command.
         runCatching { p.outputStream.close() }
         val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(STOP_GRACE_MS)
         var interrupted = false
@@ -71,7 +72,7 @@ class RootCommands(
                 try {
                     if (p.waitFor(remaining, TimeUnit.NANOSECONDS)) return
                 } catch (_: InterruptedException) {
-                    // 给监督脚本时间处理 EOF，避免先杀掉还没开始监听的 su。
+                    // Give the supervisor script time to handle EOF, so we don't kill su before it has started listening.
                     interrupted = true
                 }
             }
@@ -97,7 +98,7 @@ class RootCommands(
         "" to 0L
     }
 
-    /** 读完一个流,最多留 [MAX_BYTES],多的数着丢掉。 */
+    /** Reads a stream to the end, keeping at most [MAX_BYTES] and counting the rest as dropped. */
     private fun drain(stream: InputStream): Pair<String, Long> =
         drainBounded(stream, MAX_BYTES).let { (kept, dropped) -> String(kept, Charsets.UTF_8) to dropped }
 

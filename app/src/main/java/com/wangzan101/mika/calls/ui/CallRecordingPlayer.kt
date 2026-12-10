@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls.ui
 
 import android.media.MediaPlayer
@@ -26,15 +27,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** 通话记录里的录音操作(#820);由设置页从 [com.wangzan101.mika.calls.CallRecordings] 接上。 */
+/** Recording actions in call history (#820); wired up by the settings page from [com.wangzan101.mika.calls.CallRecordings]. */
 internal class CallRecordingAccess(
     val exists: (String) -> Boolean,
-    /** 解密成缓存目录里的临时 WAV;播完删。 */
+    /** Decrypts to a temporary WAV in the cache directory; deleted after playback. */
     val open: (String, File) -> File?,
     val delete: suspend (String) -> Unit,
 )
 
-/** 播放 / 停止、删除录音。播放时先解密到缓存目录,停下或离开页面就删掉临时文件。 */
+/** Play / stop and delete the recording. Playback first decrypts to the cache directory; the temporary file is deleted on stop or when leaving the page. */
 @Composable
 internal fun CallRecordingPlayer(id: String, access: CallRecordingAccess) {
     val context = LocalContext.current

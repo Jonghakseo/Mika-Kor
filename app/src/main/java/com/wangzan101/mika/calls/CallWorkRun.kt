@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import android.content.Context
@@ -30,7 +31,7 @@ import com.wangzan101.mika.calls.CallRuntime.Companion.MAX_MEDIA_DIAGNOSTICS
 import com.wangzan101.mika.calls.CallRuntime.Companion.FAREWELL_ENDING
 import com.wangzan101.mika.calls.CallRuntime.Companion.TOKEN
 
-// 电话运行时:一次 AI 通话的执行、唤醒锁与取消
+// Call runtime: running one AI call, wake lock and cancellation
 internal fun CallRuntime.startWork(attempt: Work) {
     check(work == null)
     work = attempt
@@ -93,7 +94,7 @@ internal suspend fun CallRuntime.runWork(w: Work) {
         val helper = shell ?: throw CallProblem(CallMsg.HELPER_NOT_CONNECTED())
         val migrated = realtimeController.migrated
         val standard = standardCalls
-        // 标准通话:所属任务的状态每轮作为尾随附注给电话前台,系统提示保持字节不变
+        // Standard calls: the owning task's state is given to the phone front desk as a trailing note each turn, and the system prompt stays byte-for-byte unchanged
         val languageTag = callLanguageTag()
         val ownerBackground = w.ownerTask?.let { PhoneDesk.background(it, languageTag = languageTag) }
         val provider = if (standard) CascadeCallProvider(cascade, CallUse.Phone, background = ownerBackground,
@@ -130,7 +131,7 @@ internal suspend fun CallRuntime.runWork(w: Work) {
                 .getOrElse { throw CallProblem(CallMsg.INSTRUCTIONS_UNREADABLE()) }
         }
         validateTarget(w)
-        // 现有电话提示在前,电话前台说明在后;实时通话把开场时所属任务的状态写进提示,之后变了再推
+        // The existing call prompt first, then the phone front desk instructions; realtime calls write the owning task's state at the start into the prompt, and push changes afterwards
         val systemPrompt = PhoneDesk.systemPrompt(
             CallPolicy.prompt(w.config.systemPrompt, w.direction, ownerRules, task = w.task, languageTag = languageTag) + CallRuntime.phoneDtmfPrompt(languageTag),
             task = w.task.takeIf { w.direction == CallDirection.OUTGOING },
@@ -330,7 +331,7 @@ internal fun CallRuntime.acquireCallWakeLock(w: Work, timeoutMs: Long = CallStan
         .onFailure { debugMediaException(w, it) }
 }
 
-/** 不计数、到点自己放开的 CPU 锁(不点亮屏幕);拿不到电源服务时为 null,acquire 出错照常抛出。 */
+/** A non-counted CPU lock that releases itself on time (does not light the screen); null when the power service can't be obtained; errors from acquire are thrown as usual. */
 internal fun Context.timedPartialWakeLock(tag: String, timeoutMs: Long): PowerManager.WakeLock? {
     val power = getSystemService(PowerManager::class.java) ?: return null
     return power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, tag).apply {

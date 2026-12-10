@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.channel
 
 import android.app.Notification
@@ -14,17 +15,17 @@ import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.task.TaskService
 
 /**
- * 远程渠道的保活前台服务:只把渠道的长连接留在前台,任务照旧在 [TaskService] 里跑。
- * 每个渠道只给出登记 id、通知编号、关闭动作和三句通知文字;启停规则全在这里:
- * - 完全退出期间(quitRequested)既不响应通知上的「关闭」,也不留在前台,返回 START_NOT_STICKY,
- *   系统不会再把它拉起、通知不会挂着;
- * - 进不了前台、渠道没绑定或没打开([ChannelRuntime.sync] 为 false)时同样停下;
- * - 通知用应用统一的小图标和任务进度通知频道,点通知回到应用。
+ * Keep-alive foreground service for a remote channel: it only keeps the channel's long-lived connection in the foreground; tasks still run in [TaskService] as before.
+ * Each channel only provides its registry id, notification ID, turn-off action and three lines of notification text; all start/stop rules are here:
+ * - during a full quit (quitRequested) it neither responds to "Turn off" on the notification nor stays in the foreground, and returns START_NOT_STICKY,
+ *   so the system does not start it again and the notification does not linger;
+ * - it also stops when it can't enter the foreground, or when the channel is not bound or not turned on ([ChannelRuntime.sync] is false);
+ * - the notification uses the app's common small icon and the task progress notification channel; tapping it returns to the app.
  */
 abstract class ChannelKeepAliveService : Service() {
-    /** [RemoteChannels] 里的渠道 id。 */
+    /** The channel id in [RemoteChannels]. */
     protected abstract val channelId: String
-    /** 和其它可能同时开着的前台服务错开的通知编号。 */
+    /** Notification ID chosen not to clash with other foreground services that may be running at the same time. */
     protected abstract val notificationId: Int
     protected abstract val turnOffAction: String
     protected abstract val titleRes: Int

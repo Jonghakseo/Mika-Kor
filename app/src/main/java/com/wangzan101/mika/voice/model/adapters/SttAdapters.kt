@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.model.adapters
 
 import android.content.Context
@@ -61,16 +62,16 @@ interface SttAdapter {
     fun start(context: Context, model: ResolvedVoiceModel, language: String?, hooks: SttHooks = SttHooks()): SpeechSession
 
     /**
-     * 整段上传识别的协议给出「一段 WAV 进、文字出」的转写(失败抛 [com.wangzan101.mika.core.model.ModelError]);
-     * 备援链和密钥池轮换按它把同一段录音交给下一个模型/下一把密钥。流式和系统识别为 null。
+     * Whole-utterance upload protocols provide a "WAV in, text out" transcription (failures throw [com.wangzan101.mika.core.model.ModelError]);
+     * fallback chains and key pool rotation use it to hand the same recording to the next model / next key. null for streaming and system recognition.
      */
     fun utterance(context: Context, model: ResolvedVoiceModel, language: String?): UtteranceTranscribe? = null
 
-    /** 按下说话时提前准备(本机识别在后台加载模型);备援链开会话不经 [start],由它补上。默认不做事。 */
+    /** Prepares ahead on press-to-talk (on-device recognition loads the model in the background); sessions opened by a fallback chain don't go through [start], so this fills in. Does nothing by default. */
     fun prewarm(model: ResolvedVoiceModel) {}
 }
 
-/** 一段 WAV 进、文字出。 */
+/** One WAV in, text out. */
 typealias UtteranceTranscribe = suspend (wav: ByteArray) -> String
 
 private class CategorizedSpeechSession(
@@ -293,7 +294,7 @@ private val defaultBailianSession: SttSessionFactory = { _, model, tag, hooks ->
 internal fun languageTag(context: Context, language: String?): String =
     language ?: SystemSpeech.speechTag(AppLanguage.current(context))
 
-/** 流式识别要告诉服务的语言;[tag] 为空(这个服务设的是「自动」)时不指定。 */
+/** Language to tell the service for streaming recognition; unspecified when [tag] is empty (the service is set to "Auto"). */
 internal fun asrLanguage(tag: String): AsrLanguage = AsrLanguage.of(SystemSpeech.isoCode(tag))
 
 private fun bailianRegion(binding: SttBinding): BailianRegion =

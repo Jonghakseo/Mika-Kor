@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.remote.RemoteOwnership
@@ -17,13 +18,13 @@ import java.security.SecureRandom
 import java.util.Base64
 
 /**
- * 电脑连接(MCP)的设置:开关和端口存成一个小 JSON 文件(读不懂按关着);
- * 访问令牌和服务商的 Key 一样经 [KeyCipher] 加密后另存一个文件,第一次要用时生成。
- * 默认关着。
+ * Settings for the computer connection (MCP): switch and port stored as a small JSON file (unreadable means off);
+ * the access token, like provider Keys, is encrypted with [KeyCipher] and stored in a separate file, generated the first time it's needed.
+ * Off by default.
  */
 class McpSettings(
     private val dir: File, private val cipher: KeyCipher, private val random: SecureRandom = SecureRandom(),
-    /** 旧版按令牌摘要记任务归属:启动时把当前令牌的摘要交出去,迁到网络令牌位(同 [McpUsbSettings])。 */
+    /** Old versions recorded task ownership by token digest: at startup hand over the current token's digest, to migrate it to the network token slot (same as [McpUsbSettings]). */
     migrateTaskOwner: (String) -> Unit = {},
 ) {
     private val file = File(dir, "mcp.json")
@@ -32,7 +33,7 @@ class McpSettings(
     private val _historyEnabled: MutableStateFlow<Boolean>
     @Volatile private var cachedToken: String? = null
 
-    /** 监听的端口;文件里没写就用 [DEFAULT_PORT]。 */
+    /** The listening port; [DEFAULT_PORT] if the file doesn't say. */
     val port: Int get() = portValue
 
     @Volatile private var portValue: Int
@@ -45,7 +46,7 @@ class McpSettings(
         if (tokenFile.isFile) runCatching { token() }.getOrNull()?.let { migrateTaskOwner(RemoteOwnership.of(it)) }
     }
 
-    /** 换一个监听端口(电脑连接开着时由调用方重绑并重写连接信息);[port] 必须在 [PORT_RANGE] 里。 */
+    /** Switch to another listening port (when the computer connection is on, the caller rebinds and rewrites the connection info); [port] must be within [PORT_RANGE]. */
     @Synchronized fun setPort(port: Int) {
         require(port in PORT_RANGE) { "port must be in $PORT_RANGE" }
         if (port == portValue) return
@@ -67,14 +68,14 @@ class McpSettings(
         save()
     }
 
-    /** 当前的访问令牌;还没有(或读不出来)就生成一个存下。 */
+    /** The current access token; if there's none yet (or it can't be read), generate one and store it. */
     @Synchronized fun token(): String {
         cachedToken?.let { return it }
         val stored = runCatching { if (tokenFile.isFile) String(cipher.decrypt(tokenFile.readBytes()), Charsets.UTF_8) else null }.getOrNull()
         return stored?.takeIf { it.length >= MIN_TOKEN }?.also { cachedToken = it } ?: regenerate()
     }
 
-    /** 换一个新令牌:旧的当场失效,连着的电脑要换上新的才能再用;已交的任务仍归网络令牌位,新令牌照样看得到。 */
+    /** Switch to a new token: the old one is invalidated immediately, and connected computers must switch to the new one to keep using it; tasks already handed in still belong to the network token slot, so the new token still sees them. */
     @Synchronized fun regenerate(): String {
         val bytes = ByteArray(32).also(random::nextBytes)
         val token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
@@ -93,7 +94,7 @@ class McpSettings(
 
     companion object {
         const val DEFAULT_PORT = 8765
-        /** 端口允许的范围;读取和写入同一套。 */
+        /** Allowed port range; the same for reading and writing. */
         val PORT_RANGE = 1024..65535
         private const val MIN_TOKEN = 32
     }

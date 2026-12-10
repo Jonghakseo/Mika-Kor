@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voicecall
 
 import com.wangzan101.mika.chat.ConversationCall
@@ -11,29 +12,29 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 一通语音通话的文字聚合:用户每段完整话语开一轮([onUser]),助手在两段用户话语之间
- * 说的都并进当轮的答([onAssistant]);与聊天走同一个存储入口写回发起会话。
- * 给了 [writeScope] 时边说边存:用户开口说下一句,上一轮就说完了,当场写进会话,通话中途 App 被杀也只丢正在说的那一轮;
- * 会话结束([close])补写还没写的。没给时到结束才一次写完。
+ * Text aggregation of one voice call: each complete user utterance opens a turn ([onUser]); everything the assistant says between two user utterances
+ * is merged into that turn's answer ([onAssistant]). It is written back to the originating conversation through the same storage entry point as chat.
+ * When [writeScope] is given it saves as the call goes: once the user starts the next sentence the previous turn is over and is written to the conversation right then, so if the app is killed mid-call only the turn being spoken is lost;
+ * at the end of the session ([close]) whatever is not written yet is written. Without it, everything is written in one go at the end.
  *
- * 装配:会话编排的用户/助手转写回调(只要 final)喂进来;[conversationId] 是发起这次通话
- * 的会话(从胶囊直开、没有发起会话时为 null,不写回);[appendTurn] 接对话存储的逐轮写入。
+ * Assembly: the session orchestration's user/assistant transcript callbacks (final only) feed in; [conversationId] is the conversation that started this call
+ * (null when opened straight from the capsule with no originating conversation, then nothing is written back); [appendTurn] connects to the conversation store's per-turn write.
  *
- * 通话记录:接通时([onConnected])给会话记一条 [ConversationCall],结束时([close])补上挂断时刻、原因和有没有说上话;
- * 写进会话的每一轮都带上 [callId],聊天页据此画通话的起止线。没接通的不记。
+ * Call record: on connect ([onConnected]) a [ConversationCall] is recorded for the conversation; at the end ([close]) the hang-up time, the reason and whether anything was said are filled in;
+ * every turn written to the conversation carries [callId], which the chat screen uses to draw the call's start and end lines. Calls that never connected are not recorded.
  */
 class VoiceCallTranscript(
     private val conversationId: () -> String?,
     private val appendTurn: suspend (conversationId: String, turn: ChatTurn) -> Unit,
     private val nowMillis: () -> Long = System::currentTimeMillis,
-    /** 边说边存用的作用域(要比通话长寿,装配方给应用级的);null 时只在 [close] 写。 */
+    /** Scope for saving as the call goes (must outlive the call; the assembler passes the app-level one); when null, writes happen only in [close]. */
     private val writeScope: CoroutineScope? = null,
-    /** 这一通的编号,记在通话记录和每一轮上。 */
+    /** ID of this call, recorded in the call record and on every turn. */
     val callId: String = java.util.UUID.randomUUID().toString(),
-    /** 写一条通话记录(同编号的替换旧的)。 */
+    /** Writes one call record (one with the same ID replaces the old one). */
     private val recordCall: suspend (conversationId: String, call: ConversationCall) -> Unit = { _, _ -> },
 ) {
-    /** 一轮问答:用户问的、助手答的(多段按行拼)、问的时刻(毫秒)、这轮前台派出的任务编号。 */
+    /** One question-and-answer turn: what the user asked, what the assistant answered (several parts joined by lines), when it was asked (ms), and the IDs of tasks the front desk dispatched in this turn. */
     data class Turn(val question: String, val answer: String, val at: Long, val tasks: List<String> = emptyList())
 
     private val lock = Any()
@@ -41,18 +42,18 @@ class VoiceCallTranscript(
     private var open: Turn? = null
     private var closed = false
 
-    /** 交给写入协程的已说完的轮次(在 [done] 里的下标);写入协程按顺序一条条写。 */
+    /** Finished turns handed to the writer coroutine (their index in [done]); the writer coroutine writes them one by one in order. */
     private val queue = Channel<Pair<String, Int>>(Channel.UNLIMITED)
     private var writer: Job? = null
 
-    /** [done] 里前这么多条已经写过(或不值得写、已跳过);写入协程和 [close] 都只往后推。 */
+    /** This many leading entries in [done] are already written (or not worth writing and skipped); both the writer coroutine and [close] only move it forward. */
     @Volatile private var written = 0
 
-    /** 接通的时刻;没接通为 null。 */
+    /** When the call connected; null if it never connected. */
     private var connectedAt: Long? = null
     private var startWrite: Job? = null
 
-    /** 接通了:记下接通的时刻(重连再接通不改),给会话记一条还没结束的通话。 */
+    /** Connected: note the connect time (a reconnect does not change it) and record a not-yet-ended call for the conversation. */
     fun onConnected(at: Long) {
         val record = synchronized(lock) {
             if (closed || connectedAt != null) return
@@ -64,7 +65,7 @@ class VoiceCallTranscript(
         startWrite = scope.launch { withContext(NonCancellable) { recordCall(id, record) } }
     }
 
-    /** 用户说了一段完整的话:闭合上一轮,开新一轮。空白忽略。 */
+    /** The user said one complete utterance: close the previous turn and open a new one. Blank text is ignored. */
     fun onUser(text: String) {
         if (text.isBlank()) return
         synchronized(lock) {
@@ -77,7 +78,7 @@ class VoiceCallTranscript(
         }
     }
 
-    /** 助手说了一段话:并进当轮的答;用户还没开口(如问候语)就聚成一条空问轮。空白忽略。 */
+    /** The assistant said something: merge it into the current turn's answer; if the user has not spoken yet (e.g. a greeting), it gathers into a turn with an empty question. Blank text is ignored. */
     fun onAssistant(text: String) {
         if (text.isBlank()) return
         synchronized(lock) {
@@ -88,7 +89,7 @@ class VoiceCallTranscript(
         }
     }
 
-    /** 这一轮前台派出了一件任务:记在当轮上,写回后会话重开时能接回它。没有当轮时忽略。 */
+    /** The front desk dispatched a task in this turn: record it on the current turn so that when the conversation is reopened after write-back it can pick it up again. Ignored when there is no current turn. */
     fun onTask(taskId: String) {
         synchronized(lock) {
             if (closed) return
@@ -97,7 +98,7 @@ class VoiceCallTranscript(
         }
     }
 
-    /** 说完的一轮交给写入协程(在锁里调);没有写入作用域或没有发起会话时留到 [close]。 */
+    /** Hand a finished turn to the writer coroutine (called under the lock); without a write scope or an originating conversation it is left for [close]. */
     private fun handOver(index: Int) {
         val scope = writeScope ?: return
         val id = conversationId() ?: return
@@ -113,15 +114,15 @@ class VoiceCallTranscript(
         queue.trySend(id to index)
     }
 
-    /** 截至此刻的全部轮次,含还没等来回答的那一轮。 */
+    /** All turns up to this moment, including the one still waiting for an answer. */
     fun turns(): List<Turn> = synchronized(lock) { done + listOfNotNull(open) }
 
     /**
-     * 会话结束写回:把有问有答的轮次逐条写进发起会话,只写一次——
-     * 重复结束不再写;收尾在通话协程域被取消时也照常写完(NonCancellable),
-     * 装配方在通话收尾的 finally 里直接调即可。空问轮(只有助手说过话,如纯问候)不写;
-     * 有问无答、也没派任务的轮次(没等来回答就挂了)也不写——空 outcome 的聊天气泡没有意义;
-     * 派了任务的轮次照写,带上任务编号。
+     * Write-back at the end of the session: write each turn that has both a question and an answer into the originating conversation, only once -
+     * a repeated end does not write again; the wrap-up still finishes writing when the call coroutine scope is cancelled (NonCancellable),
+     * so the assembler can call it directly in the call's finally block. Turns with an empty question (only the assistant spoke, e.g. just a greeting) are not written;
+     * turns with a question but no answer and no dispatched task (hung up before the answer came) are not written either - a chat bubble with an empty outcome means nothing;
+     * turns that dispatched a task are written anyway, with the task ID.
      */
     suspend fun close(endReason: String = ConversationCall.END_HANGUP) {
         val (writing, id) = synchronized(lock) {
@@ -132,11 +133,11 @@ class VoiceCallTranscript(
         }
         val endedAt = nowMillis()
         withContext(NonCancellable) {
-            // 先等写入协程把交给它的写完(它被撤了也不要紧:没写的下面接着写),再补其余的
+            // First wait for the writer coroutine to finish what it was handed (it being cancelled does not matter: whatever is unwritten is written below), then write the rest
             writing?.join()
             if (id == null) return@withContext
             turns().drop(written).filter(::worthWriting).forEach { appendTurn(id, chatTurn(it)) }
-            // 接通过的才记:先等接通那条写完,再补上结束
+            // Only calls that connected are recorded: first wait for the connect record to be written, then add the end
             val start = connectedAt ?: return@withContext
             startWrite?.join()
             recordCall(id, ConversationCall(callId, start, endedAt, endReason, spoke = turns().any(::worthWriting)))

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 
@@ -56,7 +57,7 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 侧栏「项目」段头与「新建项目」入口。 */
+/** The "Projects" section header in the sidebar and the "New project" entry point. */
 @Composable
 internal fun ProjectsHeader(onNewProject: () -> Unit) {
     val c = MikaTheme.colors
@@ -74,7 +75,7 @@ internal fun ProjectsHeader(onNewProject: () -> Unit) {
     }
 }
 
-/** 侧栏里一个项目的可折叠分组头:点按展开/收起，右侧加号新建项目内对话，长按打开项目操作菜单。 */
+/** Collapsible group header of a project in the sidebar: tap to expand/collapse, the plus on the right creates a conversation in the project, long-press opens the project action menu. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ProjectGroupHeader(
@@ -121,7 +122,7 @@ internal fun ProjectGroupHeader(
     }
 }
 
-/** 新建 / 重命名项目的输入弹窗。 */
+/** Input dialog for creating / renaming a project. */
 @Composable
 internal fun ProjectNameDialog(
     title: String,
@@ -159,8 +160,8 @@ internal fun ProjectNameDialog(
 }
 
 /**
- * 项目环境变量:每行一个 `名字=值`,项目里的对话和它们派出的任务、子任务在沙箱里跑命令时都带上。
- * 有一行写得不对就不存,指出是第几行。
+ * Project environment variables: one `name=value` per line, included when the project's conversations and the tasks and subtasks they dispatch run commands in the sandbox.
+ * If any line is malformed nothing is saved, and it points out which line.
  */
 @Composable
 internal fun ProjectEnvDialog(project: Project, store: ProjectEnvStore, onDismiss: () -> Unit) {
@@ -197,7 +198,7 @@ internal fun ProjectEnvDialog(project: Project, store: ProjectEnvStore, onDismis
     )
 }
 
-/** 删除项目的确认弹窗:写明会删除项目内全部对话与共享工作区文件。 */
+/** Confirmation dialog for deleting a project: states that all conversations in the project and the shared workspace files will be deleted. */
 @Composable
 internal fun DeleteProjectDialog(
     project: Project,

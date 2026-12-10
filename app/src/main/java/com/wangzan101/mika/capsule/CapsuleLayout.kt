@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import android.animation.ValueAnimator
@@ -15,15 +16,15 @@ import com.wangzan101.mika.capsule.CapsuleController.Companion.SLIVER_DP
 import com.wangzan101.mika.capsule.CapsuleController.Companion.BAR_DP
 import com.wangzan101.mika.capsule.CapsuleController.Companion.SNAP_MS
 
-// 胶囊:位置计算、拖动与贴边
-/** 能摆的范围;[ime] 为 true 时让开输入法([at],默认是此刻的输入法上边)。 */
+// Capsule: position calculation, dragging and edge snapping
+/** The area things can be placed in; when [ime] is true it keeps clear of the IME ([at], defaults to the current top of the IME). */
 internal fun CapsuleController.area(ime: Boolean = true, at: Int? = imeTop): DockArea? = windowOn?.overlays()?.area()?.let {
     val room = room()
     DockArea.of(it, margin = dp(EDGE_MARGIN_DP), gap = dp(TOP_GAP_DP), room = room)
         .let { a -> if (ime) a.above(at, dp(TOP_GAP_DP), room) else a }
 }
 
-/** 卡片用的范围:让开这一轮输入法最高的样子;拼音候选行出来、收回去时卡片不跟着变高矮、上下挪。 */
+/** The area for the card: keeps clear of the tallest IME seen this round, so the card does not change height or move up and down as the pinyin candidate row appears and goes away. */
 internal fun CapsuleController.cardArea(): DockArea? = area(at = cardImeTop)
 
 internal fun CapsuleController.room() = dp(CapsuleShadowRoom.value.toInt())
@@ -31,8 +32,8 @@ internal fun CapsuleController.room() = dp(CapsuleShadowRoom.value.toInt())
 internal fun CapsuleController.isBar() = view?.kind == CapsuleKind.HandedOver
 
 /**
- * 按记下的位置摆窗口:胶囊贴在记下的那一边,「你来处理」那一条在顶部正中,卡片左右居中、上边按记下的比例摆;
- * 放不下或输入法盖到时往上挪(卡片最高高度同时变矮)。卡片换了高度(换卡片、内容变了)窗口跟着变,再摆一次,上边不动。
+ * Place the windows by the remembered position: the capsule sticks to the remembered side, the "Your turn" bar is centered at the top, the card is centered horizontally with its top at the remembered ratio;
+ * when it does not fit or the IME covers it, it moves up (and the card's max height shrinks too). When the card changes height (card switched, content changed) the window follows and is placed again, with its top unchanged.
  */
 internal fun CapsuleController.place() {
     val w = window ?: return
@@ -45,24 +46,24 @@ internal fun CapsuleController.place() {
         w.place(OverlayPlacement(Gravity.TOP or Gravity.CENTER_HORIZONTAL, 0, placedY))
         return
     }
-    // 卡片展开着时这个窗口是空的,照样停在边上:收起时一颗就在原处出来
+    // While the card is expanded this window is empty but still stays at the edge: when collapsing, the ball appears right where it was
     val d = dock
-    // 输入法盖到原来的位置:胶囊和卡片都挪到它上面,收起后回原处
+    // The IME covers the original position: the capsule and card both move above it and go back after it closes
     val base = area(ime = false) ?: a
     val natural = CapsuleDocking.fitY(CapsuleDocking.y(d.fraction, base, dp(PILL_DP)), base, h)
     placedY = CapsuleDocking.fitY(natural, a, h)
     val side = if (d.side == DockSide.Left) Gravity.LEFT else Gravity.RIGHT
-    // 藏起来时窗口还是一颗那么大,整块挪到屏幕外只留半圆(见 [CapsuleEdge.tuckedOffset]):换状态时窗口尺寸不变。
-    // [tuckPending]:收起动效刚放完、内容还是淡没了的一颗,窗口已经先挪过去,下一帧才换半圆
+    // When tucked away, the window is still the size of the ball and the whole thing moves off screen leaving only a half circle (see [CapsuleEdge.tuckedOffset]): the window size does not change between states.
+    // [tuckPending]: the tuck animation just finished and the content is still the faded-out ball; the window has already moved, and the half circle appears on the next frame
     val offset = if (edgeHidden || tuckPending) CapsuleEdge.tuckedOffset(d.side, a, room(), dp(BALL_DP - SLIVER_DP))
         else CapsuleDocking.edgeOffset(d.side, a)
     w.place(OverlayPlacement(Gravity.TOP or side, offset, placedY))
 }
 
 /**
- * 摆卡片窗口:左右居中、上边按记下的比例。卡片最高高度按屏幕和输入法定,变了内容跟着重排,窗口变了尺寸再摆一次。
- * 输入法按这一轮最高的样子算([cardArea]):打字时拼音候选行多出来一行、收回去,卡片不跟着变高矮也不上下挪。
- * 刚展开、窗口还空着时按卡片会有的高度先摆好(对话卡片固定高;任务卡片按内容高,先按最矮的算),内容出来时不用再挪。
+ * Place the card window: centered horizontally, top at the remembered ratio. The card's max height depends on the screen and IME; when it changes the content relayouts, and when the window size changes it is placed again.
+ * The IME is taken at its tallest this round ([cardArea]): while typing, the pinyin candidate row appearing and going away does not make the card change height or move up and down.
+ * Right after expanding, while the window is still empty, it is placed for the height the card will have (chat cards have a fixed height; task cards size to content, taken at the shortest first), so nothing moves when the content appears.
  */
 internal fun CapsuleController.placeCard() {
     val w = cardWindow ?: return
@@ -76,19 +77,19 @@ internal fun CapsuleController.placeCard() {
     w.place(OverlayPlacement(Gravity.TOP or Gravity.CENTER_HORIZONTAL, 0, cardY))
 }
 
-/** 最高的卡片(对话卡片)在没让输入法的范围 [base] 里的窗口高(含阴影边):卡片上边的比例按它算。 */
+/** Window height (including shadow margin) of the tallest card (the chat card) in the area [base] that does not keep clear of the IME: the card's top ratio is computed from it. */
 internal fun CapsuleController.cardFull(base: DockArea): Int =
     CardDocking.maxHeight(windowOn?.overlays()?.area()?.height ?: 0, base, room()) + 2 * room()
 
 /**
- * 能拖哪里:胶囊和那一条整个能拖;卡片只有按着标题栏能拖(中间上下滑是滚动),放大画面时不能拖。
- * 一颗和胶囊还能长按说话(那一条不能;语音输入设成不用时也不能,长按照旧是点按)。
- * 关了「长按胶囊直接说话」时长按什么都不做:长按照样截下来(不当成点了一下展开扇形),交给 [ignoreHold] 吞掉。
+ * What can be dragged: the capsule and the bar can be dragged anywhere; the card only by holding its title bar (vertical swipes in the middle scroll), and not while the screen image is zoomed.
+ * The ball and the capsule can also be held to talk (not the bar; nor when voice input is set to off, where holding is a tap as before).
+ * When "Hold capsule to talk" is off, holding does nothing: the hold is still intercepted (not treated as a tap that opens the arc) and handed to [ignoreHold] to swallow.
  */
 internal fun CapsuleController.applyDrag() {
     window?.draggable(drag)
     val talkable = canTalk()
-    // 说着说着不能说了(例如这时 App 交到你手上、胶囊换成那一条):这一段丢掉,不发——用户没机会松开选落点
+    // Talking becomes impossible mid-way (e.g. the app is handed to you now and the capsule turns into the bar): drop this segment, do not send. The user had no chance to release and choose a drop target
     if (!talkable && talk.active) talk.abort()
     val hold = when (CapsuleLauncher.longPress(talkable, flags.capsuleHoldToTalk())) {
         CapsuleLongPress.Talk -> talkHold
@@ -99,14 +100,14 @@ internal fun CapsuleController.applyDrag() {
     cardWindow?.draggable(cardDrag, cardHandle.takeIf { !zoomed } ?: Rect())
 }
 
-/** 卡片报来标题栏的位置。 */
+/** The card reports the position of its title bar. */
 internal fun CapsuleController.onHandle(r: Rect) {
     if (r == cardHandle) return
     cardHandle = r
     applyDrag()
 }
 
-/** 松手后滑到边上;关了动画时直接摆过去。 */
+/** After release, slide to the edge; with animations off, move there directly. */
 internal fun CapsuleController.snapTo(fromX: Int, y: Int, toX: Int) {
     val w = window ?: return
     placedY = y
@@ -126,7 +127,7 @@ internal fun CapsuleController.snapTo(fromX: Int, y: Int, toX: Int) {
     }
 }
 
-/** 读屏时代替拖动:换到另一边。 */
+/** Replaces dragging for the screen reader: switch to the other side. */
 internal fun CapsuleController.swapSide() {
     dock = dock.copy(side = if (dock.side == DockSide.Left) DockSide.Right else DockSide.Left)
     flags.setCapsuleDock(dock)

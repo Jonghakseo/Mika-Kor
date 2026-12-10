@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.memory
 
 import com.wangzan101.mika.core.learn.memory.ProfileBackend
@@ -8,7 +9,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
 
-/** 与普通记忆分开的用户画像文件；全量原子替换，保留被替代条目。 */
+/** User profile file kept separate from ordinary memory; replaced atomically as a whole, keeping superseded entries. */
 class FileProfileBackend(private val file: File, private val cipher: KeyCipher) : ProfileBackend {
     private val codec = ListSerializer(ProfileEntry.serializer())
 

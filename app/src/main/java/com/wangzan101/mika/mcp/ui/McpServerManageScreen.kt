@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.mcp.ui
 
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +42,7 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import kotlinx.coroutines.launch
 
-/** 设置 › MCP 服务器 › 服务管理:查看真实工具、启停、重新测试、重新授权、替换凭据、删除。 */
+/** Settings > MCP servers > server management: view the real tools, enable/disable, retest, reauthorize, replace credentials, delete. */
 @Composable
 fun McpServerManageScreen(
     store: McpServerStore,
@@ -329,14 +330,14 @@ fun McpServerManageScreen(
 }
 
 /**
- * 更换凭据弹窗的提示文案资源：
- * - 多密钥字段预设（> 1 项）允许只填其中一项、其余留空保留当前值；
- * - 单字段场景（自定义令牌或单密钥预设）需输入新值后才启用保存，避免与禁用态矛盾。
+ * Hint text resource for the replace credentials dialog:
+ * - Presets with multiple key fields (> 1) allow filling only one of them, leaving the rest empty to keep their current values;
+ * - The single-field case (custom token or single-key preset) needs a new value before save is enabled, so it doesn't contradict the disabled state.
  */
 internal fun mcpReplaceCredentialHintRes(secretFieldCount: Int): Int =
     if (secretFieldCount > 1) R.string.mcp_manage_replace_hint else R.string.mcp_manage_replace_single_hint
 
-/** 更换凭据弹窗的保存按钮启用条件：至少一项输入非空。 */
+/** Enable condition for the save button of the replace credentials dialog: at least one input is non-empty. */
 internal fun mcpReplaceCredentialCanSave(
     secretFieldCount: Int,
     secretValues: Map<String, String>,

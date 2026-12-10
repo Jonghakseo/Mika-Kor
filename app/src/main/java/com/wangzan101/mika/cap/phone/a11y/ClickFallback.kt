@@ -6,12 +6,12 @@ import com.wangzan101.mika.core.screen.uistate.Hant
 import kotlin.math.hypot
 
 /**
- * 点击通道兜底的纯逻辑判据:
- * - [mayBeOutward]:按钮文字或资源 ID 像发送、提交、付款、删除、确认等对外或不可逆动作时不补点第二条通道,宁可只试一次;
- * - [pickTarget]:坐标点击无反应时,在包含 (x, y) 的可点目标里挑面积最小且不超过整屏比例上限的一个改走节点点击。
+ * Pure-logic criteria for the click fallback (ClickFallback) when the first click channel has no effect:
+ * - [mayBeOutward]: when the button text or resource ID looks like send, submit, pay, delete, confirm or another outward or irreversible action, do not retry through the second channel; better to try only once;
+ * - [pickTarget]: when a coordinate tap gets no reaction, among the clickable targets containing (x, y) pick the smallest one within the full-screen share limit and switch to a node click.
  */
 internal object ClickFallback {
-    /** 坐标反查可点节点时,目标面积不超过整屏的这么多,高度不超过屏高的这么多(排除整屏或半屏背景容器)。 */
+    /** When looking up clickable nodes by coordinates, the target area is at most this share of the full screen and the height at most this share of the screen height (excluding full- or half-screen background containers). */
     const val MAX_AREA_SHARE = 0.35
     const val MAX_HEIGHT_SHARE = 0.50
     private const val MAX_BUTTON_LABEL_LEN = 24
@@ -27,8 +27,8 @@ internal object ClickFallback {
     )
 
     /**
-     * 开关类按钮:第二条通道再点一次会把刚打开的状态关回去(收藏、关注、点赞、静音),
-     * 或重复发起(接听、拨打)。自绘图标只换颜色时画面差不到 3 格,树也不变,只能靠名字拦。
+     * Toggle buttons: a second tap through the second channel would switch a just-enabled state back off (favorite, follow, like, mute),
+     * or start something again (answer, dial). When a custom-drawn icon only changes color, the frame differs by fewer than 3 cells and the tree doesn't change, so only the name can stop it.
      */
     private val STATEFUL_CJK = setOf("关注", "订阅", "收藏", "点赞", "喜欢", "静音", "接听", "拨打", "挂断")
     private val STATEFUL_EN = setOf(
@@ -46,7 +46,7 @@ internal object ClickFallback {
     )
     private val ID_SPLIT = Regex("(?=[A-Z])|[/_\\-.:]+")
 
-    /** 包含一点的可点候选:[item] 调用方对象,[left]/[top]/[right]/[bottom] 为裁剪到屏幕内的像素边界。 */
+    /** Clickable candidate containing a point: [item] the caller's object, [left]/[top]/[right]/[bottom] the pixel bounds clipped to the screen. */
     data class Candidate<T>(
         val item: T,
         val left: Int,
@@ -67,18 +67,18 @@ internal object ClickFallback {
     }
 
     /**
-     * 名字或资源 ID 像发送、提交、支付、删除、确认按钮,或是开关类按钮时返回 true,
-     * 不自动补点第二条通道:宁可这次点不动,也不能把刚打开的状态点回去或重复发起。
-     * [clickable] 为 true(默认)时,[label] 和点之前的不可逆判定(IrreversibleDetector 的 elementHit)查的是同一类名字:
-     * 点的节点、它的可点祖先、候选,没名字的可点容器是子节点的字连起来的。这时不可逆词和那边一样不看总长:
-     * 英文按钮常带对象(「Send message to …」),容器的名字常带金额(「立即支付 ¥1,299.00 (含运费…)」)。
-     * 传 false 的是点下那片里不可点的正文,只查 [MAX_BUTTON_LABEL_LEN] 字以内的。
+     * Returns true when the name or resource ID looks like a send, submit, pay, delete or confirm button, or a toggle button,
+     * so the second channel is not tapped automatically: better that this tap does nothing than switch a just-enabled state back or start something again.
+     * When [clickable] is true (the default), [label] covers the same kind of names as the irreversibility check before the tap (elementHit in IrreversibleDetector):
+     * the tapped node, its clickable ancestors, candidates; a clickable container without a name uses the joined text of its children. Irreversible words then ignore total length, as over there:
+     * English buttons often carry an object ("Send message to ..."), and container names often carry an amount ("立即支付 ¥1,299.00 (含运费…)" (Pay now, incl. shipping)).
+     * Passing false is for non-clickable body text in the tapped area; only text within [MAX_BUTTON_LABEL_LEN] characters is checked.
      */
     fun mayBeOutward(label: String?, resourceId: String?, clickable: Boolean = true): Boolean {
         val trimmed = label?.trim().orEmpty()
         val short = trimmed.isNotEmpty() && trimmed.length <= MAX_BUTTON_LABEL_LEN
         if ((short || (clickable && trimmed.isNotEmpty())) && IrreversibleDetector.matchName(trimmed) != null) return true
-        // 确认词、英文开关词整串比,中文开关词按包含比(「点赞(12)」),长段正文里容易出现,都只查短的
+        // Confirm words and English toggle words are compared as whole strings, Chinese toggle words by containment ("点赞(12)" (Like (12))); they easily appear in long body text, so only short text is checked
         if (short) {
             val norm = Hant.fold(trimmed).filterNot(Char::isWhitespace).lowercase().trimEnd { !it.isLetterOrDigit() }
             if (norm in CONFIRM_WORDS) return true
@@ -98,8 +98,8 @@ internal object ClickFallback {
     }
 
     /**
-     * 从候选里挑出包含 ([x], [y])、非滚动容器、非 WebView、非对外动作且尺寸不过大的最小可点目标;
-     * 面积相同时选中心离 ([x], [y]) 最近的。
+     * From the candidates, pick the smallest clickable target that contains ([x], [y]), is not a scroll container, not a WebView, not an outward action and not too large;
+     * when areas are equal, pick the one whose center is closest to ([x], [y]).
      */
     fun <T> pickTarget(
         x: Int,

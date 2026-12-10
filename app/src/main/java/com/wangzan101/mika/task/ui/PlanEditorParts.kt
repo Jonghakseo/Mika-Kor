@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task.ui
 
 import com.wangzan101.mika.i18n.ClockFormat
@@ -49,7 +50,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Locale
 
-/** 编辑器里正在选哪个钟点。 */
+/** Which time of day is being picked in the editor. */
 internal sealed interface TimeTarget {
     data class FirstRun(val date: LocalDate) : TimeTarget
     data class Clock(val index: Int?) : TimeTarget
@@ -57,7 +58,7 @@ internal sealed interface TimeTarget {
     data object WindowEnd : TimeTarget
 }
 
-/** 一段时长的本地化写法(「15 分钟」「2 hr, 30 min」),交给 ICU 按语言拼。 */
+/** Localized form of a duration ("15 min", "2 hr, 30 min"), left to ICU to assemble per language. */
 internal fun formatDuration(deltaMs: Long, locale: Locale): String {
     val parts = PlanTimeFormat.durationParts(deltaMs)
     val measures = buildList {
@@ -69,7 +70,7 @@ internal fun formatDuration(deltaMs: Long, locale: Locale): String {
         .formatMeasures(*measures.toTypedArray())
 }
 
-/** 日期、钟点那样的大块点按区:整块可点,至少 48dp 高。 */
+/** A large tap area like the date or time of day: the whole block is tappable and at least 48dp tall. */
 @Composable
 internal fun PickerTapTile(
     icon: ImageVector,
@@ -99,7 +100,7 @@ internal fun PickerTapTile(
     }
 }
 
-/** 一排小按钮:按钮本身 32dp 高,外面各留出 48dp 的触控区。 */
+/** A row of small buttons: each button is 32dp tall, with a 48dp touch area around it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ChipRow(content: @Composable () -> Unit) {
@@ -117,8 +118,8 @@ internal fun Chip(text: String, selected: Boolean = false, tag: String? = null, 
 }
 
 /**
- * 快捷时间:「15 分钟后」「1 小时后」「今晚 9 点」「明早 9 点」。现在几点在点下去那一刻再取,
- * 不用编辑器打开时的时间(开着编辑器放一会儿再点,也是从点的那一刻往后算)。
+ * Quick times: "in 15 min", "in 1 hour", "tonight 9 PM", "tomorrow 9 AM". The current time is read at the moment of the tap,
+ * not when the editor opened (if the editor stays open a while before the tap, it still counts from the tap).
  */
 @Composable
 internal fun QuickTimeChips(zone: ZoneId, use24Hour: Boolean, locale: Locale, onPick: (LocalDateTime) -> Unit) {
@@ -136,7 +137,7 @@ internal fun QuickTimeChips(zone: ZoneId, use24Hour: Boolean, locale: Locale, on
         if (showTonight) {
             Chip(tr(R.string.plans_quick_tonight, ClockFormat.formatTime(tonight, use24Hour, locale)), tag = "plan-quick-tonight") {
                 val at = now()
-                // 编辑器开着过了 21 点再点:改成明晚,不给出一个已经过去的时间
+                // Tapped after 21:00 with the editor open: switch to tomorrow night instead of giving a time that has already passed
                 val day = if (at.toLocalTime().isBefore(tonight)) at.toLocalDate() else at.toLocalDate().plusDays(1)
                 onPick(day.atTime(tonight))
             }
@@ -147,7 +148,7 @@ internal fun QuickTimeChips(zone: ZoneId, use24Hour: Boolean, locale: Locale, on
     }
 }
 
-/** 每天/每周的钟点:一个钟点一块,点钟点改、点叉删;每个点按区至少 48dp。 */
+/** Daily/weekly times of day: one block per time; tap the time to change it, tap the cross to delete it; each tap area is at least 48dp. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ClockChips(

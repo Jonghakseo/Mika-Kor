@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import android.os.SystemClock
@@ -5,10 +6,10 @@ import com.wangzan101.mika.core.miniapp.PageCaller
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * 一个小应用页面上「用户刚点过」的记录（设计稿 §6：ask_mika 是用户在场时的派活）。
- * 只由原生在收到真的触摸、确认键、无障碍点击时调 [touched]（见 MiniAppActivity 的 PageView），页面脚本碰不到，也造不出来。
- * [takeTouch] 在 [WINDOW_MS] 内有点按就拿走这一下并返回 true：一下点按只放行一次派活；过期的也一并清掉。
- * 时间用开机以来的毫秒（[now]），改系统时间不影响。
+ * Record of "the user just tapped" on a mini app page (design doc §6: ask_mika is a dispatch made while the user is present).
+ * [touched] is called only by native code on a real touch, a confirm key or an accessibility click (see PageView in MiniAppActivity); page scripts can't reach it and can't fake it.
+ * [takeTouch] takes that tap and returns true if there was one within [WINDOW_MS]: one tap lets through only one dispatch; expired ones are cleared as well.
+ * Time is milliseconds since boot ([now]), so changing the system time has no effect.
  */
 class PageTouch(private val now: () -> Long = SystemClock::uptimeMillis) : PageCaller {
     private val last = AtomicLong(NONE)
@@ -23,7 +24,7 @@ class PageTouch(private val now: () -> Long = SystemClock::uptimeMillis) : PageC
     }
 
     companion object {
-        /** 点按之后多久内页面发起的派活还算用户点的：按钮的点击处理通常几十毫秒内就调桥，给足慢手机的余量。 */
+        /** How long after a tap a dispatch started by the page still counts as the user's tap: a button's click handler usually calls the bridge within tens of milliseconds; this leaves ample margin for slow phones. */
         const val WINDOW_MS = 2_000L
         private const val NONE = Long.MIN_VALUE
     }

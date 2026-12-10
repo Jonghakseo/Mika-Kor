@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui.models
 
 import androidx.compose.foundation.layout.padding
@@ -31,10 +32,10 @@ import com.wangzan101.mika.ui.components.RadioRow
 import com.wangzan101.mika.ui.theme.MikaTheme
 
 /**
- * 设置 › 模型 › 视频模型:选服务商、模型、默认时长/画幅/清晰度、每任务最多几个;打开后才提供 video_generate。
- * 只列能生成视频的服务商([VideoProviders.compatible]);可选的时长、画幅、清晰度来自所填模型的能力。
- * 存着的选择对不上现在的服务商时说明原因,任务里也不会用它。
- * 和语音转写、声音模型一样不在 [com.wangzan101.mika.core.model.ModelRole] 里。
+ * Settings › Model › Video model: pick provider, model, default duration/aspect ratio/resolution, and the maximum per task; video_generate is offered only once it is turned on.
+ * Only providers that can generate video are listed ([VideoProviders.compatible]); the selectable durations, aspect ratios and resolutions come from the entered model's capabilities.
+ * When the stored choice doesn't match the current providers, the reason is explained and tasks won't use it.
+ * Like speech transcription and the voice model, it isn't in [com.wangzan101.mika.core.model.ModelRole].
  */
 @Composable
 fun VideoModelScreen(store: ProviderStore, onBack: () -> Unit) {
@@ -108,7 +109,7 @@ fun VideoModelScreen(store: ProviderStore, onBack: () -> Unit) {
             }
 
             if (caps != null) {
-                // 存着的偏好这个模型不支持时,显示工具实际会用的那个(和 video_generate 的退回规则一致)
+                // When the stored preference isn't supported by this model, show the one the tool will actually use (same as video_generate's fallback rule)
                 val aspect = state.aspect.takeIf { it in caps.aspects } ?: caps.aspects.first()
                 val resolution = state.resolution.takeIf { it in caps.resolutions } ?: caps.resolutions.first()
                 GroupLabel(tr(R.string.video_aspect))

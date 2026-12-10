@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.R
@@ -7,8 +8,8 @@ import com.wangzan101.mika.calls.CallRuntime.Tracked
 import com.wangzan101.mika.calls.CallRuntime.Work
 import com.wangzan101.mika.calls.CallRuntime.Companion.CALL_CHANGED
 
-// 电话运行时:拨号、接听、按键、挂断与接管
-/** [ownerConversationId]:发起这通电话的任务所在的对话;这时就认定这件任务,电话里的前台读它的状态。 */
+// Call runtime: dial, answer, keys, hang up and takeover
+/** [ownerConversationId]: the conversation of the task that placed this call; the task is fixed at this point, and the front desk in the call reads its state. */
 suspend fun CallRuntime.dial(
     number: String,
     simId: String? = null,
@@ -42,7 +43,7 @@ suspend fun CallRuntime.dial(
         })
     val sim = sims.single { it.info.id == picked.id }
     val ownerTask = ownerConversationId?.let { app.taskState.run(it)?.state }
-    // 前台派出的任务跑在藏起来的子会话里,主人看的是它的前台会话
+    // A task dispatched by the front desk runs in a hidden child conversation; the owner looks at its front desk conversation
     val ownerConversation = ownerConversationId?.let { app.conversations.deskParent(it) ?: it }
     val attempt = Work(CallDirection.OUTGOING, config, requestedNumber = normalized, sim = sim, task = taskSnapshot,
         ownerTask = ownerTask, ownerConversationId = ownerConversation)

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import android.content.Context
@@ -25,8 +26,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * 小应用端口要 App 办的事（设计稿 §7.5、§13）：暂停看 [MikaPause]；ask_mika 派进小应用绑定的对话
- * （没绑过就新开一个并绑上）；ai 调轻量模型（没配用主模型）；script 在小应用专用的沙箱工作区 `miniapp-<id>` 里跑，限 60 秒。
+ * What the mini app port needs the app to do (design doc §7.5, §13): pause checks [MikaPause]; ask_mika dispatches into the conversation the mini app is bound to
+ * (if never bound, opens a new one and binds it); ai calls the light model (the main model when none is set); script runs in the mini app's own sandbox workspace `miniapp-<id>`, limited to 60 seconds.
  */
 class AndroidMiniAppHost(context: Context) : MiniAppHost {
     private val app = context.applicationContext
@@ -50,7 +51,7 @@ class AndroidMiniAppHost(context: Context) : MiniAppHost {
         return reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }.trim()
     }
 
-    /** 和 [model] 同一个解析(轻量模型,没配用主模型):它一次请求的读超时加余量。 */
+    /** Same resolution as [model] (light model, the main model when none is set): the read timeout of one of its requests plus a margin. */
     override fun aiQuietMs(appId: String): Long {
         val providers = ProviderStore.get(app)
         val read = if (providers.modelFor(ModelRole.Light) != null) providers.readTimeoutMsFor(ModelRole.Light)
@@ -59,8 +60,8 @@ class AndroidMiniAppHost(context: Context) : MiniAppHost {
     }
 
     /**
-     * 把版本目录里的 scripts/ 整个换进工作区（连同 [file] 本身，万一它不在 scripts/ 下），输入写到
-     * `/workspace/.mika/miniapp-input.json`，`python3 <脚本> <输入>`；超时、非零退出都抛出，由端口变成 script_failed。
+     * Swaps the whole scripts/ of the version directory into the workspace (along with [file] itself, in case it is not under scripts/), writes the input to
+     * `/workspace/.mika/miniapp-input.json`, and runs `python3 <script> <input>`; timeout and non-zero exit both throw, and the port turns them into script_failed.
      */
     override suspend fun script(appId: String, file: File, input: String): String {
         val sandbox = AndroidSandbox(app, SandboxState.get(app))
@@ -74,7 +75,7 @@ class AndroidMiniAppHost(context: Context) : MiniAppHost {
         sandbox.tree.shared {
             withContext(Dispatchers.IO) {
                 val ws = dirs.workspace(WorkspaceKey.Conversation(workspace)).apply { mkdirs() }
-                // 旧版本留下的脚本不留：每次按这一版重放
+                // Scripts left by an old version are not kept: each time it is laid out again from this version
                 runCatching { dirs.gate.deleteTree(ws, SCRIPTS) }
                 val copies = pkg.resolve(SCRIPTS).walkTopDown().filter { it.isFile }.map { it.relativeTo(pkg).invariantSeparatorsPath }.toSet() + script
                 copies.forEach { rel -> dirs.gate.replace(ws, rel, pkg.resolve(rel).readBytes()) }
@@ -99,13 +100,13 @@ class AndroidMiniAppHost(context: Context) : MiniAppHost {
         const val INPUT = ".mika/miniapp-input.json"
         const val WORKSPACE_PREFIX = "miniapp-"
 
-        /** 设计稿 §7.5：脚本动作限 60 秒。 */
+        /** Design doc §7.5: script actions are limited to 60 seconds. */
         const val SCRIPT_TIMEOUT_MS = 60_000L
 
-        /** 运行环境还在准备时最多等多久（首次解包）。 */
+        /** How long to wait at most while the runtime environment is still being prepared (first unpack). */
         const val READY_WAIT_MS = 120_000L
 
-        /** 失败时带回的输出尾巴。 */
+        /** Tail of the output brought back on failure. */
         const val ERROR_TAIL = 500
     }
 }

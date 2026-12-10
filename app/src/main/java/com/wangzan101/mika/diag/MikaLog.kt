@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.diag
 
 import android.util.Log
@@ -9,9 +10,9 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
- * 进程内的环形日志:警告和错误照常进 logcat,同时留最近 [CAPACITY] 条在内存里;定期、崩溃时、收诊断信息或导出记录时
- * 落到 `files/logs/recent.log`。进程起来时把上次的 recent.log 改名成 previous.log,崩溃前那一段留得住。
- * 不替换所有 Log 调用:想让一处的警告随诊断带出,把 `Log.w` / `Log.e` 换成 [w] / [e] 就行(参数一样)。
+ * In-process ring log: warnings and errors go to logcat as usual, and the most recent [CAPACITY] entries are also kept in memory; periodically, on a crash, and when collecting diagnostics or exporting records,
+ * they are written to `files/logs/recent.log`. When the process starts, the previous recent.log is renamed to previous.log, so the stretch before a crash survives.
+ * It does not replace every Log call: to have a warning in one place carried out with diagnostics, change `Log.w` / `Log.e` to [w] / [e] (same parameters).
  */
 object MikaLog {
     const val CAPACITY = 300
@@ -28,12 +29,12 @@ object MikaLog {
     @Volatile private var dirty = false
 
     internal var clock: () -> Long = System::currentTimeMillis
-    /** 原样转给 logcat;电脑上跑单测时 android.util.Log 不可用,吞掉。 */
+    /** Passed to logcat unchanged; android.util.Log is unavailable when unit tests run on a computer, so swallow it. */
     internal var logcat: (level: Char, tag: String, msg: String, tr: Throwable?) -> Unit = { level, tag, msg, tr ->
         runCatching { if (level == 'E') Log.e(tag, msg, tr) else Log.w(tag, msg, tr) }
     }
 
-    /** 进程起来时调一次:定下目录,把上一个进程的 recent.log 留成 previous.log。 */
+    /** Call once when the process starts: sets the directory and keeps the previous process's recent.log as previous.log. */
     fun init(filesDir: File) {
         val d = File(filesDir, DIR)
         dir = d
@@ -64,10 +65,10 @@ object MikaLog {
         }
     }
 
-    /** 内存里的这些条,旧的在前。 */
+    /** The entries in memory, oldest first. */
     fun recent(): List<String> = synchronized(ring) { ring.toList() }
 
-    /** 有新的就写到 files/logs/recent.log;返回日志目录(还没 [init] 为 null)。 */
+    /** Write to files/logs/recent.log if there is anything new; returns the log directory (null before [init]). */
     fun flush(): File? {
         val d = dir ?: return null
         val text = synchronized(ring) {
@@ -83,8 +84,8 @@ object MikaLog {
     }
 
     /**
-     * 抓一份 logcat 里 Mika 自己的警告和错误(安卓只让 App 读到自己的日志),写到 files/logs/logcat.txt。
-     * 没改成 [w]/[e] 的那些 Log 调用也在里面。读不到返回 null。
+     * Capture Mika's own warnings and errors from logcat (Android only lets an app read its own logs) and write them to files/logs/logcat.txt.
+     * The Log calls not changed to [w]/[e] are in there too. Returns null when it can't be read.
      */
     fun snapshotLogcat(): File? {
         val d = dir ?: return null
@@ -97,7 +98,7 @@ object MikaLog {
         }.getOrNull()
     }
 
-    /** 落盘的日志文件(recent、previous、logcat 里有的)。 */
+    /** Log files on disk (whichever of recent, previous and logcat exist). */
     fun files(): List<File> {
         val d = dir ?: return emptyList()
         return listOf(RECENT, PREVIOUS, LOGCAT).map { File(d, it) }.filter { it.isFile }

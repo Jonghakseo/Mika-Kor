@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.model
 
 import com.wangzan101.mika.calls.OpenAiCallProtocol
@@ -19,7 +20,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import java.time.LocalDate
 
-/** 系统/本机服务与聊天服务商账号不属于可删除的自有语音服务。账号类型绝不参与前两项判断。 */
+/** System/on-device services and chat provider accounts are not deletable own voice services. The account type never takes part in the first two checks. */
 internal fun canDeleteVoiceService(snapshot: VoiceCatalogSnapshot, serviceId: String): Boolean {
     if (serviceId == SttSelectionController.SYSTEM_STT_SERVICE.id || serviceId == OnDeviceCatalog.SERVICE_ID) {
         return false
@@ -104,7 +105,7 @@ class VoiceCatalogStore(
     @Synchronized
     fun deleteModel(ref: VoiceModelRef) {
         commit { current ->
-            // 只删模型：即使是服务的最后一个模型，服务和它的密钥也保留，删服务走显式的「删除服务」。
+            // Only deletes the model: even if it is the service's last model, the service and its key stay; deleting the service goes through the explicit "Delete service".
             val models = current.models.filterNot { it.sameIdentity(ref.serviceId, ref.modelId) }
             current.copy(
                 models = models,
@@ -116,7 +117,7 @@ class VoiceCatalogStore(
         }
     }
 
-    /** 装好一个语音包:本机服务(第一次时)和这个包的模型一次写进快照。已有的同名模型按新版本覆盖。 */
+    /** A voice pack has been installed: the on-device service (the first time) and this pack's model are written into the snapshot in one go. An existing model with the same name is overwritten with the new version. */
     @Synchronized
     fun installVoicePack(entry: VoicePackEntry) {
         val model = OnDeviceCatalog.model(entry)
@@ -134,8 +135,8 @@ class VoiceCatalogStore(
     }
 
     /**
-     * 启动时补登记:文件装着、快照里却没有模型的语音包(上次进程在提交和登记之间被杀)。
-     * 只加缺的模型(第一次时连同本机服务),选择、备援链一概不动;什么都不缺,或快照读不出来时不写。
+     * Late registration at startup: voice packs whose files are installed but have no model in the snapshot (the previous process was killed between commit and registration).
+     * Only adds missing models (with the on-device service the first time), selections and fallback chains are left alone; nothing is written when nothing is missing or the snapshot can't be read.
      */
     @Synchronized
     fun restoreVoicePacks(entries: List<VoicePackEntry>) {
@@ -151,9 +152,9 @@ class VoiceCatalogStore(
     }
 
     /**
-     * 用户删掉一个语音包:删它的模型,备援链里有它的照 [deleteModel] 去掉。
-     * 和 [deleteModel] 有一处故意不同:语音输入选中的是它时回到「自动」,不是「关闭」。
-     * 删模型设成关闭,是为了不悄悄换成要花钱的服务商;「自动」只用手机自带识别或别的本机语音包,不花钱、不出手机。
+     * The user deletes a voice pack: delete its model, and remove it from fallback chains as [deleteModel] does.
+     * One deliberate difference from [deleteModel]: when it is the one selected for voice input, it goes back to "Automatic", not "Off".
+     * Deleting a model sets Off so it is not silently replaced by a paid provider; "Automatic" only uses the phone's built-in recognition or other voice packs, which cost nothing and stay on the phone.
      */
     @Synchronized
     fun removeVoicePack(packId: String) {
@@ -187,14 +188,14 @@ class VoiceCatalogStore(
         return true
     }
 
-    /** 聊天服务商删除时的内部清理：不走“用户删自有服务”的资格限制，也不触碰任何凭据。 */
+    /** Internal cleanup when a chat provider is deleted: not subject to the eligibility limits of "user deletes own service", and touches no credentials. */
     @Synchronized
     internal fun deleteProviderVoiceServices(serviceIds: Set<String>) {
         if (serviceIds.isEmpty()) return
         commit { current -> current.withoutVoiceServices(serviceIds) }
     }
 
-    /** 显式删除服务（用户删除、服务商联动删除）共用的清壳逻辑；凭据不进入目录快照。 */
+    /** Shared shell-clearing logic for explicitly deleting services (user deletion, deletion along with a provider); credentials never go into the catalog snapshot. */
     private fun VoiceCatalogSnapshot.withoutVoiceServices(serviceIds: Set<String>): VoiceCatalogSnapshot {
         val models = models.filterNot { it.serviceId in serviceIds }
         return copy(
@@ -224,8 +225,8 @@ class VoiceCatalogStore(
     }
 
     /**
-     * 改 [capability](STT / TTS)备援链的第 [slot] 位,规则见 [VoiceFallbacks.set];[ref] 为 null 是撤掉这一位。
-     * 越界、链满、或 [ref] 进不了这条链(能力不对、流式识别、就是链头本身)时不改,返回 false。
+     * Changes position [slot] of the [capability] (STT / TTS) fallback chain, rules in [VoiceFallbacks.set]; a null [ref] removes that position.
+     * Out of range, chain full, or [ref] not allowed in this chain (wrong capability, streaming recognition, the chain head itself): no change, returns false.
      */
     @Synchronized
     fun setFallback(capability: VoiceCapability, slot: Int, ref: VoiceModelRef?): Boolean {
@@ -237,7 +238,7 @@ class VoiceCatalogStore(
         return true
     }
 
-    /** 备援链里第 [from] 位挪到第 [to] 位;越界不改,返回 false。 */
+    /** Moves position [from] of the fallback chain to position [to]; out of range: no change, returns false. */
     @Synchronized
     fun moveFallback(capability: VoiceCapability, from: Int, to: Int): Boolean {
         val chain = fallbacksOf(mutable.value.selections, capability) ?: return false
@@ -378,12 +379,12 @@ class VoiceCatalogStore(
     }
 
     /**
-     * 把目录里服务商已下线的模型处理掉(表见 [RetiredVoiceModels]):有替代的换成替代 id,选择、备援链、验证记录跟着换;
-     * 到期停用、没有替代的去掉这项能力,选着它的由 [pruneSelections] 清掉,朗读退回系统朗读,名字记进
-     * [VoiceCatalogSnapshot.shutDownNotice] 提示一次。
-     * 请求发往哪台主机:绑定里填的接口地址;没填时借用聊天账号的([providerBaseUrl] 按账号 id 查),
-     * 实时模型退回协议默认地址。替代走另一个朗读接口的,朗读配置换成新接口(声音新接口没有的换默认)。
-     * 同一服务里已有替代 id 时并进那一条,各项能力取原有的、缺的补上。没有要换的不写。
+     * Handles catalog models the provider has retired (table in [RetiredVoiceModels]): those with a replacement get the replacement id, and selections, fallback chains and verification records follow;
+     * those due to stop with no replacement lose that capability, selections using them are cleared by [pruneSelections], read-aloud falls back to system read-aloud, and the names are recorded in
+     * [VoiceCatalogSnapshot.shutDownNotice] for a one-time notice.
+     * Which host the request goes to: the endpoint URL in the binding; if empty, the borrowed chat account's ([providerBaseUrl] looks it up by account id),
+     * and realtime models fall back to the protocol's default address. When the replacement uses another read-aloud API, the read-aloud config moves to the new API (voices the new API lacks become its default).
+     * When the service already has the replacement id, merge into that entry, keeping existing capabilities and filling in missing ones. Nothing is written when there is nothing to replace.
      */
     @Synchronized
     fun retireModels(
@@ -427,7 +428,7 @@ class VoiceCatalogStore(
                     tts = kept.tts?.let { tts -> retirement.ttsProtocol?.let { tts.movedTo(it) } ?: tts },
                 )
             }
-                // 同一服务里替代 id 已经有了(或几个旧模型换成同一个):并成一条,先来的能力为准、缺的补上
+                // The service already has the replacement id (or several old models map to the same one): merge into one, earlier capabilities win, missing ones are filled in
                 .groupBy { it.serviceId to it.id }.values
                 .map { same -> same.reduce { a, b -> a.copy(stt = a.stt ?: b.stt, tts = a.tts ?: b.tts, realtime = a.realtime ?: b.realtime) } }
             val s = snapshot.selections
@@ -442,7 +443,7 @@ class VoiceCatalogStore(
                 ttsFallbacks = s.ttsFallbacks.map { it.renamed() },
             )
             val pruned = pruneSelections(selections, models)
-            // 朗读选的那个停了:退回系统朗读,不让朗读整个没了
+            // The read-aloud pick stopped: fall back to system read-aloud so read-aloud does not disappear entirely
             val ttsStopped = s.tts?.stopped() == true
             val stoppedNames = snapshot.models.filter { stops.containsKey(it.serviceId to it.id) }.map { it.displayName }
             snapshot.copy(
@@ -458,7 +459,7 @@ class VoiceCatalogStore(
         }
     }
 
-    /** 用户看过停用提示后清掉。 */
+    /** Cleared after the user has seen the stop notice. */
     @Synchronized
     fun clearShutDownNotice() {
         if (mutable.value.shutDownNotice.isEmpty()) return
@@ -598,7 +599,7 @@ class VoiceCatalogStore(
         ref.capability == capability &&
             models.any { it.sameIdentity(ref.serviceId, ref.modelId) && VoiceFallbacks.eligible(it, capability) }
 
-    /** 备援链去重、去掉链头自己和已删/不能进链的模型。链头换成流式识别时链照存,用不上而已(见 SttSelectionController.backupsFor)。 */
+    /** Dedupes fallback chains and removes the chain head itself and models that were deleted or cannot be in the chain. When the chain head becomes streaming recognition the chain is still stored, just unused (see SttSelectionController.backupsFor). */
     private fun tidyFallbacks(selections: VoiceSelections, models: List<VoiceModel>): VoiceSelections = selections.copy(
         sttFallbacks = VoiceFallbacks.normalized(selections.sttFallbacks, primaryOf(selections, VoiceCapability.STT), VoiceCapability.STT) {
             fallbackUsable(it, VoiceCapability.STT, models)
@@ -683,7 +684,7 @@ class VoiceCatalogStore(
 }
 
 /**
- * 朗读配置换到另一个接口:地址换成新接口的默认地址,声音表换成新接口的;用户选的声音新接口有就留着,没有换成新接口默认的。
+ * Moves the read-aloud config to another API: the address becomes the new API's default, the voice list becomes the new API's; the user's chosen voice is kept if the new API has it, otherwise the new API's default.
  */
 internal fun TtsBinding.movedTo(protocol: TtsProtocol): TtsBinding {
     val voices = VoiceVoices.tts(protocol)

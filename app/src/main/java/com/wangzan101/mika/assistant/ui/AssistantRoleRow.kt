@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.assistant.ui
 
 import android.widget.Toast
@@ -26,8 +27,8 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import kotlinx.coroutines.launch
 
 /**
- * 设置里「设为默认数字助理」那一组:Mika 此刻是不是默认数字助理(回到页面时重新看),点了去系统里选;
- * 内置助手连着、还没设时多一行「用内置助手一键设置」。
+ * The "Default digital assistant" group in settings: whether Mika is the default digital assistant right now (checked again on returning to the page); tapping goes to the system to choose it;
+ * when the built-in helper is connected and it is not set yet, there is an extra "Set it with the built-in helper" row.
  */
 @Composable
 fun AssistantRoleRow() {

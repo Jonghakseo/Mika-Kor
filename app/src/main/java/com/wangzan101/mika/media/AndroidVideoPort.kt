@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.media
 
 import android.content.Context
@@ -21,8 +22,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * 视频能力的手机实现:读工作区视频的元数据/抽帧用 MediaMetadataRetriever([VideoProbe]),存影片库走 [VideoExporter]。
- * 为了避免「检查完再按路径用」被沙箱里换掉,解码直接读工作区闸门核实过的那个句柄;不复制到缓存,也不整段读进内存。
+ * Phone implementation of the video capability: reading metadata/extracting frames of workspace videos uses MediaMetadataRetriever ([VideoProbe]); saving to the video library goes through [VideoExporter].
+ * So that a file can't be swapped in the sandbox between "check, then use by path", decoding reads directly from the handle the workspace gate verified; it is not copied to the cache, nor read whole into memory.
  */
 class AndroidVideoPort(
     private val context: Context,
@@ -47,7 +48,7 @@ class AndroidVideoPort(
         }
     }
 
-    /** 聊天卡片的封面:开头附近一帧,长边 [maxSide] 以内;读不出来为 null。 */
+    /** Cover for the chat card: a frame near the start, with the long side within [maxSide]; null when it can't be read. */
     suspend fun poster(path: String, maxSide: Int): Bitmap? =
         runCatching { probe(path) { _, r -> VideoProbe.frameBitmap(r, 0, maxSide) } }
             .getOrElse { if (it is CancellationException) throw it else null }
@@ -65,7 +66,7 @@ class AndroidVideoPort(
         }
     }
 
-    /** 经工作区闸门打开 [path],在同一个句柄上解码。 */
+    /** Opens [path] through the workspace gate and decodes on the same handle. */
     private suspend fun <T> probe(path: String, block: (GatedFile, MediaMetadataRetriever) -> T): T {
         val rel = relative(path) ?: throw VideoError.Unsupported("the path must be under ${SandboxPaths.WORKSPACE}")
         return dirs.tree.shared {
@@ -104,9 +105,9 @@ class AndroidVideoPort(
     }
 
     companion object {
-        /** 存、分享一段工作区视频的上限。 */
+        /** Limit for saving or sharing a workspace video. */
         const val MAX_BYTES = 1024L * 1024 * 1024
-        /** 给模型看的帧长边。 */
+        /** Long side of frames shown to the model. */
         private const val FRAME_SIDE = 1280
     }
 }

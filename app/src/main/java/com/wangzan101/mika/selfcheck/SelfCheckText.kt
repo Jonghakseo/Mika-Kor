@@ -1,18 +1,19 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.selfcheck
 
 import java.util.Locale
 
 /**
- * 自检认自检页上的文字时用的比法。读屏给的文字不一定和页面上写的一字不差:按钮默认会被系统主题显示成全大写,
- * 读屏读到的就是大写;空白也可能多一个、少一个,或者换成不断行空格。所以先把两边都规整一遍再比:
- * 前后空白去掉、中间的空白并成一个普通空格、大小写不分。
+ * How the self-check compares text when recognizing text on the self-check page. Text from screen reading isn't always identical to what the page shows: by default the system theme shows buttons in all caps,
+ * so screen reading sees uppercase; whitespace may also have one extra or one fewer, or be replaced by a non-breaking space. So both sides are normalized before comparing:
+ * leading and trailing whitespace trimmed, inner whitespace collapsed into one ordinary space, case ignored.
  */
 internal object SelfCheckText {
     private val SPACES = Regex("[\\s\\p{Z}]+")
 
     /**
-     * 把任意十进制数字变体统一成 ASCII 数字:阿拉伯-印度数字(٠-٩)、扩展阿拉伯-印度数字(۰-۹)、全角数字等。
-     * 读屏给的文字在阿拉伯语等语言里会把数字按本地写法报回来,而页面模板和别处代码按 ASCII 数字算,不统一就认不上。
+     * Turn any decimal digit variant into ASCII digits: Arabic-Indic digits (٠-٩), extended Arabic-Indic digits (۰-۹), full-width digits, etc.
+     * In languages such as Arabic, screen reading reports digits in the local script, while the page template and code elsewhere work with ASCII digits, so without normalizing they don't match.
      */
     fun digitsToAscii(s: String): String = buildString(s.length) {
         for (c in s) {
@@ -28,8 +29,8 @@ internal object SelfCheckText {
     fun contains(text: String, part: String): Boolean = normalize(text).contains(normalize(part))
 
     /**
-     * 带一个数字的文字(「点了 %d 次」「计时 %d」「第 %d 行」)。[template] 是把数字换成 [sentinel] 后的整句;
-     * 认的时候数字前后两段照上面的比法比,中间只能是数字。
+     * Text with one number ("Taps: %d", "Tick %d", "Row %d"). [template] is the whole sentence with the number replaced by [sentinel];
+     * when recognizing, the two parts before and after the number are compared the way described above, and only digits may be in between.
      */
     class Numbered(template: String, sentinel: String) {
         private val parts = normalize(template).split(normalize(sentinel))

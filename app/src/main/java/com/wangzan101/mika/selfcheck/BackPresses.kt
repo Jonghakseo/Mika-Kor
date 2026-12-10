@@ -1,8 +1,9 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.selfcheck
 
 /**
- * 自检里按返回、等页面离开:按之前弹着输入法的那一下,安卓先拿去收起输入法(或先清掉没上屏的字),不算一次;
- * 输入法没弹着时按了 [tries] 下页面还在才算失败。一共最多按 [maxPresses] 下,输入法收不起来也不会一直按下去。
+ * Pressing back in the self-check and waiting for the page to leave: a press made while the IME is up is used by Android to dismiss the IME (or first to clear uncommitted text) and doesn't count;
+ * it only fails if the page is still there after [tries] presses with the IME not up. At most [maxPresses] presses in total, so it won't keep pressing if the IME can't be dismissed.
  */
 internal object BackPresses {
     suspend fun until(

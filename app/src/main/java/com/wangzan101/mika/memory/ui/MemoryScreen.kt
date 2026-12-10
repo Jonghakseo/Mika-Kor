@@ -75,13 +75,13 @@ import com.wangzan101.mika.core.learn.replay.Route as LearnedRoute
 
 private val SEGMENT_TAGS = Segment.entries.map { "segment-${it.name}" }
 
-/** 记忆按类别分组的顺序和小标题。 */
+/** Order and subheadings of memory groups by kind. */
 private val KIND_GROUPS get() = listOf(MemoryKind.fact to tr(R.string.memory_about_you), MemoryKind.preference to tr(R.string.memory_preferences), MemoryKind.procedure to tr(R.string.memory_procedures))
 private val KIND_NAMES get() = listOf(tr(R.string.memory_fact), tr(R.string.memory_preferences), tr(R.string.memory_procedures))
 
 private enum class MemoryDataPage { Home, WebSites, Routes }
 
-/** 记忆和个人技能的首次加载会读盘解密。 */
+/** The first load of memories and personal skills reads from disk and decrypts. */
 @Composable
 internal fun rememberMemoryViewModel(runtime: MemoryRuntime): State<MemoryViewModel?> {
     val scope = rememberCoroutineScope()
@@ -101,7 +101,7 @@ internal fun rememberMemoryViewModel(runtime: MemoryRuntime): State<MemoryViewMo
     }
 }
 
-/** 记忆与数据:保留原来的记忆 / 技能 / 待确认主页,网站登录和操作路线从这里各进一层。 */
+/** Memory & data: keeps the original memories / skills / to-review home page, with website sign-ins and operation routes one level down from here. */
 @Composable
 fun MemoryDataScreen(
     vm: MemoryViewModel,
@@ -110,7 +110,7 @@ fun MemoryDataScreen(
     onClearRoutes: () -> Unit,
     onBack: () -> Unit,
     importRequest: SkillImportRequest? = null,
-    /** 收下导入的路线;第二个参数为真表示覆盖本机同一路线。 */
+    /** Accepts an imported route; a true second argument means overwrite the same route on this phone. */
     onImportRoute: (LearnedRoute, Boolean) -> Unit = { _, _ -> },
     onDeleteRoute: (LearnedRoute) -> Unit = {},
     onRestoreRoute: (LearnedRoute) -> Unit = {},
@@ -133,7 +133,7 @@ fun MemoryDataScreen(
     }
 }
 
-/** 设置 →「记忆与数据」:看得见、改得了、删得掉。分三段:记忆、技能(内容在 [SkillsSection])、待确认。 */
+/** Settings -> "Memory & data": visible, editable, deletable. Three segments: memories, skills (content in [SkillsSection]), to review. */
 @Composable
 fun MemoryScreen(
     vm: MemoryViewModel,
@@ -142,7 +142,7 @@ fun MemoryScreen(
     onOpenWebSites: () -> Unit = {},
     routes: Int? = null,
     onOpenRoutes: () -> Unit = {},
-    /** 系统分享来的技能文件:进来就打开导入页预览它。 */
+    /** A skill file shared from the system: its preview opens on the import page on arrival. */
     importRequest: SkillImportRequest? = null,
 ) {
     BackHandler(onBack = onBack)
@@ -250,7 +250,7 @@ fun MemoryScreen(
     }
 }
 
-/** 跨会话任务摘要(任务结束自动记的):看得见、删得掉。没有就不占地方。 */
+/** Cross-conversation task summaries (recorded automatically when tasks end): visible and deletable. Takes no space when there are none. */
 @Composable
 private fun TaskMemoriesSection(vm: MemoryViewModel) {
     val tasks by vm.tasks.collectAsState()
@@ -352,8 +352,8 @@ internal fun Link(text: String, onClick: () -> Unit) {
 }
 
 /**
- * 新增/改一条记忆。[onSave] 存得进去返回 null(框关掉),存不进去返回原因:原因显示在框里,打的字和检索词都留着,改完再存。
- * 内容一超长就在输入框下面报字数,不用等到点保存才知道要删多少。
+ * Adds/edits one memory. [onSave] returns null when it is saved (dialog closes), or the reason when it can't be saved: the reason shows in the dialog, the typed text and search keywords stay, so it can be fixed and saved again.
+ * As soon as the content is too long, the character count is reported below the input field, so you don't have to wait until tapping save to learn how much to cut.
  */
 @Composable
 private fun EditDialog(
@@ -388,7 +388,7 @@ private fun EditDialog(
             TextButton({
                 val reason = onSave(text, words.split(Regex("\\s+")).filter { it.isNotBlank() }, KIND_GROUPS[kind].first)
                 problem = reason
-                // 存进去了才关框;存不进去框留着,原因写在框里,打的字和检索词都不动
+                // Close the dialog only once saved; when it can't be saved the dialog stays, with the reason in it, and the typed text and search keywords untouched
                 if (reason == null) onDismiss()
             }, Modifier.testTag("memory-save")) { Text(stringResource(R.string.save)) }
         },

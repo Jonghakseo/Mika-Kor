@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat
 
 import com.wangzan101.mika.core.model.ModelGroup
@@ -10,7 +11,7 @@ import com.wangzan101.mika.settings.RoleChoices
 import com.wangzan101.mika.settings.effectiveRoles
 
 /**
- * 用量面板「当前模型」区要显示的内容:主模型的显示名,和它相关的服务商(余额按服务商查)。
+ * What the "Current model" section of the usage panel shows: the display name of the main model, and the providers related to it (balances are looked up per provider).
  */
 data class CurrentModelAllowance(
     val modelLabel: String,
@@ -18,10 +19,10 @@ data class CurrentModelAllowance(
 )
 
 /**
- * 主模型是具体模型时显示它的模型标识（和设置里模型行的口径一致，见 [com.wangzan101.mika.settings.ui.models.ModelsCopy.modelLine]；
- * `ProviderConfig.name` 在 `use()` 建的配置里就是服务商名，不能当模型名用），余额只查它服务商一家;
- * 是模型组时显示组名,余额按启用成员的服务商去重显示。没选主模型、引用的配置或服务商
- * 已不在(删了 Key、prune 了配置)时返回 null,面板不显示这个区。
+ * When the main model is a specific model, show its model identifier (same convention as the model rows in settings, see [com.wangzan101.mika.settings.ui.models.ModelsCopy.modelLine];
+ * in configs built by `use()`, `ProviderConfig.name` is the provider name and cannot be used as the model name), and look up only its provider's balance;
+ * when it is a model group, show the group name and show balances deduplicated by the providers of the enabled members. When no main model is chosen, or the referenced config or provider
+ * is gone (Key deleted, config pruned), returns null and the panel does not show this section.
  */
 fun currentModelAllowance(
     roles: RoleChoices, configs: List<ProviderConfig>, groups: List<ModelGroup>, providers: List<Provider>,
@@ -43,9 +44,9 @@ fun currentModelAllowance(
 }
 
 /**
- * 本对话此刻的主模型:[mainOverride] 是对话自己存的选择(输入框上方的主模型入口),跟任务启动时
- * 走同一个解析入口(`ProviderStore.effectiveRoles`)——面板显示的模型必须和这个对话下一次任务
- * 真正用的一致;选择已失效(配置被删、组不可用)时由它退回全局主模型。
+ * This conversation's main model at this moment: [mainOverride] is the choice the conversation stores itself (the main model entry point above the composer); it goes through the same
+ * resolution entry point as task start (`ProviderStore.effectiveRoles`): the model the panel shows must match what this conversation's next task
+ * really uses; when the choice is no longer valid (config deleted, group unavailable), it falls back to the global main model.
  */
 fun currentModelAllowance(store: ProviderStore, mainOverride: ModelChoice? = null): CurrentModelAllowance? =
     currentModelAllowance(store.effectiveRoles(mainOverride), store.configs.value, store.groups.value, store.providers.value)

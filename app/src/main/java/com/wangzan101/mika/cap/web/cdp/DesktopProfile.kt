@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web.cdp
 
 import kotlinx.serialization.json.JsonArray
@@ -6,48 +7,48 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.math.roundToInt
 
-/** 内核自报的一个品牌及版本(UA-CH 的 brands / fullVersionList 各取一种版本)。 */
+/** One brand and version the engine reports about itself (one version form each for UA-CH brands / fullVersionList). */
 data class Brand(val brand: String, val major: String, val full: String)
 
 /**
- * 桌面版网页的身份:Linux 桌面的 UA 与 UA-CH,内核版本号如实沿用本机 WebView 的,品牌沿用内核自己的(去掉 Android WebView)。
- * 页面能读到的都要和这个身份对得上:UA / UA-CH / navigator.platform 与视口、屏幕、像素比由仿真设([userAgentOverride]、
- * [metricsOverride]、[emulationCalls]);仿真设不了的(触摸能力、指针与悬停的媒体查询、窗口外框、WebView 特有的痕迹)
- * 由文档开始时注入的 [identityScript] 补上。时区不动,沿用本机的;语言默认也沿用本机的,用户在 Mika 里选定了语言时
- * 请求头与 navigator.language(s) 换成那一种(见 [PageLanguage])。
- * 手机版站点一律不改,用本机真实的手机身份。
+ * Identity for desktop web pages: Linux desktop UA and UA-CH, with the engine version truthfully taken from this phone's WebView, and the brands taken from the engine itself (minus Android WebView).
+ * Everything a page can read must match this identity: UA / UA-CH / navigator.platform and the viewport, screen and pixel ratio are set by emulation ([userAgentOverride],
+ * [metricsOverride], [emulationCalls]); what emulation cannot set (touch capability, pointer and hover media queries, window frame, WebView-specific traces)
+ * is filled in by [identityScript], injected at document start. The time zone is untouched, this phone's is kept; the language also defaults to this phone's, and when the user picked a language in Mika,
+ * the request header and navigator.language(s) switch to that one (see [PageLanguage]).
+ * Mobile sites are never changed; they use this phone's real mobile identity.
  */
 object DesktopProfile {
-    /** 桌面版的视口宽度(CSS 像素)。 */
+    /** Viewport width of the desktop version (CSS pixels). */
     const val WIDTH = 1280
     const val FALLBACK_HEIGHT = 800
-    /** 桌面版标签的宿主显示:按 1 CSS 像素对 1 像素画桌面视口。 */
+    /** Host display for desktop tabs: draws the desktop viewport at 1 CSS pixel to 1 pixel. */
     const val HOST_WIDTH = WIDTH
     const val HOST_HEIGHT = 800
     const val HOST_DPI = 160
     const val NAVIGATOR_PLATFORM = "Linux x86_64"
     const val PLATFORM = "Linux"
-    /** 桌面浏览器窗口里网页之外的部分(标签栏、地址栏)的高度:窗口外框比网页视口高这么多。 */
+    /** Height of the part of a desktop browser window outside the page (tab bar, address bar): the window frame is this much taller than the page viewport. */
     const val WINDOW_CHROME_PX = 85
     private const val WEBVIEW_BRAND = "Android WebView"
     private val CHROME = Regex("""Chrome/(\d+)((?:\.\d+)*)""")
 
-    /** 从内核默认 UA 里取版本:(主版本, 完整版本)。 */
+    /** Take the version from the engine's default UA: (major version, full version). */
     fun version(defaultUa: String): Pair<String, String>? =
         CHROME.find(defaultUa)?.let { m -> m.groupValues[1] to (m.groupValues[1] + m.groupValues[2]) }
 
-    /** UA 里的版本按惯例只写主版本(其余为 0)。 */
+    /** By convention the version in the UA has only the major version (the rest are 0). */
     fun userAgent(major: String): String =
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$major.0.0.0 Safari/537.36"
 
-    /** 内核给的品牌去掉 Android WebView;拿不到时用 Chromium 加一个占位品牌。 */
+    /** The engine's brands minus Android WebView; when unavailable, use Chromium plus a placeholder brand. */
     fun brands(engine: List<Brand>?, major: String, full: String): List<Brand> =
         engine?.filter { it.brand != WEBVIEW_BRAND }?.takeIf { l -> l.any { it.brand == "Chromium" } }
             ?: listOf(Brand("Chromium", major, full), Brand("Not_A Brand", "24", "24.0.0.0"))
 
     /**
-     * `Emulation.setUserAgentOverride` 的参数。这里不带 acceptLanguage:跟随系统时语言保持用户的;
-     * 用户在 Mika 里选定了语言时由 [PageLanguage.withLanguage] 加上。
+     * Parameters of `Emulation.setUserAgentOverride`. No acceptLanguage here: when following the system, the language stays the user's;
+     * when the user picked a language in Mika, [PageLanguage.withLanguage] adds it.
      */
     fun userAgentOverride(major: String, full: String, brands: List<Brand>): JsonObject = buildJsonObject {
         put("userAgent", userAgent(major))
@@ -55,7 +56,7 @@ object DesktopProfile {
         put("userAgentMetadata", metadata(brands, full, PLATFORM, "", "x86", "", mobile = false, bitness = "64", wow64 = false))
     }
 
-    /** CDP 的 `Emulation.UserAgentMetadata`(UA-CH);桌面身份与手机版的默认身份([PageLanguage.mobileOverride])共用。 */
+    /** CDP `Emulation.UserAgentMetadata` (UA-CH); shared by the desktop identity and the mobile default identity ([PageLanguage.mobileOverride]). */
     fun metadata(
         brands: List<Brand>, fullVersion: String, platform: String, platformVersion: String,
         architecture: String, model: String, mobile: Boolean, bitness: String, wow64: Boolean,
@@ -72,21 +73,21 @@ object DesktopProfile {
         put("wow64", wow64)
     }
 
-    /** 视口高度按宿主的宽高比放大到桌面宽度,整页正好铺满宿主;宿主尺寸未知时用 800。 */
+    /** The viewport height scales the host's aspect ratio up to the desktop width, so the whole page exactly fills the host; 800 when the host size is unknown. */
     fun height(viewW: Int, viewH: Int): Int =
         if (viewW > 0 && viewH > 0) (WIDTH.toDouble() * viewH / viewW).roundToInt() else FALLBACK_HEIGHT
 
     /**
-     * 仿真画面的缩放:不缩时 1 CSS 像素占 [density](不加仿真时页面的 devicePixelRatio)个视图像素,
-     * 桌面宽度的页面可能只露出左边一截;缩到整页 [WIDTH] 正好铺满视图宽度,视图像素与 CSS 像素之比就是 viewW / WIDTH
-     * (读屏换算按它)。桌面宿主上视图宽就是 [WIDTH],一比一。
+     * Scale of the emulated frame: unscaled, 1 CSS pixel takes [density] (the page's devicePixelRatio without emulation) view pixels,
+     * and a desktop-width page may show only a strip on the left; scaled so the full page [WIDTH] exactly fills the view width, the ratio of view pixels to CSS pixels is viewW / WIDTH
+     * (screen reading converts with it). On the desktop host the view width is [WIDTH], one to one.
      */
     fun fitScale(viewW: Int, density: Float): Double? =
         if (viewW > 0 && density > 0f) viewW / (WIDTH * density.toDouble()) else null
 
     /**
-     * `Emulation.setDeviceMetricsOverride` 的参数:桌面宽度、像素比 1、非移动端;[scale] 把整页缩到宿主宽度里显示。
-     * 屏幕按「窗口铺满整个屏幕」算:宽同视口,高是视口加上浏览器窗口的外框([WINDOW_CHROME_PX]),和脚本给的 outerHeight 一致。
+     * Parameters of `Emulation.setDeviceMetricsOverride`: desktop width, pixel ratio 1, not mobile; [scale] shrinks the whole page to display within the host width.
+     * The screen is taken as "window fills the whole screen": width equals the viewport, height is the viewport plus the browser window frame ([WINDOW_CHROME_PX]), matching the outerHeight the script gives.
      */
     fun metricsOverride(viewW: Int, viewH: Int, scale: Double?): JsonObject = buildJsonObject {
         val h = height(viewW, viewH)
@@ -105,9 +106,9 @@ object DesktopProfile {
     }
 
     /**
-     * 桌面版在 UA 与视口之外还要发的仿真命令(方法, 参数):不开触摸仿真、鼠标不派生触摸事件、
-     * 指针与悬停按鼠标报(内核不认这几项媒体特性时这一条不起作用,由 [identityScript] 兜底)。
-     * 每条单独发,哪条被拒都不影响别的。
+     * Emulation commands the desktop version sends besides UA and viewport (method, params): no touch emulation, the mouse does not generate touch events,
+     * pointer and hover report as mouse (when the engine does not recognize these media features this one has no effect, and [identityScript] is the catch-all).
+     * Each is sent separately; one being rejected does not affect the others.
      */
     fun emulationCalls(): List<Pair<String, JsonObject>> = listOf(
         "Emulation.setTouchEmulationEnabled" to buildJsonObject { put("enabled", false) },
@@ -118,33 +119,33 @@ object DesktopProfile {
     )
 
     /**
-     * 桌面版的视口用哪一条:Agent 的标签用仿真把整页 [WIDTH] 缩进视图([metricsOverride],读屏和输入坐标按 [scale] 换算);
-     * 用户亲手看、亲手点的标签([handOperated])不加视口仿真(撤销那一条),交给 WebView 自己的宽视口与总览模式——
-     * 打开时整页缩进屏幕,双指能放大;仿真定死了缩放,放大不了。UA、UA-CH、身份补丁两种标签一样。
+     * Which viewport command the desktop version uses: an Agent tab uses emulation to fit the whole [WIDTH] page into the view ([metricsOverride]; screen reading and input coordinates convert by [scale]);
+     * a tab the user views and taps by hand ([handOperated]) gets no viewport emulation (that one is cleared), leaving it to the WebView's own wide viewport and overview mode:
+     * on open the whole page fits the screen and can be pinch-zoomed; emulation fixes the zoom, so it could not be zoomed. UA, UA-CH and the identity patch are the same for both kinds of tab.
      */
     fun viewportCall(handOperated: Boolean, viewW: Int, viewH: Int, scale: Double?): Pair<String, JsonObject> =
         if (handOperated) "Emulation.clearDeviceMetricsOverride" to JsonObject(emptyMap())
         else "Emulation.setDeviceMetricsOverride" to metricsOverride(viewW, viewH, scale)
 
-    /** 手机版换回时撤销 [emulationCalls] 里改过的媒体特性(空列表即撤销)。 */
+    /** When switching back to mobile, clear the media features changed in [emulationCalls] (an empty list clears them). */
     fun clearMediaCall(): Pair<String, JsonObject> =
         "Emulation.setEmulatedMedia" to buildJsonObject { put("features", JsonArray(emptyList())) }
 
     private val DESKTOP_MEDIA = listOf("pointer" to "fine", "any-pointer" to "fine", "hover" to "hover", "any-hover" to "hover")
 
     /**
-     * 桌面版在每个文档(含框架)开始时注入的补丁,只补仿真设不了的:
-     * - 触摸:navigator.maxTouchPoints 为 0,去掉 ontouch* 处理器属性,`document.createEvent('TouchEvent')` 像桌面一样报不支持;
-     * - 指针与悬停:matchMedia 里的 pointer / any-pointer / hover / any-hover 按鼠标回答(其余照原样交给内核),
-     *   返回对象的 media 仍是页面给的原文(改在原型的 getter 上,对象上不多出自有属性);
-     * - 窗口外框:outerWidth = innerWidth,outerHeight = innerHeight + [WINDOW_CHROME_PX];
-     * - navigator.platform 为 [NAVIGATOR_PLATFORM](没有 DevTools 时也对得上 UA);navigator.webdriver 为假;
-     *   navigator.connection 去掉只有手机才有的 type;没有 window.chrome 时补一个空对象(桌面浏览器上它总在)。
-     * 换过的 getter 先调原来的(接收者不对时照样报 Illegal invocation)再给新值;换过的方法保留原来的 length;
-     * 它们的源码按内置函数的样子显示,别的窗口里的 toString 看也一样(各窗口的补丁源码相同,按源码认)。
-     * 页面脚本新建的同源框架(about:blank、srcdoc)不一定经过文档开始注入:第一次经 contentWindow / contentDocument
-     * 取到时在框架自己的环境里补上同一份(框架禁止 eval 时退回在本环境里补)。已经报 0 个触点的窗口不再补。
-     * 不碰 UA、语言、时区、硬件参数。
+     * Patch the desktop version injects at the start of every document (frames included), filling in only what emulation cannot set:
+     * - Touch: navigator.maxTouchPoints is 0, the ontouch* handler properties are removed, `document.createEvent('TouchEvent')` reports unsupported as on desktop;
+     * - Pointer and hover: pointer / any-pointer / hover / any-hover in matchMedia answer as mouse (the rest goes to the engine unchanged),
+     *   and the returned object's media is still the page's original text (changed on the prototype getter, so the object gains no own property);
+     * - Window frame: outerWidth = innerWidth, outerHeight = innerHeight + [WINDOW_CHROME_PX];
+     * - navigator.platform is [NAVIGATOR_PLATFORM] (matching the UA even without DevTools); navigator.webdriver is false;
+     *   navigator.connection loses the mobile-only type; when window.chrome is missing an empty object is added (a desktop browser always has it).
+     * Replaced getters call the original first (still throwing Illegal invocation for a wrong receiver) and then give the new value; replaced methods keep the original length;
+     * their source shows like a built-in function, and toString from another window sees the same (every window's patch has the same source, recognized by source).
+     * Same-origin frames created by page scripts (about:blank, srcdoc) do not always go through document-start injection: the first time one is reached via contentWindow / contentDocument,
+     * the same patch is applied in the frame's own realm (falling back to this realm when the frame forbids eval). A window already reporting 0 touch points is not patched again.
+     * UA, language, time zone and hardware parameters are not touched.
      */
     fun identityScript(): String = IDENTITY_SCRIPT
         .replace("__PLATFORM__", NAVIGATOR_PLATFORM)

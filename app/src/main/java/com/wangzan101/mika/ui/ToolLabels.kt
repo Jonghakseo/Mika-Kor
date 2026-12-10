@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import com.wangzan101.mika.R
@@ -9,12 +10,12 @@ import com.wangzan101.mika.core.tool.ToolIndex
 import com.wangzan101.mika.core.tool.Verb
 
 /**
- * 工具在界面上的说法:按工具的动作 [Verb](稳定的码)取界面语言的资源;同一动作在不同界面上说法不同的,按工具名单列。
- * 都查不到(插件等外来工具)才显示声明里的 label,再没有就显示工具名。
- * 改名前的运行记录里的旧名按 [legacy] 认成现在的工具。
+ * How a tool is named in the UI: take the resource in the UI language by the tool's action [Verb] (a stable code); tools whose action is worded differently on different screens are listed by tool name.
+ * Only when neither finds anything (external tools such as plugins) is the label from the declaration shown, and failing that the tool name.
+ * Old names in run records from before a rename are mapped to the current tool through [legacy].
  *
- * 工具声明第一次建起来要把所有工具组初始化一遍(真机调试包上一秒多),所以到第一次真要叫出某个工具的名字时才建:
- * 启动、打开对话这些只是「拿着备用」的地方不再在主线程上白等。之后再取几乎不花时间。
+ * Building the tool declarations the first time initializes every tool group once (over a second on a debug build on a real device), so they are built only when a tool's name is first actually needed:
+ * places that just "keep it on hand", such as startup and opening a conversation, no longer wait for nothing on the main thread. Later lookups cost almost nothing.
  */
 class ToolLabels(tools: () -> ToolIndex = ::knownTools, legacy: () -> LegacyNames = ::legacyNames) {
     constructor(tools: ToolIndex) : this({ tools })
@@ -29,12 +30,12 @@ class ToolLabels(tools: () -> ToolIndex = ::knownTools, legacy: () -> LegacyName
     }
 
     companion object {
-        /** 同一动作在不同界面上说法不同的工具,按工具名取。 */
+        /** Tools whose action is worded differently on different screens, looked up by tool name. */
         val BY_NAME: Map<String, Int> = mapOf(
             "web_wait_for" to R.string.tool_wait_page,
         )
 
-        /** 动作 → 界面文字;中文资源与工具声明的 label 一字不差(ToolLabelsTest 核对每个声明了 label 的工具)。 */
+        /** Action -> UI text; the Chinese resources match the label in the tool declaration character for character (ToolLabelsTest checks every tool that declares a label). */
         val BY_VERB: Map<Verb, Int> = mapOf(
             Verb.SmsLogin to R.string.sms_login_tool,
             Verb.ListApps to R.string.tool_list_apps,
@@ -169,7 +170,7 @@ class ToolLabels(tools: () -> ToolIndex = ::knownTools, legacy: () -> LegacyName
             Verb.Describe to R.string.tool_describe_screen,
             Verb.FindVisually to R.string.tool_find_visually,
             Verb.Script to R.string.tool_web_script,
-            // 经 MCP 的调用在界面上说连接器名,这里只管网页上的鼠标键盘操作
+            // Calls through MCP show the connector name in the UI; this covers only mouse and keyboard actions on web pages
             Verb.Interact to R.string.tool_web_interact,
             Verb.TaskMemorySearch to R.string.tool_task_memory_search,
             Verb.TaskMemoryTimeline to R.string.tool_task_memory_timeline,

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice
 
 import com.wangzan101.mika.core.model.ModelError
@@ -24,9 +25,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.Base64
 
 /**
- * 用服务商的模型把一段录音转成文字,接口形态见 [TranscribeMethod]。
- * 报错和对话模型走同一套映射([ModelHttp]),界面可以直接复用现有的说法。
- * [headers] 是每个请求都带的头(客户端标识等,见 ClientHeaders),Key 的头由这里按接口类型加。
+ * Transcribes a recording into text with a provider's model; for API shapes see [TranscribeMethod].
+ * Errors go through the same mapping as chat models ([ModelHttp]), so the UI can reuse the existing wording directly.
+ * [headers] are headers sent with every request (client identification etc., see ClientHeaders); the Key header is added here according to the API type.
  */
 class Transcriber(
     private val http: OkHttpClient,
@@ -35,8 +36,8 @@ class Transcriber(
     private val json = Json { ignoreUnknownKeys = true }
 
     /**
-     * 转一段音频;失败抛 [ModelError](和对话模型同一套)。返回的文字可能是空串(没听到话)。
-     * [mime]/[filename] 给服务商看文件类型;默认按录音的 WAV,文件转写传原文件的类型。
+     * Transcribes one piece of audio; throws [ModelError] on failure (same as chat models). The returned text may be an empty string (no speech heard).
+     * [mime]/[filename] tell the provider the file type; defaults to the recorded WAV, file transcription passes the original file's type.
      */
     suspend fun transcribe(
         p: Provider, key: String?, model: String, method: TranscribeMethod, wav: ByteArray, language: String?,
@@ -47,7 +48,7 @@ class Transcriber(
         val format = formatOf(mime)
         val request = when (method) {
             TranscribeMethod.AudioTranscriptions -> {
-                // 服务商已下线的模型换成替代(见 RetiredVoiceModels),兜住还没迁进语音目录的旧配置
+                // Replace models the provider has retired with their replacements (see RetiredVoiceModels), covering old configurations not yet migrated into the voice catalog
                 val sent = RetiredVoiceModels.current(RetiredVoiceModels.hostOf(base), VoiceCapability.STT, model)
                 val body = MultipartBody.Builder().setType(MultipartBody.FORM)
                     .addFormDataPart("file", filename, wav.toRequestBody(mime.toMediaType()))
@@ -69,7 +70,7 @@ class Transcriber(
                                     put("type", "input_audio")
                                     putJsonObject("input_audio") { put("data", data); put("format", format) }
                                 })
-                                // 专做转写的模型不收文字块;通用模型没有这句指令会当成聊天回话
+                                // Transcription-only models don't accept text blocks; general models without this instruction would treat it as a chat reply
                                 if (method != TranscribeMethod.ChatInputAudioOnly) {
                                     add(buildJsonObject { put("type", "text"); put("text", INSTRUCTION) })
                                 }
@@ -92,7 +93,7 @@ class Transcriber(
                         })
                     })
                 }
-                // 和对话适配器一样:/v1beta 在这里补上;地址末尾已带的(语音服务自带的地址)先去掉,免得重复
+                // Same as the chat adapter: /v1beta is added here; one already at the end of the address (an address that comes with the voice service) is removed first to avoid duplication
                 builder("${base.removeSuffix("/v1beta")}/v1beta/models/$model:generateContent", key, gemini).post(payload.toString().toRequestBody(JSON)).build()
             }
         }
@@ -120,7 +121,7 @@ class Transcriber(
                 val msg = ((root["choices"] as? JsonArray)?.firstOrNull() as? JsonObject)?.get("message") as? JsonObject
                 when (val c = msg?.get("content")) {
                     is JsonPrimitive -> c.contentOrNull
-                    // 内容是分块数组的:把文字块拼起来
+                    // Content is an array of blocks: join the text blocks
                     is JsonArray -> c.mapNotNull { (it as? JsonObject)?.str("text") }.joinToString("")
                     else -> null
                 }
@@ -128,7 +129,7 @@ class Transcriber(
             TranscribeMethod.GeminiInline -> {
                 val cand = (root["candidates"] as? JsonArray)?.firstOrNull() as? JsonObject
                 val parts = (cand?.get("content") as? JsonObject)?.get("parts") as? JsonArray
-                // 没有任何文字块(比如静音时只回结束原因)按空串;连候选都没有才算格式不对
+                // No text blocks at all (e.g. on silence it returns only a finish reason) counts as an empty string; only having no candidate at all counts as a malformed response
                 if (cand == null) null else parts.orEmpty().mapNotNull { (it as? JsonObject)?.str("text") }.joinToString("")
             }
         }
@@ -139,7 +140,7 @@ class Transcriber(
 
     private fun base64(b: ByteArray): String = Base64.getEncoder().encodeToString(b)
 
-    /** OpenAI 的 input_audio 只认几种格式名;认不出按 wav。 */
+    /** OpenAI's input_audio only accepts a few format names; anything unrecognized is treated as wav. */
     private fun formatOf(mime: String): String = when (mime.substringAfter('/', "").substringBefore(';').lowercase()) {
         "mpeg", "mp3" -> "mp3"
         "mp4", "m4a", "x-m4a" -> "m4a"
@@ -152,16 +153,16 @@ class Transcriber(
         private val JSON = "application/json".toMediaType()
 
         /**
-         * 整段转写里指定语言的字段名:gpt-transcribe 一族(含带日期的版本)用数组 `languages[]` 代替单个 `language`,
-         * 两个不能同时发(OpenAI speech-to-text 文档);其它模型照旧 `language`。
+         * Field name for specifying the language in whole-recording transcription: the gpt-transcribe family (including dated versions) uses the array `languages[]` instead of a single `language`,
+         * and the two can't be sent together (OpenAI speech-to-text docs); other models use `language` as before.
          */
         internal fun languageField(model: String): String =
             if (model.startsWith("gpt-transcribe")) "languages[]" else "language"
 
-        /** 发给模型的指令:只要原话,不要解释(模型面向英文)。 */
+        /** Instruction sent to the model: only the verbatim words, no explanation (the model is addressed in English). */
         private const val INSTRUCTION = "Transcribe this recording word for word. Output only the transcript text."
 
-        /** 这家能不能做语音转文字:有 Key 的 OpenAI 兼容、Responses、Gemini 可以;Anthropic 和账号登录的不行。 */
+        /** Whether this provider can do speech to text: OpenAI-compatible, Responses and Gemini with a Key can; Anthropic and account sign-in ones can't. */
         fun supports(p: Provider): Boolean = when (p.kind) {
             ProviderConfig.Kind.OpenAiCompat, ProviderConfig.Kind.OpenAiResponses, ProviderConfig.Kind.Gemini -> p.signIn == null
             else -> false

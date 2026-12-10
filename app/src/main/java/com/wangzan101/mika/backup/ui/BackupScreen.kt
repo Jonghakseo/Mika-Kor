@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.backup.ui
 
 import android.net.Uri
@@ -69,7 +70,7 @@ fun BackupScreen(onBack: () -> Unit) {
             withContext(Dispatchers.IO) {
                 val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: throw IOException("Could not open the backup file")
-                // 导入成功后引擎记下这个进程已恢复过备份:根界面据此只留「关闭 Mika」一个出口(见 [BackupRestoreGate])
+                // After a successful import the engine records that this process has restored a backup: the root UI then leaves only one way out, "Close Mika" (see [BackupRestoreGate])
                 engine.import(ByteArrayInputStream(bytes), replace)
             }
         } catch (e: BackupException) {
@@ -237,7 +238,7 @@ fun BackupRestoredDialog(manifest: BackupManifest, onCloseApp: () -> Unit) {
     )
 }
 
-/** 导入出错时给用户看的一句话：备份来自更新的 Mika 时给本地化提示，其余沿用引擎的说明。 */
+/** The one sentence shown to the user when import fails: a localized hint when the backup comes from a newer Mika, otherwise the engine's message. */
 private fun backupErrorText(context: android.content.Context, e: BackupException): String = when (e) {
     is BackupFromNewerAppException -> context.getString(R.string.backup_from_newer_app)
     else -> e.message ?: context.getString(R.string.backup_import_failed)

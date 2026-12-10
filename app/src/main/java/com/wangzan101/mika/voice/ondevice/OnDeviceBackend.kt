@@ -1,38 +1,39 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.ondevice
 
 import java.io.File
 
-/** 一个本机推理后端,比如 sherpa-onnx。按清单里包的 [VoicePackEntry.backend] 找到它。 */
+/** An on-device inference backend, such as sherpa-onnx. Found by a pack's [VoicePackEntry.backend] in the manifest. */
 interface OnDeviceSttBackend {
-    /** 和清单的 `backend` 字段对应,如 `sherpa-onnx`。 */
+    /** Matches the manifest's `backend` field, e.g. `sherpa-onnx`. */
     val id: String
 
-    /** 这个后端认不认这种模型([VoicePackEntry.family])。 */
+    /** Whether this backend recognizes this kind of model ([VoicePackEntry.family]). */
     fun supports(family: String): Boolean
 
-    /** 这台设备能不能跑(处理器架构)。 */
+    /** Whether this device can run it (CPU architecture). */
     fun abiSupported(): Boolean
 
-    /** 加载一个已安装、已校验的包;失败抛 [OnDeviceSttException]。可能很慢,在后台线程调。 */
+    /** Loads an installed, verified pack; throws [OnDeviceSttException] on failure. May be slow, call on a background thread. */
     fun load(pack: InstalledVoicePack, options: EngineOptions): OnDeviceSttEngine
 }
 
-/** 加载好的一个模型,常驻内存,直到 [close]。 */
+/** A loaded model, resident in memory until [close]. */
 interface OnDeviceSttEngine : AutoCloseable {
-    /** 16 kHz 单声道 PCM 进、文字出。[language] 是 ISO 639 语言部分,null 是自动检测。 */
+    /** 16 kHz mono PCM in, text out. [language] is the ISO 639 language part, null means auto-detect. */
     suspend fun transcribe(pcm: ShortArray, language: String?): String
 }
 
 data class EngineOptions(val threads: Int) {
     companion object {
-        /** 线程数取 CPU 核数和 4 中较小的那个。 */
+        /** Thread count is the smaller of the CPU core count and 4. */
         fun default() = EngineOptions(minOf(Runtime.getRuntime().availableProcessors(), 4))
     }
 }
 
-/** 清单里一个包,加上安装位置;文件按 role 取路径,不按文件名。 */
+/** A pack in the manifest plus its install location; file paths are looked up by role, not by file name. */
 data class InstalledVoicePack(val entry: VoicePackEntry, val dir: File) {
-    /** [role] 对应的文件;清单里这个包没有这个 role 时抛 [OnDeviceSttException.Kind.Missing]。 */
+    /** The file for [role]; throws [OnDeviceSttException.Kind.Missing] when this pack in the manifest has no such role. */
     fun file(role: String): File {
         val f = entry.files.firstOrNull { it.role == role }
             ?: throw OnDeviceSttException(OnDeviceSttException.Kind.Missing, "voice pack ${entry.id} has no '$role' file")
@@ -40,19 +41,19 @@ data class InstalledVoicePack(val entry: VoicePackEntry, val dir: File) {
     }
 }
 
-/** 本机识别的失败,按 [kind] 分类,接入语音目录时再换成 `VoiceModelError`。 */
+/** On-device recognition failure, classified by [kind], converted to `VoiceModelError` when wired into the voice catalog. */
 class OnDeviceSttException(val kind: Kind, message: String, cause: Throwable? = null) : Exception(message, cause) {
     /**
-     * [Corrupt] 只用于加载失败(文件读不出、模型建不起来),界面会让用户重新下载;
-     * [Failed] 是模型已经加载好、这一次解码出了意外,重新下载没用,只让用户重试。
+     * [Corrupt] is only for load failures (files unreadable, model can't be built); the UI asks the user to download again;
+     * [Failed] means the model is loaded but this decode hit something unexpected; downloading again won't help, the user is only asked to retry.
      */
     enum class Kind { Missing, Corrupt, OutOfMemory, Timeout, Unsupported, Failed }
 }
 
-/** 后端注册表:构造时传入列表,测试换成假的。 */
+/** Backend registry: the list is passed in at construction, tests swap in fakes. */
 class OnDeviceBackends(private val backends: List<OnDeviceSttBackend> = listOf(SherpaOnnxBackend())) {
     fun find(id: String): OnDeviceSttBackend? = backends.firstOrNull { it.id == id }
 
-    /** 有这个后端、而且它认这种模型;清单解析时用它筛掉当前版本跑不了的包。 */
+    /** The backend exists and recognizes this kind of model; used when parsing the manifest to filter out packs the current version can't run. */
     fun supports(backend: String, family: String): Boolean = find(backend)?.supports(family) == true
 }

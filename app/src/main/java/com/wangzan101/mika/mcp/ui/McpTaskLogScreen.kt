@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.mcp.ui
 
 import com.wangzan101.mika.i18n.ClockFormat
@@ -30,8 +31,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 「远程任务记录」:电脑在这台手机上开过的任务,新的在前。点一条看详情;有运行记录的可以打开运行过程。
- * [runIdFor] 按任务编号找运行编号(在 IO 上调)。
+ * "Remote task log": tasks the computer started on this phone, newest first. Tap one for details; those with a run record can open the run timeline.
+ * [runIdFor] finds the run ID by task ID (call it on IO).
  */
 @Composable
 internal fun McpTaskLogScreen(log: RemoteTaskLog, runIdFor: (String) -> String?, onOpenRun: ((String) -> Unit)?, onBack: () -> Unit) {

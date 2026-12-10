@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import androidx.compose.foundation.background
@@ -28,7 +29,7 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 侧栏顶部的三项主要能力:浏览器、教 Mika、AI 电话,一排三块等宽。 */
+/** The three main capabilities at the top of the sidebar: browser, Teach Mika, AI calls, in one row of three equal-width tiles. */
 @Composable
 internal fun DrawerShortcuts(onBrowser: () -> Unit, onTeach: () -> Unit, onCalls: () -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -40,7 +41,7 @@ internal fun DrawerShortcuts(onBrowser: () -> Unit, onTeach: () -> Unit, onCalls
 
 private val ShortcutShape = RoundedCornerShape(14.dp)
 
-/** 一张浅灰小卡:图标在上、文字在下,都靠左。 */
+/** A small light gray card: icon on top, text below, both left-aligned. */
 @Composable
 private fun Shortcut(icon: ImageVector, label: String, tag: String, onClick: () -> Unit, modifier: Modifier) {
     val c = MikaTheme.colors
@@ -55,7 +56,7 @@ private fun Shortcut(icon: ImageVector, label: String, tag: String, onClick: () 
     }
 }
 
-/** 底部的设置:浅灰圆底的齿轮 + 文字。 */
+/** Settings at the bottom: a gear on a light gray circle + text. */
 @Composable
 internal fun SettingsEntry(onClick: () -> Unit) {
     val c = MikaTheme.colors

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.slack
 
 import android.content.Context
@@ -49,8 +50,8 @@ data class SlackPairingSession(
 )
 
 /**
- * 单账号、只收主人私信的 Slack 应用运行时(Socket Mode)。长连接由 [SlackService] 保活,
- * 任务进 TaskService;路由、收件规则、保活服务、网络切换都用 `channel/` 里各渠道共用的那一套。
+ * Slack app runtime for a single account that only takes the owner's DMs (Socket Mode). The long connection is kept alive by [SlackService],
+ * tasks go to TaskService; routing, inbox rules, the keep-alive service and network switching use the set shared by all channels in `channel/`.
  */
 class SlackRuntime(
     context: Context,
@@ -63,7 +64,7 @@ class SlackRuntime(
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS),
     )
-    /** 同一份代理设置和连接池;长连接不设读超时,靠 ping 保活。 */
+    /** The same proxy settings and connection pool; the long-lived connection has no read timeout and is kept alive by ping. */
     private val socketHttp = http.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(30, TimeUnit.SECONDS).build()
     private val api = SlackApi(http)
     private val socket = SlackSocket(socketHttp)
@@ -108,7 +109,7 @@ class SlackRuntime(
             val inbox = launch {
                 var replayPending = true
                 for (signal in wakeInbox) {
-                    // 每次连上的第一轮先补收离线期间的消息;补不到不挡实时收件
+                    // The first round of every connection first catches up on messages from the offline period; failing to catch up does not block live receiving
                     if (replayPending) try { channel.catchUp(account, catchUpFrom) } catch (e: CancellationException) { throw e }
                         catch (e: Exception) { Log.w(tag, "Slack catch-up failed", e) }
                     channel.drainIncoming(account, replayPending)
@@ -116,7 +117,7 @@ class SlackRuntime(
                 }
             }
             try {
-                // 群聊开关开着才收频道里 @Mika 的事件;开关一变就重连(setGroupPolicy)
+                // Only receive @Mika events in channels when the group chat switch is on; reconnect as soon as the switch changes (setGroupPolicy)
                 socket.runSession(api.openSocketConnection(account.appToken),
                     includeMentions = groupPolicy.value.allowGroupMentions) { event ->
                     when (event) {
@@ -148,8 +149,8 @@ class SlackRuntime(
     }
 
     /**
-     * 等用户在私信里发配对码。Slack 随时可能下发 disconnect 让会话正常结束(刷新连接),那就接着连,
-     * 直到收到配对码;连接出错(token 被拒、Socket Mode 没开等)直接抛给调用方,不会一直卡在等待里。
+     * Wait for the user to send the pairing code in a DM. Slack may send a disconnect at any time to end the session normally (refreshing the connection); then keep connecting
+     * until the pairing code arrives. Connection errors (token rejected, Socket Mode not enabled, etc.) are thrown straight to the caller, so it never hangs waiting.
      */
     suspend fun awaitPairing(
         rawBotToken: String,
@@ -204,7 +205,7 @@ class SlackRuntime(
     companion object {
         private const val TAG = "MikaSlack"
         private const val SESSION_RESTART_MS = 1_000L
-        /** [ChannelConnectionState.Failed] 的说明:应用里 Socket Mode 被关了,设置页提示用户去打开;打开后退避重试会自己连上。 */
+        /** Description for [ChannelConnectionState.Failed]: Socket Mode was turned off in the app; the settings page tells the user to turn it on, and after that the backoff retry connects by itself. */
         const val SOCKET_DISABLED = "socket_mode_disabled"
     }
 }

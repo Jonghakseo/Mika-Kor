@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.ui
 
 import com.wangzan101.mika.core.model.TtsRequest
@@ -51,8 +52,8 @@ internal object SttSilencePolicy {
     const val HARD_TIMEOUT_MS = 15_000L
 
     /**
-     * 多久判一次静音。录音电平是 StateFlow,电平不变就不再发事件(比如麦克风被系统静音、一直是 0),
-     * 只靠电平事件判断时超时永远到不了,所以按固定间隔判。
+     * How often silence is checked. The recording level is a StateFlow, which emits no more events while the level does not change (for example the microphone is muted by the system and stays at 0),
+     * so if only level events were used the timeout would never arrive; therefore it is checked at a fixed interval.
      */
     const val TICK_MS = 200L
 
@@ -124,12 +125,12 @@ class VoiceCatalogViewModel(
     private val activeSttRuns = mutableMapOf<String, SttRun>()
 
     /**
-     * 每次测试的身份。同一配置连点两次「测试」时,旧测试被取消后收尾是异步跑的,
-     * 收尾只在登记的还是自己时才动登记表和状态,不会把新测试的任务、录音删掉。
+     * Identity of each test. When "Test" is tapped twice on the same configuration, the cleanup of the old test runs asynchronously after it is cancelled,
+     * and the cleanup only touches the registry and state if the registered one is still itself, so it does not delete the new test's job and recording.
      */
     private val probeTokens = mutableMapOf<String, Any>()
 
-    /** 一次识别测试的录音会话;结束录音(静音自动结束、点「完成」)只发生一次。 */
+    /** Recording session of one recognition test; ending the recording (automatically on silence, or tapping "Done") happens only once. */
     private class SttRun(val session: SpeechSession) {
         var released = false
             private set
@@ -192,8 +193,8 @@ class VoiceCatalogViewModel(
     fun probeFingerprint(ref: VoiceModelRef): String? = probeKey(ref)
 
     /**
-     * 测试状态的键:配置指纹;配置解析不出来(借用的对话账号不在了、目录读不出……)时用这条引用本身。
-     * 「保存并测试」在点按里同步开始测试,这里不能抛:解析失败照样开测,由后台那一步报出原因,界面显示失败而不是闪退。
+     * Key of the test state: the configuration fingerprint; when the configuration cannot be resolved (the borrowed chat account is gone, the catalog cannot be read...) this reference itself is used.
+     * "Save and test" starts the test synchronously in the tap, so this must not throw: a resolve failure still starts the test, the background step reports the reason, and the UI shows a failure instead of crashing.
      */
     private fun probeKey(ref: VoiceModelRef): String =
         runCatching { probe.connection(ref) }.getOrElse { "unresolved:${ref.serviceId}|${ref.modelId}|${ref.capability}" }
@@ -247,7 +248,7 @@ class VoiceCatalogViewModel(
         onStopAudio()
     }
 
-    /** 当场放掉这个配置正在进行的测试:录音立即取消(麦克风马上释放),任务取消,收尾不再回写状态。 */
+    /** Drop the test running for this configuration right away: the recording is cancelled immediately (the microphone is released at once), the job is cancelled, and the cleanup no longer writes back state. */
     private fun stopFingerprint(fingerprint: String) {
         probeTokens.remove(fingerprint)
         activeSttRuns.remove(fingerprint)?.abandon()
@@ -315,8 +316,8 @@ class VoiceCatalogViewModel(
                     converting = run.released,
                 ),
             )
-            // 非实时识别要等 release() 才出结果:按固定间隔判静音,没说话就超时报错,说完停顿就自动结束录音。
-            // 计时用累计的间隔而不是墙钟,测试里虚拟时间也能推进。
+            // Non-real-time recognition gives its result only after release(): check silence at a fixed interval, time out with an error if nothing was said, and end the recording automatically after a pause once speech is done.
+            // Timing uses the summed intervals instead of the wall clock, so virtual time in tests can advance it too.
             var heardSpeech = false
             var loud = false
             val silence = if (session.live) null else launch {

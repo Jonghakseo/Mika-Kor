@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import androidx.activity.compose.BackHandler
@@ -70,8 +71,8 @@ internal suspend fun testDecisionConnection(model: DecisionModel): Boolean {
 fun JevSettingsScreen(settings: DecisionSettings, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var config by remember(settings) { mutableStateOf(settings.state.value) }
-    // 输入框里显示的是「从 Gemini 服务商借用的 Key」还是「用户手填的显式 Key」(见 [JevKeyInput])。
-    // 借用态下点保存/测试传空串,真正走「持久化空显式 Key + 运行时按 Gemini 密钥池轮换」。
+    // Whether the input field shows "a key borrowed from the Gemini provider" or "an explicit key typed by the user" (see [JevKeyInput]).
+    // In the borrowed state, Save/Test pass an empty string, which really takes the "persist an empty explicit key + rotate through the Gemini key pool at runtime" path.
     // Secrets deliberately stay out of rememberSaveable and the saved-state bundle.
     var keyInput by remember(settings) { mutableStateOf(JevKeyInput.atStart(settings)) }
     val key = keyInput.text
@@ -105,7 +106,7 @@ fun JevSettingsScreen(settings: DecisionSettings, onBack: () -> Unit) {
         onKey = { if (!busy) { keyInput = keyInput.typed(it); notice = null } },
         onPreset = { p ->
             if (!busy) {
-                // 切到 Google 预设且当前没有手填 Key 时,自动展示服务商的 Key 并回到借用态
+                // When switching to the Google preset with no hand-typed key, automatically show the provider's key and return to the borrowed state
                 keyInput = if (p == JevPreset.Google) {
                     JevKeyInput.onGooglePreset(keyInput, settings.storedGeminiApiKey(),
                         endpointChanged = p.endpoint != null && p.endpoint != config.endpoint)
@@ -133,7 +134,7 @@ fun JevSettingsScreen(settings: DecisionSettings, onBack: () -> Unit) {
                     try {
                         withContext(Dispatchers.IO) { settings.save(next, apiKey) }
                         config = settings.state.value
-                        // 存的就是空显式 Key 的 Google 预设:仍处于借用态,继续展示服务商的 Key
+                        // What was saved is the Google preset with an empty explicit key: still in the borrowed state, keep showing the provider's key
                         keyInput = JevKeyInput.afterSave(
                             savedExplicit = apiKey,
                             savedIsGoogle = JevPreset.of(config) == JevPreset.Google,

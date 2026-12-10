@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.vendors
 
 import com.wangzan101.mika.calls.OpenAiCallProtocol
@@ -19,9 +20,9 @@ import okhttp3.OkHttpClient
 import java.io.ByteArrayOutputStream
 
 /**
- * OpenAI 朗读走 Realtime(文字进、声音出):开一条 Realtime 连接,[OpenAiCallProtocol.speechSession] 设好声音和语速,
- * 每段文字发一次 [OpenAiCallProtocol.readAloud],把 `response.output_audio.delta` 的 24 kHz PCM 边收边交给播放。
- * 帧格式和通话共用 [OpenAiCallProtocol];[url] 是 [OpenAiCallProtocol.url] 拼好的连接地址。
+ * OpenAI read-aloud goes through Realtime (text in, audio out): open one Realtime connection, set the voice and speech rate with [OpenAiCallProtocol.speechSession],
+ * send one [OpenAiCallProtocol.readAloud] per piece of text, and hand the 24 kHz PCM of `response.output_audio.delta` to playback as it arrives.
+ * The frame format is shared with calls in [OpenAiCallProtocol]; [url] is the connection address built by [OpenAiCallProtocol.url].
  */
 internal class OpenAiRealtimeSpeechModel(
     override val name: String,
@@ -66,14 +67,14 @@ internal class OpenAiRealtimeSpeechModel(
     }
 
     private companion object {
-        /** 一次回复念的字数;太长的回复会被输出上限截断,按句切开分几次念。 */
+        /** Number of characters read per response; overly long responses would be cut off by the output limit, so they are split by sentence and read in several parts. */
         const val PIECE_CHARS = 1000
-        /** 两帧之间最多等多久。 */
+        /** Longest wait between two frames. */
         const val IDLE_MS = 30_000L
     }
 }
 
-/** Realtime 朗读收到的服务端事件:只认音频片段、回复结束和报错,其它(会话、文字稿)跳过。 */
+/** Server events received by Realtime read-aloud: only audio chunks, response done and errors are recognized; everything else (session, transcript) is skipped. */
 internal object OpenAiRealtimeSpeech {
     sealed interface Event {
         class Audio(val pcm: ByteArray) : Event
@@ -90,7 +91,7 @@ internal object OpenAiRealtimeSpeech {
             )
             "response.done" -> {
                 val response = frame["response"] as? JsonObject
-                // incomplete:念到输出上限停了,已收到的照播
+                // incomplete: stopped at the output limit while reading; what was received is still played
                 if (response?.string("status") in setOf("completed", "incomplete")) Event.Done
                 else throw error((response?.get("status_details") as? JsonObject)?.get("error") as? JsonObject)
             }

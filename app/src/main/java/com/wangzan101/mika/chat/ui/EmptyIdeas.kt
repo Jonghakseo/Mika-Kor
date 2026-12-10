@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import android.content.Context
@@ -24,18 +25,18 @@ import com.wangzan101.mika.settings.RecommendedTask
 import com.wangzan101.mika.ui.theme.MikaIcons
 
 /**
- * 一条空对话里的示例:点了把 [task] 的提示词填进输入框;[app] 是手机上对应 App 的图标,
- * 没有时看 [site](网站自带的标志),再没有用 [fallback]。
+ * An example in an empty conversation: tapping it fills the composer with the prompt of [task]; [app] is the icon of the matching app on the phone,
+ * and without it [site] (the website's own logo) is used, and without that [fallback].
  */
 internal data class Idea(val task: RecommendedTask, val app: ImageBitmap?, val fallback: ImageVector, val site: Int? = null, val blurb: String? = null)
 
-/** 星云里的一个点:图标、从图标取的主色;[idea] 是它的门面示例,有的才会被光线打到,只做背景的为空。 */
+/** A point in the nebula: icon and the main color taken from it; [idea] is its showcase example, only points with one are hit by the light beams, and it is null for background-only points. */
 internal data class NebulaApp(val key: String, val icon: ImageBitmap, val tint: Color, val idea: Idea?)
 
-/** 推广:固定排在问候下面那条的最前面。[appKey] 是星云里对应的点,没有(比如「分享 Mika」)就不放光线。 */
+/** Promotion: always placed first in the row under the greeting. [appKey] is the matching point in the nebula; without one (such as "Share Mika") no light beam is drawn. */
 internal data class Promo(val id: String, val idea: Idea, val appKey: String?)
 
-/** 内置的灵感示例:文字 + 用哪类系统动作找到接它的 App。找不到 App 的不显示。 */
+/** Built-in idea examples: text + which kind of system action finds the app that handles it. Examples with no app found are not shown. */
 private class Seed(val id: String, val text: Int, val intent: () -> Intent, val fallback: ImageVector)
 
 private val seeds = listOf(
@@ -50,22 +51,22 @@ private val seeds = listOf(
     Seed("meeting", R.string.chat_idea_meeting, { Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR) }, MikaIcons.Calendar),
 )
 
-/** 案例库里手机装了的少于这么多条,就拿系统动作的示例补上。 */
+/** When fewer than this many entries in the example library are installed on the phone, fill up with the system action examples. */
 private const val MIN_LIBRARY = 8
 
-/** 星云里最多放这么多个点;再多挤不下。 */
+/** At most this many points in the nebula; more do not fit. */
 internal const val NEBULA_MAX = 24
 
 private const val ICON_PX = 128
 
 /**
- * 空对话的内容:星云里的点、问候下面那条最先出的推广。
- * 星云按先后放:推广对应的 App → 有门面示例的 → 案例库里其他装了的 → 名单里的常见 App(只做背景)。
+ * Contents of an empty conversation: the points in the nebula and the promotions shown first in the row under the greeting.
+ * The nebula is filled in order: apps matching promotions → ones with a showcase example → other installed ones from the example library → common apps from the list (background only).
  */
 internal data class EmptyIdeas(val apps: List<NebulaApp>, val promos: List<Promo>)
 
 
-/** 用户点过的推广记在这里,以后不再排在最前面。 */
+/** Promotions the user tapped are recorded here and no longer placed first. */
 internal object PromoSeen {
     private const val PREFS = "chat_empty_state"
     private const val KEY = "promos_done"
@@ -76,7 +77,7 @@ internal object PromoSeen {
     }
 }
 
-/** 读 PackageManager、画图标,放在后台线程调用。 */
+/** Reads PackageManager and draws icons; call it on a background thread. */
 internal fun loadEmptyIdeas(context: Context, random: Random): EmptyIdeas {
     val pm = context.packageManager
     fun iconOf(pkg: String): ImageBitmap? = icons.getOrPut(pkg) {
@@ -95,7 +96,7 @@ internal fun loadEmptyIdeas(context: Context, random: Random): EmptyIdeas {
         else if (old.idea == null && idea != null) nodes[key] = old.copy(idea = idea)
     }
 
-    // 推广:网页那条用 GitHub 标志当星云里的一个点;关注博主看小红书(海外是 X);群聊看微信;分享没有对应的点
+    // Promotions: the web one uses the GitHub logo as its point in the nebula; following the creator uses Xiaohongshu (X outside China); the group chat uses WeChat; sharing has no matching point
     val zh = uiLocale().language == "zh"
     val promos = ChatCopy.promos.mapIndexedNotNull { i, p ->
         val task = RecommendedTask("promo-$i", p.title, p.prompt)
@@ -135,14 +136,14 @@ internal fun loadEmptyIdeas(context: Context, random: Random): EmptyIdeas {
 }
 
 /**
- * 把 App 图标画成一张铺满的方图,星云里统一裁成同一种圆角。
- * 自适应图标直接画前景和背景两层(外圈本来就是给系统裁形状用的,裁掉);老式图标去掉四周的透明留白。
+ * Draws an app icon as a full square image; the nebula clips them all to the same rounded corners.
+ * Adaptive icons draw the foreground and background layers directly (the outer ring is there for the system to clip shapes, so it is cut off); legacy icons have the transparent margins around them removed.
  */
 private fun renderIcon(d: android.graphics.drawable.Drawable): Bitmap {
     val bmp = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bmp)
     if (d is android.graphics.drawable.AdaptiveIconDrawable && (d.background != null || d.foreground != null)) {
-        // 两层是 108dp,能看见的是中间 72dp:每边多出 18/72 = 25%
+        // The two layers are 108dp and the visible part is the middle 72dp: each side has an extra 18/72 = 25%
         val pad = ICON_PX / 4
         listOf(d.background, d.foreground).forEach { layer ->
             layer ?: return@forEach
@@ -165,10 +166,10 @@ private fun renderIcon(d: android.graphics.drawable.Drawable): Bitmap {
     return bmp
 }
 
-/** Mika 自己(以及开发版、测试版)不进星云,中间已经是它了。 */
+/** Mika itself (and the dev and test builds) does not go into the nebula; it is already in the middle. */
 private fun isOwn(context: Context, pkg: String) = pkg == context.packageName || pkg.startsWith("com.wangzan101.mika")
 
-/** 网站标志画成一块深色底的方图标,和 App 图标一起放进星云。 */
+/** Draws a website logo as a square icon on a dark background, placed in the nebula together with app icons. */
 private fun siteTile(context: Context, res: Int): ImageBitmap = icons.getOrPut("site:$res") {
     val bmp = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bmp)
@@ -180,7 +181,7 @@ private fun siteTile(context: Context, res: Int): ImageBitmap = icons.getOrPut("
     bmp.asImageBitmap()
 }
 
-/** 光线、光晕用的颜色:网站标志用固定的品牌色,App 从图标里取。 */
+/** Color for the light beams and glow: website logos use a fixed brand color, apps take it from the icon. */
 private fun tintOf(key: String, icon: ImageBitmap): Color = when (key) {
     "site:github" -> Color(0xFF2F81F7)
     "site:x" -> Color(0xFF8A8A8A)
@@ -192,8 +193,8 @@ private fun tintOf(key: String, icon: ImageBitmap): Color = when (key) {
 }
 
 /**
- * 图标的主色:取够鲜艳的像素平均;鲜艳的太少(黑白图标)就用全部不透明像素的平均。
- * 结果太暗时提亮一点,免得光线在深色底上看不见。
+ * Main color of an icon: the average of sufficiently vivid pixels; if too few are vivid (black-and-white icons), the average of all opaque pixels.
+ * If the result is too dark it is brightened a little, so the light beams stay visible on a dark background.
  */
 internal fun dominantColor(argb: IntArray): Int {
     fun ch(px: Int) = intArrayOf((px shr 16) and 0xFF, (px shr 8) and 0xFF, px and 0xFF)
@@ -211,7 +212,7 @@ internal fun dominantColor(argb: IntArray): Int {
     return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
 }
 
-/** 已经画好的 App 图标,按包名;App 换了图标要等进程重启才更新,够用。 */
+/** App icons already drawn, by package name; when an app changes its icon it updates only after the process restarts, which is good enough. */
 private val icons = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
 
 private fun fallbackFor(kind: ChatCopy.ExampleKind): ImageVector = when (kind) {

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import android.accounts.AccountManager
@@ -28,62 +29,62 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * 「App 被开到用户主屏上」的整块处理:动作前后盯梢主屏冒出来的任务,把开到主屏上的 App 挪回 Mika 的屏,
- * 或等用户在主屏上选完/亲手处理完。共享 [AndroidScreen] 的字段与方法经 [screen] 后向引用访问。
+ * All of the handling for "an app opened on the user's main screen": watches tasks that pop up on the main screen around an action, moves apps opened on the main screen back to Mika's screen,
+ * or waits for the user to finish choosing/handling things by hand on the main screen. Shared fields and methods of [AndroidScreen] are accessed through the back-reference [screen].
  */
 internal class ScreenSpill(private val screen: AndroidScreen) {
 
-    /** 一次动作的盯梢:[since] 开始的时刻,[topBefore] 那时主屏最上面的任务,[agentTopBefore] 那时 Mika 屏上最上面的任务,
-     * [userActiveBefore] 动作开始前用户刚在主屏上动过手。 */
+    /** Watch for one action: [since] is when it started, [topBefore] the task on top of the main screen then, [agentTopBefore] the task on top of Mika's screen then,
+     * [userActiveBefore]: the user had just touched the main screen before the action started. */
     internal class Watch(val since: Long, val topBefore: Int, val agentTopBefore: Int, val userActiveBefore: Boolean)
 
-    /** 挪回来的 App 和(系统问打开哪一个时)认出的选项。 */
+    /** The app moved back and (when the system asks which one to open) the recognized options. */
     internal class Spill(val opened: OpenedElsewhere, val chooser: LaunchChoice?)
 
-    /** 最近一次动作的盯梢;过了 [AndroidScreen.SPILL_WINDOW_MS] 清掉。 */
+    /** Watch for the latest action; cleared after [AndroidScreen.SPILL_WINDOW_MS]. */
     @Volatile internal var watch: Watch? = null
 
-    /** 已经判过的记录到哪个时刻:同一条不判两次。 */
+    /** Up to which time records have been judged: the same one is not judged twice. */
     @Volatile internal var consumed = 0L
 
-    /** 从用户主屏挪回 Mika 屏上的任务,和从它们里面打开的:它们在最上面算目标 App 打开的,不算被切走。 */
+    /** Tasks moved back from the user's main screen to Mika's screen, and those opened from within them: when on top they count as opened by the target app, not as switched away. */
     internal val adopted: MutableSet<Int> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     internal val _userPick = MutableStateFlow<AndroidScreen.UserPick?>(null)
-    /** 正等着用户在主屏上选;任务据此停住,胶囊上请用户选一下。 */
+    /** Waiting for the user to choose on the main screen; the task pauses on it, and the capsule asks the user to make a choice. */
     internal val userPick: StateFlow<AndroidScreen.UserPick?> = _userPick.asStateFlow()
 
-    /** 等用户的那些事办完之后要告诉模型的,下一次读屏或动作时报出去。 */
+    /** What to tell the model once the things waiting on the user are done; reported on the next screen read or action. */
     @Volatile internal var pendingReport: Spill? = null
 
-    /** 用户在主屏上点东西的时刻和包(只在动作前后那一小段里记)。 */
+    /** Times and packages of the user's taps on the main screen (only recorded in the short span around an action). */
     internal val userTaps = java.util.concurrent.ConcurrentLinkedDeque<MainScreenSpill.Tap>()
 
-    /** 上一次动作开始时主屏交互计数;两次动作之间计数变了,说明用户在主屏上动过手(动作前的点按,时间点拿不到)。 */
+    /** Main screen interaction count when the previous action started; a change between two actions means the user touched the main screen (taps before an action, whose times can't be obtained). */
     @Volatile internal var lastInteractions = -1L
     internal val spillScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     @Volatile internal var tapWatch: Job? = null
     @Volatile internal var tapWatchUntil = 0L
 
-    /** 用户回主屏桌面的导航证据；桌面 App 按 HOME 解析，不写死。 */
+    /** Navigation evidence of the user going back to the home screen on the main screen; home screen apps are resolved via HOME, not hard-coded. */
     internal val homeApps: Set<String> by lazy {
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         runCatching { screen.a11y.packageManager.queryIntentActivities(home, 0).map { it.activityInfo.packageName } }.getOrDefault(emptyList()).toSet()
     }
 
-    /** 不算开到主屏上的:Mika 自己、桌面 App。 */
+    /** Not counted as opened on the main screen: Mika itself, home screen apps. */
     internal val notSpills: Set<String> by lazy { homeApps + screen.a11y.packageName }
 
-    /** 用户自己打开 App 的系统入口:桌面、系统界面(通知栏、最近任务)。 */
+    /** System entry points where the user opens apps themselves: the home screen, the system UI (notification shade, recents). */
     internal val launchSurfaces: Set<String> by lazy { homeApps + "com.android.systemui" }
 
-    /** 系统记的最后一次启动是不是用户从系统入口打开 [pkg]([MainScreenSpill.userLaunched]);读不到算不是。 */
+    /** Whether the last start recorded by the system is the user opening [pkg] from a system entry point ([MainScreenSpill.userLaunched]); counts as no when it can't be read. */
     internal fun userLaunched(pkg: String): Boolean {
         val dump = runCatching { screen.shell.runCommand("dumpsys activity starter").getString("output") }.getOrNull() ?: return false
         return MainScreenSpill.userLaunched(pkg, MainScreenSpill.lastStart(dump), launchSurfaces)
     }
 
-    /** 动作之前:请内置助手盯着主屏,记下此刻两块屏最上面的任务;没有屏、接管中或助手不支持时为 null(不盯)。 */
+    /** Before an action: ask the built-in helper to watch the main screen and record the top tasks of both screens right now; null (no watch) when there is no display, during takeover, or when the helper doesn't support it. */
     internal fun armSpillWatch(): Watch? {
         if (!screen.hasDisplay || screen.handedOver()) return null
         val count = ScreenAccessibility.mainInteractionCount()
@@ -96,7 +97,7 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         return Watch(since, top, agentTop, userActiveBefore).also { watch = it }
     }
 
-    /** 盯梢期间记下用户在主屏上的点按(Mika 自己的浮层不算);到期自己停。 */
+    /** Records the user's taps on the main screen during the watch (Mika's own overlays do not count); stops by itself when due. */
     internal fun watchUserTaps(until: Long) {
         tapWatchUntil = maxOf(tapWatchUntil, until)
         if (tapWatch?.isActive == true) return
@@ -105,10 +106,10 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
                 screen.a11y.eventsFor(Display.DEFAULT_DISPLAY).collect { e ->
                     val systemTouch = e.eventType == AccessibilityEvent.TYPE_TOUCH_INTERACTION_START
                     if (MainScreenSpill.isUserTap(e.eventType) &&
-                        // Mika 浮层自己的控件点击不是用户打开了别的 App;系统触摸事件没有这种包名歧义
+                        // A click on a control of Mika's own overlay is not the user opening another app; system touch events don't have this package name ambiguity
                         (systemTouch || e.packageName?.toString() != screen.a11y.packageName)
                     ) {
-                        // 系统触摸事件带有真实发生时刻;通知栏、桌面等不发控件点击事件的入口也不能漏掉
+                        // System touch events carry the real time they happened; entry points that send no view click events, such as the notification shade and home screen, must not be missed either
                         val at = if (systemTouch) e.eventTime else SystemClock.uptimeMillis()
                         userTaps.addLast(MainScreenSpill.Tap(at, e.packageName?.toString()))
                         while (userTaps.size > AndroidScreen.MAX_USER_TAPS) userTaps.pollFirst()
@@ -125,8 +126,8 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * 动作之后:问内置助手这次动作开始后主屏冒出来的任务,按 [MainScreenSpill] 判;开到主屏上的挪回 Mika 的屏,
-     * 开在用户正用着的 App 里的只报不动。没有为 null。
+     * After an action: ask the built-in helper which tasks popped up on the main screen since this action started, and judge by [MainScreenSpill]; those opened on the main screen are moved back to Mika's screen,
+     * those opened inside the app the user is using are only reported, not moved. null if none.
      */
     internal suspend fun takeSpill(w: Watch?, userActiveBefore: Boolean = w?.userActiveBefore == true): Spill? {
         if (w == null || screen.handedOver()) return null
@@ -137,15 +138,15 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         for (v in MainScreenSpill.decide(arrivals, w.since, AndroidScreen.SPILL_WINDOW_MS, w.topBefore, notSpills, userTaps.toList(), homeApps, userActiveBefore)) {
             val a = v.arrival
             val pkg = a.packageName ?: continue
-            // 用户自己从桌面、通知栏打开的不是这次动作开的,不挪也不报
+            // One the user opened from the home screen or notification shade was not opened by this action; neither move nor report it
             if (v is MainScreenSpill.PullBack && userLaunched(pkg)) {
                 Log.i(AndroidScreen.TAG, "task ${a.taskId} ($pkg) was opened by the user from a launch surface; leaving it on the main screen")
                 continue
             }
-            // 开到用户主屏上的不在应用访问边界看的那块屏上:被禁用的不挪、不读
+            // What opened on the user's main screen is not on the screen the app access boundary looks at: blocked apps are neither moved nor read
             screen.appAccess.current().denial(pkg)?.let { throw it }
             last = when (v) {
-                // 系统问打开哪一个的先按选择框处理;要用户亲手处理的弹窗(登录验证、账号确认一类)留在主屏,不挪到 Mika 的屏上
+                // When the system asks which one to open, handle it as a chooser first; popups the user must handle by hand (sign-in verification, account confirmation and the like) stay on the main screen and are not moved to Mika's screen
                 is MainScreenSpill.PullBack -> leaveForUser(a, pkg, w) ?: leavePopup(a, pkg) ?: pullBack(a, pkg) ?: last
                 is MainScreenSpill.InUse -> Spill(OpenedElsewhere(pkg, screen.appLabel(pkg), pulledBack = false, inProfile = inProfileOf(pkg, a.userId)), null)
             }
@@ -155,14 +156,14 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * 上一次动作的盯梢还没过期时再问一次(那个动作过了一会儿才开出来的);过期了就清掉。
-     * 用户在主屏上选完、处理完之后要说的,先说这个。
+     * While the previous action's watch has not expired, ask once more (for things that action opened only after a while); once expired, clear it.
+     * What needs saying after the user finishes choosing or handling things on the main screen is said first.
      */
     internal suspend fun lateSpill(): Spill? {
         pendingReport?.let { pendingReport = null; return it }
         val w = watch ?: return null
-        // 动作结束到下一次读屏/动作之间用户又动了主屏时,不能沿用动作前冻结的 userActiveBefore=false 把用户刚开的 App 拉走;
-        // 这里不推进 lastInteractions,免得吃掉紧接着 armSpillWatch 对下一次动作的判断。
+        // When the user touched the main screen again between the end of the action and the next screen read/action, the userActiveBefore=false frozen before the action must not be reused to pull away an app the user just opened;
+        // lastInteractions is not advanced here, so that the judgment armSpillWatch makes right after for the next action is not swallowed.
         val userActive = MainScreenSpill.userActive(w.userActiveBefore, lastInteractions, ScreenAccessibility.mainInteractionCount())
         val spill = takeSpill(w, userActive)
         if (SystemClock.uptimeMillis() > w.since + AndroidScreen.SPILL_WINDOW_MS) watch = null
@@ -170,15 +171,15 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * 冒到主屏上的是要用户亲手处理的弹窗(登录验证、账号确认、付款确认一类):不挪,留在用户屏上。
-     * 判据:系统账号登录服务(登记了账号认证器、没有桌面图标的包)的页面,顶层窗口不是整屏(对话框、底部弹层),窗口里有密码框,或页面本身不进最近任务(excludeFromRecents)。
-     * 这类窗口挪到 Mika 的屏上就从用户眼前消失,用户也就没法在主屏上点确认。不是为 null。
-     * noHistory 不算:很多 App 的开屏页带着它,算进来就把普通 App 当成了弹窗。
+     * What popped up on the main screen is a popup the user must handle by hand (sign-in verification, account confirmation, payment confirmation and the like): do not move it; leave it on the user's screen.
+     * Criteria: a page of a system account sign-in service (a package that registered an account authenticator and has no home screen icon), a top-level window that is not full-screen (dialog, bottom sheet), a password field in the window, or the page itself being excluded from recents (excludeFromRecents).
+     * Moved to Mika's screen, such a window would disappear from in front of the user, and the user could not tap confirm on the main screen. null otherwise.
+     * noHistory does not count: many apps' splash pages carry it, and counting it would treat ordinary apps as popups.
      */
     internal suspend fun leavePopup(a: MainScreenSpill.Arrival, pkg: String): Spill? =
         if (needsUserWindow(a, pkg)) popup(a, pkg) else null
 
-    /** 主屏上这个任务的顶层窗口是不是一个要用户亲手处理的弹窗(见 [leavePopup])。最多多等两次 [AndroidScreen.POPUP_SETTLE_MS]。 */
+    /** Whether the top-level window of this task on the main screen is a popup the user must handle by hand (see [leavePopup]). Waits at most two extra [AndroidScreen.POPUP_SETTLE_MS]. */
     internal suspend fun needsUserWindow(a: MainScreenSpill.Arrival, pkg: String): Boolean {
         if (isAuthenticatorUi(pkg)) return true
         val activity = a.topActivity?.let {
@@ -186,7 +187,7 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         }
         if (activity != null && activity.flags and ActivityInfo.FLAG_EXCLUDE_FROM_RECENTS != 0) return true
         val metrics = screen.a11y.resources.displayMetrics
-        // 刚冒出来的窗口可能还在开场动画里(画得比整屏小),等它停稳再看一次,免得把普通 App 当成弹窗
+        // A window that just popped up may still be in its opening animation (drawn smaller than the full screen); look again once it settles, so that an ordinary app isn't taken for a popup
         var window = topWindowOf(pkg)
         if (window == null) {
             delay(AndroidScreen.POPUP_SETTLE_MS)
@@ -205,22 +206,22 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         ScreenReader.contentWindows(screen.a11y.windowsOn(Display.DEFAULT_DISPLAY)).firstOrNull { it.root?.packageName?.toString() == pkg }
 
     /**
-     * 这个包是不是系统的账号登录服务:登记了账号认证器(AccountManager.authenticatorTypes,平台数据),自己又没有桌面图标
-     * (没有 LAUNCHER 入口)。这种包没有自己的首页,冒到主屏上的只会是加账号、登录、验证、验证码一类页面,本身就是用户的事,
-     * 整屏、没有密码框也不能挪到 Mika 的屏上。有桌面图标的认证器包(同步联系人的聊天 App、邮箱 App 等)不算,
-     * 它们的会话、分享、写信页照常挪回。认证器表每次现读:新装的认证器也认得出,这一步只在有页面冒到主屏时才走。
+     * Whether this package is a system account sign-in service: it registered an account authenticator (AccountManager.authenticatorTypes, platform data) and has no home screen icon of its own
+     * (no LAUNCHER entry). Such a package has no home page of its own; what it brings up on the main screen can only be pages for adding an account, signing in, verifying or verification codes, which are the user's business by nature;
+     * even full-screen and without a password field they must not be moved to Mika's screen. Authenticator packages with a home screen icon (chat apps that sync contacts, email apps, etc.) do not count;
+     * their conversation, share and compose pages are moved back as usual. The authenticator table is read fresh each time, so newly installed authenticators are recognized too; this step only runs when a page pops up on the main screen.
      */
     internal fun isAuthenticatorUi(pkg: String): Boolean {
         val authenticators = runCatching { AccountManager.get(screen.a11y).authenticatorTypes.mapNotNull { it.packageName }.toSet() }
             .getOrDefault(emptySet())
         if (pkg !in authenticators) return false
-        // 有桌面图标的包对 Mika 一定看得见(清单里查了 LAUNCHER);查不到才算没有
+        // A package with a home screen icon is always visible to Mika (LAUNCHER is queried in the manifest); it only counts as having none when the query finds nothing
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg)
         val hasLauncher = runCatching { screen.a11y.packageManager.queryIntentActivities(launcher, 0).isNotEmpty() }.getOrDefault(true)
         return MainScreenSpill.authenticatorUi(pkg, authenticators, hasLauncher)
     }
 
-    /** 窗口没有遮住整块屏:对话框、底部弹层、悬浮窗一类。 */
+    /** The window does not cover the whole screen: a dialog, bottom sheet, floating window and the like. */
     internal fun isNarrow(window: AccessibilityWindowInfo, metrics: android.util.DisplayMetrics): Boolean {
         val bounds = Rect()
         window.getBoundsInScreen(bounds)
@@ -231,8 +232,8 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         Spill(OpenedElsewhere(pkg, screen.appLabel(pkg), pulledBack = false, inProfile = inProfileOf(pkg, a.userId), needsUser = true), null)
 
     /**
-     * 开到主屏上的是系统问「用哪一个打开」的窗口(系统的选择器,或系统包的窗口里的选项对得上装了两份的 App;
-     * 各系统的选择框不一定是原版那个):不挪,留给用户在自己屏上选,记下来让任务等着。不是为 null。
+     * What opened on the main screen is a system window asking "which app to open with" (the system chooser, or a system package window whose options match an app installed twice;
+     * each system's chooser is not necessarily the stock one): do not move it; leave it for the user to choose on their own screen, and record it so the task waits. null otherwise.
      */
     internal suspend fun leaveForUser(a: MainScreenSpill.Arrival, pkg: String, w: Watch): Spill? {
         val system = screen.isSystemPackage(pkg)
@@ -243,14 +244,14 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         return Spill(OpenedElsewhere(pkg, app, pulledBack = false, picker = true), choice)
     }
 
-    /** 把开到主屏上的任务挪到 Mika 的屏(只挪,不替它重新打开),等它到最上面;挪不动为 null。 */
+    /** Moves the task opened on the main screen to Mika's screen (only moves it, does not reopen it on its behalf) and waits for it to reach the top; null if it can't be moved. */
     internal suspend fun pullBack(a: MainScreenSpill.Arrival, pkg: String, byUser: Boolean = false): Spill? {
         if (!runCatching { screen.shell.moveTask(a.taskId, screen.displayId) }.getOrDefault(false)) {
             Log.w(AndroidScreen.TAG, "could not move task ${a.taskId} ($pkg) from the main screen")
             return null
         }
         adopted += a.taskId
-        // 事先不知道会开出哪个 App:挪回来后再占;占不到也不撤回
+        // It is not known beforehand which app will open: reserve it after moving it back; if it can't be reserved, the move is not undone
         if (screen.checkOtherTasks) screen.reserve(pkg)
         val deadline = SystemClock.uptimeMillis() + AndroidScreen.LAUNCH_WAIT_MS
         while (runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1) != a.taskId && SystemClock.uptimeMillis() < deadline) delay(AndroidScreen.POLL_MS)
@@ -260,8 +261,8 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * 主屏上这个系统包的窗口是不是在问打开哪一个:事先不知道是为哪个 App 问的,拿装了两份的 App 的名字去对窗口里的选项
-     * (同一个 App 装了两份正是会这样问的情形);只读这个系统窗口,对不上为 null。
+     * Whether this system package's window on the main screen is asking which one to open: it is not known beforehand which app it is asking for, so match the names of apps installed twice against the options in the window
+     * (the same app installed twice is exactly when this question comes up); only reads this system window; null if nothing matches.
      */
     internal suspend fun mainChooser(pkg: String): LaunchChoice? {
         val w = ScreenReader.contentWindows(screen.a11y.windowsOn(Display.DEFAULT_DISPLAY)).firstOrNull { it.root?.packageName?.toString() == pkg } ?: return null
@@ -274,9 +275,9 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * 任务在下一个改动屏幕的动作前调:等用户在主屏上选完(选之前一直盯着主屏)。选完后,开到主屏上的普通页面挪回 Mika 的屏
-     * (只挪,打开它的仍是原来那个 App);要用户亲手处理的(要输密码、窗口读不到,像付款、指纹)留在主屏,返回 [AndroidScreen.PickResult.NeedsUser];
-     * 开在了 Mika 屏上的一并算进来;用户把问题关了就照实说。没在等时为 null。
+     * Called by the task before the next action that changes the screen: waits for the user to finish choosing on the main screen (watching the main screen until then). After the choice, an ordinary page opened on the main screen is moved back to Mika's screen
+     * (only moved; what opened it is still the original app); one the user must handle by hand (password entry, unreadable window, such as payment or fingerprint) stays on the main screen and returns [AndroidScreen.PickResult.NeedsUser];
+     * one that opened on Mika's screen is counted in too; if the user closed the question, say so truthfully. null when not waiting.
      */
     suspend fun awaitUserPick(): AndroidScreen.PickResult? = withContext(Dispatchers.IO) {
         val p = _userPick.value ?: return@withContext null
@@ -300,7 +301,7 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
                     pendingReport = pullBack(opened, pkg)
                     return@withContext AndroidScreen.PickResult.Settled
                 }
-                // 选中的 App 开在了 Mika 的屏上(从那边打开的)
+                // The chosen app opened on Mika's screen (opened from over there)
                 val top = runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)
                 if (top >= 0 && top != p.agentTop && top !in adopted) {
                     adopted += top
@@ -320,7 +321,7 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         }
     }
 
-    /** 用户处理完([AndroidScreen.PickResult.NeedsUser])点了继续:它还在主屏上就挪回 Mika 的屏接着做,已经关了就照实说。 */
+    /** The user finished handling it ([AndroidScreen.PickResult.NeedsUser]) and tapped continue: if it is still on the main screen, move it back to Mika's screen and carry on; if it is already closed, say so truthfully. */
     suspend fun afterUserStep(r: AndroidScreen.PickResult.NeedsUser) = withContext(Dispatchers.IO) {
         val still = runCatching { screen.shell.displayOfTask(r.taskId) }.getOrDefault(-1) == Display.DEFAULT_DISPLAY
         val moved = if (still) pullBack(MainScreenSpill.Arrival(r.taskId, r.packageName, r.userId, 0, Display.DEFAULT_DISPLAY, false, true, Display.DEFAULT_DISPLAY), r.packageName, byUser = true) else null
@@ -328,13 +329,13 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * 主屏上这个 App 的窗口要用户亲手处理:有密码框,或树里读不出东西而截主屏时系统报防截屏窗口(截到的画面不留,马上丢掉)。
-     * 只看有没有,不读里面写了什么。
+     * This app's window on the main screen needs the user to handle it by hand: it has a password field, or nothing can be read from the tree and the system reports a screenshot-protected window when capturing the main screen (the captured image is not kept; it is discarded at once).
+     * Only checks whether these exist, not what is written inside.
      */
     internal suspend fun needsUser(pkg: String): Boolean {
-        // 读的是用户主屏上的窗口,应用访问边界看不到:被禁用的不读
+        // This reads windows on the user's main screen, which the app access boundary can't see: blocked apps are not read
         screen.appAccess.current().denial(pkg)?.let { throw it }
-        // 刚上来的窗口要一会儿才读得到:读得到内容(或看到密码框)就下结论,到时限还读不到再看是不是防截屏
+        // A window that just came up takes a moment before it can be read: once content can be read (or a password field is seen), decide; if it is still unreadable at the time limit, check whether it is screenshot-protected
         val deadline = SystemClock.uptimeMillis() + AndroidScreen.PICK_READ_MS
         while (true) {
             val mine = ScreenReader.contentWindows(screen.a11y.windowsOn(Display.DEFAULT_DISPLAY)).filter { it.root?.packageName?.toString() == pkg }
@@ -351,8 +352,8 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * 动作之前 Mika 屏上最上面的是挪回来的任务(或从它里面打开的),动作之后最上面换成了另一个任务:
-     * 这个也是那条路上打开的,一并算进来。装了两份的 App 报开的是哪一份。
+     * Before the action the top of Mika's screen was a moved-back task (or one opened from within it), and after the action the top changed to another task:
+     * this one was opened along the same path too, and is counted in. For apps installed twice, report which copy was opened.
      */
     internal suspend fun adoptFromAdopted(w: Watch?): String? {
         if (w == null || w.agentTopBefore !in adopted) return null
@@ -363,7 +364,7 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         return inProfileOf(pkg, runCatching { screen.shell.userOfTask(top) }.getOrDefault(-1))
     }
 
-    /** 装了两份的 App 开的是哪一份:和 Mika 同一个用户的是本来那份;只装了一份或看不出为 null。 */
+    /** Which copy of an app installed twice was opened: the one in the same user as Mika is the original copy; null when only one copy is installed or it can't be told. */
     internal suspend fun inProfileOf(pkg: String, userId: Int): String? {
         if (userId < 0 || pkg !in screen.otherProfiles()) return null
         return if (userId == AndroidScreen.myUser) OpenedElsewhere.MAIN_PROFILE else OpenedElsewhere.OTHER_PROFILE

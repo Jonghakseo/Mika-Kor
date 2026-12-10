@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui.models
 
 import com.wangzan101.mika.R
@@ -51,7 +52,7 @@ internal fun hasModelContextControl(ui: ModelSetupUi, role: ModelRole): Boolean 
 internal fun ModelContextControl(ui: ModelSetupUi, role: ModelRole,
     onSave: (String, ModelContextSettings) -> Boolean, modifier: Modifier = Modifier,
 ) {
-    // 具体模型和组都能设;组先给排在最前的成员,成员级设置在组编辑页
+    // Both specific models and groups can be set; for a group, its first member is set; member-level settings are on the group editor page
     if (ui.roles[role] !is RoleChoice.Model && ui.roles[role] !is RoleChoice.Group) return
     val cfg = ui.configFor(role) ?: return
     val saved = ui.providerOf(cfg)?.contextSettings?.get(cfg.model) ?: ModelContextSettings()
@@ -63,7 +64,7 @@ internal fun ModelContextControl(ui: ModelSetupUi, role: ModelRole,
     }
 }
 
-/** 一个模型配置的上下文窗口/压缩触发点;用途页和组编辑页共用。[onSave] 返回 false 时留在对话框上说明。 */
+/** Context window / compaction trigger point for one model config; shared by the role page and the group editor page. When [onSave] returns false, stay on the dialog and explain. */
 @Composable
 internal fun ModelContextDialog(
     cfg: ProviderConfig, saved: ModelContextSettings, tagPrefix: String,
@@ -90,7 +91,7 @@ internal fun ModelContextDialog(
             val c = MikaTheme.colors
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("${cfg.model} · ${stringResource(R.string.model_context_note)}", style = MikaType.Hint, color = c.ink3)
-                // 三个数一组放在浅底块里,和设置页的输入行同一套;留空用自动值,占位里写着自动值是多少
+                // The three numbers sit together in a light block, same style as the settings page input rows; blank uses the automatic value, and the placeholder shows what that value is
                 Column(Modifier.fillMaxWidth().clip(MikaShapes.Button).background(c.fill)) {
                     InputRow(stringResource(R.string.model_context_window), window, { window = it; saveFailed = false },
                         modelWindow.toString(), first = true, keyboard = KeyboardType.Number,
@@ -125,7 +126,7 @@ internal fun ModelContextDialog(
     )
 }
 
-/** 模型的能力标签;[accent] 为假时一律中性色(列表行里强调色留给「在用」的胶囊)。 */
+/** A model's capability tags; when [accent] is false always neutral (in list rows the accent color is reserved for the "In use" chip). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun Tags(o: ModelOption, forVision: Boolean = false, accent: Boolean = true) {

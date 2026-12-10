@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.setup
 
 import android.content.Context
@@ -10,12 +11,12 @@ import com.wangzan101.mika.core.device.shell.PhoneSetupFlow
 import com.wangzan101.mika.settings.MikaPause
 import com.wangzan101.mika.ui.MainActivity
 
-/** 自动协助的结果:[Done] 做完或不用做;[Stopped] 用户暂停、离开了设置或无障碍断了,没去点;[Failed] 点到一半没找到要点的地方。 */
+/** Result of automatic assistance: [Done] finished or nothing to do; [Stopped] the user paused, left Settings or accessibility dropped, so nothing was tapped; [Failed] halfway through, the place to tap wasn't found. */
 internal enum class AssistOutcome { Done, Stopped, Failed }
 
 /**
- * 用户点了一次自动协助:替用户点开开发者选项、USB 调试和配对窗口,系统弹出的确认仍由用户自己点。
- * 中途没成([AssistOutcome.Failed])时,如果还停在系统设置里,就把 Mika 叫回前台,引导页退回手动步骤。
+ * The user tapped automatic assistance once: open Developer options, USB debugging and the pairing window for the user; the confirmations the system pops up are still tapped by the user.
+ * When it doesn't succeed midway ([AssistOutcome.Failed]) and is still in system Settings, bring Mika back to the foreground and the setup guide falls back to the manual steps.
  */
 internal suspend fun runAssistedDeveloperSetup(
     phone: PhoneServices,

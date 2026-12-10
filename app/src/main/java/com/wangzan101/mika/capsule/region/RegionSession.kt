@@ -1,35 +1,36 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule.region
 
 import kotlinx.coroutines.Job
 
 /**
- * 正在进行的一次框选:跑着它的协程和铺在屏上的冻结帧窗口。冻结帧直接开在浮层宿主上,不归胶囊的几个窗口管,
- * 所以胶囊收起、拆掉(锁屏、熄屏、全屏 App、Mika 到前台、关胶囊、服务换了)时要由 [end] 一起关掉:
- * 取消协程走框选自己的收尾(恢复藏起的浮层、复位截屏标记),再关掉冻结帧。
+ * The region selection in progress: the coroutine running it and the frozen-frame window laid over the screen. The frozen frame opens directly on the overlay host and is not managed with the capsule's windows,
+ * so when the capsule collapses or is torn down (lock screen, screen off, full-screen app, Mika in the foreground, capsule turned off, service replaced) [end] has to close it too:
+ * cancelling the coroutine runs the selection's own wrap-up (restore the hidden overlays, reset the screenshot flag), then the frozen frame is closed.
  */
 internal class RegionSession {
     private var job: Job? = null
     private var close: (() -> Unit)? = null
 
-    /** 框选开始:记下跑着它的协程。 */
+    /** Selection started: record the coroutine running it. */
     fun begin(job: Job) {
         this.job = job
         close = null
     }
 
-    /** 冻结帧窗口开出来了:记下怎么关它。 */
+    /** The frozen-frame window is open: record how to close it. */
     fun attach(close: () -> Unit) {
         this.close = close
     }
 
-    /** 这次框选自己结束了(完成、取消或被 [end] 取消)。 */
+    /** This selection ended by itself (finished, cancelled, or cancelled by [end]). */
     fun finished(job: Job) {
         if (this.job !== job) return
         this.job = null
         close = null
     }
 
-    /** 胶囊收起或拆掉:取消还在进行的框选,关掉冻结帧。没有框选时什么都不做。 */
+    /** The capsule collapsed or was torn down: cancel any selection still in progress and close the frozen frame. Does nothing when there is no selection. */
     fun end() {
         val j = job
         val c = close

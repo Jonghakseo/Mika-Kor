@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.diag.MikaLog
@@ -44,8 +45,8 @@ import com.wangzan101.mika.task.TaskService.Companion.cancel
 import com.wangzan101.mika.task.TaskService.Companion.answer
 import com.wangzan101.mika.task.TaskService.Companion.describe
 
-// 任务服务:新任务开始、命名对话与运行启动
-/** 正在采集或暂停的示范里不开始任务，也不把排队项取走。 */
+// Task service: starting new tasks, naming conversations and launching runs
+/** During a demonstration being captured or paused, no task is started and no queued item is taken. */
 internal fun TaskService.teachingBlocks(): Boolean {
     val app = application as? com.wangzan101.mika.MikaApp ?: return false
     return app.teachReady && app.teach.blocksTasks()
@@ -78,7 +79,7 @@ internal fun TaskService.begin(newGoal: String, requestedConversation: String?,
         }
         return
     }
-    // 同一对话里正在执行或排队的任务收到新原话时，交给它的 Inbox。
+    // When a task running or queued in the same conversation receives new words from the user, they go to its Inbox.
     requestedConversation?.let(center::byConversation)?.let { existing ->
         if (provenance.origin == RunOrigin.Ui) {
             if (messageId != null) existing.steer(newGoal, messageId) else existing.steer(newGoal)
@@ -86,8 +87,8 @@ internal fun TaskService.begin(newGoal: String, requestedConversation: String?,
             return
         }
     }
-    // 插话到的时候那个任务已经收尾:作为这个对话的下一件事,不因服务还在收尾而丢掉。
-    // 走同一个持久队列:即使对话刚好空着,也先写盘再认领和开始。
+    // The task had already finished when the steer arrived: it becomes the next one for this conversation, and is not dropped because the service is still finishing.
+    // It goes through the same persistent queue: even if the conversation happens to be free, it is written to disk first, then claimed and started.
     if (messageId != null && requestedConversation != null) {
         val item = QueuedFollowUp(messageId, requestedConversation, newGoal, System.currentTimeMillis(), QueuedSource.Fallback,
             provenance = provenance, channelPeer = channelPeer, channelMessageId = channelMessageId)
@@ -105,14 +106,14 @@ internal fun TaskService.begin(newGoal: String, requestedConversation: String?,
         brief = brief, preauthorizedCallNumber = preauthorizedCallNumber, miniappScope = miniappScope, miniappFeed = miniappFeed)
 }
 
-/** 数据来源的 Run（[scope] 不为 null）给人看的那句，见 [TaskRun.feedTitle]；别的 Run 不读清单，为 null。 */
+/** The human-readable line for a data source Run ([scope] not null), see [TaskRun.feedTitle]; other Runs don't read the manifest and get null. */
 private fun TaskService.feedTitle(scope: String?, goal: String): String? = scope?.let {
     runCatching { com.wangzan101.mika.miniapp.MiniApps.get(this).feedRunTitle(it, goal) }.getOrNull()
 }
 
 /**
- * 活任务检查之后的公共部分:建/排一个任务。[followUp] 是排队里取出来的项(或引导 fallback):
- * 运行真正 `markRunning` 时才结束它的持久排队生命周期;这个对话刚好又有任务时,tryStart 会在同一个锁里把它放回队列。
+ * The common part after the live-task check: create/queue a task. [followUp] is the item taken from the queue (or the steer fallback):
+ * its persistent queue lifecycle ends only when the run really calls `markRunning`; if this conversation happens to have a task again, tryStart puts it back into the queue under the same lock.
  */
 internal fun TaskService.startNew(newGoal: String, requestedConversation: String?,
     provenance: RunProvenance = RunProvenance(), triggerKey: String? = null,
@@ -132,13 +133,13 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
         }
         return
     }
-    // 任务总数到了上限时不丢:登记处让它排在后面,有任务收尾时放出来。
+    // Not dropped when the total number of tasks is at the limit: the registry queues it behind and releases it when a task finishes.
     val store = ConversationStore.shared(this)
     val conversationId = requestedConversation ?: store.newConversation()
-    // 运行创建/入队时记下对话此刻的持久代次:对话在它收尾前被删,代次会加一,这次的写回随之作废。
-    // 删掉之后新触发的计划取到的是加过的新代次,照旧能在原编号下写出结果。
+    // Record the conversation's persistent epoch at this moment when the run is created/queued: if the conversation is deleted before it finishes, the epoch goes up by one and this write-back is voided.
+    // Plans triggered after the deletion get the new, incremented epoch and can still write results under the original ID as before.
     val epoch = store.epoch(conversationId)
-    // 定时和电脑交来的任务不丢:这个对话还有任务时排在它后面
+    // Scheduled tasks and tasks handed over by the computer are not dropped: when this conversation still has a task, they queue behind it
     val queueHere = provenance.origin == RunOrigin.Trigger || provenance.origin == RunOrigin.Mcp || provenance.origin == RunOrigin.Channel
     when (val r = center.tryStart(conversationId, newGoal, queueInConversation = queueHere,
         channelPeer = channelPeer, channelMessageId = channelMessageId, followUp = followUp, epoch = epoch)) {
@@ -169,9 +170,9 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
             acknowledgeChannel(channelPeer, channelMessageId)
             taskState._busy.value = true
             taskState._conversationId.value = conversationId
-            // 先登记再显示:界面收到它的状态时,任务列表里已经有它(对话、原话)
+            // Register first, then show: when the UI receives its state, the task list already has it (conversation, the user's own words)
             publishRuns()
-            // 清空成功标准、运行编号,显示排队
+            // Clear the success criteria and run ID, show as queued
             if (center.running().none { it.conversationId == conversationId }) r.run.show()
             r.run.queue(r.position)
             keepForeground()
@@ -180,7 +181,7 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
             nameConversation(store, conversationId, newGoal, provenance)
             taskState._busy.value = true
             taskState._conversationId.value = conversationId
-            // 清空成功标准、运行编号,状态置为「正在准备」
+            // Clear the success criteria and run ID, set the state to "Preparing"
             val run = r.run
             run.conversationEpoch = epoch
             run.provenance = provenance
@@ -202,7 +203,7 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
             run.channelMessageId = channelMessageId
             acceptChannel(run)
             acknowledgeChannel(channelPeer, channelMessageId)
-            // 先登记再显示:界面收到它的状态时,任务列表里已经有它(对话、原话)
+            // Register first, then show: when the UI receives its state, the task list already has it (conversation, the user's own words)
             publishRuns()
             run.show()
             val fg = foreground
@@ -216,13 +217,13 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
     }
 }
 
-/** 用户(或电脑)在新对话里交来的第一句话:后台请模型起一个标题记下(只起一次,起不出来就不记)。 */
+/** The first message the user (or a computer) sends in a new conversation: ask the model in the background for a title and record it (only once; if no title comes back, record nothing). */
 internal fun TaskService.nameConversation(store: ConversationStore, id: String, first: String, provenance: RunProvenance) {
     if (provenance.origin != RunOrigin.Ui && provenance.origin != RunOrigin.Mcp && provenance.origin != RunOrigin.Channel) return
     scope.launch(Dispatchers.IO + store.meter(id)) {
         runCatching {
             val env = TaskEnvironment.of(this@nameConversation)
-            // 起标题也属于这段对话,和对话里的任务用同一个会话号
+            // Titling also belongs to this conversation, so it uses the same session ID as the tasks in the conversation
             val session = ModelSession.of(id)
             ConversationTitler.ensure(store, id, first, {
                 val models = env.modelSnapshot(this@nameConversation, session, store.settings(id).main)
@@ -232,7 +233,7 @@ internal fun TaskService.nameConversation(store: ConversationStore, id: String, 
     }
 }
 
-/** 已经在前台(或即将收尾)时再次进入前台:用前台那个任务的进度通知。 */
+/** Entering the foreground again while already in the foreground (or about to finish): use the progress notification of the foreground task. */
 internal fun TaskService.keepForeground() {
     val fg = foreground
     if (fg != null) startInForeground(fg, progressNotification(fg, fg.state.value))
@@ -241,7 +242,7 @@ internal fun TaskService.keepForeground() {
 
 internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
     val service = this
-    // 这个任务自己的那份 CPU 锁:当场拿上(定时派发撑着的那把随后放开),到收尾([run.job] 结束)才放
+    // This task's own CPU lock: taken right away (the one held up by the scheduled dispatch is released afterwards), and only released at the finish (when [run.job] ends)
     val cpu = KeepAwake(cpuWake.lease(), scope, keepThroughEnd = true).also { it.onState(run.state.value) }
     val waitingLockWatcher = scope.launch {
         run.state.collectLatest { state ->
@@ -259,7 +260,7 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
     val meter = store.meter(run.conversationId)
     run.job = scope.launch(meter) {
         center.markRunning(run)
-        // 定时任务没人在场,卡住了没人停:跑过设置里的最长运行时间就停下(默认不限制)
+        // Nobody is present for a scheduled task, so nobody stops it if it gets stuck: stop once it runs past the maximum run time in settings (no limit by default)
         val limitMinutes = if (run.triggerWindowKey != null) FeatureFlags.get(service).triggerRunMinutes() else null
         val result = try {
             val prior = runCatching { store.turns(run.conversationId) }.getOrDefault(emptyList()).map(::withKeptState)
@@ -287,9 +288,9 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
         } catch (e: Exception) {
             TaskState.Failed(tr(R.string.task_error, e.message ?: e::class.simpleName), FailKind.Environment)
         }
-        // shell 进程没了,虚拟屏和上面的 App 一起没了;任务没法接着做
+        // The shell process is gone, and the virtual display and the apps on it are gone with it; the task cannot continue
         val end = if (run.shellDied && result !is TaskState.Succeeded) TaskState.Failed(SHELL_DIED, FailKind.Environment) else result
-        // 停下了:界面当场显示已停止,交代随后补上(先登记「正在整理」,界面收到终态时就知道还有话要来)
+        // Stopped: the UI shows "Stopped" right away and the wrap-up note follows later (first register "Wrapping up", so when the UI receives the final state it knows more is coming)
         val draft = if (end == TaskState.Cancelled) run.draftText() else null
         val stopRunId = run.runId.value?.takeIf { end == TaskState.Cancelled && !run.conditionCheck && run.hasStopMaterial(draft) }
         stopRunId?.let { id -> taskState._summarizing.update { it + id } }
@@ -332,7 +333,7 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
         val deliveryId = RunDeliveryIds.result(run.key)
         run.clearTakeoverStage()
         synchronized(notifyLock) { getSystemService(NotificationManager::class.java).cancel(id(ID_ATTENTION, run)) }
-        // 先发结果通知,再在后台学(提取记忆、记技能结果、起草技能);用进程级作用域,服务退出也做完
+        // Send the result notification first, then learn in the background (extract memories, record skill results, draft skills); use the process-wide scope so it finishes even if the service exits
         var delivered = false
         val app = applicationContext
         runCatching {
@@ -342,16 +343,16 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
             center.markResult(run, describe(end).second, deliveryId, successful = end is TaskState.Succeeded)
             RunLearning.launchAfter(MemoryRuntime.of(service).scope + meter, {
                 delivered = notifyResult(run, delivery) == DeliveryState.Delivered
-                // 失败结局不需要额外判定,送达后立即结束定时窗口。
+                // A failure outcome needs no extra judgment; end the scheduled window as soon as it is delivered.
                 if (delivered && end !is TaskState.Succeeded) run.triggerWindowKey?.let { key ->
                     runCatching {
                         TriggerRuntime.actionFailed(app, key, describe(end).second)
                     }.onFailure { MikaLog.w(TAG, "could not record trigger result", it) }
                 }
             }) {
-                // 交出之后:回答按用户的要求判结局(记进运行记录和这一轮对话),只从办成的学
+                // After handing over: judge the outcome of the answer against what the user asked for (recorded in the run record and in this turn of the conversation), and only learn from runs that got done
                 val judged = if (run.workflowAttemptId != null) workflowJudged else runCatching { run.settleOutcome(end, store) }.onFailure { MikaLog.w(TAG, "outcome judging failed", it) }.getOrNull()
-                // 回答如实说没办成、只办了一部分的,和放弃一样记成没办成;没判成的照交出算
+                // An answer that honestly says it didn't get done, or only got partly done, is recorded as not done, the same as giving up; one that couldn't be judged counts as handed over
                 val notDone = judged?.outcome == RunOutcome.Partial || judged?.outcome == RunOutcome.NotPossible
                 if (delivered && notDone && end is TaskState.Succeeded) run.triggerWindowKey?.let { key ->
                     runCatching { TriggerRuntime.actionFailed(app, key, judged?.reason?.ifBlank { null } ?: describe(end).second) }
@@ -374,6 +375,6 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
         }
         onRunEnded(run, store)
     }
-    // 收尾前被取消(服务退出)、放出来还没跑就被停掉时,替它拿着的屏幕锁没交出去也没放开:这里放开
+    // When cancelled before the finish (service exited), or stopped after being released but before it ran, the screen wake lock held for it was neither handed over nor released: release it here
     run.job?.invokeOnCompletion { waitingLockWatcher.cancel(); cpu.close(); run.wakeHandoff?.release(); run.wakeHandoff = null }
 }

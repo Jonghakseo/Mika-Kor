@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.core.agent.Turn
@@ -5,9 +6,9 @@ import com.wangzan101.mika.frontdesk.DeskNotifier
 import java.util.UUID
 
 /**
- * 电话里还没回的请示,整个进程一份:问题写进这通电话所属的会话(有的话),主人在会话里下一句话、或在通知里回复,
- * 先到的算数,问题随即清掉。回答也记进会话,留个底。没有所属会话的电话只能从通知里回。
- * 写会话用前台兜底写回的那种一行([DeskNotifier.STATUS]),在会话里就是一句正常的回话。
+ * Unanswered questions during calls, one per process: the question is written into the conversation the call belongs to (if any); the owner's next message in the conversation, or a reply in the notification,
+ * whichever comes first counts, and the question is cleared right away. The answer is also recorded in the conversation for reference. Calls without an owning conversation can only be answered from the notification.
+ * Writes to the conversation use the one-line kind the front desk writes back as a catch-all ([DeskNotifier.STATUS]), which reads as a normal reply in the conversation.
  */
 class OwnerQuestions(
     private val write: (conversationId: String, turn: Turn) -> Unit,
@@ -21,7 +22,7 @@ class OwnerQuestions(
 
     private val open = LinkedHashMap<String, Entry>()
 
-    /** 登记一个问题;[notified] 为 false 表示通知发不出去,会话里那一行顺带提醒去打开。 */
+    /** Registers a question; [notified] false means the notification could not be posted, and the line in the conversation also reminds to turn it on. */
     fun open(conversationId: String?, question: String, notified: Boolean, onAnswer: (String) -> Unit): Handle {
         val handle = Handle(UUID.randomUUID().toString(), conversationId, question)
         synchronized(open) { open[handle.token] = Entry(handle, onAnswer) }
@@ -29,10 +30,10 @@ class OwnerQuestions(
         return handle
     }
 
-    /** 还没回的那个问题;已回或已撤为 null。 */
+    /** The unanswered question; null when answered or withdrawn. */
     fun question(token: String): String? = synchronized(open) { open[token]?.handle?.question }
 
-    /** 通知里回的;对不上(已回、已撤)或空回复返回 false。 */
+    /** Answered in the notification; returns false when it doesn't match (already answered, withdrawn) or the reply is empty. */
     fun answer(token: String, text: String): Boolean {
         val reply = text.trim().takeIf { it.isNotEmpty() } ?: return false
         val entry = synchronized(open) { open.remove(token) } ?: return false
@@ -40,7 +41,7 @@ class OwnerQuestions(
         return true
     }
 
-    /** 会话 [conversationId] 里用户发了一句:那里有在等的问题就算回答(最近问的那个),返回 true;否则 false,照常处理。 */
+    /** The user sent a message in conversation [conversationId]: if a question is waiting there it counts as the answer (to the most recently asked one) and returns true; otherwise false, handled as usual. */
     fun answerIn(conversationId: String, text: String): Boolean {
         val reply = text.trim().takeIf { it.isNotEmpty() } ?: return false
         val entry = synchronized(open) {
@@ -50,14 +51,14 @@ class OwnerQuestions(
         return true
     }
 
-    /** 悄悄撤掉(换成新问的一句时用:新问题那一行已经写进会话)。 */
+    /** Withdraws quietly (used when replaced by a newly asked question: the line for the new question is already written into the conversation). */
     fun cancel(token: String) {
         synchronized(open) { open.remove(token) }
     }
 
     /**
-     * 电话挂了、问题还没回:撤掉,并在所属会话里补一行「已撤回」,免得主人去回一个没人等的问题,
-     * 迟到的话也有上下文(之后在会话里打的字照常交给前台)。已回、已撤的不再写。
+     * The call hung up with the question unanswered: withdraw it and add a "withdrawn" line in the owning conversation, so that the owner doesn't answer a question nobody is waiting for,
+     * and late words have context too (text typed in the conversation afterwards goes to the front desk as usual). Questions already answered or withdrawn are not written again.
      */
     fun withdraw(token: String) {
         val entry = synchronized(open) { open.remove(token) } ?: return

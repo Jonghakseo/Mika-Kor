@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.BuildConfig
@@ -55,7 +56,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-/** 外部 MCP server 的一条配置;token 不在这个对象里,单独加密存。 */
+/** One configuration of an external MCP server; the token isn't in this object, it is stored encrypted separately. */
 @Serializable
 data class McpServerConfig(
     val id: String = UUID.randomUUID().toString(),
@@ -68,21 +69,21 @@ data class McpServerConfig(
     val previewChars: Int = 4000,
     val maxCostUnits: Long? = null,
     val allowLocalHttp: Boolean = false,
-    /** streamable-http | http-sse(2024-11-05 旧版) | stdio(沙箱里的本地进程) */
+    /** streamable-http | http-sse (2024-11-05 legacy) | stdio (a local process in the sandbox) */
     val transport: String = "streamable-http",
-    /** stdio 的命令行;不经过 shell,按 argv 直接执行。 */
+    /** Command line for stdio; doesn't go through a shell, executed directly as argv. */
     val command: String = "",
-    /** token | oauth(token 是手动 Bearer/自定义头;oauth 走 OAuth 2.1 登录) */
+    /** token | oauth (token is a manual Bearer/custom header; oauth goes through OAuth 2.1 sign-in) */
     val auth: String = "token",
-    /** 只暴露这些工具;null 表示全部。 */
+    /** Only expose these tools; null means all. */
     val allowedTools: List<String>? = null,
-    /** 非密的自定义请求头;Authorization 另存。 */
+    /** Non-secret custom request headers; Authorization is stored separately. */
     val headers: Map<String, String> = emptyMap(),
-    /** 预设 id(来自目录);null 表示自定义配置。 */
+    /** Preset id (from the catalog); null means a custom configuration. */
     val presetId: String? = null,
-    /** 无秘密的连接快照;目录更新不改变已有配置的地址、transport、认证目的地或命令。 */
+    /** Secret-free connection snapshot; catalog updates don't change the address, transport, auth destination or command of existing configurations. */
     val presetSnapshot: McpPreset? = null,
-    /** 只存非秘密字段值;秘密字段走 [McpFieldSecrets]。 */
+    /** Only non-secret field values are stored; secret fields go through [McpFieldSecrets]. */
     val fieldValues: Map<String, String> = emptyMap(),
 )
 
@@ -97,8 +98,8 @@ data class McpConnections(
 data class McpTestResult(val serverName: String?, val instructions: String?, val tools: List<String>)
 
 /**
- * 外部 MCP server 的设置:配置存 `files/settings/mcp-servers.json`,token 用 [KeyCipher] 加密另存。
- * [connectionsFor] 在任务开始时连接所有启用项(整段有总时限),失败、超时的不影响其他任务/其他 server。
+ * Settings for external MCP servers: configurations stored in `files/settings/mcp-servers.json`, tokens encrypted with [KeyCipher] and stored separately.
+ * [connectionsFor] connects all enabled entries when a task starts (with an overall time limit); failures and timeouts don't affect other tasks/other servers.
  */
 class McpServerStore(
     private val dir: File,
@@ -106,13 +107,13 @@ class McpServerStore(
     private val http: OkHttpClient = NetProxy.shared.client(
         OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(70, TimeUnit.SECONDS),
     ),
-    /** stdio server 只能由沙箱启动;为 null 时 stdio 配置会报不可用。 */
+    /** stdio servers can only be started by the sandbox; when null, stdio configurations report unavailable. */
     private val stdio: McpStdioLauncher? = null,
-    /** 内置预设目录;测试注入临时目录,App 资产加载在别处接线。UI 用同一份实例取目录。 */
+    /** Built-in preset catalog; tests inject a temporary catalog, and loading the App asset is wired up elsewhere. The UI gets the catalog from the same instance. */
     val catalog: McpCatalog = McpCatalog.Empty,
-    /** stdio 预设含包时的安装/缓存;为 null 时这类预设报不可用。 */
+    /** Installation/cache for stdio presets that include a package; when null, such presets report unavailable. */
     private val packageProvisioner: McpPackageProvisioner? = null,
-    /** stdio 包下载确认;已确认的「包名 + 精确版本 + 来源」持久化,重装 App 后仍有效,不需重复确认。 */
+    /** Download consent for stdio packages; a confirmed "package name + exact version + source" is persisted, stays valid after reinstalling the App, and needs no repeated confirmation. */
     val packageConsent: McpPackageConsent = McpPackageConsent(File(dir, "mcp-package-consent.json")),
 ) {
     private val file = File(dir, "mcp-servers.json")
@@ -121,14 +122,14 @@ class McpServerStore(
     private val _servers = MutableStateFlow(loadServers())
     val servers: StateFlow<List<McpServerConfig>> = _servers.asStateFlow()
     private val _savedTokenIds = MutableStateFlow(tokenIdsFrom(loadSecrets()))
-    /** 当前在本机加密存储里保存了自定义访问令牌的 server id 集合（不含 OAuth 与预设字段秘密）。 */
+    /** The set of server ids that currently have a custom access token saved in this phone's encrypted storage (excluding OAuth and preset field secrets). */
     val savedTokenIds: StateFlow<Set<String>> = _savedTokenIds.asStateFlow()
     private val oauth = McpOAuth(http)
     private val tokenJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val fieldSecrets = McpFieldSecrets(::loadSecrets, ::saveSecrets)
     private val resolver = McpPresetResolver()
     private val _health = MutableStateFlow<Map<String, McpHealth>>(emptyMap())
-    /** 最近一次连接/测试的结果;只在进程内,不落盘。 */
+    /** Result of the most recent connection/test; in-process only, not persisted to disk. */
     val health: StateFlow<Map<String, McpHealth>> = _health.asStateFlow()
 
     @Synchronized fun add(name: String, url: String, token: String? = null): Result<McpServerConfig> =
@@ -197,7 +198,7 @@ class McpServerStore(
         }
     }
 
-    /** 清空指定外部 MCP server 已保存的访问令牌，并清除过期的连接健康缓存。 */
+    /** Clear the saved access token of the given external MCP server, and clear the stale connection health cache. */
     @Synchronized fun clearToken(id: String) = setToken(id, null)
 
     @Synchronized fun secret(configId: String, fieldId: String): String? = fieldSecrets.get(configId, fieldId)
@@ -233,8 +234,8 @@ class McpServerStore(
     }
 
     /**
-     * 按预设 id 新增或替换:重试/重新授权时复用已有配置 id,不产生重复条目(秘密仍归同一 config id)。
-     * 复用 id 也避免同一预设反复添加后出现多个 disabled 副本。
+     * Add or replace by preset id: retries/re-authorization reuse the existing configuration id, producing no duplicate entries (secrets still belong to the same config id).
+     * Reusing the id also avoids several disabled copies appearing after the same preset is added repeatedly.
      */
     @Synchronized fun savePreset(config: McpServerConfig): Result<McpServerConfig> {
         validate(config)?.let { return Result.failure(IllegalArgumentException(it)) }
@@ -248,8 +249,8 @@ class McpServerStore(
     }
 
     /**
-     * 目录里预设换了形态(如本地包 → 官方远程 OAuth)后按同一 id 替换:新快照不声明的字段秘密删掉,
-     * 否则 resolver 会永远报「未知字段」;连接目标(地址/传输/认证)变了,发给旧目标的令牌也一并作废。
+     * When a preset in the catalog changed shape (e.g. local package -> official remote OAuth) and is replaced under the same id: field secrets the new snapshot doesn't declare are deleted,
+     * otherwise the resolver would report "unknown field" forever; if the connection target (address/transport/auth) changed, tokens meant for the old target are voided too.
      */
     private fun dropStaleSecrets(old: McpServerConfig, new: McpServerConfig) {
         val declared = new.presetSnapshot?.fields?.map { it.id }?.toSet() ?: return
@@ -273,7 +274,7 @@ class McpServerStore(
     ): Result<McpTestResult> {
         val config = presetConfig(presetId, values).getOrElse { return Result.failure(it) }
         val saved = savePreset(config).getOrElse { return Result.failure(it) }
-        // 只写该预设声明的秘密字段(非空);未知字段不落进加密存储,避免 resolver 永久报「未知字段」。
+        // Only write the secret fields this preset declares (non-empty); unknown fields don't go into encrypted storage, so the resolver doesn't report "unknown field" forever.
         val declared = saved.presetSnapshot?.fields?.filter { it.secret }?.map { it.id }?.toSet()
         secrets.forEach { (fieldId, value) ->
             if (value.isNotBlank() && (declared == null || fieldId in declared)) setSecret(saved.id, fieldId, value)
@@ -289,20 +290,20 @@ class McpServerStore(
         return resolver.resolve(snapshot, config.fieldValues + fieldSecrets.all(config.id))
     }
 
-    /** 把 provisioner 返回的可执行目录前缀和预设声明的 argv(首个元素是可执行名)拼成最终 argv。 */
+    /** Join the executable directory prefix returned by the provisioner and the argv declared by the preset (first element is the executable name) into the final argv. */
     private fun composeArgv(prefix: List<String>, command: List<String>): List<String> =
         if (prefix.isEmpty() || command.isEmpty()) command
         else listOf(prefix.first() + "/" + command.first()) + command.drop(1)
 
-    /** UI 在用户确认下载后调用;绑定包名 + 精确版本 + 来源。 */
+    /** Called by the UI after the user confirms the download; bound to package name + exact version + source. */
     fun acceptPackage(spec: McpPackageSpec) = packageConsent.accept(spec)
 
-    /** 该包(名 + 精确版本 + 来源)是否已确认。 */
+    /** Whether this package (name + exact version + source) has been confirmed. */
     fun packageAccepted(spec: McpPackageSpec): Boolean = packageConsent.accepted(spec)
 
     fun validate(config: McpServerConfig): String? {
         if (config.name.isBlank()) return "name is required"
-        // 和各传输的客户端一致:stdio 最长 3600 s,HTTP/SSE 最长 600 s
+        // Same as each transport's client: stdio up to 3600 s, HTTP/SSE up to 600 s
         val maxTimeoutSec = if (config.transport == "stdio") 3600 else 600
         if (config.timeoutSec !in 1..maxTimeoutSec) return "timeout must be 1..$maxTimeoutSec seconds"
         config.presetSnapshot?.let { snapshot ->
@@ -360,14 +361,14 @@ class McpServerStore(
         }
     }
 
-    /** 刷新所有启用 server 的状态(并行)。 */
+    /** Refresh the status of all enabled servers (in parallel). */
     suspend fun testAll() = coroutineScope {
         _servers.value.filter { it.enabled }.map { config -> async { test(config) } }.awaitAll()
     }
 
     /**
-     * 任务开头用:连上的归 [owner](任务的 [ResourceScope]),任务收尾关作用域时一起关掉;
-     * 取消落在连接中途或刚连上、还没交回时也不漏(stdio server 的进程和沙箱租约跟着放掉)。
+     * Used at the start of a task: connected ones belong to [owner] (the task's [ResourceScope]) and are closed together when the task wraps up and closes the scope;
+     * nothing leaks even if cancellation lands mid-connection or right after connecting, before handing back (the stdio server's process and sandbox lease are released with it).
      */
     suspend fun connectionsFor(
         owner: ResourceScope,
@@ -377,8 +378,8 @@ class McpServerStore(
     ): McpConnections = owner.acquire(Dispatchers.IO, { c: McpConnections -> c.close() }) { connections(resultStore, workspace, budgetMs) }
 
     /**
-     * 并行连接所有启用项;单个失败只记录,不抛。整段最多等 [budgetMs]:到点还没连上的这次不接,
-     * 记成失败(健康状态里写明超时),不拖住任务开头;已经连上的照常用。被取消时连上的也关掉再抛。
+     * Connect all enabled entries in parallel; a single failure is only recorded, not thrown. Waits at most [budgetMs] overall: those not connected by then are skipped this time,
+     * recorded as failed (the health state says timeout), so the start of the task isn't held up; those already connected are used as usual. When cancelled, connected ones are closed too before rethrowing.
      */
     suspend fun connections(
         resultStore: com.wangzan101.mika.core.cap.mcp.McpResultStore? = null,
@@ -408,7 +409,7 @@ class McpServerStore(
         val closed = java.util.concurrent.atomic.AtomicBoolean(false)
         return McpConnections(
             connections = connected.map { it.second },
-            // 任务收尾和它的 ResourceScope 都会关;只关一次
+            // Both the task wrap-up and its ResourceScope close it; close only once
             close = {
                 if (closed.compareAndSet(false, true)) connected.forEach { (it.second.endpoint as? Closeable)?.let { c -> runCatching { c.close() } } }
             },
@@ -416,7 +417,7 @@ class McpServerStore(
         )
     }
 
-    /** 连一个 server 并记下健康状态。 */
+    /** Connect one server and record its health state. */
     private suspend fun attempt(
         config: McpServerConfig,
         resultStore: com.wangzan101.mika.core.cap.mcp.McpResultStore?,
@@ -450,15 +451,15 @@ class McpServerStore(
     }
 
     /**
-     * 任务里用的连接:连接中途断了(SSE 流断、stdio 进程退出、会话 404)时下一次调用先重新连接握手,
-     * 不让之后每次调用都等满超时。
+     * Connection used in tasks: if the connection breaks midway (SSE stream broken, stdio process exited, session 404), the next call first reconnects and handshakes,
+     * so later calls don't each wait out the full timeout.
      */
     private suspend fun open(config: McpServerConfig, workspace: String): Result<McpEndpoint> =
         openOnce(config, workspace).map { first ->
             ResilientMcpEndpoint(first) { openOnce(config, workspace).getOrThrow() }
         }
 
-    /** 连一次;HTTP 两种传输的请求头(含 OAuth 令牌)每次请求时现取,过期按已有逻辑刷新。 */
+    /** Connect once; request headers of both HTTP transports (including OAuth tokens) are fetched fresh on every request and refreshed by the existing logic when expired. */
     private suspend fun openOnce(
         config: McpServerConfig,
         workspace: String,
@@ -541,8 +542,8 @@ class McpServerStore(
     }
 
     /**
-     * OAuth 2.1 登录:发现授权服务器 → 动态注册本机回调 → 打开浏览器 → 等回调换令牌。
-     * [openBrowser] 在登录开始时调用一次(由 UI 打开系统浏览器);整个流程最多等 5 分钟。
+     * OAuth 2.1 sign-in: discover the authorization server -> dynamically register the local callback -> open the browser -> wait for the callback to exchange tokens.
+     * [openBrowser] is called once at the start of sign-in (the UI opens the system browser); the whole flow waits at most 5 minutes.
      */
     suspend fun authorize(config: McpServerConfig, openBrowser: (String) -> Unit): Result<McpOAuthTokens> {
         validate(config)?.let { return Result.failure(IllegalArgumentException(it)) }
@@ -591,7 +592,7 @@ class McpServerStore(
     private fun healthFailure(e: Throwable): McpHealth =
         McpHealth(false, e.message ?: e.javaClass.simpleName, emptyList(), System.currentTimeMillis())
 
-    /** 回调后浏览器里显示的那一页,按界面语言写。 */
+    /** The page shown in the browser after the callback, written in the UI language. */
     internal fun oauthPage(ok: Boolean): String {
         val text = tr(if (ok) R.string.mcp_oauth_page_ok else R.string.mcp_oauth_page_failed)
         return "<html><body><h3>Mika</h3><p>$text</p></body></html>"
@@ -636,11 +637,11 @@ class McpServerStore(
     private fun isLocalHost(host: String): Boolean = LocalHosts.isPrivateOrMesh(host)
 
     companion object {
-        /** 设置页测试 stdio server 时用的沙箱工作区;任务里用对话 ID。 */
+        /** Sandbox workspace used when the settings page tests a stdio server; tasks use the conversation ID. */
         const val SETTINGS_WORKSPACE = "mcp-settings"
         /**
-         * 任务开头连接外部 server 最多等这么久(所有 server 一起算)。单个 server 自己的超时可以长到几分钟,
-         * 那是给工具调用的;开头只是握手,慢的这次先不接,不让任务一直停在「准备中」。沙箱里的 stdio server 要起 PRoot,留得宽一点。
+         * Maximum wait for connecting external servers at task start (all servers counted together). A single server's own timeout can run to several minutes,
+         * that's meant for tool calls; at the start it's only a handshake, so slow ones are skipped this time and the task doesn't sit in "Preparing". stdio servers in the sandbox have to start PRoot, so leave some slack.
          */
         const val CONNECT_BUDGET_MS = 15_000L
     }

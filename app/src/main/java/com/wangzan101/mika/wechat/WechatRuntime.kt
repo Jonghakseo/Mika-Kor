@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.wechat
 
 import android.content.Context
@@ -39,7 +40,7 @@ import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 import kotlin.math.min
 
-/** 单账号、私聊文字和图片的微信运行时。监听存活由独立前台服务负责，任务仍只进 TaskService。 */
+/** WeChat runtime for a single account, private-chat text and images. Keeping the listener alive is handled by a separate foreground service; tasks still go only into TaskService. */
 class WechatRuntime(
     context: Context,
     val store: WechatStore,
@@ -70,7 +71,7 @@ class WechatRuntime(
     override fun saveEnabled(enabled: Boolean) = store.setEnabled(enabled)
     override fun ownerPeer() = store.account()?.let { ChannelPeer(WechatChannel.ID, it.ownerId, "") }
     override fun clearBinding() = store.clear()
-    /** 微信要有主人最近一条消息留下的 context token 才能主动发。 */
+    /** WeChat can only send proactively with the context token left by the owner's latest message. */
     override fun ownerDeliveryPeer() = store.boundOwnerPeer()
     override fun isRevoked(e: Exception) = e is WechatHttpException && (e.httpCode == 401 || e.httpCode == 403)
 
@@ -88,7 +89,7 @@ class WechatRuntime(
 
     suspend fun startLogin(): WechatQrStart = withContext(Dispatchers.IO) { api.startLogin() }
 
-    /** 调用方取消时只停止本次扫码等待，不影响已绑定账号的监听。 */
+    /** When the caller cancels, only this QR scan wait stops; the bound account's listener is not affected. */
     suspend fun awaitLogin(qrcode: String): WechatAccount? {
         require(qrcode.isNotBlank()) { "Missing QR code key" }
         while (currentCoroutineContext().isActive) {
@@ -98,7 +99,7 @@ class WechatRuntime(
                 store.saveAccount(account)
                 store.setEnabled(true)
                 owners.bind(ChannelPeer(WechatChannel.ID, account.ownerId, ""))
-                // 旧账号的长轮询必须在这里取消；新请求从已清空的账号游标开始。
+                // The old account's long poll must be cancelled here; new requests start from the cleared account cursor.
                 restartMonitor()
                 ensureRunning()
                 return account

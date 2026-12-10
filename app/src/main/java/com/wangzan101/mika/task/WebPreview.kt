@@ -1,23 +1,24 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 /**
- * 网页界面时画中画小窗显示什么(纯逻辑,[TaskRun] 每半秒按它更新)。
+ * What the picture-in-picture small window shows on a web page (pure logic; [TaskRun] updates by it every half second).
  *
- * 小窗的画面来自网页显示上挂着的当前标签。只在后台临时标签里读网页时(`web_read_page` 带地址),
- * 网页显示上没有标签,画出来只是一块白底:这时不算在网页上,小窗不出来,悬浮胶囊也按对话卡片显示;
- * 一打开看得见的页面就照常显示。页面在用户手上(接管中)时仍算在网页上,只是不放画面。
+ * The small window's frame comes from the current tab attached to the web display. When only reading a page in a temporary background tab (`web_read_page` with an address),
+ * there is no tab on the web display and the drawing is just a white area: this does not count as being on a web page, the small window does not appear, and the floating capsule shows as a conversation card;
+ * as soon as a visible page opens it shows as usual. While the page is in the user's hands (takeover) it still counts as on a web page, but no frame is shown.
  */
 enum class WebPreview(val open: Boolean) {
-    /** 不在网页上:不算在网页上,画面不动(换界面时已清掉)。 */
+    /** Not on a web page: does not count as on a web page, the frame stays as is (it was already cleared when the screen changed). */
     Off(false),
 
-    /** 在网页上、却没有看得见的标签(只在后台临时标签里读):不算在网页上,清掉画面。 */
+    /** On a web page but with no visible tab (only reading in a temporary background tab): does not count as on a web page; clear the frame. */
     NoPage(false),
 
-    /** 在网页上、页面在用户手上:算在网页上,不放画面。 */
+    /** On a web page, with the page in the user's hands: counts as on a web page, no frame shown. */
     Hidden(true),
 
-    /** 在网页上、有看得见的页面:放最新一帧。 */
+    /** On a web page with a visible page: show the latest frame. */
     Frames(true);
 
     companion object {

@@ -1,22 +1,23 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import com.wangzan101.mika.cap.phone.display.FrameMath
 
 /**
- * 动作之后等界面稳定再判断有没有变化。只看事件安静不够:反应慢的页面安静时可能还没开始画,
- * 会被误判为没变,模型就会重复点。
+ * After an action, wait for the UI to settle before judging whether anything changed. Watching for event quiet alone is not enough: a slow page may not have started drawing when it goes quiet,
+ * and would be misjudged as unchanged, so the model would tap again.
  *
- * - 控件树变了、画面也和动作前不同且前后两帧已经停稳:事件安静 [SETTLED_QUIET_MS] 就判为变了(过渡画完了,不必再等满 [QUIET_MS])。
- * - 无障碍事件安静 [QUIET_MS] 且控件树变了:立即判为变了,不等画面停(视频、直播的画面永远在动)。
- * - 只有画面变了(自绘界面):还要前后两帧相近,才判为变了,免得把画到一半的过渡当结果。
- * - 判「没变」要事件安静且画面稳定,在此之前一直等到 [CAP_MS]。
- * - 到 [CAP_MS] 时不管事件是否还在来、画面是否还在动,都按当时的状态下结论:
- *   控件树或画面与动作前不同就是变了。事件一直不停的页面(进度条、计时器)也不会让动作卡住超过上限。
- * - 给了备用动作 [fallback] 时:若到 [PROBE_MS] 仍无树或画面变化、且事件安静画面稳定(第一条通道没引起反应),
- *   就执行一次 [fallback];若它成功发出则从此刻起重新按 [CAP_MS] 等变化,否则继续等完原来的窗口。
+ * - UI tree changed, the frame also differs from before the action, and two consecutive frames have settled: event quiet for [SETTLED_QUIET_MS] is judged as changed (the transition has finished drawing; no need to wait the full [QUIET_MS]).
+ * - Accessibility events quiet for [QUIET_MS] and the UI tree changed: judged as changed immediately, without waiting for the frame to stop (video and livestream frames are always moving).
+ * - Only the frame changed (custom-drawn UI): two consecutive frames must also be close before it is judged as changed, so a half-drawn transition is not taken as the result.
+ * - Judging "unchanged" needs events quiet and the frame stable; until then keep waiting up to [CAP_MS].
+ * - At [CAP_MS], whether or not events are still coming or the frame is still moving, conclude from the state at that moment:
+ *   if the UI tree or the frame differs from before the action, it changed. Pages whose events never stop (progress bars, timers) cannot hold an action beyond the limit either.
+ * - When a backup action [fallback] is given: if by [PROBE_MS] there is still no tree or frame change, and events are quiet and the frame stable (the first channel caused no reaction),
+ *   run [fallback] once; if it was issued successfully, wait for a change for [CAP_MS] again from that moment, otherwise keep waiting out the original window.
  *
- * 只差事件安静时按剩余的安静时间睡,普通页面在最后一个事件之后约 [QUIET_MS] 就能返回。
- * 时钟、等待、取帧都由调用方注入,便于在 JVM 上测。
+ * When only event quiet is missing, sleep for the remaining quiet time, so a normal page can return about [QUIET_MS] after its last event.
+ * The clock, waiting and frame fetching are all injected by the caller, to make it testable on the JVM.
  */
 internal object ChangeWait {
     const val POLL_MS = 150L
@@ -27,11 +28,11 @@ internal object ChangeWait {
     private const val MIN_SLEEP_MS = 10L
 
     /**
-     * @param frame 当前预览帧的亮度格子,没有画面时为 null(此时只靠控件树和事件安静)
-     * @param quietForMs 距最近一次界面事件过了多久
-     * @param treeChanged 控件树指纹是否与动作前不同
-     * @param beforeFrame 动作前的亮度格子
-     * @param fallback 第一条通道在 [PROBE_MS] 后仍安静无变化时尝试一次的备用通道;返回 true 表示已发出备用动作
+     * @param frame brightness grid of the current preview frame, null when there is no frame (then only the UI tree and event quiet are used)
+     * @param quietForMs how long since the most recent UI event
+     * @param treeChanged whether the UI tree fingerprint differs from before the action
+     * @param beforeFrame brightness grid from before the action
+     * @param fallback backup channel tried once when the first channel is still quiet with no change after [PROBE_MS]; returns true when the backup action was issued
      */
     suspend fun awaitStableChange(
         now: () -> Long,
@@ -58,7 +59,7 @@ internal object ChangeWait {
             if (quiet && treeDiff) return true
             val stable = if (prev == null || cur == null) prev == null && cur == null else !FrameMath.differs(prev, cur)
             val frameChanged = FrameMath.differs(beforeFrame, cur)
-            // 树和画面都变了、画面也停稳了:过渡已经画完,短一点的安静就够
+            // Both tree and frame changed, and the frame has settled: the transition has finished drawing, so a shorter quiet is enough
             if (treeDiff && frameChanged && stable && cur != null && quietFor >= SETTLED_QUIET_MS) return true
             if (quiet && stable && frameChanged) return true
             if (treeDiff || frameChanged) probePending = false
@@ -72,7 +73,7 @@ internal object ChangeWait {
                 }
             }
             if (now() >= deadline) return frameChanged || treeDiff
-            // 还差安静:按最近的那道门槛睡(画面已变、树已变时先看短门槛)
+            // Still short of quiet: sleep until the nearest threshold (when the frame and tree have both changed, look at the short threshold first)
             val target = if (treeDiff && frameChanged && quietFor < SETTLED_QUIET_MS) SETTLED_QUIET_MS else QUIET_MS
             wait = if (quiet) POLL_MS else minOf(POLL_MS, target - quietFor).coerceAtLeast(MIN_SLEEP_MS)
             prev = cur

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import android.content.Context
@@ -20,13 +21,13 @@ import kotlinx.serialization.json.Json
 data class CallTranscriptLine(
     val role: String,
     val text: String,
-    /** 这句记下的时刻(墙钟毫秒);旧记录没有这一项,是 0,不显示时间。 */
+    /** The moment this line was recorded (wall-clock milliseconds); old records lack it, so it is 0 and no time is shown. */
     val atMs: Long = 0L,
 ) {
     override fun toString(): String = "CallTranscriptLine(role=$role)"
 
     companion object {
-        /** 主人在通知里回了,但没能转告对方(被打断两次或通话已断):记下原文,不算通话里任何一方说的话。 */
+        /** The owner replied in the notification but it could not be relayed to the other party (interrupted twice, or the call had ended): record the text; it does not count as anything either party said in the call. */
         const val OWNER_UNRELAYED = "owner_unrelayed"
     }
 }
@@ -65,12 +66,12 @@ data class CallRecord(
     val audioReport: CallAudioReport? = null,
     val summary: CallSummary? = null,
     val summaryStatus: SummaryStatus = SummaryStatus.NOT_REQUESTED,
-    /** 通话音频中途断了(桥接失败),见 [CallAudioConflicts.oneWay]。 */
+    /** The call audio broke off midway (bridge failed); see [CallAudioConflicts.oneWay]. */
     val audioFailed: Boolean = false,
-    /** 结局的码和参数,界面按它取当前语言;旧记录没有,只有中文 [result]。 */
+    /** Code and arguments of the outcome, used by the UI to get the current language; old records lack it and have only the Chinese [result]. */
     val resultText: CallText? = null,
 ) {
-    /** 给用户看的结局:新记录按码取当前语言,旧记录认得的中文换成码,其余原样。 */
+    /** Outcome shown to the user: new records use the code in the current language; for old records recognized Chinese is mapped to a code, the rest shown as is. */
     fun resultDisplay(): String = (resultText ?: CallText.legacy(result)).display()
 
     override fun toString(): String = "CallRecord(direction=$direction, result=$result)"
@@ -192,7 +193,7 @@ internal class CallHistory(private val storage: Storage, internal val recordings
     suspend fun delete(id: String): Result =
         edit(id, onSaved = { recordings?.delete(id) }) { records -> records.filterNot { it.id == id } }
 
-    /** 只删这通电话的录音,通话记录留着。 */
+    /** Deletes only this call's recording; the call record stays. */
     suspend fun deleteRecording(id: String) = withContext(Dispatchers.IO) { recordings?.delete(id) }
 
     // Explicit clearing can also remove an unreadable encrypted history.

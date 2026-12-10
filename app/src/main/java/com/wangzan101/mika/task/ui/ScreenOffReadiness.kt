@@ -1,28 +1,29 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task.ui
 
 import com.wangzan101.mika.settings.DeviceAccessConfig
 
-/** 系统给 Mika 的电池策略。受限时闹钟和前台服务都可能被拦,计划到点不一定能跑。 */
+/** The battery policy the system gives Mika. When restricted, both alarms and foreground services may be blocked, so a plan may not run when due. */
 internal enum class PlanBatteryPolicy { Restricted, Managed, Unrestricted, Unknown }
 
 /**
- * 锁屏时定时任务里的手机步骤能不能自己解锁(#852 的机制:定时任务本机或远程开关任一开着即可解锁,
- * 本机开关优先;都没开时手机步骤等用户解锁)。
+ * Whether phone steps in a scheduled task can unlock by themselves when the screen is locked (the mechanism of #852: unlocking works if either the local or the remote switch for scheduled tasks is on,
+ * the local switch taking precedence; when neither is on, phone steps wait for the user to unlock).
  */
 internal enum class PlanUnlockReadiness {
-    /** 开关开着;设了锁屏密码的也已存好凭据。 */
+    /** The switch is on; if a screen lock password is set, the credentials are saved too. */
     Ready,
-    /** 开关开着,但设了锁屏密码却没存凭据:到点会解锁失败,转为等用户解锁。 */
+    /** The switch is on, but a screen lock password is set and no credentials are saved: unlocking will fail when due and it falls back to waiting for the user to unlock. */
     NeedsCredential,
-    /** 上次解锁失败后停用,要用户重新核对凭据。 */
+    /** Disabled after the last unlock failed; the user needs to check the credentials again. */
     Blocked,
-    /** 系统不支持在锁屏上输凭据(安卓 13 以下)而手机设了锁屏密码:锁屏时不能自动运行,手机步骤等用户解锁。 */
+    /** The system does not support entering credentials on the lock screen (below Android 13) and the phone has a screen lock password: it cannot run automatically while locked, and phone steps wait for the user to unlock. */
     Unsupported,
-    /** 两个开关都没开:手机步骤等用户解锁,提醒、网页、沙箱步骤不受影响。 */
+    /** Neither switch is on: phone steps wait for the user to unlock; reminder, web and sandbox steps are not affected. */
     Off,
 }
 
-/** 熄屏时计划能不能按时跑的三项条件。只读系统与设置,不改任何东西。 */
+/** The three conditions for plans to run on time with the screen off. Only reads the system and settings; changes nothing. */
 internal data class ScreenOffReadiness(
     val exactAlarm: Boolean,
     val battery: PlanBatteryPolicy,
@@ -30,8 +31,8 @@ internal data class ScreenOffReadiness(
 )
 
 /**
- * 按任务运行时实际走的分流判断:本机开关开着走本机,否则看远程开关(见 RunPhoneStage.assembleGate)。
- * [credentialUnlock] 是系统支不支持在锁屏上输凭据(见 CredentialUnlock);不支持且设了锁屏密码时开关怎么开都解不了。
+ * Judged by the branching the task actually takes at run time: with the local switch on it goes local, otherwise it checks the remote switch (see RunPhoneStage.assembleGate).
+ * [credentialUnlock] is whether the system supports entering credentials on the lock screen (see CredentialUnlock); when unsupported and a screen lock password is set, no switch setting can unlock.
  */
 internal fun unlockReadiness(config: DeviceAccessConfig, deviceSecure: Boolean, credentialUnlock: Boolean = true): PlanUnlockReadiness {
     if (deviceSecure && !credentialUnlock) return PlanUnlockReadiness.Unsupported

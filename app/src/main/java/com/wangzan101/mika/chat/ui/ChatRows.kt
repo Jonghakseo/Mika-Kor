@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.cap.phone.setup.PhoneSetupPrompt
@@ -6,8 +7,8 @@ import com.wangzan101.mika.task.SteerNote
 import com.wangzan101.mika.task.SteerState
 
 /**
- * 「去设置」那行跟在哪一轮后面:对得上运行编号的跟在那轮;对不上(编号还没同步进对话、或那次没开出
- * 运行记录)返回 -1,照旧挂在最后。不归当前对话、没有触发、或没有轮次可挂时返回 null,不显示。
+ * Which turn the "Open Settings" row follows: if the run ID matches, it follows that turn; if not (the ID hasn't synced into the conversation yet, or that time no
+ * run record was opened) returns -1 and it is attached at the end as before. Returns null, not shown, when it doesn't belong to the current conversation, wasn't triggered, or there is no turn to attach to.
  */
 internal fun phoneSetupRow(need: PhoneSetupPrompt.Need?, conversationId: String?, exchanges: List<Exchange>): Int? {
     if (need == null || exchanges.isEmpty()) return null
@@ -17,8 +18,8 @@ internal fun phoneSetupRow(need: PhoneSetupPrompt.Need?, conversationId: String?
 }
 
 /**
- * 当前 UI 状态会生成的行 key,按 LazyColumn 里的顺序。自动滚到末尾和“跳到某一轮的消息”都用这一份,
- * 不再各自数一遍。条件和 ChatScreen.exchange 及其附属行一一对应;末尾状态行即使暂时没有可见内容也占一个 LazyList item。
+ * Row keys the current UI state will produce, in LazyColumn order. Auto-scrolling to the end and "jump to a turn's message" both use this one list,
+ * instead of each counting on its own. The conditions match ChatScreen.exchange and its attached rows one to one; the trailing status row takes a LazyList item even when it has no visible content for now.
  */
 internal fun chatItemKeys(
     exchanges: List<Exchange>,
@@ -32,7 +33,7 @@ internal fun chatItemKeys(
     exchanges.forEachIndexed { index, ex ->
         calls.before(index).forEach { add(it.key) }
         if (timeMarkAt(exchanges, index, calls) != null) add(timeMarkKey(index))
-        // 前台的一行:用户气泡、前台的话(没话时也占一行)
+        // A front desk row: user bubble, the front desk's words (takes a row even when it has no words)
         if (ex.deskReply != null) {
             if (ex.goal.isNotEmpty()) add("u$index")
             add("r$index")
@@ -46,7 +47,7 @@ internal fun chatItemKeys(
         val active = ex.status.isActive()
         val answering = ex.status == ExchangeStatus.Working && !ex.draft.isNullOrBlank()
         val showSteps = active && !answering
-        // 没在跑步骤(结束了、或在写总结)时,插话收成紧跟用户消息下面的小字
+        // When steps aren't running (ended, or writing the summary), steers fold into small text right under the user message
         if (!showSteps) {
             ex.steers.filterNot { it.state == SteerState.Withdrawn }.forEach { note -> add("m$index-${note.id}") }
         }
@@ -69,8 +70,8 @@ internal fun chatItemKeys(
 }
 
 /**
- * 当前 UI 状态会在 LazyColumn 里生成多少行。自动滚到末尾必须用这份当前状态算目标,不能读上一帧的
- * LazyListLayoutInfo.totalItemsCount:发送后的副作用可能先于新行测量执行,旧行数会把新轮次留在视口外。
+ * How many rows the current UI state will produce in the LazyColumn. Auto-scrolling to the end must compute its target from this current state, not read the previous frame's
+ * LazyListLayoutInfo.totalItemsCount: side effects after sending may run before the new rows are measured, and the old row count would leave the new turn outside the viewport.
  */
 internal fun chatItemCount(
     exchanges: List<Exchange>,
@@ -81,21 +82,21 @@ internal fun chatItemCount(
     needs: List<String> = emptyList(),
 ): Int = chatItemKeys(exchanges, kept, phoneSetupRow, hasBlocked, calls, needs).size
 
-/** 前台派出的任务 [taskId] 要你处理时,对话末尾那张问题卡的行 key。 */
+/** Row key of the question card at the end of the conversation when the task [taskId] dispatched by the front desk needs you. */
 internal fun needCardKey(taskId: String) = "need-$taskId"
 
-/** 相邻两轮隔了这么久以上,中间画一行时间。 */
+/** When two adjacent turns are at least this far apart, a time row is drawn between them. */
 internal const val TIME_MARK_GAP_MS = 5 * 60_000L
 
-/** 第 [index] 轮上面那行时间的 key。 */
+/** Key of the time row above turn [index]. */
 internal fun timeMarkKey(index: Int) = "t$index"
 
-/** 这一轮的时刻:恢复出来的轮用存下的时刻,这次新开的用开始的时刻;都没有为 null。 */
+/** The time of this turn: restored turns use the saved time, turns opened this time use the start time; null if neither. */
 internal val Exchange.timeMs: Long? get() = atMs ?: startedAt.takeIf { it > 0L }
 
 /**
- * 第 [index] 轮上面那行时间的时刻:第一轮有时刻就画,之后离上一个有时刻的轮隔了 [TIME_MARK_GAP_MS] 以上才画;
- * 这一轮前面紧挨着通话行(通话行自己带时间)、或这一轮没有时刻时为 null。
+ * Time of the time row above turn [index]: the first turn draws it if it has a time; later turns only when more than [TIME_MARK_GAP_MS] after the previous turn with a time;
+ * null when this turn directly follows a call row (call rows carry their own time) or this turn has no time.
  */
 internal fun timeMarkAt(exchanges: List<Exchange>, index: Int, calls: CallMarks): Long? {
     if (calls.before(index).isNotEmpty()) return null
@@ -104,7 +105,7 @@ internal fun timeMarkAt(exchanges: List<Exchange>, index: Int, calls: CallMarks)
     return at.takeIf { previous == null || at - previous > TIME_MARK_GAP_MS }
 }
 
-/** 目标消息在 [chatItemKeys] 里的 key;轮次或消息已经不在了时返回 null。 */
+/** Key of the target message in [chatItemKeys]; null when the turn or message is no longer there. */
 internal fun chatTargetKey(exchanges: List<Exchange>, target: ChatTarget): String? {
     if (target is ChatTarget.Call) return callStartKey(target.callId)
     val turn = target.turnIndex
@@ -113,7 +114,7 @@ internal fun chatTargetKey(exchanges: List<Exchange>, target: ChatTarget): Strin
         is ChatTarget.Message -> {
             val note = target.steerIndex?.let { visibleSteer(ex, it) }
             val showSteps = ex.status.isActive() && !(ex.status == ExchangeStatus.Working && !ex.draft.isNullOrBlank())
-            // 插话在工作时是步骤里的一步(无独立行),收成小字后(结束/写总结)才有独立行可跳
+            // While working, a steer is a step among the steps (no row of its own); only after folding into small text (ended / writing summary) does it have its own row to jump to
             if (target.steerIndex != null && note != null && !showSteps) "m$turn-${note.id}" else turnStartKey(turn, ex)
         }
         is ChatTarget.Reply -> turnStartKey(turn, ex)
@@ -123,11 +124,11 @@ internal fun chatTargetKey(exchanges: List<Exchange>, target: ChatTarget): Strin
     }
 }
 
-/** 撤回的插话不在聊天页里显示,按位置找时要跳过。 */
+/** Withdrawn steers aren't shown in the chat screen, so they are skipped when looking up by position. */
 private fun visibleSteer(ex: Exchange, index: Int): SteerNote? =
     ex.steers.filterNot { it.state == SteerState.Withdrawn }.getOrNull(index)
 
-/** 这一轮的开头:有用户气泡就跳到气泡,否则退回结果卡。 */
+/** The start of this turn: jump to the user bubble if there is one, otherwise fall back to the result card. */
 private fun turnStartKey(turnIndex: Int, ex: Exchange): String =
     if (ex.goal.isNotEmpty()) "u$turnIndex" else "r$turnIndex"
 

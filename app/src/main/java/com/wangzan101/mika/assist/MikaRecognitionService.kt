@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.assist
 
 import android.content.Intent
@@ -5,9 +6,9 @@ import android.speech.RecognitionService
 import android.speech.SpeechRecognizer
 
 /**
- * 占位的识别服务:安卓要求默认数字助理同时登记一个识别服务,才把它列进可选的助理。Mika 不替别的 App 做识别,
- * 来了请求马上报错;Mika 自己的语音输入不用它(见 `voice/SystemSpeech.kt`:挑识别服务时跳过 Mika 自己)。
- * 清单里的全名不能改。
+ * Placeholder recognition service: Android lists the default digital assistant as a selectable assistant only if it also registers a recognition service. Mika does no recognition for other apps,
+ * and reports an error right away on a request; Mika's own voice input does not use it (see `voice/SystemSpeech.kt`: Mika itself is skipped when picking a recognition service).
+ * The full name in the manifest must not change.
  */
 class MikaRecognitionService : RecognitionService() {
     override fun onStartListening(recognizerIntent: Intent?, listener: Callback) {

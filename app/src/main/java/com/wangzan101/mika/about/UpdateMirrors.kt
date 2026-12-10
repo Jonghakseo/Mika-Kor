@@ -19,13 +19,13 @@ import java.io.IOException
 import java.util.UUID
 
 /**
- * 一个 GitHub 下载镜像。[prefix] 形如 `https://ghfast.top/`,完整地址是 prefix + 官方附件地址。
- * 用户可改名、改地址、调顺序、增删;GitHub 官方始终排在最后兜底,不在这个列表里。
+ * One GitHub download mirror. [prefix] looks like `https://ghfast.top/`; the full URL is prefix + the official asset URL.
+ * The user can rename, change the address, reorder, add and delete; official GitHub always comes last as the last resort and is not in this list.
  */
 @Serializable
 data class UpdateMirror(val id: String, val name: String, val prefix: String)
 
-/** 更新走的镜像设置:总开关和按顺序尝试的列表。 */
+/** Mirror settings used for updates: the master switch and the list tried in order. */
 @Serializable
 data class MirrorSettings(val enabled: Boolean = false, val mirrors: List<UpdateMirror> = emptyList()) {
     companion object {
@@ -33,14 +33,14 @@ data class MirrorSettings(val enabled: Boolean = false, val mirrors: List<Update
     }
 }
 
-/** 保存镜像列表没通过时的原因。界面只在写入成功后改列表。 */
+/** Why saving the mirror list did not go through. The UI changes the list only after the write succeeded. */
 enum class UpdateMirrorError { InvalidName, InvalidPrefix, Duplicate, TooMany, SaveFailed, Unreadable }
 
 /**
- * 用户可管理的更新镜像列表。镜像下载默认打开。文件还不存在时写入 [UpdateMirrors.PRESETS] 一次;
- * 旧版本存下的文件(没有 [DEFAULT_ON_KEY])读到时把开关打开一次并记下,之后用户再关就一直关着。
- * 之后用户的增删改、排序就是这份列表本身,升级 App 不会把用户改过的顺序盖掉。
- * 读不出来时不覆盖原文件,要等用户明确恢复默认。
+ * User-managed list of update mirrors. Mirror downloads are on by default. When the file does not exist yet, [UpdateMirrors.PRESETS] is written once;
+ * a file saved by an older version (without [DEFAULT_ON_KEY]) turns the switch on once when read and records that; after that, if the user turns it off it stays off.
+ * From then on, the user's adds, deletes, edits and reordering are this list itself, and an app upgrade does not overwrite the order the user changed.
+ * When it can't be read, the original file is not overwritten until the user explicitly restores the defaults.
  *
  * 포크: 위의 「默认打开」와 옛 파일을 한 번 켜는 규칙은 원본의 동작이고, 이 포크에서는 아래와 같이 다르다.
  * 한국에서는 미러가 필요 없고, 켜면 업데이트 확인·다운로드 요청이 제3자 서버로도 나간다.
@@ -60,7 +60,7 @@ class UpdateMirrorStore(
     val mirrors: StateFlow<List<UpdateMirror>> = _mirrors.asStateFlow()
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
-    /** 已有文件读不出来。此时不能增删改,避免用空列表盖掉还没读到的内容。 */
+    /** An existing file can't be read. No adding, deleting or editing then, to avoid overwriting content not yet read with an empty list. */
     val unreadable: StateFlow<Boolean> = _unreadable.asStateFlow()
 
     @Synchronized
@@ -70,7 +70,7 @@ class UpdateMirrorStore(
         when (val read = read()) {
             Read.Missing -> {
                 val seeded = presets()
-                // 写不进去也先把预设放进内存:下载和检查更新照样能用,下次改动再写。
+                // Even when the write fails, put the presets in memory first: downloads and update checks still work, and the next change writes again.
                 // 포크: 새 설치는 미러를 끈 채로 시작한다.
                 write(false, seeded)
                 publish(false, seeded)
@@ -86,7 +86,7 @@ class UpdateMirrorStore(
         }
     }
 
-    /** 下载和检查更新取这一份:开关和列表一起读,保证是同一次设置。 */
+    /** Downloads and update checks take this copy: the switch and the list are read together, so both come from the same settings. */
     @Synchronized
     fun snapshot(): MirrorSettings {
         ensureLoaded()
@@ -133,7 +133,7 @@ class UpdateMirrorStore(
         return commit(_enabled.value, _mirrors.value.filterNot { it.id == id })
     }
 
-    /** 按拖动开始时看到的完整 ID 列表排序,避免并发增删时丢失镜像。 */
+    /** Sorts by the full ID list seen when the drag started, so no mirror is lost to concurrent adds or deletes. */
     @Synchronized
     fun reorder(ids: List<String>): UpdateMirrorError? {
         guard()?.let { return it }
@@ -144,7 +144,7 @@ class UpdateMirrorStore(
         return if (reordered == current) null else commit(_enabled.value, reordered)
     }
 
-    /** 用户明确要回预设时调用;读不出来的旧文件也在这里被换掉。 */
+    /** Called when the user explicitly wants the presets back; an unreadable old file is also replaced here. */
     @Synchronized
     fun resetDefaults(): UpdateMirrorError? = commit(_enabled.value, presets())
 
@@ -195,7 +195,7 @@ class UpdateMirrorStore(
         if (!parent.isDirectory && !parent.mkdirs()) return false
         return try {
             val json = storageJson.encodeToString(Stored(enabled, mirrors))
-            // 先写临时文件再改名,写到一半被杀不会留下半个文件。目标已存在时改名会失败,这时再覆盖写。
+            // Write a temp file first, then rename, so being killed halfway leaves no half-written file. Renaming fails when the target already exists; then overwrite it directly.
             AtomicFiles.write(file, json, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
             file.isFile
         } catch (_: IOException) {
@@ -209,14 +209,14 @@ class UpdateMirrorStore(
         data object Failed : Read
     }
 
-    /** 空名字用主机名;太长返回空(调用方报 [UpdateMirrorError.InvalidName])。 */
+    /** An empty name uses the host name; a name that is too long returns null (the caller reports [UpdateMirrorError.InvalidName]). */
     private fun displayName(name: String, prefix: String): String? {
         val trimmed = name.trim()
         if (trimmed.codePointCount(0, trimmed.length) > UpdateMirrors.NAME_MAX) return null
         return trimmed.ifEmpty { UpdateMirrors.host(prefix) }
     }
 
-    /** 存盘格式:[defaultOnApplied] 表示「默认打开」已经对这份文件生效过。 */
+    /** Storage format: [defaultOnApplied] means "on by default" has already been applied to this file. */
     @Serializable
     private data class Stored(val enabled: Boolean, val mirrors: List<UpdateMirror>, val defaultOnApplied: Boolean = true)
 
@@ -232,15 +232,15 @@ class UpdateMirrorStore(
     }
 }
 
-/** 镜像地址的规则、预设,以及一次更新要尝试的完整地址列表。 */
+/** Rules and presets for mirror addresses, and the full list of URLs one update tries. */
 object UpdateMirrors {
-    /** 再多会让一次检查同时打出去太多请求。 */
+    /** More would make one check send out too many requests at once. */
     const val MAX = 8
     const val NAME_MAX = 40
 
     /**
-     * 预设:2026-11-15 实测能下载 Mika 发布附件的服务。地址只保留协议、主机和路径,末尾补斜杠;
-     * 完整下载地址是 `prefix + https://github.com/...`。前两个还能用于检查更新(一个走 API,一个走发布页)。
+     * Presets: services tested on 2026-11-15 that can download Mika release assets. Addresses keep only scheme, host and path, with a trailing slash added;
+     * the full download URL is `prefix + https://github.com/...` and the first two also work for update checks (one through the API, one through the release page).
      */
     val PRESETS = listOf(
         UpdateMirror("preset-gh-proxy", "GH-Proxy", "https://gh-proxy.com/"),
@@ -249,8 +249,8 @@ object UpdateMirrors {
     )
 
     /**
-     * 把用户输入的镜像地址规范成 `https://主机[:端口][/路径]/`:
-     * 只接受 HTTPS,不带账号密码、查询串和片段;不合法时返回空。
+     * Normalizes a mirror address typed by the user to `https://host[:port][/path]/`:
+     * only HTTPS is accepted, without user name and password, query string or fragment; returns null when invalid.
      */
     fun normalizePrefix(raw: String): String? {
         val url = raw.trim().toHttpUrlOrNull() ?: return null
@@ -265,8 +265,8 @@ object UpdateMirrors {
     fun host(prefix: String): String = prefix.toHttpUrlOrNull()?.host.orEmpty()
 
     /**
-     * 一次更新按顺序尝试的完整地址:用户镜像(开启时,按列表顺序)在前,GitHub 官方永远最后。
-     * 关闭镜像或列表为空时只有官方地址。
+     * The full URLs one update tries in order: the user's mirrors (when on, in list order) first, official GitHub always last.
+     * With mirrors off or an empty list, only the official URL.
      */
     fun candidates(officialUrl: String, settings: MirrorSettings): List<String> = buildList {
         if (settings.enabled) settings.mirrors.forEach { add(it.prefix + officialUrl) }

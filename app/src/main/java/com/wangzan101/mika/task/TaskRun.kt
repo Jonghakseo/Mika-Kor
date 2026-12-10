@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import android.graphics.Bitmap
@@ -79,14 +80,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * 浮层恢复声音的路由:只有真正把 App 交到用户手上的接管才处理;接管对象从任务开跑起就一直存在,
- * 不能仅凭非空提前返回。等待接管、网页接管或没有接管目标时都落到普通手机音频路径。
+ * Routing for turning sound back on from the overlay: only a takeover that really put the app in the user's hands handles it; the takeover object exists from the moment the task starts running,
+ * so returning early just because it is non-null is wrong. Waiting for takeover, web takeover, or no takeover target all fall through to the normal phone audio path.
  */
 internal fun restorePipSound(takeover: Takeover?, restorePhone: () -> Unit) {
     if (takeover?.unmute() != true) restorePhone()
 }
 
-/** 浮层再静上的路由,条件与 [restorePipSound] 相同。 */
+/** Routing for muting again from the overlay; same conditions as [restorePipSound]. */
 internal fun mutePipSound(takeover: Takeover?, mutePhone: () -> Unit) {
     if (takeover?.muteBack() != true) mutePhone()
 }
@@ -110,11 +111,11 @@ internal fun taskTranscribePort(
 private val priceBook by lazy { PriceBook(ProviderStore.modelHttp) }
 
 /**
- * 一个任务的全部状态:虚拟屏、循环、关卡、接管、静音、监视。[TaskService] 只管服务生命周期、意图分发与通知。
- * 本任务自己的流只在它是「显示中」的任务([service.taskState.shownRun])时同步写到服务对外的流;
- * 别的任务、或被新任务换下去的旧任务的写入只落在自己这份,不会盖掉显示中的那个。
- * [scope] 是服务的作用域:旁路协程挂在它下面,不随任务协程一起取消,由 [execute] 收尾时取消。
- * [slot] 决定它的通知编号与按钮请求码。
+ * All the state of one task: virtual display, loop, gate, takeover, muting, watching. [TaskService] only handles the service lifecycle, intent dispatch and notifications.
+ * This task's own flows are mirrored to the service's public flows only while it is the "shown" task ([service.taskState.shownRun]);
+ * writes from other tasks, or from an old task replaced by a new one, land only in their own copy and don't overwrite the shown one.
+ * [scope] is the service's scope: side coroutines hang under it and are not cancelled together with the task coroutine; [execute] cancels them at the finish.
+ * [slot] determines its notification IDs and button request codes.
  */
 class TaskRun(
     val conversationId: String,
@@ -128,7 +129,7 @@ class TaskRun(
     private var manualTarget: ManualTarget? = null
     internal var manualTargetNow: (suspend () -> ManualTarget?)? = null
 
-    /** 只给当前运行的实际画面接管，已有主屏接管或无画面时不开放输入。 */
+    /** Only grant takeover of the current run's actual frame; don't open input when a main-screen takeover already exists or there is no frame. */
     override suspend fun beginScreenControl(): Boolean = beginScreenControl(ManualControl.Session())
 
     internal suspend fun beginScreenControl(session: ManualControl.Session): Boolean {
@@ -167,7 +168,7 @@ class TaskRun(
         if (waitingTakeover) takeover?.handBack()
     }
 
-    /** 明确点击「继续」后由任务完成交还，收起小窗不会取消它。 */
+    /** After an explicit tap on "Continue" the task completes the hand-back; collapsing the small view doesn't cancel it. */
     internal fun continueAfterPipControl(): Deferred<Unit> {
         val session = manualControl.currentSession
         val waiting = takeover?.takeIf { it.stage.value == Takeover.Stage.Waiting }
@@ -177,7 +178,7 @@ class TaskRun(
         }
     }
 
-    /** 小窗退出只交还它取得的控制权，任务仍可等待用户确认接管结果。 */
+    /** Leaving the small view only hands back the control it took; the task can still wait for the user to confirm the takeover result. */
     internal fun releaseScreenControl(session: ManualControl.Session) {
         scope.launch { endScreenControl(session) }
     }
@@ -185,7 +186,7 @@ class TaskRun(
     internal suspend fun pipTargetReady(displayId: Int): Boolean {
         val target = manualTarget ?: return false
         val current = manualTargetNow?.invoke() ?: return false
-        // 预览清晰度可以变化，触点仍按同一块屏的逻辑尺寸映射。
+        // The preview resolution may change; touch points are still mapped by the logical size of the same display.
         return current.identity == "phone:$displayId" && current.identity == target.identity &&
             current.inputWidth == target.inputWidth && current.inputHeight == target.inputHeight
     }
@@ -209,7 +210,7 @@ class TaskRun(
 
     override suspend fun resizeScreen(width: Int, height: Int): Boolean {
         if (width < 64 || height < 64 || job?.isActive != true) return false
-        // 网页的手机版/桌面版视口由浏览器自己管理；这里调整后台手机屏。
+        // The web page's mobile/desktop viewport is managed by the browser itself; this adjusts the background phone display.
         if (runState._webOpen.value) return false
         val display = activePhoneDisplay ?: return false
         val viewport = phoneViewport(width, height, service.resources.displayMetrics.densityDpi)
@@ -221,7 +222,7 @@ class TaskRun(
                 appliedViewport = display.displayId to viewport
                 manualTarget = manualTarget?.takeIf { it.identity == "phone:${display.displayId}" }?.copy(
                     width = display.previewWidth, height = display.previewHeight, inputWidth = display.width, inputHeight = display.height)
-                // 新 Surface 的首帧之前不接受旧画面输入；任务仍在同一个 displayId 上。
+                // Before the new Surface's first frame, input from the old frame isn't accepted; the task stays on the same displayId.
                 withTimeoutOrNull(2_000) { display.frames.filterNotNull().first() }
                 true
             }
@@ -248,86 +249,86 @@ class TaskRun(
     }
     internal var provenance = RunProvenance()
     /**
-     * 创建(入队)时这个对话的持久代次,和运行账本里存的是同一份;收尾写回带上它,
-     * 对话在收尾前被删了(代次已加一)的那一轮就写不回来。
+     * The conversation's persistent generation at creation (enqueueing), the same value stored in the run ledger; the write-back at the finish carries it,
+     * so a turn whose conversation was deleted before the finish (generation already incremented) can't be written back.
      */
     @Volatile internal var conversationEpoch: Long = 0L
     internal var triggerWindowKey: String? = null
     internal var triggerActionGoal: String? = null
-    /** 条件检查运行时用户写的条件原文;对话和通知显示它,不显示生成的检查目标 [goal]。 */
+    /** For a condition-check run, the condition text as the user wrote it; the conversation and notifications show this, not the generated check goal [goal]. */
     internal var triggerCondition: String? = null
     internal var preauthorizedCallNumber: String? = null
-    /** 小应用数据来源的 Run:只许写这个小应用(见 [com.wangzan101.mika.core.run.RunSpec.miniappScope]);别的为 null。 */
+    /** A mini app data source Run: only allowed to write this mini app (see [com.wangzan101.mika.core.run.RunSpec.miniappScope]); null otherwise. */
     internal var miniappScope: String? = null
-    /** 为哪条数据来源跑(见 [com.wangzan101.mika.core.run.RunSpec.miniappFeed]);别的为 null。 */
+    /** Which data source it runs for (see [com.wangzan101.mika.core.run.RunSpec.miniappFeed]); null otherwise. */
     internal var miniappFeed: String? = null
     /**
-     * 小应用数据来源的 Run 给人看的那句(数据来源的名字,见 [com.wangzan101.mika.core.miniapp.Feeds.runTitle]);
-     * [goal] 是给无人在场的 Run 的,带着固定的英文收尾和小应用 id。别的为 null。
+     * The human-readable line of a mini app data source Run (the data source's name, see [com.wangzan101.mika.core.miniapp.Feeds.runTitle]);
+     * [goal] is for the unattended Run and carries a fixed English ending and the mini app id. null otherwise.
      */
     internal var feedTitle: String? = null
     /**
-     * 给人看的用户那句:条件检查显示条件原文,数据来源的 Run 显示它的名字,别的显示 [goal](小应用页面填进来的值前后那对看不见的标记去掉,见 [PageValues])。
-     * 对话、通知、胶囊卡片、浏览器页内卡片、屏幕列表、远程查看都显示这一句,不显示 [goal]。
+     * The user's line as shown to people: a condition check shows the condition text, a data source Run shows its name, others show [goal] (with the pair of invisible markers around values filled in from a mini app page removed, see [PageValues]).
+     * The conversation, notifications, capsule cards, in-page cards of the browser, the screen list and remote viewing all show this line, not [goal].
      */
     internal val shownGoal: String get() = triggerCondition ?: feedTitle ?: PageValues.plain(goal)
     internal var triggerThreadId: String? = null
     internal var mcpExternalId: String? = null
     internal var workflowAttemptId: String? = null
-    /** 前台派活时附的补充说明;进任务上下文时是 Mika 的说明,不是用户原话。没有为 null。 */
+    /** Extra notes the front desk attaches when dispatching the task; in the task context they are Mika's notes, not the user's own words. null if none. */
     internal var brief: String? = null
     internal var channelPeer: ChannelPeer? = null
     /**
-     * 群里不是主人的人 @Mika、主人又没让别人用手机的一轮(见 ChannelRuntime.allowsPhoneTasks):只聊天。
-     * 不装手机、浏览器、沙箱这些能力,不给碰主人数据的工具(RunSpec.guest),提示词里不放主人的记忆、资料卡、
-     * 个人技能和知识笔记,也不从这一轮学东西、记任务摘要。开跑时定下,中途不变。
+     * A turn where someone in a group who isn't the owner @-mentions Mika and the owner hasn't let others use the phone (see ChannelRuntime.allowsPhoneTasks): chat only.
+     * No phone, browser or sandbox capabilities are installed, no tools that touch the owner's data are given (RunSpec.guest), and the prompt leaves out the owner's memories, profile card,
+     * personal skills and knowledge notes; nothing is learned from this turn and no task summary is recorded. Decided at start and unchanged midway.
      */
     @Volatile internal var guest = false
     internal var channelMessageId: String? = null
-    /** 主循环已经给出结局的时间；与结果实际发出之间的耗时用于定位渠道回传延迟。 */
+    /** When the main loop produced the outcome; the time between that and the actual sending of the result is used to locate channel delivery latency. */
     @Volatile internal var resultReadyAtMs = 0L
         private set
     internal val conditionCheck get() = triggerActionGoal != null
     @Volatile internal var children: ChildAgentRunner? = null
-    /** 这次任务连上的外部 MCP server;结束时关闭会话。 */
+    /** External MCP servers this task connected to; their sessions are closed at the end. */
     @Volatile internal var mcpConnections: com.wangzan101.mika.settings.McpConnections? = null
 
     /**
-     * 这次任务接上的全部外部 MCP 端点,交给 toolDispatcher 的就这一份。别的来源(以后的扩展等)也提供这类端点时在这里拼上,
-     * 不给 toolDispatcher 另加参数;各来源连上的都要归任务的 ResourceScope,收尾时一起关。
+     * All external MCP endpoints this task connected to; this is the only list given to toolDispatcher. When other sources (future extensions, etc.) also provide such endpoints, append them here
+     * instead of adding parameters to toolDispatcher; whatever each source connects must belong to the task's ResourceScope and is closed together at the finish.
      */
     internal fun mcpEndpoints(): List<com.wangzan101.mika.core.cap.mcp.McpConnection> = buildList {
         mcpConnections?.let { addAll(it.connections) }
     }
-    /** 本次任务使用的沙箱工作区(同项目对话共用 `p:<projectId>`,其余沿用对话工作区)。 */
+    /** The sandbox workspace this task uses (conversations of the same project share `p:<projectId>`, others keep the conversation workspace). */
     internal val workspaceKey: WorkspaceKey by lazy { WorkspaceResolver.resolveFor(service, conversationId) }
 
-    /** 自己的一份;显示中时同步写到服务对外的那份。[show] 时整份抄过去。 */
-    /** App 给的模型来源、评测钩子、屏幕画面的开关。 */
+    /** Its own copy; while shown, also mirrored to the service's public copy. On [show] the whole copy is copied over. */
+    /** The model sources, eval hooks and screen frame switches the App provides. */
     internal val env = TaskEnvironment.of(service)
-    /** 这段对话对外的会话号:这次运行建的模型(主、轻量、看图,及核查、意图判断、停止交代等旁路)都用它。 */
+    /** This conversation's public session ID: every model this run builds (main, light, vision, and side ones such as verification, intent check and the stop wrap-up note) uses it. */
     internal val session = ModelSession.of(conversationId)
-    /** execute 开局构造一次；主/轻量/视觉、备援与失败提示都只读这份。 */
+    /** Built once at the start of execute; main/light/vision, fallbacks and failure hints all read only this. */
     @Volatile internal var modelSnapshot: TaskModelSnapshot? = null
         private set
-    /** App 给的手机服务(共用的 shell 连接、「去设置」提示)、记忆、经验路线、异常退出后的恢复。 */
+    /** Phone services provided by the App (the shared shell connection, the "Open Settings" hint), memory, learned routes, and recovery after an abnormal exit. */
     internal val phoneServices = PhoneServices.of(service)
     internal val memoryRuntime = MemoryRuntime.of(service)
     internal val routeStore = FileRouteStore.shared(service)
     internal val recovery = TaskRecovery.of(service)
 
-    /** 本任务的界面可见状态(14 个 Mirrored 状态流 + 发布锁 + 结束标志)。 */
+    /** This task's UI-visible state (14 Mirrored state flows + the publish lock + the ended flag). */
     internal val runState = TaskRunState(service, conversationId, env) { service.taskState.shownRun === this }
 
-    /** 静音等恢复记录按它分开,几个任务各记各的。 */
+    /** Recovery records such as muting are kept separate by it, so several tasks each record their own. */
     override val key: String = UUID.randomUUID().toString()
     internal val inbox = RunInbox()
-    /** 插话的收发、去向与撤回。 */
+    /** Sending, receiving, routing and withdrawing steer messages. */
     private val steerCoordinator = SteerCoordinator(
         service, conversationId, runState, inbox,
         loop = { loop }, stopPressed = { stopPressed }, mcpExternalId = { mcpExternalId },
     )
-    /** 生命周期控制与用户交互(取消、接管、问答、确认、收尾)。 */
+    /** Lifecycle control and user interaction (cancel, takeover, Q&A, confirmation, finish). */
     private val runControl = TaskRunControl(
         service, conversationId, scope, runState, inbox,
         loop = { loop }, gate = { gate }, takeover = { takeover },
@@ -338,14 +339,14 @@ class TaskRun(
         key = key,
         setStopPressed = { stopPressed = it },
     )
-    /** 收尾后的交代与学习。 */
+    /** The wrap-up note and learning after the finish. */
     private val runTeardown = RunTeardown(
         service, conversationId, goal, runState,
         kit = { kit }, env = env, memoryRuntime = memoryRuntime, snapshot = { modelSnapshot },
         routeStore = routeStore,
         workflowAttemptId = { workflowAttemptId }, noticeTainted = { noticeTainted }, provenance = { provenance },
     )
-    /** 手机侧运行时(浮层声音、静音、目标监视、浏览器页触摸暂停)。 */
+    /** Phone-side runtime (overlay sound, muting, target watching, touch pause on browser pages). */
     internal val phoneRuntime = PhoneRuntime(
         service, conversationId, scope, runState,
         publish = ::publish,
@@ -357,45 +358,45 @@ class TaskRun(
 
     val state: StateFlow<TaskState> get() = runState.state
     val runId: StateFlow<String?> get() = runState.runId
-    /** 本任务导出的文件;结束时随这一轮存进对话。 */
+    /** Files this task exported; saved into the conversation with this turn when it ends. */
     val sharedFiles: StateFlow<List<SharedFile>> get() = runState.sharedFiles
-    /** 本任务生成并留在工作区里的音频;结束时随这一轮存进对话。 */
+    /** Audio this task generated and kept in the workspace; saved into the conversation with this turn when it ends. */
     val audios: StateFlow<List<com.wangzan101.mika.core.agent.GeneratedAudio>> get() = runState.audios
-    /** 本任务生成并留在工作区里的图;结束时随这一轮存进对话。 */
+    /** Images this task generated and kept in the workspace; saved into the conversation with this turn when it ends. */
     val photos: StateFlow<List<com.wangzan101.mika.core.agent.GeneratedPhoto>> get() = runState.photos
     val videos: StateFlow<List<com.wangzan101.mika.core.agent.GeneratedVideo>> get() = runState.videos
     val miniapps: StateFlow<List<com.wangzan101.mika.core.miniapp.MiniAppMark>> get() = runState.miniapps
     val takeoverStage: StateFlow<Takeover.Stage> get() = runState.takeoverStage
     val frames: StateFlow<Bitmap?> get() = runState.frames
-    /** 个人助手的缩略图只收本任务获准展示的手机画面。 */
+    /** The Personal Assistant's thumbnail only takes phone frames that this task is allowed to show. */
     val phoneFrames: StateFlow<Bitmap?> get() = runState.phoneFrames
-    /** 本任务到此刻的活动(实际做过的事);悬浮胶囊的卡片按任务取,不只看显示中的那个。 */
+    /** This task's activities so far (things it actually did); the floating capsule's card takes them per task, not only from the shown one. */
     val activities: StateFlow<List<RunEvent.Activity>> get() = runState.activities
-    /** 本任务的虚拟屏编号;屏到用到系统命令、事件工具或第一次打开 App 时才建,之前和释放之后为 -1。 */
+    /** This task's virtual display ID; the display is only created when a system command, an event tool or the first app open needs it, and the ID is -1 before that and after release. */
     val displayId: StateFlow<Int> get() = runState.displayId
-    /** 本任务小窗的直接操作口;屏建好才有,释放后回到 null。 */
+    /** Direct input handle for this task's small view; only present once the display is created, back to null after release. */
     val pipInput: StateFlow<PipInput?> get() = runState.pipInput
-    /** 本任务小窗目标的声音是否被用户恢复过;界面据此把按钮显示成「恢复声音」或「静音」。 */
+    /** Whether the user has turned the sound of this task's small-view target back on; the UI shows the button as "Turn sound back on" or "Turn sound off" accordingly. */
     val pipSoundOn: StateFlow<Boolean> get() = runState.pipSoundOn
-    /** 此刻在用内置浏览器(工具的界面是网页);没用、任务结束后为 false。 */
+    /** Using the built-in browser right now (the tool's UI is a web page); false when not in use or after the task ends. */
     val webOpen: StateFlow<Boolean> get() = runState.webOpen
-    /** 本任务进行中插的话和它们的去向;悬浮胶囊的对话卡片按任务取。 */
+    /** Steer messages added while this task runs and where they went; the floating capsule's conversation card takes them per task. */
     val steers: StateFlow<List<SteerNote>> get() = runState.steers
 
-    /** 让界面显示这个任务:成为显示中的任务,并把自己的各项抄到服务对外的流。 */
+    /** Make the UI show this task: become the shown task and copy its own items to the service's public flows. */
     fun show() = synchronized(service.taskState.shownLock) {
         service.taskState.shownRun = this
         runState.copyOut()
     }
 
-    /** 跑 [execute] 的协程,由服务启动后填上。 */
+    /** The coroutine running [execute], filled in after the service starts it. */
     @Volatile var job: Job? = null
         internal set(v) {
             field = v
             if (cancelRequested) v?.cancel()
         }
     @Volatile private var cancelRequested = false
-    /** 用户点了停止:还没交给模型的插话一起作废,不当成下一件事。 */
+    /** The user tapped stop: steer messages not yet given to the model are discarded too, not treated as the next thing. */
     @Volatile internal var stopPressed = false
     @Volatile internal var loop: AgentLoop? = null
     val activeAsk: Delivery.Ask? get() = runControl.activeAsk
@@ -406,15 +407,15 @@ class TaskRun(
         private set
     @Volatile private var awake: KeepAwake? = null
     /**
-     * 收尾时还有任务排着:先替接班的拿一份屏幕锁再放开自己的,服务收尾时交给放出来的那个,它开跑拿上自己那份后放开;
-     * 没人接班、或没跑起来就结束了,由服务放开。否则这里一放开,屏幕若已过了系统的熄屏时间就当场熄掉,
-     * 接班的拿锁点不亮屏幕,一开跑就停在等解锁。重复放开不会多算(见 [SharedWakeLock])。
+     * When tasks are still queued at the finish: first take a screen wake lock for the successor, then release our own; when the service wraps up it hands that lock to the task it let out of the queue, which releases it after taking its own share when it starts running;
+     * if there is no successor, or it ended without starting, the service releases it. Otherwise, if it were released here and the screen had already passed the system's screen-off timeout, the screen would turn off right away,
+     * and the successor taking its wake lock couldn't turn the screen on, stopping at waiting for unlock as soon as it starts. Releasing twice isn't counted twice (see [SharedWakeLock]).
      */
     @Volatile internal var wakeHandoff: WakeLockPort? = null
-    /** shell 进程没了,虚拟屏和上面的 App 一起没了;任务没法接着做。 */
+    /** The shell process is gone, and the virtual display and the apps on it are gone with it; the task cannot continue. */
     @Volatile var shellDied = false
         internal set
-    /** 已接上的手机侧;浮层恢复声音据此找到当前目标 App,收尾时清空。 */
+    /** The connected phone side; turning sound back on from the overlay uses it to find the current target app; cleared at the finish. */
     @Volatile internal var phone: PhoneSide? = null
     fun cancel() {
         runControl.cancel()
@@ -445,43 +446,43 @@ class TaskRun(
     fun skip(waitKey: Int?) = takeoverAction { it.skip(waitKey) }
     fun putAside(waitKey: Int?) = takeoverAction { it.putAside(waitKey) }
 
-    /** 浮层上的声音开关:恢复过声音的再按一次静回去,没恢复的按一次恢复(重复点击重试真实动作);没有手机侧或目标 App 时不动。 */
+    /** The sound toggle on the overlay: if sound was turned back on, another tap mutes it again; if not, a tap turns it back on (repeated taps retry the real action); does nothing without a phone side or target app. */
     fun togglePipSound() = phoneRuntime.togglePipSound()
 
-    /** 回答提问;已经不在等(超时后才答、已答过)时调 [tooLate] 告诉用户这条回答没用上。 */
+    /** Answer a question; when it is no longer waiting (answered after the timeout, or already answered), call [tooLate] to tell the user this answer wasn't used. */
     fun answer(text: String, tooLate: () -> Unit) = runControl.answer(text, tooLate)
 
-    /** 渠道已经核对过提问编号；仍由同一个收件箱回答，避免绕过运行生命周期。 */
+    /** The channel has already checked the question ID; the answer still goes through the same inbox, so the run lifecycle isn't bypassed. */
     suspend fun answerFromChannel(text: String, askId: String): Boolean = runControl.answerFromChannel(text, askId)
 
-    /** 新指令取代尚未回答的普通提问；旧任务按取消收尾，排队的新指令随后执行。 */
+    /** A new instruction replaces an unanswered ordinary question; the old task finishes as cancelled, and the queued new instruction runs afterwards. */
     fun cancelAsk(askId: String): Boolean = runControl.cancelAsk(askId)
 
-    /** 同一对话在任务进行中的新原话，交给下一次模型步；准备阶段也会先排在 Inbox。 */
+    /** New words from the user in the same conversation while the task runs, given to the next model step; during preparation they are also queued in the Inbox first. */
     fun steer(text: String, messageId: String = UUID.randomUUID().toString()) = steerCoordinator.steer(text, messageId)
 
-    /** 远程追加只归当前任务;与状态发布互斥,收件箱再原子核对是否已经结束/取消。 */
+    /** A remote addition belongs only to the current task; it is mutually exclusive with state publishing, and the inbox again atomically checks whether it already ended/was cancelled. */
     fun steerRemote(text: String): String? = steerCoordinator.steerRemote(text)
 
-    /** 撤回手机上插的、模型还没取走的那句;已取走、已收尾或是电脑追加的(收件箱拒绝)返回 false,去向不变。 */
+    /** Withdraws a message steered on the phone that the model has not taken yet; if already taken, already finished, or added by the computer (the inbox refuses), returns false and where it went is unchanged. */
     fun withdrawSteer(messageId: String): Boolean = steerCoordinator.withdrawSteer(messageId)
 
-    /** 手机插话可转下一任务;远程插话只能用于当前任务,未消费的一律作废,不改变来源和权限。 */
+    /** Phone steer messages can move to the next task; remote steer messages can only be used for the current task, and unconsumed ones are always voided, without changing their origin or permissions. */
     fun handoffUnconsumed(cancelled: Boolean = stopPressed) = steerCoordinator.handoffUnconsumed(cancelled)
 
-    /** 这次任务真的用过的能力组(手机、网页、沙箱);记进这一轮,下一轮开局预先展开。 */
+    /** Capability groups this task actually used (phone, web, sandbox); recorded in this turn and opened in advance at the start of the next turn. */
     @Volatile var usedGroups: List<String> = emptyList()
         private set
 
     fun joinedSteers(): List<String> = steerCoordinator.joinedSteers()
 
-    /** 和 [joinedSteers] 一一对应:每句插话打断的那段回复,没打断的是空串。 */
+    /** One-to-one with [joinedSteers]: the part of the reply each steer message interrupted; an empty string where none was interrupted. */
     fun joinedInterrupted(): List<String> = steerCoordinator.joinedInterrupted()
 
-    /** 和 [joinedSteers] 一一对应:每句插话交给模型之前已经说完的那段回复,没有的是空串。 */
+    /** One-to-one with [joinedSteers]: the part of the reply already finished before each steer message was handed to the model; an empty string where there was none. */
     fun joinedFinished(): List<String> = steerCoordinator.joinedFinished()
 
-    /** 运行事件里界面要跟的两样:实际做过的事,和插话已交给模型。 */
+    /** The two things in run events the UI follows: things actually done, and steer messages handed to the model. */
     internal val liveEvents = object : RunSink {
         override fun event(e: RunEvent) {
             when {
@@ -496,25 +497,25 @@ class TaskRun(
         }
     }
 
-    /** 通知和卡片的按钮都带着它所属的申报 [key];点在已经换掉的旧通知、旧卡片上不算数。 */
+    /** Notification and card buttons carry the [key] of the request they belong to; taps on an old notification or old card that has since been replaced don't count. */
     fun confirm(choice: ConfirmChoice, key: Int?) = runControl.confirm(choice, key)
 
     /**
-     * 任务的终态:[execute] 收尾之后才写,不经 [publish]。不论显示的是不是自己,都先把本次的运行编号记到
-     * 自己对话名下([TaskService.endedRunIds]),界面收到结束状态时按对话取;显示中时也写 [TaskService.endedRunId]。
+     * The task's final state: written only after [execute] finishes, not through [publish]. Whether or not it is the shown one, first record this run ID
+     * under its own conversation ([TaskService.endedRunIds]), which the UI looks up by conversation when it receives the end state; while shown it also writes [TaskService.endedRunId].
      */
     fun end(end: TaskState) = runControl.end(end)
 
-    /** 超出并行上限在排队;放出来开跑时 [dequeue]。 */
+    /** Queued because it is over the parallel limit; [dequeue] when released to start running. */
     fun queue(position: Int) = runControl.queue(position)
     fun dequeue() = runControl.dequeue()
 
-    /** 本任务的沙箱:一个任务一份(导出额度按任务算),工作区是本对话的。 */
+    /** This task's sandbox: one per task (the export allowance is counted per task), and the workspace is this conversation's. */
     internal val sandbox by lazy { AndroidSandbox(service, SandboxState.get(service), onShared = ::addShared) }
 
     internal val audioSettings by lazy { com.wangzan101.mika.settings.VoiceSettings.get(service) }
 
-    /** 未迁移的任务保持原有的一次性端口决定;只有迁移后的目录选择需要动态刷新。 */
+    /** Unmigrated tasks keep the original one-time port decision; only the migrated catalog selection needs dynamic refreshing. */
     private val legacyTranscribePort by lazy {
         val voiceModels = com.wangzan101.mika.voice.model.VoiceModelEnvironment.get(service)
         val choice = com.wangzan101.mika.voice.SpeechSettings.get(service).choice.value as? com.wangzan101.mika.voice.SpeechChoice.Provider
@@ -523,7 +524,7 @@ class TaskRun(
         com.wangzan101.mika.media.AndroidTranscribePort(service, conversationId, choice, voiceModels.stt) { workspaceKey }
     }
 
-    /** 迁移后的转写端口:目录与执行都按当前批量 STT 决定,配置失效只让转写工具不可用。 */
+    /** The migrated transcription port: both the catalog and execution follow the current batch STT, and a broken configuration only makes the transcription tool unavailable. */
     internal val transcribePort: com.wangzan101.mika.core.cap.transcribe.TranscribePort?
         get() {
             if (provenance.origin != RunOrigin.Ui) return null
@@ -539,12 +540,12 @@ class TaskRun(
         }
 
     /**
-     * 本任务的音频端口:用户配置并打开了声音模型、且这是手机上开始的任务时才建。
-     * 定时、远程、子任务、条件检查没有它,音频工具也就不会发给模型。
+     * This task's audio port: built only when the user has configured and turned on an audio model and this task was started on the phone.
+     * Scheduled, remote, subtask and condition-check runs don't have it, so the audio tools are never offered to the model.
      */
     internal val imageSettings by lazy { com.wangzan101.mika.settings.ImageModelSettings.get(service) }
 
-    /** 本任务的图片端口:用户配置并打开了图片模型、且这是手机上开始的任务时才建。 */
+    /** This task's image port: built only when the user has configured and turned on an image model and this task was started on the phone. */
     internal val imagePort by lazy {
         val state = imageSettings.state.value
         val choice = state.choice
@@ -556,7 +557,7 @@ class TaskRun(
         }
     }
 
-    /** 把工作区里的一张图复制成别的 App 可读的 content URI(分享用);越界、不是图片、太大时为 null。 */
+    /** Copy an image in the workspace into a content URI other apps can read (for sharing); null when out of bounds, not an image, or too large. */
     internal suspend fun shareWorkspaceImage(path: String): com.wangzan101.mika.media.ShareableFile? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val trimmed = path.trim()
         val prefix = com.wangzan101.mika.core.workspace.SandboxPaths.WORKSPACE + "/"
@@ -576,8 +577,8 @@ class TaskRun(
     }
 
     /**
-     * 把工作区里的一段视频复制成别的 App 可读的 content URI(分享用),和图片走同一个 [com.wangzan101.mika.media.ShareFileExporter];
-     * 边读边写,不整段读进内存。越界、不是视频、太大时为 null。
+     * Copy a video in the workspace into a content URI other apps can read (for sharing), through the same [com.wangzan101.mika.media.ShareFileExporter] as images;
+     * reads and writes as it goes, without loading the whole video into memory. null when out of bounds, not a video, or too large.
      */
     internal suspend fun shareWorkspaceVideo(path: String): com.wangzan101.mika.media.ShareableFile? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val trimmed = path.trim()
@@ -597,7 +598,7 @@ class TaskRun(
         }
     }
 
-    /** 本任务的视频端口:手机上开始的任务才给(视频看/存只对用户本机文件有意义)。 */
+    /** This task's video port: only given to tasks started on the phone (viewing/saving video only makes sense for the user's files on this phone). */
     internal val videoPort by lazy {
         if (provenance.origin != RunOrigin.Ui) null
         else com.wangzan101.mika.media.AndroidVideoPort(service, conversationId)
@@ -606,8 +607,8 @@ class TaskRun(
     internal val videoSettings by lazy { com.wangzan101.mika.settings.VideoSettings.get(service) }
 
     /**
-     * 本任务的视频生成端口:用户打开了视频生成、选的服务商现在仍能生成视频、且这是手机上开始的任务时才建。
-     * 哪家、什么协议由 [com.wangzan101.mika.settings.videoModel] 按服务商的声明决定;选择对不上时不建,工具也就不出现。
+     * This task's video generation port: built only when the user has turned on video generation, the chosen provider can still generate video, and this task was started on the phone.
+     * Which provider and which protocol are decided by [com.wangzan101.mika.settings.videoModel] from the provider's declaration; when the choice doesn't match, it isn't built and the tool doesn't appear.
      */
     internal val videoGenerationPort by lazy {
         val state = videoSettings.state.value
@@ -669,13 +670,13 @@ class TaskRun(
             resolveWorkspace = { workspaceKey },
         )
 
-    /** 沙箱导出了一个文件(share_file 或 `mika share`)。 */
+    /** The sandbox exported a file (share_file or `mika share`). */
     fun addShared(f: SharedFile) = runState.addShared(f)
 
-    /** 音频能力生成了一段音频(写进工作区时由端口回调)。 */
+    /** The audio capability generated an audio clip (called back by the port when it is written to the workspace). */
     fun addAudio(a: com.wangzan101.mika.core.agent.GeneratedAudio) = runState.addAudio(a)
 
-    /** 音频能力把一段音频存进了音乐库:当作这一轮导出的文件,聊天里出现卡片。 */
+    /** The audio capability saved an audio clip to the music library: treated as a file exported in this turn, and a card appears in the chat. */
     fun addSavedAudio(s: com.wangzan101.mika.core.model.SavedAudio) = runState.addSavedAudio(s)
 
     fun addVideo(v: com.wangzan101.mika.core.agent.GeneratedVideo) = runState.addVideo(v)
@@ -685,16 +686,16 @@ class TaskRun(
 
     fun clearTakeoverStage() = runState.clearTakeoverStage()
 
-    /** 此刻要显示的状态;已收尾时为空,不再重画通知。 */
+    /** The state to show right now; null after the finish, so the notification is no longer redrawn. */
     fun shownState(): TaskState? = runState.shownState()
 
-    /** 因模型失败、主模型在它那家还没测试通过时,提示去那家「重新测试」(见 [RetestHint])。测试换了主模型时不看设置里的配置。 */
+    /** On a model failure, when the main model hasn't passed its test with that provider yet, suggest "Test again" there (see [RetestHint]). When a test swapped the main model, the configuration in settings is not consulted. */
     private fun withRetestHint(end: TaskState): TaskState {
         if (end !is TaskState.Failed || env.modelFactory !== TaskEnvironment.defaultModelFactory) return end
         return RetestHint.apply(end, modelSnapshot?.retestProvider) { tr(R.string.fail_model_untested, it) }
     }
 
-    /** execute 收尾;拆成独立函数以缩小 execute 的 suspend 状态机(超大 suspend 函数会被 ART 校验器拒绝)。 */
+    /** The finish of execute; split into a separate function to shrink execute's suspend state machine (very large suspend functions are rejected by the ART verifier). */
     private suspend fun cleanup(c: RunAssembly) {
         withContext(NonCancellable) { manualControl.close() }
         manualTarget = null
@@ -713,7 +714,7 @@ class TaskRun(
         c.shellDeath?.let { d -> runCatching { c.shellBinder?.unlinkToDeath(d, 0) } }
         loop = null
         children = null
-        // 早点关:后面收尾要等屏和网页;resources 关时还会再关一次(只关一次,不重复)
+        // Close early: the rest of the finish has to wait for the display and the web page; resources closes it again later (it is only closed once, not twice)
         mcpConnections?.close()
         mcpConnections = null
         c.mcpEvents?.close()
@@ -723,12 +724,12 @@ class TaskRun(
         takeover = null
         handoverRef = null
         sideScope = null
-        // 借来的页面还回浏览器页(在关掉网页这一套之前)
+        // Return borrowed pages to the browser page (before tearing down the web setup)
         withContext(Dispatchers.Main + NonCancellable) { runCatching { UserBrowser.existing()?.loans?.end(key) } }
         withContext(Dispatchers.IO + NonCancellable) {
-            // 前面哪步抛错,屏和网页显示也照放(按建的反序)
+            // Whichever earlier step throws, the display and the web page display are still released (in reverse order of creation)
             try {
-                // 先定 Mika 屏上 App 的去留(留下的挪到主屏后面、正在出声的关掉)并释放屏,再还原静音:留下的不会突然出声
+                // First decide whether the apps on Mika's display stay or go (the kept ones move to the back of the main screen, the ones playing sound are closed) and release the display, then undo the muting: the kept ones won't suddenly make sound
                 val apps = phone?.takeIf { !shellDied }?.let { p ->
                     p.display.current?.let { d -> AppsAfterTaskEnd.finish(p.shell, d.displayId, c.afterTask) }
                 }
@@ -746,9 +747,9 @@ class TaskRun(
                     r.close()
                     if (BuildConfig.DEBUG) c.runStore?.mirrorToExternal(r.runId)
                 }
-                // 恢复抛错也要撤掉「在跑」的登记,否则这份记录永远不归恢复处理
+                // Even if restoring throws, remove the "running" registration, or this record would never go to recovery
                 try { c.mute?.restoreAll() } finally { recovery.endRun(key) }
-                // 没有别的任务在跑了就还原系统动画(本进程能直接写,助手断了也还原得了)
+                // When no other task is running, restore system animations (this process can write them directly, so they can be restored even if the helper disconnected)
                 if (c.connection != null) runCatching { recovery.releaseAnimations(phone?.shell?.takeIf { !shellDied }) }
                 c.watcher?.close()
             } finally {
@@ -756,16 +757,16 @@ class TaskRun(
             }
         }
         phone = null
-        // 屏释放后、对外报结束前清掉:界面看到任务结束时已经没有屏了
+        // Cleared after the display is released and before reporting the end: when the UI sees the task end, there is no display anymore
         runState._displayId.value = -1
-        // 屏放了座位一起放(onEnded 里还会再放一次,重复放无害):不然两个用手机的任务同时收尾,
-        // 各自回锁时都看见对方还占着座位而都等,手机就一直不回锁
+        // Release the seat together with the display (onEnded releases it again; releasing twice is harmless): otherwise when two tasks using the phone finish at the same time,
+        // each sees the other still holding a seat when relocking and both wait, so the phone never relocks
         service.center.seats.release(key)
         runState._pipInput.value = null
         runState._pipSoundOn.value = false
         runState._appShown.value = false
         if (c.connection != null) phoneServices.sharedShell.release()
-        // 这次运行解锁过手机才挂着回锁义务;还有别的任务在跑就等,都结束了在这里锁回去(没有义务时立即返回)
+        // A relock obligation is only pending if this run unlocked the phone; if other tasks are still running, wait, and once all have ended, lock it again here (returns right away when there is no obligation)
         withContext(Dispatchers.Main + NonCancellable) { service.finishTaskRelock(this@TaskRun) }
     }
 
@@ -777,11 +778,11 @@ class TaskRun(
         phone = null
         val a = RunAssembly(
             traces = (service.application as MikaApp).detailedTraces,
-            // 整个运行共用一份已报告 Token 预算；子任务沿用协程上下文里的这份，不另开额度。
+            // The whole run shares one reported token budget; subtasks reuse the one in the coroutine context and do not get an allowance of their own.
             tokenBudget = if (conditionCheck) null else FeatureFlags.get(service).taskTokenBudget(),
             showCost = FeatureFlags.get(service).showTaskCost(),
             approvalControl = (service.application as MikaApp).approvalControl,
-            // 任务期间的旁路协程(助手连接状态、静音与挪走监视、状态发布),任务结束一并取消
+            // Side coroutines during the task (helper connection state, mute and moved-away watching, state publishing), all cancelled when the task ends
             side = CoroutineScope(
                 scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]) +
                     CoroutineExceptionHandler { _, e -> Log.w(TAG, "task side job failed", e) },
@@ -789,14 +790,14 @@ class TaskRun(
         )
         sideScope = a.side
         try {
-            // 用户在「干活时」关掉了常亮就不拿唤醒锁;开跑就按此刻的状态(准备中)拿上,而且是 execute 的第一件事:
-            // 读对话设置、开模型、读知识、选路线、判断意图这些第一步之前的准备和推理期间屏幕也不熄。
-            // 准备工作一律放在这之后,别再挪到锁前面
+            // If the user turned off keep-on "while working", take no wake lock; on starting, take it by the current state (preparing), and it is the first thing execute does:
+            // so the screen doesn't turn off during the preparation and reasoning before the first step: reading conversation settings, opening models, reading knowledge, choosing a route, checking intent.
+            // All preparation goes after this; don't move it in front of the lock again
             awake = if (FeatureFlags.get(service).keepScreenOn()) KeepAwake(service.wakeLock.lease(), a.side).also { it.onState(runState._state.value) } else null
-            // 前一个任务替这个拿着的那份,自己的拿上了就放开
+            // The share the previous task held for this one: release it once our own has been taken
             wakeHandoff?.release()
             wakeHandoff = null
-            // 每次启动（UI、定时、渠道都一样）重读所属对话（前台派出的子对话跟着前台对话）；此后整次运行只用这一份不可变路由。
+            // Re-read the owning conversation on every start (the same for UI, scheduled and channel) (a child conversation dispatched by the front desk follows the front desk conversation); after that the whole run uses only this immutable routing.
             val (choice, effort) = withContext(Dispatchers.IO) {
                 runCatching {
                     val conversations = ConversationStore.shared(service)
@@ -809,7 +810,7 @@ class TaskRun(
             val taskGate = assembleGate(ph)
             val rec = assembleRecord(a)
             val mem = assembleMemory(m, ph)
-            // 系统里没有 WebView 时没有网页工具
+            // Without WebView in the system there are no web tools
             val web = assembleWeb(a, ph)
             if (conditionCheck && web == null) return TaskState.Failed(tr(R.string.fail_no_web), FailKind.Environment)
             lendPage(a, m, ph, web)
@@ -828,36 +829,36 @@ class TaskRun(
     @Volatile internal var handoverRef: Takeover? = null
     @Volatile private var sideScope: CoroutineScope? = null
 
-    /** 任务收尾后判结局、学东西要用的;[execute] 里填上。 */
+    /** What judging the outcome and learning after the task's finish need; filled in in [execute]. */
     @Volatile internal var kit: LearnKit? = null
 
-    /** 停下时正在写的那段字(模型请求已流出的可见文字);收尾前取,收尾后状态就换成终态了。 */
+    /** The text being written when it stopped (the visible text already streamed from the model request); taken before the finish, after which the state turns into the final state. */
     fun draftText(): String? = runState.draftText()
 
-    /** 停止后有没有可交代的:做过至少一件事,或停下时已经写出了字。 */
+    /** Whether there is anything to report after stopping: at least one thing was done, or text had already been written when it stopped. */
     fun hasStopMaterial(draft: String?): Boolean = runState.hasStopMaterial(draft)
 
-    /** 真正失败后的断点交代:只按记录拼,不再请模型,也不把短失败原因改写成成功。 */
+    /** Checkpoint summary after a real failure: built only from the record, no further model request, and it does not rewrite a short failure reason into a success. */
     suspend fun checkpointSummary(): String? = runTeardown.checkpointSummary()
 
     /**
-     * 用户停止之后:按这次已经做了的事写几行交代(见 [StopSummary]),只读运行记录,不再操作任何东西。
-     * 轻量模型优先,没配用主模型;没模型、出错、超时就按记录直接拼。没什么可交代的为 null。
+     * After the user stops: write a few lines of wrap-up note on what was already done this time (see [StopSummary]), only reading the run record and operating nothing.
+     * The light model first, the main model when none is set; with no model, an error or a timeout, build it directly from the record. null when there is nothing to report.
      */
     suspend fun stopSummary(draft: String?): String? = runTeardown.stopSummary(draft)
 
     /**
-     * 结果交给用户之后调用(不拖慢、不改交出的回答):回答按用户的要求判结局([OutcomeJudge],轻量模型优先),
-     * 记进运行记录和这一轮对话;只有办成的([LearnGate])才记路线、给回放的路线记成功。
-     * 放弃、失败、取消的不判(结局已经清楚),返回 null;判不成是 [RunOutcome.Unknown]。
+     * Called after the result has been handed to the user (doesn't slow down or change the delivered answer): judge the outcome of the answer against what the user asked for ([OutcomeJudge], light model preferred),
+     * recorded in the run record and in this turn of the conversation; only runs that got done ([LearnGate]) record routes and mark a replayed route as successful.
+     * Given-up, failed and cancelled runs are not judged (the outcome is already clear) and return null; one that can't be judged is [RunOutcome.Unknown].
      */
     suspend fun settleOutcome(end: TaskState, conversations: ConversationStore): JudgedOutcome? = runTeardown.settleOutcome(end, conversations)
 
     /**
-     * 结果通知发出之后调用:记下用到的个人技能的结果、提取记忆、起草技能,提示挂到这一轮的结果卡片上并存进对话。
-     * 在进程级的作用域里跑,服务退出也不中断。
+     * Called after the result notification is sent: records the results of personal skills used, extracts memories, drafts skills, and attaches the notices to this turn's result card and saves them in the conversation.
+     * Runs in the process-level scope, so it is not interrupted when the service exits.
      */
-    /** 开工时这段对话里有没有通知提醒(见 [NoticeTurn]);[execute] 一开始按存着的全部轮次定。 */
+    /** Whether this conversation had notification reminders when work started (see [NoticeTurn]); set at the start of [execute] from all stored turns. */
     @Volatile internal var noticeTainted = false
 
     suspend fun learnAfter(end: TaskState, outcome: RunOutcome?, conversations: ConversationStore) = runTeardown.learnAfter(end, outcome, conversations)
@@ -868,21 +869,21 @@ class TaskRun(
         com.wangzan101.mika.core.model.VideoJobStage.Running -> R.string.task_video_running
     }
 
-    /** 后台一步的说明写到任务卡片上(当前这一步的 note);不在干活(已暂停/结束)时不动。 */
+    /** Write the explanation of a background step onto the task card (the note of the current step); do nothing when not working (paused/ended). */
     private fun statusNote(text: String) {
         val s = state.value as? TaskState.Running ?: return
         publish(s.copy(note = text))
     }
 
     internal fun publish(state: TaskState) {
-        // 被挪走后到 gate 拦下之前,循环可能还在推理:对外先显示暂停
-        // 循环自己报的终态不往外发:终态只由 [end] 在记好运行编号之后写,否则界面先收到结束、拿不到编号
+        // Between being moved away and being stopped by the gate, the loop may still be reasoning: show paused to the outside first
+        // Final states reported by the loop itself are not published: only [end] writes the final state, after recording the run ID; otherwise the UI would receive the end first and couldn't get the ID
         if (!TaskService.loopMayPublish(state)) return
         val shown = when {
             state is TaskState.Running && manualControl.state.value in setOf(com.wangzan101.mika.core.run.ManualControl.State.Requesting, com.wangzan101.mika.core.run.ManualControl.State.Manual) ->
                 TaskState.Held(TaskGate.paused(tr(R.string.gate_user_on_page)))
             state is TaskState.Running && gate?.movedAwayPending == true -> TaskState.Held(TaskGate.paused(TaskGate.MOVED_AWAY))
-            // 用户在借出的页面上操作:到关卡之前也先显示暂停
+            // The user is operating on a borrowed page: also show paused before the gate is reached
             state is TaskState.Running && gate?.userOnPagePending == true -> TaskState.Held(TaskGate.paused(TaskGate.USER_ON_PAGE))
             else -> state
         }
@@ -894,11 +895,11 @@ class TaskRun(
         service.refreshNotifications(this)
     }
 
-    /** 网页接管界面顶部的说明:接管原因的话,付款时再带上商品、金额、地址。 */
+    /** The note at the top of the web takeover UI: the takeover reason, plus the item, amount and address for payments. */
     internal fun takeoverMessage(state: TaskState): String? = runControl.takeoverMessage(state)
 
     internal companion object {
-        /** 网页界面时画中画取画面的间隔。 */
+        /** Interval between picture-in-picture frame captures while on the web UI. */
         const val WEB_FRAME_MS = 500L
         const val SHELL_WAIT_MS = 15_000L
         const val DISPLAY_RETRY_MS = 1_000L

@@ -1,22 +1,23 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import com.wangzan101.mika.cap.phone.display.FrameMath
 
 /**
- * 认屏上文字(OCR)前后对画面的要求。自绘界面几乎不发无障碍事件,「事件安静」不等于画完:
- * 刚进页面、键盘在升起时认,认到的是过渡帧,或者认完画面已经换了、只好丢掉。
+ * What screen text recognition (OCR) requires of the image before and after. Self-drawn UIs send almost no accessibility events; "events quiet" does not mean drawing is done:
+ * recognizing right after entering a page or while the keyboard rises gets a transition frame, or the image has already changed by the time recognition finishes and the result has to be thrown away.
  *
- * - 认之前等画面停稳:前后两帧相近([FrameMath.differs] 为假),最多等 [STILL_CAP_MS];一直有局部在动(动图头像、光标)也到时就认。
- * - 认完整页变了([FrameMath.pageChanged]):字的位置已经对不上,按新的一页再认一次,最多 [ATTEMPTS] 次;局部变化不影响字的位置,照用。
+ * - Before recognizing, wait for the image to settle: two consecutive frames are close ([FrameMath.differs] is false), waiting at most [STILL_CAP_MS]; if some part keeps moving (animated avatars, the cursor), recognize anyway when time is up.
+ * - If the whole page changed after recognizing ([FrameMath.pageChanged]): the text positions no longer match, so recognize again on the new page, at most [ATTEMPTS] times; local changes don't affect text positions, so the result is used.
  *
- * 时钟、等待、取帧都由调用方注入,便于在 JVM 上测。
+ * The clock, waiting and frame grabbing are injected by the caller, so that it can be tested on the JVM.
  */
 internal object StillFrameRead {
     const val POLL_MS = 120L
     const val STILL_CAP_MS = 1_200L
     const val ATTEMPTS = 2
 
-    /** [recognize] 认当前一帧;它给 null(没有画面)时直接返回 null。每次都整页变了也返回 null。 */
+    /** [recognize] recognizes the current frame; when it gives null (no image), return null right away. Also returns null when the whole page changed every time. */
     suspend fun <T : Any> read(now: () -> Long, sleep: suspend (Long) -> Unit, frame: () -> IntArray?, recognize: suspend () -> T?): T? {
         repeat(ATTEMPTS) {
             awaitStill(now, sleep, frame)
@@ -27,7 +28,7 @@ internal object StillFrameRead {
         return null
     }
 
-    /** 等到前后两帧相近;到时限还在动返回 false。没有画面时不等。 */
+    /** Waits until two consecutive frames are close; returns false when still moving at the time limit. Does not wait when there is no image. */
     suspend fun awaitStill(now: () -> Long, sleep: suspend (Long) -> Unit, frame: () -> IntArray?): Boolean {
         val deadline = now() + STILL_CAP_MS
         var prev = frame() ?: return true

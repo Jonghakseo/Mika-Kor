@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import androidx.annotation.PluralsRes
@@ -23,7 +24,7 @@ import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.RowValue
 import com.wangzan101.mika.ui.theme.MikaIcons
 
-/** 只认几档的设置(沙箱时长、上传体积、工作区空间等):一行显示当前档位,点开单选;没有「不限制」。 */
+/** A setting that only accepts a few levels (sandbox duration, upload size, workspace space, etc.): one row shows the current level, tap for a single choice; there is no "No limit". */
 @Composable
 internal fun TierSettingRow(
     @StringRes title: Int,

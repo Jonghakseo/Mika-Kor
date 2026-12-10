@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.mcp
 
 import android.app.Notification
@@ -14,14 +15,14 @@ import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.task.TaskService
 
 /**
- * 电脑连接打开期间的前台服务:只为让进程在后台活着、端口一直开着;收到的任务照旧交给 [TaskService] 去跑。
- * 任务服务没任务时会自己退出,所以监听不放在它里面。常驻通知上能直接关掉电脑连接(两种都关)。
- * 被系统回收后会重建(START_STICKY);开关都关了就当场退出。
+ * Foreground service while the computer connection is on: only to keep the process alive in the background and the port open; incoming tasks are still handed to [TaskService] to run.
+ * The task service exits on its own when it has no tasks, so the listener is not kept in it. The persistent notification can turn off the computer connection directly (both modes).
+ * Recreated after the system kills it (START_STICKY); exits immediately when all switches are off.
  *
- * 电脑经 USB 调试打开、关掉 USB 方式也是起这个服务:清单里它对外开放,但要求调用方持有
- * INTERACT_ACROSS_USERS_FULL。这个权限 shell 有,普通 App 拿不到(只给系统签名和安装器,adb 也授不了),
- * 所以只有 `adb shell am start-foreground-service` 这样以 shell 身份发起的才起得了;Mika 自己起不受限。
- * 以前台服务的方式起:安卓 12 起后台的 App 一般不能自己开前台服务,但由 shell 发起的启动不在此限。
+ * Turning USB mode on and off from a computer over USB debugging also starts this service: it is exported in the manifest, but requires the caller to hold
+ * INTERACT_ACROSS_USERS_FULL. The shell has this permission and ordinary apps can't get it (it is only for system-signed apps and installers, and adb can't grant it either),
+ * so only starts issued as shell, such as `adb shell am start-foreground-service`, can start it; Mika itself starts it without restriction.
+ * Started as a foreground service: from Android 12, apps in the background generally can't start foreground services themselves, but starts issued by the shell are exempt.
  */
 class McpService : Service() {
     private val runtime get() = (application as MikaApp).mcp
@@ -33,7 +34,7 @@ class McpService : Service() {
         val quitting = FeatureFlags.get(this).quitRequested()
         val applied = !quitting && runCatching { McpModes.apply(intent?.action, runtime.settings, runtime.usb, runtime.relaySettings) }
             .onFailure { Log.w("MikaMcp", "could not update computer access settings", it) }.isSuccess
-        // startForegroundService 之后必须尽快进前台,哪怕马上就要退出;系统不让进前台时就此退出,不让进程崩
+        // After startForegroundService it must enter the foreground quickly, even if it is about to exit; when the system doesn't allow it, exit here rather than crash the process
         val foreground = enterForeground(
             NOTIFICATION_ID,
             onFailure = { Log.w("MikaMcp", "computer access service could not enter the foreground", it) },
@@ -78,7 +79,7 @@ class McpService : Service() {
     }
 
     companion object {
-        /** 和任务通知(槽位编号、结果编号段)错开。 */
+        /** Kept clear of task notifications (slot IDs, result ID range). */
         private const val NOTIFICATION_ID = 30_001
     }
 }

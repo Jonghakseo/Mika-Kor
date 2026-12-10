@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls.ui
 
 import androidx.compose.foundation.layout.*
@@ -64,20 +65,20 @@ internal class CallTaskDraft {
     var questions by mutableStateOf("")
     var context by mutableStateOf("")
     var constraints by mutableStateOf("")
-    /** 这通电话的类别([PhoneCallScene.id]),套用带类别的通话模板时带上;空 = 没有。 */
+    /** Category of this call ([PhoneCallScene.id]), carried over when applying a call template that has one; empty = none. */
     var scene by mutableStateOf("")
     var simOverride by mutableStateOf<String?>(null)
-    /** 号码是从通讯录或模板来的时,那个联系人名和当时的号码;号码改成别的就不再显示名字。只用来显示,不进拨号任务。 */
+    /** When the number came from contacts or a template, that contact name and the number at the time; once the number is changed to another, the name is no longer shown. Display only, not passed into the dial task. */
     private var contact by mutableStateOf("")
     private var contactNumber by mutableStateOf("")
 
     val sceneKind: PhoneCallScene? get() = PhoneCallScene.of(scene)
 
-    /** 现在号码对应的联系人名(号码改过就为空)。 */
+    /** Contact name for the current number (empty once the number has been changed). */
     val contactName: String
         get() = contact.takeIf { it.isNotBlank() && number.trim() == contactNumber }.orEmpty()
 
-    /** 填一个选来的号码(通讯录或模板),带上联系人名。 */
+    /** Fill in a picked number (from contacts or a template), with the contact name. */
     fun putNumber(value: String, name: String) {
         number = value
         contact = name
@@ -89,15 +90,15 @@ internal class CallTaskDraft {
         get() = number.isNotEmpty() || goal.isNotEmpty() || questions.isNotEmpty() ||
             context.isNotEmpty() || constraints.isNotEmpty() || scene.isNotEmpty()
 
-    /** 套用 [t] 会不会换掉已经写的任务(号码不算)。 */
+    /** Whether applying [t] would replace a task already written (the number does not count). */
     fun wouldReplaceTask(t: CallTemplate): Boolean =
         (goal.isNotBlank() && goal.trim() != t.task.trim()) || questions.isNotBlank() || context.isNotBlank() || constraints.isNotBlank()
 
-    /** 模板存的号码和已填的号码不同:套用前要问一句号码换不换。 */
+    /** The template's saved number differs from the number already filled in: ask whether to change the number before applying. */
     fun templateNumberConflict(t: CallTemplate): Boolean =
         t.number.isNotBlank() && number.isNotBlank() && CallPolicy.outgoingNumber(number) != CallPolicy.outgoingNumber(t.number)
 
-    /** 套用通话模板:目标换成模板的任务、带上类别,补充交代清空,SIM 不动;[withNumber] 且模板存了号码时号码也换。 */
+    /** Apply a call template: the goal becomes the template's task, the category comes along, extra instructions are cleared, the SIM is untouched; with [withNumber] and a number saved in the template, the number is replaced too. */
     fun useTemplate(t: CallTemplate, withNumber: Boolean = number.isBlank()) {
         goal = t.task
         scene = t.sceneKind?.id.orEmpty()
@@ -174,7 +175,7 @@ internal class ClearedCallTaskText(
 
 internal data class CallTaskSubmission(
     val number: String, val simId: String?, val simLabel: String, val voiceName: String, val brief: CallTaskBrief,
-    /** 号码对应的联系人名(通讯录或模板带来的),只在确认框里显示。 */
+    /** Contact name for the number (from contacts or a template), shown only in the confirmation dialog. */
     val contact: String = "",
 ) {
     override fun toString(): String = "CallTaskSubmission(redacted)"
@@ -189,7 +190,7 @@ internal fun CallTaskScreen(
     voiceSummary: String,
     onVoiceProfiles: () -> Unit,
     voiceBriefing: VoiceBriefingLauncher? = null,
-    /** 通话模板;为 null 时(如锁屏拨号页)不出模板一行。 */
+    /** Call templates; when null (e.g. the lock-screen dial page) the template row is not shown. */
     templates: CallTemplateStore? = null,
     onTemplates: () -> Unit = {},
 ) {
@@ -221,7 +222,7 @@ internal fun CallTaskScreen(
 
     feedback?.let { CallFeedback(it) }
     val numberError = draft.number.isNotBlank() && number == null
-    // 从通讯录选号码(系统选择器,不要通讯录权限);选到拨不了的号码时在号码下面说一句
+    // Pick a number from contacts (system picker, no contacts permission); say so under the number when the picked number can't be dialed
     var pickProblem by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(draft.number) { pickProblem = null }
     val noPicker = stringResource(R.string.calls_pick_contact_none)
@@ -272,7 +273,7 @@ internal fun CallTaskScreen(
         }
     }
 
-    // 三个可选项收在一行里;填过的草稿(例如从记录里复用)直接展开
+    // The three optional items fold into one row; a filled draft (e.g. reused from history) is expanded right away
     val filledExtras = listOf(questions.isNotEmpty(), draft.context.isNotBlank(), draft.constraints.isNotBlank()).count { it }
     val anyExtra = filledExtras > 0
     var extrasOpen by rememberSaveable { mutableStateOf(false) }
@@ -380,8 +381,8 @@ internal fun CallTaskScreen(
 }
 
 /**
- * 分组里的输入行:左边图标块,右边无边框的输入框(空时显示 [placeholder]),出错时下面一行红字。
- * 和同组的 [ListRow] 共用一条左边线。
+ * Input row in a group: icon tile on the left, borderless input field on the right (showing [placeholder] when empty), a line of red text below on error.
+ * Shares one left edge with the [ListRow] in the same group.
  */
 @Composable
 private fun CallFieldRow(
@@ -531,7 +532,7 @@ private fun CallFieldRow(
 private fun CallFieldRowFrame(
     icon: ImageVector, empty: Boolean, placeholder: String, single: Boolean, error: String?,
     trailing: (@Composable () -> Unit)? = null,
-    /** 输入框下面一行灰字(号码对应的联系人名);有错误时显示错误。 */
+    /** Line of grey text under the input field (the contact name for the number); shows the error when there is one. */
     note: String? = null,
     field: @Composable () -> Unit,
 ) {

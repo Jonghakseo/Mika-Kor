@@ -28,7 +28,7 @@ internal object DeveloperOptionsNavigator {
     private const val SCROLL_DELAY_MS = 600L
     private const val MAX_NODES = 400
     private const val MAX_SCROLLS = 6
-    /** 翻到底还找不到要点的那一项,再看这么几次就算没成,交回手动,不干等到超时。 */
+    /** When the item to tap still isn't found after scrolling to the bottom, look this many more times, then count it as failed and hand back to manual instead of waiting idly for the timeout. */
     private const val MAX_IDLE_CHECKS = 4
 
     private val aboutTitles = setOf(
@@ -84,7 +84,7 @@ internal object DeveloperOptionsNavigator {
         return frame.settingsPage(settings) != null
     }
 
-    /** 配对成功回调可能先于系统弹窗收起，等设置页恢复焦点再返回 Mika。 */
+    /** The pairing success callback may come before the system dialog closes; wait for the settings page to regain focus before returning to Mika. */
     suspend fun awaitSettingsAfterPairing(service: ScreenAccessibility): Boolean {
         val settings = settingsPackage(service.packageManager) ?: return false
         return awaitSettings(service, settings, service = { service }, timeoutMs = 2_000L, alreadyInSettings = true) { true } != null

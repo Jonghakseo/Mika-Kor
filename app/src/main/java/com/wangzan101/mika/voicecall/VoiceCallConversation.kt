@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voicecall
 
-/** 一通通话挂在哪条会话上:每次打开都要落到同一条,之前通话里说的才接得上。 */
+/** Which conversation a call is attached to: every opening has to land on the same one, so what was said in earlier calls carries on. */
 object VoiceCallConversation {
     /**
-     * [showing] 是聊天页此刻开着的会话。前台派出的任务会话([parentOf] 给得出前台会话的)不接通话,接回它的前台会话;
-     * 聊天页是空白新对话时 [claim] 占下一条(聊天页也停到这条上),下次打开就还是它,不会每次都新开一条。
+     * [showing] is the conversation open in the chat page right now. A task conversation dispatched by the front desk (one for which [parentOf] returns a front desk conversation) does not take the call; it goes back to its front desk conversation;
+     * when the chat page is a blank new chat, [claim] takes one (and the chat page also stays on it), so the next opening is still that one, instead of opening a new one every time.
      */
     fun pick(showing: String?, parentOf: (String) -> String?, claim: () -> String): String =
         showing?.let { parentOf(it) ?: it } ?: claim()

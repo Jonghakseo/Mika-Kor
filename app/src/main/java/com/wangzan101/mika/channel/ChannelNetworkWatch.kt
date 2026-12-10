@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.channel
 
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 
-/** 默认网络换了(断网后恢复、Wi-Fi 和流量切换)时通知渠道重连;第一次注册时的回调不算。 */
+/** Tell the channels to reconnect when the default network changes (restored after a disconnect, switching between Wi-Fi and mobile data); the callback on first registration does not count. */
 class ChannelNetworkWatch(context: Context, private val onChanged: () -> Unit) {
     private val manager = context.getSystemService(ConnectivityManager::class.java)
     private var active = false

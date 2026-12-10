@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web
 
 import com.wangzan101.mika.core.tool.StepTimer
@@ -79,17 +80,17 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * 网页端口:在当前标签上实现和手机同一套读屏与动作。
- * 点击、滑动、打字、按键都走真实输入,事后诚实核实。标签有 DevTools 会话时点击、按键、插入文字走它的鼠标键盘(桌面版网页要真实鼠标语义),
- * 没有或调用失败时走 [WebInput] 的原生触摸和按键;滚动([scroll])在桌面版且标签正在显示时用滚轮,否则用原生滑动。核实:
- * 「变了没有」比较地址、页面变动计数和元素树指纹,等页面安静(连续 500 毫秒无变动且主文档不在加载)、至多 3 秒;
- * 标签有 DevTools 会话时,本次动作发出的请求还在途就再等它们、合计至多 5 秒([settle]),等不到在结果里记 settled=false;
- * 换了主机名记在 appSwitched;打字后回读,折叠空白后整段比较,密码框不读值(UNKNOWN)。
- * 编号:snapshotId 形如 w<标签>-<n>,页面脚本按快照号保留编号表;元素已不在时按角色、名字、位置在新树里找唯一对应者。
- * 标签由 [currentTab] 提供(标签池接手后是当前任务的当前标签)。
- * 当前标签是借来的(用户在浏览器页上看着的那一个,见 [WebTabPool.attachExternal])时:它不在网页显示上,截图直接画这个视图;
- * 读屏前把用户的双指放大缩回整页(编号的坐标按整页算);停留时不轻滚;打开网址另开新标签,不把用户的这一页换走。
- * 读脚本(web_evaluate_js、站点命令)在当前标签的读取世界里只读地跑,每个标签一个 [ReadScriptRunner]。
+ * Web port: implements the same screen reading and actions as the phone, on the current tab.
+ * Clicks, swipes, typing and key presses all use real input, verified honestly afterwards. When the tab has a DevTools session, clicks, keys and text insertion use its mouse and keyboard (desktop web pages need real mouse semantics);
+ * without one, or when the call fails, native touch and keys of [WebInput] are used; scrolling ([scroll]) uses the wheel on the desktop version while the tab is shown, otherwise a native swipe. Verification:
+ * "did it change" compares URL, page mutation count and element tree fingerprint, waiting for the page to be quiet (no mutations for 500 milliseconds in a row and the main document not loading), at most 3 seconds;
+ * when the tab has a DevTools session and requests sent by this action are still in flight, it waits for them too, at most 5 seconds in total ([settle]); if they don't finish, settled=false is recorded in the result;
+ * a changed host name is recorded in appSwitched; after typing the value is read back and compared as a whole after collapsing whitespace; password fields are not read (UNKNOWN).
+ * refs: snapshotId looks like w<tab>-<n>, and the page script keeps ref tables per snapshot number; when an element is gone, the unique counterpart is found in the new tree by role, name and position.
+ * The tab comes from [currentTab] (once the tab pool takes over, it is the current task's current tab).
+ * When the current tab is borrowed (the one the user is looking at on the browser page, see [WebTabPool.attachExternal]): it isn't on a web display, so screenshots draw this view directly;
+ * before reading the screen the user's pinch zoom is reset to the whole page (ref coordinates are computed on the whole page); no light scrolling while dwelling; opening a URL opens a new tab rather than replacing the user's page.
+ * Read scripts (web_evaluate_js, site commands) run read-only in the current tab's read world, one [ReadScriptRunner] per tab.
  */
 class WebScreen(
     internal val currentTab: () -> WebTab?,
@@ -97,16 +98,16 @@ class WebScreen(
     internal val clock: () -> Long,
     internal val pool: WebTabPool? = null,
     internal val taskId: String? = null,
-    /** 下载与上传走的工作区;为空时下载报不可用、上传报不可用。 */
+    /** Workspace used for downloads and uploads; when null, downloads and uploads both report unavailable. */
     internal val files: WebFiles? = null,
-    /** 此刻留在后台的那一页(见 [PageKeeper]);为空时不能留页,web_keep_open 报不可用。 */
+    /** The page kept in the background at this moment (see [PageKeeper]); when null, no page can be kept and web_keep_open reports unavailable. */
     internal val keptNow: (() -> KeptPage?)? = null,
 ) : WebPort {
-    /** 一个任务的网页端口:当前标签取自标签池里这个任务的当前标签。 */
+    /** A task's web port: the current tab is this task's current tab in the tab pool. */
     constructor(pool: WebTabPool, taskId: String, host: WebHost, clock: () -> Long, files: WebFiles? = null, keptNow: (() -> KeptPage?)? = null) :
         this({ pool.current(taskId) }, host, clock, pool, taskId, files, keptNow)
 
-    /** 模型要在任务结束后留下的那一页(web_keep_open):[tabId] 是哪个标签;任务结束时由 [WebStack.close] 取。 */
+    /** The page the model wants kept after the task ends (web_keep_open): [tabId] says which tab; taken by [WebStack.close] when the task ends. */
     data class KeepMark(val tabId: String, val reason: String)
 
     @Volatile var keepMark: KeepMark? = null
@@ -115,18 +116,18 @@ class WebScreen(
     internal val scripts = WeakHashMap<WebTab, PageScript>()
     internal val readers = WeakHashMap<WebTab, ReadScriptRunner>()
     internal val inputs = WeakHashMap<WebTab, WebInput>()
-    /** Input 调用超时过的会话:后台页面的 Input 可能整体卡住,同一个会话不再用来输入,免得每个动作都等超时。 */
+    /** Sessions whose Input call has timed out: Input on a background page may hang as a whole, so the same session isn't used for input again, to avoid waiting for a timeout on every action. */
     internal val inputStuck = WeakHashMap<WebTab, CdpSession>()
-    /** DevTools 鼠标键盘的节奏:轨迹、按住时长、键间隔、滚轮分格(见 [InputPacing])。 */
+    /** Pacing of the DevTools mouse and keyboard: paths, hold durations, key intervals, wheel steps (see [InputPacing]). */
     internal val pacing = InputPacing.human()
     internal val history = ArrayDeque<Snap>()
     internal var counter = 0
     internal var internalReads = 0
 
     /**
-     * 一次读屏:交给模型的元素、认元素用的特征、CSS 像素到视图像素的倍数。[key] 是页面里编号表的名字。
-     * 经过元素融合时编号重排:[pageRefs] 是快照编号 → 页面脚本编号表里的编号(null 表示两者相同),
-     * 只有无障碍树有的元素不在里面,改用 [anchors] 经 DevTools 找;[backendIds] 是能对上的 DOM 节点号。
+     * One screen read: the elements given to the model, the features used to recognize them, the factor from CSS pixels to view pixels. [key] is the name of the ref table in the page.
+     * With element fusion, refs are renumbered: [pageRefs] maps snapshot ref -> ref in the page script's ref table (null means they are the same);
+     * elements only the accessibility tree has are not in it and are found through [anchors] via DevTools instead; [backendIds] are the DOM node ids that could be matched.
      */
     internal class Snap(
         val id: String,
@@ -144,9 +145,9 @@ class WebScreen(
     }
 
     /**
-     * 编号解析的结果:页面里的编号表 [key] 与编号 [ref];经过重定位时 [relocatedTo] 是找回的元素现在的名字。
-     * [devtools] 为真表示元素只有无障碍树知道(如跨源框架里的),[ref] 不在页面脚本的表里,
-     * 点的位置是 [point](视图像素,不在视口里为 null),[covered] 为真表示命中检测落在别的元素上。
+     * Result of resolving a ref: ref table [key] in the page and ref [ref]; after relocation, [relocatedTo] is the current name of the element found again.
+     * [devtools] true means only the accessibility tree knows the element (e.g. in a cross-origin frame), and [ref] is not in the page script's table;
+     * the point to click is [point] (view pixels, null when not in the viewport), and [covered] true means the hit test landed on another element.
      */
     internal class Target(
         val key: String,
@@ -157,7 +158,7 @@ class WebScreen(
         val devtools: Boolean = false,
         val point: Pair<Int, Int>? = null,
         val covered: Boolean = false,
-        /** [point] 对应的顶层视口 CSS 像素(DevTools 输入用)。 */
+        /** Top-level viewport CSS pixels corresponding to [point] (for DevTools input). */
         val cssPoint: Pair<Int, Int>? = null,
     )
 
@@ -174,7 +175,7 @@ class WebScreen(
     @Synchronized
     internal fun input(tab: WebTab) = inputs.getOrPut(tab) { WebInput(tab) }
 
-    /** 页面弹框挂着时页面脚本停着:要读页面的调用一律立刻报 dialog_open,不去等超时。 */
+    /** While a page dialog is up the page script is paused: calls that need to read the page always report dialog_open at once instead of waiting for a timeout. */
     internal fun dialogGuard(tab: WebTab) {
         if (tab.dialogs.current != null) throw WebDialogOpen(tab.id)
     }
@@ -192,13 +193,13 @@ class WebScreen(
         return snap.snapshot
     }
 
-    /** 读一屏但不登记编号:模型手里的编号不受影响。 */
+    /** Reads a screen without registering refs: the refs the model holds are not affected. */
     override suspend fun peek(): ScreenSnapshot {
         val tab = currentTab()?.takeIf { !it.crashed } ?: return emptySnapshot(currentTab())
         return read(tab, null, "w${tab.id}-peek", fuse = true).snapshot
     }
 
-    /** 这一屏里 [ref] 对应的 DOM 节点号(backendNodeId);没登记、对不上、没走 DevTools 时为 null。 */
+    /** DOM node id (backendNodeId) of [ref] in this screen; null when not registered, doesn't match, or DevTools wasn't used. */
     internal fun backendNodeId(ref: String, snapshotId: String): Int? =
         synchronized(history) { history.firstOrNull { it.id == snapshotId } }?.backendIds?.get(ref)
 
@@ -206,7 +207,7 @@ class WebScreen(
         val tab = currentTab()?.takeIf { !it.crashed && borrowed(it) } ?: return withContext(Dispatchers.IO) { host.latestFramePng() }
         val bmp = viewFrame(tab) ?: return null
         return withContext(Dispatchers.IO) {
-            // 压缩抛异常时也要回收位图
+            // Recycle the bitmap even when compression throws
             try {
                 java.io.ByteArrayOutputStream().use { out ->
                     bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
@@ -230,7 +231,7 @@ class WebScreen(
         )
         val quiet = awaitQuiet(tab, QUIET_MS, CAP_MS)
         val snap = read(tab, null, "w${tab.id}-check").snapshot
-        // 弹框挂着时页面脚本读不动:只按读屏(里面带着弹框)判
+        // While a dialog is up the page script can't be read: judge only from the screen read (which includes the dialog)
         val facts = if (tab.dialogs.current != null) PageFacts(false, emptyList()) else script(tab).facts()
         val site = snap.packageName
         return WebBarrier.classify(
@@ -256,9 +257,9 @@ class WebScreen(
         awaitQuiet(tab, QUIET_MS, timeoutMs)
     }
 
-    /** 页面的下一次变动(文档变动计数、地址、加载中、弹框),和等安静同一套信号;没有标签时等满时限。 */
+    /** The page's next change (document mutation count, URL, loading, dialog), the same signals as waiting for quiet; waits the full limit when there is no tab. */
     override suspend fun awaitChange(timeoutMs: Long): Boolean {
-        // 页面弹框挂着时页面停着,不会再变,脚本也读不动
+        // While a page dialog is up the page is paused, won't change any more, and scripts can't read it either
         val tab = currentTab()?.takeIf { !it.crashed && it.dialogs.current == null } ?: run { delay(timeoutMs.coerceAtLeast(0)); return false }
         val s = script(tab)
         val deadline = clock() + timeoutMs
@@ -271,7 +272,7 @@ class WebScreen(
         return false
     }
 
-    // ---------- 动作 ----------
+    // ---------- Actions ----------
 
     override suspend fun tapRef(ref: String, snapshotId: String): ActionResult {
         val tab = when (val r = ready()) { is Ready.Fail -> return r.result; is Ready.Tab -> r.tab }
@@ -373,14 +374,14 @@ class WebScreen(
             distance = h * 4 / 10
         }
         val before = s.scrollState(target?.ref, target?.key ?: PageScript.DEFAULT_KEY)
-        // 桌面版且标签正在显示:用鼠标滚轮一格一格地滚(桌面身份不出触摸);否则、或滚轮发不出去时用原生滑动
+        // Desktop version and the tab is shown: scroll with the mouse wheel step by step (a desktop identity doesn't produce touches); otherwise, or when the wheel can't be sent, use a native swipe
         val wheeled = wheelable(tab) && try {
             cdp(tab, "wheel") {
                 val k = cssScale(tab)
                 mouseWheel(CdpGeometry.toCss(cx, k), CdpGeometry.toCss(cy, k), (if (down) distance else -distance) / k)
             }
         } catch (e: InputUncertain) {
-            // 滚动不是不可逆的动作:不重做,照常比较前后
+            // Scrolling is not an irreversible action: don't redo it, compare before and after as usual
             true
         }
         if (!wheeled) {
@@ -397,15 +398,15 @@ class WebScreen(
     }
 
     /**
-     * 停留时顺手轻轻滚一下整页:有页面弹框、输入法开着、输入框拿着焦点、标签不在显示时不滚。
-     * 桌面版用滚轮(指针不动),否则用一下慢慢的原生滑动;都不移动鼠标、不点。
+     * While dwelling, lightly scroll the whole page in passing: no scrolling when a page dialog is up, the IME is open, an input field has focus, or the tab isn't shown.
+     * The desktop version uses the wheel (pointer stays still), otherwise one slow native swipe; neither moves the mouse or clicks.
      */
     override suspend fun idleScroll(fraction: Double): Boolean {
-        // 用户看着的那一页不替他滚
+        // Don't scroll the page the user is looking at for them
         val tab = (ready() as? Ready.Tab)?.tab?.takeIf { !borrowed(it) } ?: return false
         val shown = withContext(Dispatchers.Main) {
             val v = tab.view
-            // WindowInsets.Type 是安卓 11 起才有的;更早的系统不判断输入法,其余条件照旧。
+            // WindowInsets.Type exists only from Android 11; older systems skip the IME check, and the other conditions stay as before.
             val ime = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
                 v.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
             v.isAttachedToWindow && v.isShown && v.windowVisibility == android.view.View.VISIBLE && !ime
@@ -462,7 +463,7 @@ class WebScreen(
         return verified(tab, p.relocatedTo, DEVTOOLS_UNAVAILABLE) { cdp(tab, "hover") { mouseMove(p.x, p.y) } }
     }
 
-    /** 先解析终点(会把它滚进视口)再解析起点,最后再量一次终点;两头不能同时在视口里(相距太远)时如实报 offscreen。 */
+    /** Resolve the end point first (which scrolls it into the viewport), then the start point, then measure the end point once more; when both ends can't be in the viewport at once (too far apart), report offscreen truthfully. */
     override suspend fun drag(from: WebPoint, to: WebPoint, steps: Int): ActionResult {
         val tab = when (val r = ready()) { is Ready.Fail -> return r.result; is Ready.Tab -> r.tab }
         devtools(tab) ?: return ActionResult.Failed(DEVTOOLS_UNAVAILABLE)
@@ -507,7 +508,7 @@ class WebScreen(
         }
     }
 
-    /** 组合键:有 DevTools 时走它的键盘(修饰键各自按下抬起),否则原生按键带修饰状态。 */
+    /** Key combination: with DevTools use its keyboard (each modifier pressed and released separately), otherwise native keys with modifier state. */
     override suspend fun answerDialog(accept: Boolean, text: String?): ActionResult {
         val tab = currentTab()?.takeIf { !it.crashed } ?: return ActionResult.Failed(if (crashedTab() != null) TAB_CRASHED else NO_TAB)
         if (pool?.isLocked(tab.id) == true) return ActionResult.Failed(HANDED_OVER)
@@ -548,7 +549,7 @@ class WebScreen(
 
     override suspend fun listApps(): List<Pair<String, String>> = throw UnsupportedOperationException("the web surface has no apps")
 
-    // ---------- 网页独有 ----------
+    // ---------- Web only ----------
 
     override suspend fun readPage(maxChars: Int, offset: Int, scrollLazy: Boolean): PageText {
         crashedTab()?.takeIf { currentTab() == null }?.let { throw WebTabCrashed(it) }
@@ -577,7 +578,7 @@ class WebScreen(
         )
     }
 
-    /** web_read_page:当前标签按 [digestTab] 读;给了网址时在临时后台标签里读,不动当前标签。 */
+    /** web_read_page: the current tab is read by [digestTab]; when a URL is given, it is read in a temporary background tab without touching the current tab. */
     override suspend fun read(req: PageRead): PageText {
         if (req.url != null) return readInBackground(req, req.url!!)
         crashedTab()?.takeIf { currentTab() == null }?.let { throw WebTabCrashed(it) }
@@ -588,7 +589,7 @@ class WebScreen(
         return digestTab(tab, req)
     }
 
-    /** 读脚本:在当前标签真实页面的读取世界里只读地跑(见 [ReadScriptRunner]);每个标签留一个,state 跨调用保留。没有 DevTools 会话时报 devtools_unavailable。 */
+    /** Read script: runs read-only in the read world of the current tab's real page (see [ReadScriptRunner]); one is kept per tab, and state persists across calls. Reports devtools_unavailable when there is no DevTools session. */
     override suspend fun evaluate(script: String, timeoutMs: Long, args: JsonObject?): EvalJs {
         crashedTab()?.takeIf { currentTab() == null }?.let { throw WebTabCrashed(it) }
         val tab = currentTab() ?: return EvalJs.Failed(NO_TAB, "No web page is open.")
@@ -606,7 +607,7 @@ class WebScreen(
         }
     }
 
-    /** web_script:在当前标签真实页面的隔离世界里跑;动作经 [bridge] 回到 Mika 的动作路径。没有 DevTools 会话时报 devtools_unavailable。 */
+    /** web_script: runs in the isolated world of the current tab's real page; actions go back through [bridge] into Mika's action path. Reports devtools_unavailable when there is no DevTools session. */
     override suspend fun runScript(code: String, timeoutMs: Long, bridge: ScriptBridge): ScriptRun {
         crashedTab()?.takeIf { currentTab() == null }?.let { throw WebTabCrashed(it) }
         val tab = currentTab() ?: return ScriptRun.Failed(NO_TAB, "No web page is open.")
@@ -616,7 +617,7 @@ class WebScreen(
         val session = tab.devtools.session(tab)
             ?: return ScriptRun.Failed(DEVTOOLS_UNAVAILABLE, "This page has no DevTools connection, so page scripts cannot run here.")
         return try {
-            // 每个 mika 动作之前再查一次:脚本跑着时页面可能交给了用户或崩了
+            // Check again before every mika action: while the script runs, the page may have been handed to the user or crashed
             PageScriptRunner(session, preflight = {
                 when {
                     tab.crashed -> ScriptRun.Failed("tab_crashed", "The page's tab crashed.")
@@ -632,18 +633,18 @@ class WebScreen(
     }
 
     /**
-     * 打开网址:没有标签或要求新标签时在池里开一个,否则用当前标签。等主文档加载完(上限 20 秒)再等页面安静
-     * (脚本跳转也跟上),返回跳转后的实际地址、标题、主文档 HTTP 状态(拿得到时)和拦下的跳 App 链接。
+     * Opens a URL: when there is no tab or a new tab is requested, opens one in the pool, otherwise uses the current tab. Waits for the main document to load (up to 20 seconds), then for the page to be quiet
+     * (script redirects are followed too), and returns the actual URL after redirects, the title, the main document's HTTP status (when available) and the app-jump links that were blocked.
      */
     override suspend fun navigate(url: String, newTab: Boolean): NavResult {
         val pool = pool ?: throw UnsupportedOperationException(NO_POOL)
         val task = taskId!!
         var opened = false
-        // 用户正在处理当前页面时不在它上面打开别的网址
+        // While the user is handling the current page, don't open another URL on it
         pool.current(task)?.takeIf { !newTab && !borrowed(it) && pool.isLocked(it.id) }?.let { throw WebTabHandedOver(it.id) }
-        // 当前页面弹框挂着:先回话,不在停着的页面上开别的网址
+        // A dialog is up on the current page: reply first; don't open another URL on a paused page
         pool.current(task)?.takeIf { !newTab && !it.crashed && !borrowed(it) }?.let(::dialogGuard)
-        // 用户看着的那一页(借来的)不换走:别的网址另开新标签
+        // Don't replace the page the user is looking at (borrowed): open other URLs in a new tab
         val tab = withContext(Dispatchers.Main) {
             pool.current(task)?.takeIf { !newTab && !it.crashed && !borrowed(it) } ?: pool.open(task, null).also { opened = true }
         }
@@ -651,18 +652,18 @@ class WebScreen(
         val downloadsBefore = files?.downloads?.count() ?: 0
         tab.load(url, NAVIGATE_TIMEOUT_MS)
         if (tab.crashed) throw WebTabCrashed(tab.id)
-        // 明文 http 被拒绝:换 https 再试一次。App 的网络安全配置已允许明文,这只是退路(设备策略或 WebView 仍拒绝时)
+        // Cleartext http refused: retry once with https. The App's network security config already allows cleartext; this is only a fallback (when device policy or WebView still refuses)
         var upgraded: String? = null
         if (tab.mainFrameError?.contains(CLEARTEXT) == true && url.startsWith("http://", ignoreCase = true)) {
             upgraded = url
             tab.load("https://" + url.substring("http://".length), NAVIGATE_TIMEOUT_MS)
             if (tab.crashed) throw WebTabCrashed(tab.id)
         }
-        // 打开的其实是个文件:下载要先问页面要名字才登记,等它登记上再数
+        // What was opened is actually a file: a download asks the page for a name before registering, so wait until it is registered before counting
         files?.downloads?.awaitNamed(DOWNLOAD_NAMING_CAP_MS)
         val download = files?.downloads?.since(downloadsBefore)?.lastOrNull()
         val error = tab.mainFrameError.takeIf { download == null && !tab.loadBecameDownload }
-        // 加载中页面弹了框:加载等待已停下,页面停着,不再等也不再读
+        // The page showed a dialog while loading: the load wait has stopped and the page is paused, so neither wait nor read any more
         val dialog = tab.dialogs.current
         val settled = if (tab.lastLoadFinished && error == null && dialog == null) settle(tab, net) else null
         if (tab.crashed) throw WebTabCrashed(tab.id)
@@ -682,16 +683,16 @@ class WebScreen(
     }
 
     /**
-     * 这个标签还没连过 DevTools(页面弹出的窗口、内存回收后重新加载的、从浏览器页借来或收下的):先连上、等页面安静,再读、再操作。
-     * 页面在连上之前已按退路加载过时,第一次连上会为换成桌面版(或选定的语言)重新加载一次;不先等完,
-     * 读到的编号、发出的点击就落在正在重新加载的页面上(点击落空)。连不上(这台手机没有 DevTools)立刻返回。
+     * This tab has never been connected to DevTools (a window the page opened, one reloaded after memory reclaim, one borrowed from or accepted from the browser page): connect first, wait for the page to be quiet, then read and act.
+     * If the page was already loaded via the fallback before connecting, the first connection reloads it once to switch to the desktop version (or the chosen language); without waiting for that,
+     * refs read and clicks sent would land on a page that is reloading (clicks miss). Returns at once when it can't connect (this phone has no DevTools).
      */
     internal suspend fun attachFirst(tab: WebTab) {
         if (tab.devtools.targetId(tab) != null) return
         if (tab.devtools.awaitSession(tab) != null && !tab.crashed && !tab.destroyed) settle(tab)
     }
 
-    /** 本任务此刻的标签;不是任务的网页端口(没有标签池)为 null。 */
+    /** This task's tabs at this moment; null when this is not a task's web port (no tab pool). */
     internal suspend fun tabsNow(): List<TabInfo>? {
         val p = pool ?: return null
         val t = taskId ?: return null
@@ -703,17 +704,17 @@ class WebScreen(
         return withContext(Dispatchers.Main) { pool.list(taskId!!) }
     }
 
-    /** 只能切到本任务的标签;别的任务的、不存在的为 null。 */
+    /** Can only switch to this task's tabs; null for other tasks' tabs or ones that don't exist. */
     override suspend fun switchTab(tabId: String): TabInfo? {
         val pool = pool ?: throw UnsupportedOperationException(NO_POOL)
-        // 当前页面在用户手上:不切走(切走会把它从接管界面里换下来)
+        // The current page is in the user's hands: don't switch away (switching would take it out of the takeover UI)
         pool.current(taskId!!)?.takeIf { pool.isLocked(it.id) }?.let { throw WebTabHandedOver(it.id) }
         val tab = withContext(Dispatchers.Main) { pool.switchTo(taskId!!, tabId) } ?: return null
         attachFirst(tab)
         return withContext(Dispatchers.Main) { pool.list(taskId!!).firstOrNull { it.tabId == tabId } }
     }
 
-    /** 只能关本任务的标签。 */
+    /** Can only close this task's tabs. */
     override suspend fun closeTab(tabId: String): Boolean {
         val pool = pool ?: throw UnsupportedOperationException(NO_POOL)
         return withContext(Dispatchers.Main) {
@@ -722,8 +723,8 @@ class WebScreen(
     }
 
     /**
-     * 记下任务结束后留下当前这一页(只记下,此刻什么也不动);[keep] 为 false 时撤销。借来的(用户自己的)那一页本来就不随任务关,
-     * 不用留。只记一页:再标别的标签就换成它。
+     * Records that the current page should be kept after the task ends (only recorded; nothing changes now); [keep] false undoes it. A borrowed page (the user's own) doesn't close with the task anyway,
+     * so it needn't be kept. Only one page is recorded: marking another tab replaces it.
      */
     override suspend fun keepOpen(keep: Boolean, reason: String): KeepOpenResult? {
         val now = keptNow ?: throw UnsupportedOperationException("no page keeper")
@@ -745,7 +746,7 @@ class WebScreen(
     override suspend fun siteMode(): String? =
         currentTab()?.takeIf { !it.crashed }?.let { if (it.devtools.isMobile(it)) "mobile" else "desktop" }
 
-    /** 记下当前站点用哪一版,按新版本重新打开当前页并等它安静。 */
+    /** Records which version the current site uses, reopens the current page in the new version and waits for it to be quiet. */
     override suspend fun setSiteMode(mobile: Boolean): SiteModeResult? {
         val tab = currentTab() ?: return crashedTab()?.let { throw WebTabCrashed(it) }
         if (tab.crashed) throw WebTabCrashed(tab.id)
@@ -759,7 +760,7 @@ class WebScreen(
         return SiteModeResult(site, tab.devtools.isMobile(tab), tab.lastLoadFinished)
     }
 
-    // ---------- 网络记录与等待 ----------
+    // ---------- Network records and waiting ----------
 
     override suspend fun captures(urlContains: String?, method: String?, sinceLastAction: Boolean): List<CapturedResponse> {
         val tab = netTab() ?: return emptyList()
@@ -773,7 +774,7 @@ class WebScreen(
         return n.get(id)
     }
 
-    /** 文字条件读整页正文(不滚动,不动页面);网络空闲要 DevTools。 */
+    /** Text conditions read the whole page's main text (no scrolling, page untouched); network idle needs DevTools. */
     override suspend fun waitFor(kind: WaitKind, value: String?, timeoutMs: Long): WaitOutcome {
         val start = clock()
         val tab = netTab() ?: return WaitOutcome(kind == WaitKind.TEXT_ABSENT, 0, null)
@@ -797,20 +798,20 @@ class WebScreen(
         }
     }
 
-    /** 让 [tab] 的页面脚本把一个 blob: 网址读出来(下载用)。 */
+    /** Has [tab]'s page script read a blob: URL (for downloads). */
     internal suspend fun readBlob(tab: WebTab, url: String, maxBytes: Long): PageScript.Blob = script(tab).readBlob(url, maxBytes)
 
-    /** 页面在指向 [url] 的链接上给的下载名(`<a download>`);没有、或页面读不到时为 null。 */
+    /** The download name the page gives on a link pointing to [url] (`<a download>`); null when there is none or the page can't be read. */
     internal suspend fun downloadName(tab: WebTab, url: String): String? = script(tab).downloadName(url)
 
-    /** 本任务的下载(沙箱路径、大小、类型、状态);没有工作区时报不可用。 */
+    /** This task's downloads (sandbox path, size, type, state); reports unavailable when there is no workspace. */
     override suspend fun downloads(): List<DownloadInfo> =
         files?.downloads?.list() ?: throw UnsupportedOperationException(DOWNLOADS_UNAVAILABLE)
 
     /**
-     * 上传:先把工作区文件登记为「待交」,再真实点一下文件控件;页面弹出选择框时交出这些文件。
-     * 路径不在工作区、不存在(工具层已检查,这里交出前再核一次)分别报 path_outside_workspace / file_not_found。
-     * 点了却没有弹出选择框:如实说,待交的文件作废。
+     * Upload: first register the workspace files as "to hand over", then really tap the file control; when the page brings up the picker, hand these files over.
+     * Paths outside the workspace or that don't exist (already checked at the tool layer; checked again here before handing over) report path_outside_workspace / file_not_found respectively.
+     * Tapped but no picker came up: say so truthfully, and the pending files are discarded.
      */
     override suspend fun upload(ref: String, snapshotId: String, paths: List<String>): ActionResult {
         val tab = when (val r = ready()) { is Ready.Fail -> return r.result; is Ready.Tab -> r.tab }
@@ -820,7 +821,7 @@ class WebScreen(
             is WebFiles.Upload.Refused -> return ActionResult.Failed(u.error)
             is WebFiles.Upload.Ok -> u
         }
-        // 交给页面的是中转区里的副本:选择框取走了就留一阵(页面提交时才读),没取走马上删
+        // What the page gets is the copy in the staging area: if the picker took it, keep it a while (the page reads it only on submit); if not, delete at once
         var handed = false
         try {
             val p = when (val hit = reachable(tab, t)) {
@@ -839,14 +840,14 @@ class WebScreen(
         }
     }
 
-    /** [x]、[y] 是 view 像素(原生触摸用),[cssX]、[cssY] 是页面视口的 CSS 像素(DevTools 用)。 */
+    /** [x], [y] are view pixels (for native touch), [cssX], [cssY] are CSS pixels of the page viewport (for DevTools). */
     internal sealed interface Reach {
         class Point(val x: Int, val y: Int, val cssX: Int, val cssY: Int) : Reach
         class Blocked(val result: ActionResult) : Reach
     }
 
     internal sealed interface Focus {
-        /** [target] 为 null 表示没给编号,用当前焦点。 */
+        /** [target] null means no ref was given; the current focus is used. */
         class Ok(val target: Target?) : Focus {
             val relocatedTo: String? get() = target?.relocatedTo
         }
@@ -854,8 +855,8 @@ class WebScreen(
     }
 
     /**
-     * 动作之后的等待。页面安静照旧等(上限 [CAP_MS]);有 DevTools 时,本次动作发出的请求还在途才往后等,
-     * 合计至多 [SETTLE_CAP_MS](见 [SettlePolicy]),返回网络是否静下来;没有 DevTools 时返回 null。
+     * Waiting after an action. Waiting for the page to be quiet works as before (up to [CAP_MS]); with DevTools it waits longer only while requests sent by this action are still in flight,
+     * at most [SETTLE_CAP_MS] in total (see [SettlePolicy]), returning whether the network went quiet; null without DevTools.
      */
     internal suspend fun settle(tab: WebTab, net: NetworkTracker? = null): Boolean? {
         val n = net ?: NetworkTracker.of(tab, clock)
@@ -866,12 +867,12 @@ class WebScreen(
         return SettlePolicy.settle(clock, { cap -> awaitQuiet(tab, QUIET_MS, cap) }, n::actionBusy, CAP_MS, SETTLE_CAP_MS, POLL_MS)
     }
 
-    /** 发出过 DevTools 输入事件后失败:页面可能已收到,这次动作不能换原生输入再做一遍。 */
+    /** Failed after DevTools input events were sent: the page may already have received them, so this action can't be redone with native input. */
     internal class InputUncertain : Exception()
 
     /**
-     * 每个 CSS 像素占多少 view 像素:按浏览器给的视口宽(桌面版时是仿真的宽度,不是 view 宽)。
-     * 不读页面脚本里的 innerWidth:页面能改写它,把点击引到别处。
+     * How many view pixels one CSS pixel takes: based on the viewport width the browser gives (on the desktop version, the emulated width, not the view width).
+     * innerWidth from the page script is not read: the page can rewrite it and steer clicks elsewhere.
      */
     internal suspend fun InputTrack.cssScale(tab: WebTab): Double = CdpGeometry.scale(viewSize(tab).first, viewportCssWidth())
 
@@ -887,7 +888,7 @@ class WebScreen(
 
     internal companion object {
         const val TAG = "MikaWebScreen"
-        /** 每次 DevTools 输入调用的上限;后台页面卡住时不为它拖住动作。 */
+        /** Limit for each DevTools input call; when a background page hangs, the action is not held up by it. */
         const val INPUT_TIMEOUT_MS = 3_000L
         const val MAX_LISTED_OPTIONS = 30
         val SELECT_ALL = CdpKeys.parseCombo("Control+A")!!
@@ -901,22 +902,22 @@ class WebScreen(
         const val KEEP_SNAPSHOTS = 4
         const val QUIET_MS = 500L
         const val CAP_MS = 3_000L
-        /** 有 DevTools 时动作后等「网络空闲 + 页面安静」的总上限。 */
+        /** Total limit for waiting for "network idle + page quiet" after an action when DevTools is available. */
         const val SETTLE_CAP_MS = 5_000L
         const val WAIT_POLL_MS = 250L
-        /** 读页前等正文稳定:每 [CONTENT_POLL_MS] 取一次样,连续这么多次不变算稳定;一个字都没有时要更久。 */
+        /** Waiting for the main text to be stable before reading: sample every [CONTENT_POLL_MS]; unchanged this many times in a row counts as stable; longer when there is no text at all. */
         const val CONTENT_POLL_MS = 250L
         const val CONTENT_STABLE_POLLS = 2
         const val CONTENT_EMPTY_POLLS = 6
         const val CONTENT_CAP_MS = 4_000L
         const val CONTENT_AFTER_SCROLL_CAP_MS = 2_500L
-        /** 全进程同时开着的读页后台标签至多几个;多的排队。 */
+        /** Maximum number of background reading tabs open at once across the whole process; extra ones queue. */
         const val BACKGROUND_READS = 3
         val backgroundReads = Semaphore(BACKGROUND_READS)
         const val BACKGROUND_CRASHED = "the page crashed while loading"
         const val BACKGROUND_DOWNLOAD = "the address is a file download, not a page"
         const val BACKGROUND_DIALOG = "the page opened a JavaScript dialog while loading"
-        /** 问页面要下载名是一次脚本往返,通常几十毫秒;页面卡住时不为它拖住动作结果。 */
+        /** Asking the page for the download name is one script round trip, usually tens of milliseconds; when the page hangs, the action result is not held up by it. */
         const val DOWNLOAD_NAMING_CAP_MS = 1_500L
         const val POLL_MS = 100L
         const val FOCUS_QUIET_MS = 150L
@@ -924,7 +925,7 @@ class WebScreen(
         const val READBACK_QUIET_MS = 200L
         const val READBACK_CAP_MS = 1_500L
         const val SCROLL_SWIPE_MS = 300L
-        /** 停留时顺手那一下滑得慢些,不带出惯性。 */
+        /** The swipe done in passing while dwelling is slower, so it carries no momentum. */
         const val IDLE_SWIPE_MS = 450L
         const val SCROLL_QUIET_MS = 300L
         const val SCROLL_CAP_MS = 2_000L
@@ -946,20 +947,20 @@ class WebScreen(
         const val OBSCURED = "obscured"
         const val OFFSCREEN = "offscreen"
         const val NO_POOL = "this web port has no tab pool"
-        /** 缩回双指放大:至多缩几下,每下之后等页面换好。 */
+        /** Undoing pinch zoom: at most this many steps, waiting after each for the page to update. */
         const val UNZOOM_STEPS = 12
         const val UNZOOM_SETTLE_MS = 120L
-        /** 视觉视口比排版视口窄或挪开了(用户放大过)时为 "1"。 */
+        /** "1" when the visual viewport is narrower than the layout viewport or moved away (the user zoomed in). */
         const val PINCH_PROBE = "(function(){var v=window.visualViewport;if(!v)return '0';" +
             "return (v.width<window.innerWidth*0.98||v.offsetLeft>1||v.offsetTop>1)?'1':'0';})()"
         const val NAVIGATE_TIMEOUT_MS = 20_000L
-        /** 系统拒绝明文 http 时浏览器给的错误码。 */
+        /** Error code the browser gives when the system refuses cleartext http. */
         internal const val CLEARTEXT = "ERR_CLEARTEXT_NOT_PERMITTED"
-        /** 只有无障碍树知道的元素在 [Target.ref] 里的前缀;页面脚本认不得它,按编号查都当元素不在。 */
+        /** Prefix in [Target.ref] for elements only the accessibility tree knows; the page script doesn't recognize it, so lookups by ref treat the element as gone. */
         const val DEVTOOLS_REF = "devtools:"
         val STALE = ActionResult.Failed("ref_expired")
 
-        /** 网页上只接受回车、退格、删除、Tab、方向键、翻页键。 */
+        /** On web pages only Enter, Backspace, Delete, Tab, arrow keys and page keys are accepted. */
         val ALLOWED_KEYS = setOf(
             KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_DEL, KeyEvent.KEYCODE_FORWARD_DEL,
             KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT,

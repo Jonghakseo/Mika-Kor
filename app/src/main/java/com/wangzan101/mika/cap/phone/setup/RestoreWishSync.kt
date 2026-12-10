@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.setup
 
 import android.util.Log
@@ -22,9 +23,9 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 
 /**
- * 把「Mika 被杀后要不要拉起来」([RestoreWish])交给内置助手:胶囊模式、有没有任务在跑、「替我打开无障碍」、
- * 系统列表里有没有 Mika 的无障碍服务、用户是不是点了完全退出,任一变了、或换了助手,就经 [IMikaShell.setRestoreWish] 再交一次。
- * 助手读不到 Mika 的设置,Mika 死后只按最后交到的这一份行事。
+ * Hand "whether to bring Mika back after it is killed" ([RestoreWish]) to the built-in helper: capsule mode, whether a task is running, "Turn on accessibility for me",
+ * whether Mika's accessibility service is in the system list, whether the user tapped quit completely; whenever any of these changes, or the helper changes, hand it over again through [IMikaShell.setRestoreWish].
+ * The helper can't read Mika's settings; after Mika dies it acts only on the last copy handed over.
  */
 class RestoreWishSync(
     private val hub: HelperHub,
@@ -32,7 +33,7 @@ class RestoreWishSync(
     private val taskRunning: Flow<Boolean>,
     private val consent: Flow<RecoveryConsent>,
     private val accessibility: Flow<A11yObservation>,
-    /** 用户点了「完全退出」:哪怕胶囊是「一直显示」、哪怕还有任务在跑,也不让助手把 Mika 拉起来。 */
+    /** The user tapped "Quit Mika completely": even if the capsule is set to "Always" and a task is still running, the helper must not bring Mika back. */
     private val quit: Flow<Boolean>,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -45,8 +46,8 @@ class RestoreWishSync(
     @OptIn(ExperimentalCoroutinesApi::class)
     fun start() {
         var lastOn: Boolean? = null
-        // 列表里没了 Mika 的服务要过一会儿才交出去:进程被强行停止时系统会先拿掉它,不能让这一下把心愿改掉;
-        // 一直没有(用户在系统设置里关掉了)才不替他写回
+        // Wait a while before handing over that Mika's service is gone from the list: when the process is force-stopped the system removes it first, and that blip must not change the wish;
+        // only when it stays gone (the user turned it off in system Settings) don't write it back for them
         val accessibilityOn = accessibility.map { it.enabled }.distinctUntilChanged().mapLatest { on ->
             if (!on && lastOn == true) delay(OFF_SETTLE_MS)
             lastOn = on

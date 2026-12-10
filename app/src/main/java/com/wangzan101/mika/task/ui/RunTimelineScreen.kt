@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task.ui
 
 import com.wangzan101.mika.R
@@ -88,16 +89,16 @@ import com.wangzan101.mika.ui.MarkdownModel
 import com.wangzan101.mika.ui.MarkdownText
 
 /**
- * 一次运行的时间线(只读):顶部是目标、标准、一行小结(点开看时间去向)和结局(模型调用次数这类细节收在「更多详情」里),
- * 下面是竖线步骤,每步一行,点有画面的步骤看当时的画面。
+ * The timeline of one run (read-only): at the top the goal, criteria, a one-line summary (tap to see where the time went) and the outcome (details such as the number of model calls are under "More details"),
+ * below are the steps on a vertical line, one row per step; tap a step with a frame to see the screen at that moment.
  */
-/** 任务还在跑时,运行记录多久重读一次。 */
+/** How often the run record is re-read while the task is still running. */
 private const val LIVE_REFRESH_MS = 1_000L
 
 @Composable
 fun RunTimelineScreen(vm: RunTimelineViewModel, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
-    // 还在跑就每秒再读一次运行记录(不自动滚到底:用户翻到哪就停在哪)
+    // While still running, re-read the run record every second (no auto-scroll to the bottom: it stays wherever the user scrolled to)
     val ui by produceState<TimelineUi>(TimelineUi.Loading, vm) {
         while (true) {
             val next = withContext(Dispatchers.IO) { vm.load() }
@@ -120,7 +121,7 @@ fun RunTimelineScreen(vm: RunTimelineViewModel, onBack: () -> Unit) {
             Toast.makeText(context, if (saved) R.string.timeline_exported else R.string.timeline_export_failed, Toast.LENGTH_SHORT).show()
         }
     }
-    // 导出本次记录:打成 zip 放进缓存,以只读地址交给系统分享面板(和任务报告分享同一个出口)
+    // Export this record: pack it into a zip in the cache and hand it to the system share sheet via a read-only address (the same outlet as task report sharing)
     var sharing by remember { mutableStateOf(false) }
     val shareRecord: () -> Unit = {
         if (!sharing) {
@@ -193,9 +194,9 @@ fun RunTimelineScreen(vm: RunTimelineViewModel, onBack: () -> Unit) {
 private fun HeaderGroup(h: TimelineHeader, stepCount: Int, onShareRecord: () -> Unit, onExport: () -> Unit) {
     val c = MikaTheme.colors
     var more by rememberSaveable { mutableStateOf(false) }
-    // 1. 结果总览:一眼看清办没办成 + 目标 + 用时/步数/Token
+    // 1. Result overview: see at a glance whether it got done + goal + time/steps/Token
     ResultSummaryCard(h, stepCount)
-    // 2. 完成标准(有才显示)
+    // 2. Completion criteria (shown only when present)
     if (h.criteria.isNotEmpty()) {
         GroupCard {
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 13.dp, bottom = 13.dp)) {
@@ -211,7 +212,7 @@ private fun HeaderGroup(h: TimelineHeader, stepCount: Int, onShareRecord: () -> 
             }
         }
     }
-    // 3. 技术详情(折叠):模型来回、Token、步数上限这些细节收起来
+    // 3. Technical details (collapsed): model round trips, Token, step limit and similar details are collapsed
     GroupCard {
         ListRow(null, stringResource(R.string.timeline_more), onClick = { more = !more }) {
             RowValue(if (more) stringResource(R.string.collapse) else stringResource(R.string.expand))
@@ -256,7 +257,7 @@ private fun HeaderGroup(h: TimelineHeader, stepCount: Int, onShareRecord: () -> 
     }
 }
 
-/** 结果总览卡:左边圆形状态图标 + 结局一句 + 目标,下面分隔线和用时/步数/Token 三栏,一眼看清办没办成。 */
+/** Result overview card: round status icon on the left + one outcome sentence + goal, below a divider and three columns of time/steps/Token, to see at a glance whether it got done. */
 @Composable
 private fun ResultSummaryCard(h: TimelineHeader, stepCount: Int) {
     val c = MikaTheme.colors
@@ -310,17 +311,17 @@ private fun TimelineRow(s: TimelineStep, first: Boolean, last: Boolean, vm: RunT
     val shot = s.screenshotId
     val failed = s.result?.startsWith(stringResource(R.string.result_error_prefix)) == true
     val hasMore = s.said.isNotEmpty() || s.activities.isNotEmpty() || s.tags.isNotEmpty() || shot != null
-    // 经 MCP 的一步:标题说连接器名,不露出 MCP 工具的原始名字
+    // A step via MCP: the title names the connector, without exposing the MCP tool's raw name
     val mcpLabels = s.activities.filter { it.kind == "mcp" }.map { it.label }.distinct()
     val context = LocalContext.current
     val target = s.targetName?.takeIf { it.isNotBlank() }
     val detail = s.detail?.takeIf { it.isNotBlank() }
-    // 包名查询走 PackageManager,按参数记忆,别在每次重组里重查
+    // Package name lookup goes through PackageManager; remember it by argument, do not look it up again on every recomposition
     val appName = remember(detail) { detail?.let { packageLabel(context, it) } }
     val action = if (mcpLabels.isNotEmpty()) mcpLabels.joinToString(" · ")
         else RunTimelineViewModel.actionLabel(s.tool, target, detail, appName)
             .ifEmpty { s.activities.firstOrNull()?.let { listOfNotNull(it.label, it.target).joinToString(" · ") }.orEmpty() }
-    // 标题说"做了什么"(带控件名/应用名);没有就用结果(完成/生效/出错)。模型的话仍在展开里按 Markdown 显示
+    // The title says "what was done" (with control name/app name); otherwise use the result (done/took effect/error). The model's words are still shown as Markdown in the expanded part
     val title = action.ifBlank { s.result.orEmpty() }
     val showResult = s.result != null && s.result != title
     StepItem(
@@ -372,7 +373,7 @@ private fun TimelineRow(s: TimelineStep, first: Boolean, last: Boolean, vm: RunT
     }
 }
 
-/** 参数里是包名时换成应用名;不是包名或查不到就返回 null。 */
+/** When the argument is a package name, replace it with the app name; return null when it is not a package name or cannot be found. */
 private fun packageLabel(context: android.content.Context, detail: String): String? {
     if (!detail.contains('.') || detail.contains(' ')) return null
     return runCatching {
@@ -396,7 +397,7 @@ private fun TagChip(t: Tag) {
     )
 }
 
-/** 当时的画面:在后台线程解码;文件已被清理时只说一句。 */
+/** The screen at that moment: decoded on a background thread; if the file has been cleaned up, just say so in one sentence. */
 @Composable
 private fun Shot(vm: RunTimelineViewModel, id: Int, step: Int) {
     val image by produceState<ImageBitmap?>(null, id) {

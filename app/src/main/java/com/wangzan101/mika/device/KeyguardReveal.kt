@@ -1,6 +1,7 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.device
 
-/** 生物识别优先的锁屏页(没有密码框、也没有数字键盘)需要一次「用密码解锁」的回退点击。 */
+/** A biometric-first lock screen page (no password field and no number pad) needs one "Unlock with password" fallback tap. */
 internal object KeyguardReveal {
     data class Bounds(val left: Int, val top: Int, val right: Int, val bottom: Int) {
         val width get() = right - left
@@ -11,15 +12,15 @@ internal object KeyguardReveal {
     data class Candidate(val bounds: Bounds, val clickable: Boolean, val digit: Boolean)
 
     /**
-     * 从 SystemUI 窗口的候选中挑一个最可能是「切换到凭据输入」的大面积点击目标:
-     * 排除数字键和不可点节点,只留覆盖窗口 [minAreaFraction] 以上的大目标,取其中面积最大者。
-     * 「使用密码」这类大按钮能被选中,而「取消」「紧急呼叫」这类小文字链接被排除。
-     * 没有符合条件的目标时返回 null——宁可不动,也不乱点。
+     * From the SystemUI window's candidates, pick the large tap target most likely to be "switch to credential input":
+     * exclude digit keys and non-clickable nodes, keep only large targets covering more than [minAreaFraction] of the window, and take the largest of them.
+     * Large buttons like "Use password" can be picked, while small text links like "Cancel" and "Emergency call" are excluded.
+     * Return null when no target qualifies: better to do nothing than to tap at random.
      */
     fun fallbackTarget(candidates: List<Candidate>, window: Bounds, minAreaFraction: Float): Bounds? =
         fallbackIndex(candidates, window, minAreaFraction)?.let { candidates[it].bounds }
 
-    /** 同 [fallbackTarget],返回选中候选的下标,方便调用方对同一个节点改用无障碍点击。 */
+    /** Same as [fallbackTarget], returning the index of the chosen candidate so the caller can use an accessibility click on the same node instead. */
     fun fallbackIndex(candidates: List<Candidate>, window: Bounds, minAreaFraction: Float): Int? {
         if (!valid(window)) return null
         val minArea = window.area * minAreaFraction
