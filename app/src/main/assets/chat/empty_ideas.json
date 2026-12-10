@@ -943,7 +943,7 @@
     "com.korail.talk"
    ],
    "text": {
-    "ko": "코레일톡에서 내일 아침 서울에서 부산 가는 KTX 시간표 보여 줘"
+    "ko": "코레일 앱에서 내일 아침 서울에서 부산 가는 KTX 시간표 보여 줘"
    }
   },
   {
@@ -961,7 +961,7 @@
     "com.cultsotry.yanolja.nativeapp"
    ],
    "text": {
-    "ko": "야놀자에서 다음 주 제주 호텔을 평점 높은 순으로 보여 줘"
+    "ko": "NOL(야놀자)에서 다음 주 제주 호텔을 평점 높은 순으로 보여 줘"
    }
   },
   {
@@ -1003,6 +1003,7 @@
   {
    "scene": "fun",
    "packages": [
+    "co.kr.cgv.cjcgv",
     "com.cgv.android.movieapp"
    ],
    "text": {
