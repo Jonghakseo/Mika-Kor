@@ -57,4 +57,21 @@ class ChannelOwnerRequestTest {
             "슬랙 열어서 안 읽은 메시지 요약해 줘", "오늘 날씨 알려 줘",
         )) assertFalse(goal, explicitOwnerChannelRequest(goal))
     }
+
+    /**
+     * 한국향 포크(5차 리뷰 반영): 「내·제」가 다른 낱말의 끝 글자이거나, 채널 이름 뒤의 글자가 조사가 아니라 다른 낱말의 첫 글자이면
+     * 내 채널로 보내 달라는 말이 아니다.
+     */
+    @Test fun koreanLookAlikesAreNotOwnerChannelRequests() {
+        for (goal in listOf(
+            "회의록 사내 슬랙에 올려 줘", // 사내(社內)의 「내」
+            "숙제 디스코드에 올려 줘", // 숙제의 「제」
+            "누나한테 텔레그램으로 사진 보내 줘", // 누나한테의 「나한테」: 받는 사람이 다른 사람이다
+            "내 텔레그램에서 사진 찾아서 엄마한테 카톡으로 보내 줘", // 「에서」는 보낼 곳이 아니라 가져올 곳
+            "내 슬랙 로그인 링크 보내 줘", // 「로그인」의 「로」
+        )) assertFalse(goal, explicitOwnerChannelRequest(goal))
+        // 조사에 다른 조사가 더 붙은 꼴은 그대로 요청이다
+        for (goal in listOf("결과는 내 슬랙에다 올려 줘", "요약은 내 디스코드로도 보내 줘", "정리해서 제 텔레그램으로만 보내 주세요"))
+            assertTrue(goal, explicitOwnerChannelRequest(goal))
+    }
 }

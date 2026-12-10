@@ -87,4 +87,27 @@ class TaskReportExportTest {
         assertTrue(md.startsWith("# 查 牛奶\n"))
         assertFalse(md.any { it == com.wangzan101.mika.core.miniapp.PageValues.OPEN || it == com.wangzan101.mika.core.miniapp.PageValues.CLOSE })
     }
+
+    /** 한국향 포크(5차 리뷰 반영): 단위를 이어 쓴 한국어 금액은 통째로 굵게 한다. */
+    @Test fun koreanAmountsWithChainedUnitsAreEmphasizedWhole() {
+        fun shown(answer: String) = TaskReportExport.displayMarkdown(answer, "전세 가격 알려 줘")
+        assertEquals("월세는 **3만 5천원**이에요", shown("월세는 3만 5천원이에요"))
+        assertEquals("보증금 **2천만 원**", shown("보증금 2천만 원"))
+        assertEquals("매매가 **1억 2천만 원**", shown("매매가 1억 2천만 원"))
+        assertEquals("관리비 **3만5000원**, 배송비 **3,000원**", shown("관리비 3만5000원, 배송비 3,000원"))
+        // 수량 뒤의 금액은 금액만, 「3원색」은 금액이 아니다
+        assertEquals("성인 2 **3만원**", shown("성인 2 3만원"))
+        assertEquals("3원색 인쇄", shown("3원색 인쇄"))
+    }
+
+    /** 한국향 포크(5차 리뷰 반영): 한글이 없는 목표에서는 한국어용 강조가 돌지 않는다. 영어 목표의 동작은 원본 그대로다. */
+    @Test fun goalsWithoutHangulAreNotTouchedByTheKoreanRules() {
+        val subtitle = "The first line starts at 00:01:05 and costs 3,000원"
+        assertEquals(subtitle, TaskReportExport.displayMarkdown(subtitle, "Fix the sync of movie.srt"))
+        val train = "KTX 107 leaves at 09:30"
+        assertEquals(train, TaskReportExport.displayMarkdown(train, "Book KTX 107 to Busan"))
+        // 한국어 목표에서는 열차 이름을 대문자로 쓴 것만 본다
+        assertTrue(TaskReportExport.displayMarkdown(train, "부산 가는 KTX 알려 줘").contains("**KTX 107**"))
+        assertFalse(TaskReportExport.displayMarkdown("자막 파일은 12:30에 끝나요", "movie.srt 자막 고쳐 줘").contains("**"))
+    }
 }

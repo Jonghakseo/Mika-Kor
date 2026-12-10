@@ -2,6 +2,7 @@ package com.wangzan101.mika.i18n
 
 import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.net.ProxyFailure
+import com.wangzan101.mika.settings.ui.models.providerSaid
 import com.wangzan101.mika.voice.SpeechFailure
 import com.wangzan101.mika.voice.model.VoiceModelError
 import com.wangzan101.mika.voice.ui.VoiceCopy
@@ -149,6 +150,28 @@ class ErrorReasonTest {
         )
         assertEquals("텍스트로 바꾸지 못했어요: boom", VoiceCopy.failure(SpeechFailure.Provider(IllegalStateException("boom"))))
         assertEquals("텍스트로 바꾸지 못했어요: ", VoiceCopy.failure(SpeechFailure.Provider(IllegalStateException())))
+    }
+
+    /**
+     * 5차 리뷰 반영: 모델 테스트의 「제공업체 응답: …」 자리. 서버가 한 말이 없을 때 Mika의 문장을 넣으면
+     * 제공업체가 한 말처럼 보이므로 HTTP 상태를 적는다.
+     */
+    @Test fun theProviderSaidSlotNeverHoldsMikasOwnSentence() {
+        val said = ModelError.ModelNotAvailable("modelQ", "saidW", 403)
+        val silent = ModelError.ModelNotAvailable("modelQ", "", 403)
+        val unknown = ModelError.ModelNotAvailable("modelQ")
+        withTexts(ResFileTexts.korean) {
+            assertEquals("saidW", providerSaid(said))
+            assertEquals("HTTP 403", providerSaid(silent))
+            assertEquals(ErrorReason.ofModel(unknown), providerSaid(unknown))
+            assertFalse(han.containsMatchIn(providerSaid(unknown)))
+        }
+        // 중국어 화면은 원본과 같다: 서버가 한 말, 없으면 오류가 가진 글자
+        withTexts(ResFileTexts.chinese) {
+            assertEquals("saidW", providerSaid(said))
+            assertEquals(silent.message, providerSaid(silent))
+            assertEquals(unknown.message, providerSaid(unknown))
+        }
     }
 
     private fun withTexts(texts: UiTexts, block: () -> Unit) {

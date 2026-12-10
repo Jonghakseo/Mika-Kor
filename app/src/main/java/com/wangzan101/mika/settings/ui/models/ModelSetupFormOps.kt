@@ -12,6 +12,7 @@ import com.wangzan101.mika.core.model.ModelListResult
 import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.i18n.ErrorReason
 import com.wangzan101.mika.i18n.tr
+import com.wangzan101.mika.i18n.uiLocale
 import com.wangzan101.mika.settings.ModelOptions
 import com.wangzan101.mika.settings.ProbeResult
 import com.wangzan101.mika.settings.Provider
@@ -266,6 +267,17 @@ internal fun ModelSetupViewModel.listFailureText(e: Exception): String = when (e
 }
 
 /**
+ * 한국향 포크: 「제공업체 응답: …」 자리에 넣을 글자. 서버가 한 말이 있으면 그 말이다. 없으면 HTTP 상태를 적는다
+ * (그 자리에 Mika의 문장을 넣으면 제공업체가 한 말처럼 보인다). 상태도 모르면 화면 언어의 사유다.
+ * 중국어 화면은 원본처럼 오류가 가진 글자를 쓴다.
+ */
+internal fun providerSaid(e: ModelError.ModelNotAvailable): String = when {
+    e.detail.isNotEmpty() -> e.detail
+    e.status != 0 && uiLocale().language != "zh" -> "HTTP ${e.status}"
+    else -> ErrorReason.ofModel(e)
+}
+
+/**
  * 让 [model] 调用一次工具,和真实任务走同一条建模型的路(请求头、会话号都一样):Key 不对、少了服务商要的请求头、
  * 模型名不对、模型不会调用工具,这里就露出来,不等到第一个任务。超过 [PROBE_TIMEOUT_MS] 没回算失败,服务端的报错原样带上;
  * 找不到模型时说明是哪个，以及 [exampleKind] 这一类接口的模型名示例。
@@ -289,9 +301,7 @@ internal suspend fun ModelSetupViewModel.probeModel(
         ProbeResult.NoToolCall -> ProbeOutcome.NoToolCall(model)
         is ProbeResult.Failed -> when (val e = result.error) {
             is ModelError.ModelNotAvailable -> {
-                // 한국향 포크: 서버가 한 말이 없을 때 넣는 사유도 화면 언어로(ErrorReason 참고)
-                val detail = e.detail.ifEmpty { ErrorReason.ofModel(e) }
-                ProbeOutcome.Failed(tr(R.string.model_probe_not_available, model, detail))
+                ProbeOutcome.Failed(tr(R.string.model_probe_not_available, model, providerSaid(e)))
             }
             is ModelError.ToolsUnsupported -> ProbeOutcome.Failed(tr(R.string.model_probe_no_tools_pick, model))
             is ModelError.ModelNotFound -> ProbeOutcome.Failed(

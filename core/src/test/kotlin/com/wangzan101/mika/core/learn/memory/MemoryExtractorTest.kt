@@ -156,4 +156,26 @@ class MemoryExtractorTest {
             assertEquals(quote, "사용자는 기차에서 창가 자리를 좋아한다", store.items.value.single().content)
         }
     }
+
+    /**
+     * 한국향 포크(5차 리뷰 반영): 잊어 달라는 말의 다른 꼴도 알아듣고, 「잊으면 안 돼」처럼 잊지 말라는 말은
+     * 잊어 달라는 말로 보지 않는다.
+     */
+    @Test fun koreanForgetWordingOtherForms() {
+        fun forget(quote: String): Pair<List<Change>, MemoryStore> {
+            val store = memStore().apply { add(MemoryKind.fact, "사용자는 배달을 회사로 받는다", listOf("배달"), MemorySource("manual", atMs = 0)).getOrThrow() }
+            return run("""{"ops":[{"op":"forget","target":"#1","quote":"$quote"}]}""", listOf(quote), store)
+        }
+        // 인용한 말에 「배달」이 있어야 저장된 기억이 관련 기억으로 잡힌다. 그래야 아래의 거절이 「잊어」 판정 때문인 것이 된다
+        for (quote in listOf("회사 배달 주소는 더 이상 기억하지 않아도 돼", "회사 배달 주소는 지울래", "회사 배달은 이제 잊자", "배달 주소는 기억 안 해 줘도 돼", "회사 배달 주소는 기억에서 빼 줘")) {
+            val (changes, store) = forget(quote)
+            assertTrue(quote, changes.singleOrNull() is Change.Forgot)
+            assertTrue(quote, store.items.value.isEmpty())
+        }
+        for (quote in listOf("회사 배달 주소는 잊으면 안 돼", "배달을 회사로 받는 건 잊어버리면 안 돼", "회사 배달 주소는 절대 잊어선 안 돼")) {
+            val (changes, store) = forget(quote)
+            assertTrue(quote, changes.isEmpty())
+            assertEquals(quote, 1, store.items.value.size)
+        }
+    }
 }

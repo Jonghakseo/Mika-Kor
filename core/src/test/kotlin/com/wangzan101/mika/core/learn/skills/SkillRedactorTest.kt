@@ -45,6 +45,11 @@ class SkillRedactorTest {
         assertEquals("<参数> 넘게", SkillRedactor.scrubNumbers("이십만 원 넘게", emptySet()))
         assertEquals("<参数> 결제", SkillRedactor.scrubNumbers("₩5,000 결제", emptySet()))
         assertEquals("<参数> 명 넘게", SkillRedactor.scrubNumbers("2만 명 넘게", emptySet()))
+        // 5차 리뷰 반영: 큰 단위를 겹쳐 쓴 금액(천만, 백만)도 통째로 값이다
+        assertEquals("보증금 <参数>", SkillRedactor.scrubNumbers("보증금 1천만원", emptySet()))
+        assertEquals("<参数>을 보낸다", SkillRedactor.scrubNumbers("2천만 원을 보낸다", emptySet()))
+        assertEquals("매매가 <参数>, 계약금 <参数>", SkillRedactor.scrubNumbers("매매가 1억 2천만원, 계약금 5백만 원", emptySet()))
+        assertEquals(setOf("1천만원"), SkillRedactor.literals("보증금 1천만원 보내 줘", emptyList()))
     }
 
     /** 금액이 아닌 말은 그대로 둔다. */
@@ -60,6 +65,9 @@ class SkillRedactorTest {
         assertEquals("웹툰 3 만화책, 2 백화점 쿠폰", SkillRedactor.scrubNumbers("웹툰 3 만화책, 2 백화점 쿠폰", emptySet()))
         assertEquals("A만 원한다, 5개만 원해요", SkillRedactor.scrubNumbers("A만 원한다, 5개만 원해요", emptySet()))
         assertEquals("몇만 원쯤, 수억 원", SkillRedactor.scrubNumbers("몇만 원쯤, 수억 원", emptySet()))
+        // 「2만큼」의 만큼은 단위가 아니다
+        assertEquals("앞의 것 2만큼 더 담는다", SkillRedactor.scrubNumbers("앞의 것 2만큼 더 담는다", emptySet()))
+        assertEquals("3천만큼은 아니다", SkillRedactor.scrubNumbers("3천만큼은 아니다", emptySet()))
         // 금액 뒤의 수량은 금액에 딸려 가지 않는다
         assertEquals("<参数> 5개", SkillRedactor.scrubNumbers("2만 5개", emptySet()))
         assertTrue(SkillRedactor.literals("카카오톡 열어서 회원 정보 보여 줘", emptyList()).isEmpty())

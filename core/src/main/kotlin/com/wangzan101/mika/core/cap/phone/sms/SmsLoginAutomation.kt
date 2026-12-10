@@ -83,18 +83,27 @@ object SmsLoginEvidence {
         val text = screen.elements.joinToString(" ") { it.name + " " + it.placeholder.orEmpty() } + screen.windows.toString()
         if (Regex("验证码错误|验证码已过期|验证码失效|登录失败|incorrect code|invalid code|expired code", RegexOption.IGNORE_CASE).containsMatchIn(text)) return SmsLoginOutcome.Rejected
         if (Regex("支付|付款|转账|改密|重置密码|找回密码|身份核验|安全验证|风险验证|payment|password reset", RegexOption.IGNORE_CASE).containsMatchIn(text)) return SmsLoginOutcome.Unsafe
-        // 한국향 포크: 한국어 화면의 같은 문구
+        // 한국향 포크: 한국어 화면의 같은 문구. 돈이 움직이는 말은 원본의 「支付」「转账」처럼 로그인 화면에 있어도 위험으로 본다
         if (REJECTED_KO.containsMatchIn(text)) return SmsLoginOutcome.Rejected
-        if (UNSAFE_KO.containsMatchIn(text)) return SmsLoginOutcome.Unsafe
+        if (UNSAFE_MONEY_KO.containsMatchIn(text)) return SmsLoginOutcome.Unsafe
         if (screen.elements.any { it.resourceId == profile.codeField || it.resourceId == profile.loginButton || it.secret } || containsCode(text, code)) return SmsLoginOutcome.Pending
+        // 한국향 포크: 비밀번호 찾기·재설정과 본인인증은 한국 앱의 로그인 화면에 링크나 안내로 흔히 있다. 이 판정은 인증번호를 넣은
+        // 직후의 로그인 화면에서도 돌기 때문에, 이 말들은 로그인 화면을 벗어난 뒤(위의 줄을 지난 뒤)에만 위험으로 본다
+        if (UNSAFE_AFTER_LOGIN_KO.containsMatchIn(text)) return SmsLoginOutcome.Unsafe
         val success = screen.elements.filter { it.resourceId == profile.successView }.singleOrNull()
         val account = screen.elements.filter { it.resourceId == profile.successAccountView }.singleOrNull()
         return if (success?.name == profile.successText && account != null && profile.scope.accountMatches(account.name)) SmsLoginOutcome.Verified else SmsLoginOutcome.Pending
     }
     fun containsCode(text: String, code: CharArray): Boolean = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKC).filter(Char::isDigit).contains(String(code))
 
-    private val REJECTED_KO = Regex("인증\\s?번호(?:가|를)?\\s?(?:일치하지|올바르지|틀렸|틀립|잘못|만료)|인증\\s?시간(?:이)?\\s?(?:초과|만료)|로그인(?:에)?\\s?실패")
-    private val UNSAFE_KO = Regex("결제|송금|이체|비밀번호\\s?(?:재설정|변경|찾기)|본인\\s?인증|추가\\s?인증|보안\\s?인증")
+    // 이미 일어난 일을 말하는 문장만 거절로 본다. 「인증번호 만료 시간 3분」, 「인증 시간 초과 시 재전송」, 「로그인 실패 시 문의」 같은
+    // 안내는 로그인 화면에 처음부터 있는 글자라서 거절이 아니다
+    private val REJECTED_KO = Regex(
+        "인증\\s?(?:번호|코드)(?:가|를|이)?\\s?(?:일치하지\\s?않|올바르지\\s?않|맞지\\s?않|틀렸|틀립니다|잘못\\s?입력|잘못되었|잘못됐|만료되었|만료됐)" +
+            "|인증\\s?시간(?:이)?\\s?(?:초과|만료)(?:되었|됐|하였|했)|로그인(?:에)?\\s?실패(?:했|하였)",
+    )
+    private val UNSAFE_MONEY_KO = Regex("결제|송금|이체")
+    private val UNSAFE_AFTER_LOGIN_KO = Regex("비밀번호\\s?(?:재설정|변경|찾기)|본인\\s?인증|추가\\s?인증|보안\\s?인증")
     private val REQUEST_BUTTON = Regex(
         "获取验证码|发送验证码|重新获取|重新发送|send.?code|resend|" +
             "인증\\s?번호\\s?(?:받기|요청|전송|발송|재전송|재발송|다시\\s?받기)|인증\\s?요청|재전송|재발송|다시\\s?받기",

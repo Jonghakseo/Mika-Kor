@@ -127,4 +127,26 @@ class SmsLoginAutomationTest {
         // 로그인한 뒤의 평범한 화면 글자는 그대로 성공이다
         assertEquals(SmsLoginOutcome.Verified, SmsLoginEvidence.outcome(p, s.copy(elements = s.elements + element("menu", "주문 내역")), code))
     }
+
+    /**
+     * 한국향 포크(5차 리뷰 반영): 인증번호를 넣은 직후에는 로그인 화면 자체를 놓고 판정한다. 한국 앱의 로그인 화면에는
+     * 「비밀번호 찾기」「비밀번호 재설정」 링크나 「본인인증」 안내, 인증번호의 남은 시간 안내가 흔히 있다.
+     * 그런 글자 때문에 로그인 버튼을 누르기도 전에 끝내면 안 된다.
+     */
+    @Test fun koreanLoginScreenWithItsUsualLinksAndHintsIsStillPending() {
+        val p = profile(); val code = "246810".toCharArray()
+        fun loginScreen(vararg extra: String) = ScreenSnapshot("p1", app,
+            listOf(element("account", "010 0000 7788"), element("otp", "246810"), element("login", "로그인")) +
+                extra.mapIndexed { i, text -> element("extra$i", text) }, 1080, 2400)
+        assertEquals(SmsLoginOutcome.Pending, SmsLoginEvidence.outcome(p, loginScreen(), code))
+        for (text in listOf("아이디 찾기", "비밀번호 찾기", "아이디/비밀번호 찾기", "비밀번호 재설정", "휴대폰 본인인증", "본인인증 후 이용할 수 있어요",
+            "인증번호 만료 시간 3분", "인증번호 유효시간 02:59", "인증 시간 초과 시 재전송을 눌러 주세요", "로그인 실패 시 고객센터로 문의하세요"))
+            assertEquals(text, SmsLoginOutcome.Pending, SmsLoginEvidence.outcome(p, loginScreen(text), code))
+        // 돈이 움직이는 말은 로그인 화면에 있어도 위험으로 본다(원본이 「支付」「转账」을 다루는 것과 같다)
+        for (text in listOf("결제를 계속하려면 로그인하세요", "송금하기", "계좌 이체"))
+            assertEquals(text, SmsLoginOutcome.Unsafe, SmsLoginEvidence.outcome(p, loginScreen(text), code))
+        // 로그인 버튼을 누른 뒤 같은 화면에 뜬 거절 문구는 거절이다
+        for (text in listOf("인증번호가 일치하지 않습니다", "인증번호가 만료되었습니다", "인증 시간이 초과되었습니다", "로그인에 실패했습니다"))
+            assertEquals(text, SmsLoginOutcome.Rejected, SmsLoginEvidence.outcome(p, loginScreen(text), code))
+    }
 }

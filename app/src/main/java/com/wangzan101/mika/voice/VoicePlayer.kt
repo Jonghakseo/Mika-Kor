@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice
 
 import android.content.Context
@@ -10,6 +11,7 @@ import com.wangzan101.mika.core.model.TtsAudioPart
 import com.wangzan101.mika.core.model.TtsModel
 import com.wangzan101.mika.core.model.TtsRequest
 import com.wangzan101.mika.core.model.TtsResponse
+import com.wangzan101.mika.i18n.ErrorReason
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -115,7 +117,8 @@ class VoicePlayer(private val context: Context) {
             if (pendingPlayback === job) release(VoicePlayback.Idle)
             throw e
         } catch (e: Exception) {
-            if (pendingPlayback === job) release(VoicePlayback.Error(e.message ?: "cannot play audio"))
+            // 한국향 포크: 합성하다 난 모델 오류의 글자는 중국어뿐이라 화면 언어의 사유로 바꾼다(이 글자는 재생 상태로 화면에 나온다)
+            if (pendingPlayback === job) release(VoicePlayback.Error(ErrorReason.of(e) ?: "cannot play audio"))
             throw e
         } finally {
             if (pendingPlayback === job) pendingPlayback = null
