@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.setup
 
 import org.junit.Assert.assertEquals
@@ -83,4 +84,15 @@ class DeveloperOptionsProfilesTest {
         display: String = "test",
         incremental: String = "test",
     ): DeveloperOptionsProfile? = DeveloperOptionsProfiles.resolve(manufacturer, product, display, incremental, mapOf(*properties)::get)
+
+    @Test
+    fun koreanSettingsLabelsAreKnown() {
+        // 한국어 갤럭시: 휴대전화 정보 › 소프트웨어 정보 › 빌드번호
+        val galaxy = requireNotNull(resolve("Samsung", display = "One UI 7"))
+        assertTrue("소프트웨어 정보" in galaxy.intermediateLabels)
+        assertTrue("빌드번호" in galaxy.targetLabels)
+        // 한국어 순정 안드로이드는 띄어 쓴다
+        assertTrue("빌드 번호" in requireNotNull(resolve("unknown", product = "sdk_gphone64_x86_64")).targetLabels)
+        assertTrue("개발자 옵션" in requireNotNull(resolve("vivo", "ro.vivo.os.build.display.id" to "OriginOS 5.0")).targetLabels)
+    }
 }

@@ -26,7 +26,7 @@
 | 05 | 두 번 눌림 방지 | 완료 |
 | 06 | SMS 인증번호 추출 | 완료(적용 범위 좁음) |
 | A1 | 결제 판정: 한국어 단어와 원화 금액 | 완료 |
-| 07 | 설정 마법사 자동 탭의 한국어 라벨 | 대기 |
+| 07 | 설정 마법사 자동 탭의 한국어 라벨 | 완료(기기 확인 필요) |
 | 08 | 종류 이름으로 앱 찾기 | 대기 |
 | 09 | 뒤로가기·시작 광고 인식 | 대기 |
 | 10 | 갤럭시 설치·유지 안내 | 대기 |
@@ -130,3 +130,11 @@
 - 바뀐 파일: `core/.../safety/gate/IrreversibleDetector.kt`, `core/.../safety/gate/ConfirmationGate.kt`, `ConfirmationGateTest.kt`. 새 파일: `core/.../safety/gate/KoreanIrreversible.kt`, `KoreanIrreversibleTest.kt`
 - 확인: `KoreanIrreversibleTest` 9개(버튼 이름 100여 개를 걸리는 쪽·안 걸리는 쪽으로 나눠 확인), `ConfirmationGateTest` 17개, 기존 `IrreversibleDetectorTest` 31개 통과. core 전체 5332개 통과.
 - 기기 확인: 쿠팡·배민·네이버쇼핑·토스·카카오뱅크의 실제 주문서와 송금 화면에서 버튼 이름과 금액이 이 규칙대로 읽히는지. 가장 먼저 봐야 할 항목이다.
+
+### 07. 설정 마법사 자동 탭의 한국어 라벨
+
+- 달라진 점: 접근성이 켜져 있을 때 마법사가 설정 화면을 대신 눌러 주는 기능이 한국어 설정 화면의 이름을 안다. "휴대전화 정보", "소프트웨어 정보", "빌드번호"(순정 안드로이드는 "빌드 번호"), "개발자 옵션", "USB 디버깅", "무선 디버깅", "무선 디버깅 사용", "페어링 코드로 기기 페어링".
+- 배경: 원본도 설정 앱의 리소스에서 이름을 읽어 보완하지만, One UI의 "소프트웨어 정보"처럼 리소스 이름을 모르는 단계는 영어·중국어 글자로만 찾았다.
+- 바뀐 파일: `app/.../cap/phone/setup/DeveloperOptionsProfiles.kt`, `DeveloperOptionsNavigator.kt`, `WirelessPairingNavigator.kt`, `DeveloperOptionsProfilesTest.kt`
+- 확인: `DeveloperOptionsProfilesTest` 5개 통과. 이 테스트는 라벨이 들어 있는지만 본다. 실제로 화면을 찾아 누르는 동작은 단위 테스트로 볼 수 없다.
+- 기기 확인: 한국어 갤럭시(One UI)에서 마법사의 1~5단계가 자동으로 넘어가는지. 라벨은 기억에 의존해 적었으므로 One UI 버전에 따라 다르면 고쳐야 한다.

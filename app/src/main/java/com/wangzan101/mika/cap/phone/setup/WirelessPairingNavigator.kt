@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.setup
 
 import android.annotation.SuppressLint
@@ -33,10 +34,10 @@ internal object WirelessPairingNavigator {
     private const val MAX_ROW_NODES = 24
     private const val MAX_CLICK_ATTEMPTS = 2
 
-    private val developerTitles = setOf("Developer options", "开发者选项", "开发人员选项", "開發人員選項", "開發者選項")
-    private val wirelessTitles = setOf("Wireless debugging", "无线调试", "無線偵錯", "無線除錯", "無線調試")
-    private val wirelessSwitchTitles = setOf("Enable wireless debugging", "Use wireless debugging", "启用无线调试", "啟用無線偵錯", "啟用無線調試")
-    private val pairingTitles = setOf("Pair device with pairing code", "使用配对码配对设备", "输入配对码配对设备", "使用配對碼配對裝置")
+    private val developerTitles = setOf("Developer options", "开发者选项", "开发人员选项", "開發人員選項", "開發者選項", "개발자 옵션")
+    private val wirelessTitles = setOf("Wireless debugging", "无线调试", "無線偵錯", "無線除錯", "無線調試", "무선 디버깅")
+    private val wirelessSwitchTitles = setOf("Enable wireless debugging", "Use wireless debugging", "启用无线调试", "啟用無線偵錯", "啟用無線調試", "무선 디버깅 사용")
+    private val pairingTitles = setOf("Pair device with pairing code", "使用配对码配对设备", "输入配对码配对设备", "使用配對碼配對裝置", "페어링 코드로 기기 페어링")
     private val switchIds = setOf("android:id/switch_widget", "android:id/checkbox")
     private val dialogIds = setOf("alertTitle", "button1", "button2")
     private val consentPackages = setOf("android", "com.android.systemui")

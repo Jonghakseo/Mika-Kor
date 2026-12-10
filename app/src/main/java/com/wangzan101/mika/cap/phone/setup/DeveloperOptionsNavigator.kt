@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.setup
 
 import android.annotation.SuppressLint
@@ -33,9 +34,10 @@ internal object DeveloperOptionsNavigator {
     private val aboutTitles = setOf(
         "About phone", "About device", "About tablet", "About emulated device",
         "关于手机", "关于本机", "关于设备", "关于平板电脑", "關於手機", "關於裝置",
+        "휴대전화 정보", "태블릿 정보", "디바이스 정보", "기기 정보",
     )
-    private val developerTitles = setOf("Developer options", "开发者选项", "开发人员选项", "開發人員選項", "開發者選項")
-    private val usbDebuggingTitles = setOf("USB debugging", "USB 调试", "USB 偵錯", "USB 除錯", "USB 調試")
+    private val developerTitles = setOf("Developer options", "开发者选项", "开发人员选项", "開發人員選項", "開發者選項", "개발자 옵션")
+    private val usbDebuggingTitles = setOf("USB debugging", "USB 调试", "USB 偵錯", "USB 除錯", "USB 調試", "USB 디버깅")
     private val systemPromptPackages = setOf("android", "com.android.systemui")
     private val modalIds = setOf("alertTitle", "button1", "button2", "password_entry", "pinEntry", "lockPattern", "lockPatternView", "lock_password")
 
