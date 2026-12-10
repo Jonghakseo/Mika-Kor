@@ -31,7 +31,10 @@ class SettingsSearchIndexTest {
         val keyed = entries.mapNotNull { it.destination as? SettingsDestination.Page }.filter { it.item != null }
         val items = keyed.map { it.item!! }
         assertTrue("未知定位标识: ${items.filterNot { it in SettingsFocusKey.ALL }}", items.all { it in SettingsFocusKey.ALL })
-        assertEquals("SettingsFocusKey 有未进搜索索引的项", SettingsFocusKey.ALL, items.toSet())
+        // 한국향 포크: 요금표가 없는 버전에서는 「작업 비용 표시」 줄이 설정 화면에 없어서 색인에도 없다
+        val hidden = if (com.wangzan101.mika.core.model.usage.Tariffs.supported) emptySet() else setOf(SettingsFocusKey.SHOW_TASK_COST)
+        assertEquals(setOf(SettingsFocusKey.SHOW_TASK_COST), hidden)
+        assertEquals("SettingsFocusKey 有未进搜索索引的项", SettingsFocusKey.ALL - hidden, items.toSet())
         val pairs = keyed.map { it.page to it.item }
         assertEquals("同一子页下定位标识重复", pairs.distinct(), pairs)
     }

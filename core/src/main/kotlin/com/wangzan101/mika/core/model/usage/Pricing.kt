@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model.usage
 
 import com.wangzan101.mika.core.model.Usage
@@ -51,8 +52,15 @@ fun interface PriceSource {
     suspend fun table(): PriceTable?
 }
 
+/**
+ * 한국향 포크: 원본의 하나뿐이던 요금표(중국 서비스의 것)를 뺐다. 지금은 등록된 요금표가 없어서 어느 호출도 값이 매겨지지 않고,
+ * 설정의 「작업 비용 표시」 항목도 보이지 않는다. 틀([Tariff], [RunCost])은 남겨 두었으니 요금표를 여기에 등록하면 다시 쓸 수 있다.
+ */
 object Tariffs {
-    val all: List<Tariff> = listOf(DeepSeekTariff)
+    val all: List<Tariff> = emptyList()
+
+    /** 값을 매길 수 있는 서비스가 하나라도 있는가. 없으면 비용 표시 설정을 화면에 내지 않는다. */
+    val supported: Boolean get() = all.isNotEmpty()
 
     fun forEndpoint(baseUrl: String): Tariff? = all.firstOrNull { it.matches(baseUrl) }
 }

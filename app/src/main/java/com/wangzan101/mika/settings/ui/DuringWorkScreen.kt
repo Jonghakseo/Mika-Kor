@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import com.wangzan101.mika.i18n.trPlural
@@ -38,6 +39,7 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import com.wangzan101.mika.core.cap.phone.OperatingPace
+import com.wangzan101.mika.core.model.usage.Tariffs
 import com.wangzan101.mika.core.model.usage.TokenBudgetLimits
 import com.wangzan101.mika.device.ui.DeviceAccessSection
 
@@ -165,7 +167,8 @@ fun DuringWorkScreen(
                 RowValue(tokenBudget?.let(::tokenBudgetNumber) ?: stringResource(R.string.settings_token_budget_unlimited))
                 RowChevron()
             }
-            ListRow(
+            // 한국향 포크: 요금표가 하나도 없는 버전에서는 이 설정을 켜도 보여 줄 금액이 없으므로 줄을 감춘다(core의 Tariffs 참고)
+            if (Tariffs.supported) ListRow(
                 null, stringResource(R.string.settings_show_task_cost),
                 onClick = { onShowTaskCost(!showTaskCost) },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.SHOW_TASK_COST),

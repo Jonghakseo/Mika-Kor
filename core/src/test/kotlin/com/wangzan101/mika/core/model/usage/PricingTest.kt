@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model.usage
 
 import com.wangzan101.mika.core.model.Usage
@@ -6,8 +7,6 @@ import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.run.record.RunMetrics
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -15,68 +14,59 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
+/**
+ * 한국향 포크: 원본의 하나뿐이던 요금표(중국 서비스의 것)를 뺐다. 원본의 이 테스트는 그 요금표로 비용 계산을 봤다.
+ * 계산의 일반 동작(구간이 갈리는 시간대의 범위, 값을 매기지 못한 호출의 표시)은 테스트 안의 가짜 요금표로 그대로 보고,
+ * 그 서비스의 요금 페이지를 읽고 캐시하는 테스트는 구현과 함께 뺐다.
+ */
 class PricingTest {
-    @Test fun calculatesCachePricesAndOnlyShowsARangeInPossiblePeakWindows() {
+    /** 가짜 요금표: UTC 01시대는 값이 두 가지일 수 있는 시간대(구간 1), 그 밖에는 한 가지(구간 0). */
+    private object FakeTariff : Tariff {
+        override val id = "fake"
+        override val currency = "USD"
+        override fun matches(baseUrl: String) = baseUrl == "https://priced.example/v1"
+        override fun bucket(time: Instant) = if (time.atZone(java.time.ZoneOffset.UTC).hour == 1 && time.atZone(java.time.ZoneOffset.UTC).dayOfWeek.value <= 5) 1 else 0
+        override fun source(http: OkHttpClient) = PriceSource { table }
+    }
+
+    @Test fun calculatesCachePricesAndOnlyShowsARangeInBucketsWithTwoPrices() {
         val usage = Usage(1_000_000, 1_000_000, 500_000)
         val cost = RunCost()
-        // 北京时间周一 09:00、12:00 和周日 09:00，只有第一笔在可能的高峰窗口内。
-        cost.add(DeepSeekTariff, "deepseek-flash", Instant.parse("2026-11-02T01:00:00Z"), usage, 1)
-        cost.add(DeepSeekTariff, "deepseek-flash", Instant.parse("2026-11-02T04:00:00Z"), usage, 1)
-        cost.add(DeepSeekTariff, "deepseek-v4-flash", Instant.parse("2026-11-01T01:00:00Z"), usage, 1)
-        assertEquals(setOf("deepseek"), cost.tariffsWithUsage())
-        assertEquals(TaskCost("12", "16"), cost.estimate(mapOf("deepseek" to checkNotNull(DeepSeekPriceTable.parse(markdown)))))
+        // 월요일 01:00, 월요일 04:00, 일요일 01:00(UTC). 첫 호출만 값이 두 가지일 수 있는 시간대에 든다
+        cost.add(FakeTariff, "model-a", Instant.parse("2026-11-02T01:00:00Z"), usage, 1)
+        cost.add(FakeTariff, "model-a", Instant.parse("2026-11-02T04:00:00Z"), usage, 1)
+        cost.add(FakeTariff, "model-a", Instant.parse("2026-11-01T01:00:00Z"), usage, 1)
+        assertEquals(setOf("fake"), cost.tariffsWithUsage())
+        assertEquals(TaskCost("12", "16", currency = "USD"), cost.estimate(mapOf("fake" to table)))
     }
 
     @Test fun marksUnpricedRequestsAndMissingUsageWithoutCountingThemAsFree() {
-        val table = mapOf("deepseek" to checkNotNull(DeepSeekPriceTable.parse(markdown)))
+        val tables = mapOf("fake" to table)
         val cost = RunCost()
         // 没有价目的服务商:不算钱,也不当成免费
         cost.add(null, "gpt-x", time, Usage(100, 100), 1)
-        assertNull(cost.estimate(table))
-        cost.add(DeepSeekTariff, "deepseek-unknown", time, Usage(100, 100), 1)
-        assertEquals(TaskCost(partial = true), cost.estimate(table))
-        cost.add(DeepSeekTariff, "deepseek-flash", time, Usage(1_000_000, 1_000_000, 500_000), 2)
-        cost.add(DeepSeekTariff, "deepseek-flash", time, null, 1)
-        assertEquals(TaskCost("4", "4", partial = true), cost.estimate(table))
-        assertEquals(TaskCost(partial = true), cost.estimate(mapOf("deepseek" to null)))
+        assertNull(cost.estimate(tables))
+        cost.add(FakeTariff, "model-unknown", time, Usage(100, 100), 1)
+        assertEquals(TaskCost(partial = true, currency = "USD"), cost.estimate(tables))
+        cost.add(FakeTariff, "model-a", time, Usage(1_000_000, 1_000_000, 500_000), 2)
+        cost.add(FakeTariff, "model-a", time, null, 1)
+        assertEquals(TaskCost("4", "4", partial = true, currency = "USD"), cost.estimate(tables))
+        assertEquals(TaskCost(partial = true, currency = "USD"), cost.estimate(mapOf("fake" to null)))
     }
 
-    @Test fun failsClosedOnChangedTableOrTariffPolicyAndRejectsRelays() {
-        assertNull(DeepSeekPriceTable.parse(markdown.replace("14:00", "15:00")))
-        assertNull(DeepSeekPriceTable.parse(markdown.replace("0.20元", "USD 0.20")))
-        assertNull(DeepSeekPriceTable.parse(markdown.lineSequence().filterNot { "空闲时段 | 3元" in it }.joinToString("\n")))
-        assertTrue(DeepSeekPriceTable.isOfficialEndpoint("https://api.deepseek.com/v1/"))
-        assertEquals(DeepSeekTariff, Tariffs.forEndpoint("https://api.deepseek.com/v1"))
-        assertNull(Tariffs.forEndpoint("https://api.openai.com/v1"))
-        assertFalse(DeepSeekPriceTable.isOfficialEndpoint("https://api.deepseek.com.example.test/v1"))
-        assertFalse(DeepSeekPriceTable.isOfficialEndpoint("https://api.deepseek.com/v1?proxy=1"))
-    }
-
-    @Test fun cachesVerifiedPricesAndSendsNoAuthorization() = runTest {
-        MockWebServer().use { server ->
-            server.start()
-            server.enqueue(MockResponse().setBody(markdown))
-            server.enqueue(MockResponse().setBody("<html>temporarily unavailable</html>"))
-            server.enqueue(MockResponse().setResponseCode(503))
-            var now = time
-            val http = OkHttpClient.Builder().addInterceptor { chain ->
-                val request = chain.request()
-                chain.proceed(request.newBuilder().url(server.url(request.url.encodedPath)).build())
-            }.build()
-            val cache = DeepSeekPriceCache(http) { now }
-            val first = checkNotNull(cache.prices())
-            val request = server.takeRequest()
-            assertEquals("/zh-cn/quick_start/pricing.md", request.path)
-            assertNull(request.getHeader("Authorization"))
-            assertEquals(first, cache.prices())
-            now = time.plusSeconds(3_601)
-            assertEquals(first, cache.prices())
-            assertEquals(first, cache.prices())
-            assertEquals(2, server.requestCount)
-            now = time.plusSeconds(86_400)
-            assertNull(cache.prices())
-            assertEquals(3, server.requestCount)
+    /** 등록된 요금표가 없다: 어느 주소도 값이 매겨지지 않고(뺀 서비스의 공식 주소 포함), 비용 표시 설정은 감춰진다. */
+    @Test fun noTariffIsRegistered() = runTest {
+        assertTrue(Tariffs.all.isEmpty())
+        assertFalse(Tariffs.supported)
+        for (url in listOf("https://api.deepseek.com", "https://api.deepseek.com/v1", "https://api.openai.com/v1", "https://priced.example/v1")) {
+            assertNull(url, Tariffs.forEndpoint(url))
         }
+        assertNull(PriceBook(OkHttpClient()).table("deepseek"))
+        // 요금표가 없는 호출만 있는 작업은 금액이 없다(「값을 못 매김」으로도 나오지 않는다)
+        val cost = RunCost()
+        cost.add(Tariffs.forEndpoint("https://api.deepseek.com"), "deepseek-flash", time, Usage(100, 100), 1)
+        assertTrue(cost.tariffsWithUsage().isEmpty())
+        assertNull(cost.estimate(emptyMap()))
     }
 
     @Test fun preservesOptionalCostInRunRecordsAndAlignsTheDisplayedTokens() {
@@ -102,17 +92,11 @@ class PricingTest {
     }
 
     private val time = Instant.parse("2026-11-01T01:00:00Z")
-    private val markdown = """
-        | 模型 | 模型 | 模型 | deepseek-flash(1) | deepseek-v4-pro |
-        | --- | --- | --- | --- | --- |
-        | 价格(2) | 百万tokens输入 / （缓存命中） | 空闲时段 | 0.20元 | 0.80元 |
-        | 价格(2) | 百万tokens输入 / （缓存命中） | 高峰时段 | 0.40元 | 1.60元 |
-        | 价格(2) | 百万tokens输入 / （缓存未命中） | 空闲时段 | 1.80元 | 3元 |
-        | 价格(2) | 百万tokens输入 / （缓存未命中） | 高峰时段 | 3.60元 | 6元 |
-        | 价格(2) | 百万tokens输出 | 空闲时段 | 3元 | 8元 |
-        | 价格(2) | 百万tokens输出 | 高峰时段 | 6元 | 16元 |
+}
 
-        (1) 旧名 `deepseek-v4-flash` 按 Flash 价格计费。
-        (2) 北京时间周一至周五（不含中国法定节假日）9:00 - 12:00、14:00 - 18:00 为高峰时段。
-    """.trimIndent()
+/** [PricingTest]의 가짜 가격: 구간 0은 한 가지 값, 구간 1은 그 값과 두 배 값 사이. */
+private val table = PriceTable { model, bucket ->
+    val low = Rates("0.20".toBigDecimal(), "1.80".toBigDecimal(), "3".toBigDecimal())
+    val high = Rates("0.40".toBigDecimal(), "3.60".toBigDecimal(), "6".toBigDecimal())
+    if (model != "model-a") null else if (bucket == 1) low to high else low to low
 }
