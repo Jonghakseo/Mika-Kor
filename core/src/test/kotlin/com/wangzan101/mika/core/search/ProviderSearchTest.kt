@@ -255,4 +255,10 @@ class ProviderSearchTest {
         // 기존 서비스의 저장 값은 그대로다
         assertEquals(WebSearchProvider.Ollama, WebSearchProvider.of("ollama"))
     }
+
+    /** 16진수로 적힌 엔티티(&#x27;)도 푼다. 모르는 이름과 범위를 벗어난 번호는 그대로 둔다. */
+    @Test fun naverPlainDecodesHexEntities() {
+        assertEquals("it's \"ok\" 가", NaverSearch.plain("it&#x27;s &#X22;ok&#x22; &#xAC00;"))
+        assertEquals("&nbspx; &#xZZ; &#x110000;", NaverSearch.plain("&nbspx; &#xZZ; &#x110000;"))
+    }
 }

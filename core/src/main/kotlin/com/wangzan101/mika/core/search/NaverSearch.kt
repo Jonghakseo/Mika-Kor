@@ -54,7 +54,7 @@ class NaverSearch(
         const val URL = "https://openapi.naver.com/v1/search/webkr.json"
 
         private val TAG = Regex("<[^<>]*>")
-        private val ENTITY = Regex("&(#\\d+|quot|apos|lt|gt|amp);")
+        private val ENTITY = Regex("&(#\\d+|#[xX][0-9a-fA-F]+|quot|apos|lt|gt|amp);")
 
         /** `ID:시크릿`을 나눈다. 콜론이 없거나 한쪽이 비면 null. */
         internal fun credentials(key: String): Pair<String, String>? {
@@ -73,7 +73,8 @@ class NaverSearch(
                 "lt" -> "<"
                 "gt" -> ">"
                 "amp" -> "&"
-                else -> name.drop(1).toIntOrNull()?.takeIf(Character::isValidCodePoint)?.let { String(Character.toChars(it)) } ?: m.value
+                else -> (if (name[1] == 'x' || name[1] == 'X') name.drop(2).toIntOrNull(16) else name.drop(1).toIntOrNull())
+                    ?.takeIf(Character::isValidCodePoint)?.let { String(Character.toChars(it)) } ?: m.value
             }
         }
     }
