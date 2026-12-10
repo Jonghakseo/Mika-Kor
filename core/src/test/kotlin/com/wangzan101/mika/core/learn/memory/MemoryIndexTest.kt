@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.memory
 
 import java.text.Normalizer
@@ -111,5 +112,36 @@ class MemoryIndexTest {
         val weak = mem("外卖常点面条")
         val hits = MemoryIndex(distractors(10) + weak + strong).search("外卖不要香菜", limit = 1)
         assertEquals(listOf(strong), hits.map { it.first })
+    }
+
+    @Test fun tokenizeHangulBySyllablePairs() {
+        // 두 음절이 넘는 조사는 떼고, 남은 말을 이웃한 두 음절로 자른다
+        assertEquals(listOf("카카", "카오", "오톡"), Tokenize.terms("카카오톡에서"))
+        assertEquals(listOf("카카", "카오", "오톡"), Tokenize.terms("카카오톡"))
+        assertEquals(listOf("엄마"), Tokenize.terms("엄마한테는"))
+        // 한 음절 조사는 떼지 않는다:「지도」의 「도」를 떼면 같은 말이 다르게 잘린다
+        assertEquals(listOf("지도"), Tokenize.terms("지도"))
+        assertEquals(listOf("지도", "도를"), Tokenize.terms("지도를"))
+        // 한 음절 말은 그대로, 영문·숫자와 붙어 있으면 따로 자른다
+        assertEquals(listOf("집"), Tokenize.terms("집"))
+        assertEquals(listOf("ktx", "표", "예매"), Tokenize.terms("KTX표 예매"))
+        // 조사만 있는 어절은 떼지 않는다
+        assertEquals(listOf("보다"), Tokenize.terms("보다"))
+    }
+
+    /** 조사가 달라도, 검색어(키워드)가 없어도 같은 말을 가진 기억을 찾는다. */
+    @Test fun koreanMatchesAcrossParticles() {
+        val target = mem("카카오톡 알림은 밤 10시 이후에는 끈다")
+        val index = MemoryIndex(distractors(10) + target)
+        assertEquals(target, index.search("카카오톡에서 알림을 꺼 줘", limit = 8).single().first)
+        assertEquals(target, index.search("카카오톡이랑 문자 알림", limit = 8).single().first)
+        assertTrue(index.search("서울 날씨 알려 줘", limit = 8).isEmpty())
+    }
+
+    /** 공손한 말끝이나 「해줘」만 겹치는 기억은 관련이 없다. */
+    @Test fun koreanSharedEndingsAreNotRelevant() {
+        val index = MemoryIndex(distractors(10) + mem("답장은 존댓말로 보내주세요") + mem("회의록은 요약해줘"))
+        assertTrue(index.search("내일 날씨 알려주세요", limit = 8).isEmpty())
+        assertTrue(index.search("사진 정리해줘", limit = 8).isEmpty())
     }
 }
