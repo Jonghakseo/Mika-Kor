@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.web
 
 import com.wangzan101.mika.core.screen.uistate.ScreenCheck
@@ -18,7 +19,9 @@ data class WebFacts(val base: ScreenFacts, val httpStatus: Int?, val frameUrls: 
 /** 网页障碍判定:先看网页独有的迹象,再落到和手机同一套 [ScreenDiagnosis.classify]。 */
 object WebBarrier {
     private val RISK_STATUS = setOf(403, 429, 503)
-    private val RISK_WORDS = listOf("访问受限", "频繁", "异常", "blocked", "too many requests")
+    private val RISK_WORDS = listOf("访问受限", "频繁", "异常", "blocked", "too many requests",
+        // 한국어. 「잠시 후 다시 시도」는 점검·일시 오류에도 나오는 말이라 넣지 않는다
+        "접근이 제한", "접속이 제한", "이용이 제한", "차단되었", "비정상적인", "요청이 너무 많")
 
     /** 人机验证服务的框架主机(按域名后缀认)。 */
     private val CAPTCHA_HOSTS = listOf(
@@ -37,10 +40,16 @@ object WebBarrier {
         "操作频繁", "操作过于频繁", "访问过于频繁", "请求过于频繁", "访问频繁",
         "unusualtraffic", "unusualactivity", "suspiciousactivity", "automatedqueries", "automatedrequests", "checkingyourbrowser",
         "accesstemporarilyrestricted", "requestwasblocked", "requesthasbeenblocked",
+        // 한국어(공백을 뺀 꼴)
+        "비정상적인접근", "비정상적인접속", "비정상적인요청", "비정상적인활동", "비정상적인트래픽", "비정상적인검색", "비정상적인이용",
+        "자동화된접근", "자동화된요청", "매크로가감지", "접근이차단되었", "접속이차단되었", "접근이제한되었", "접속이제한되었",
+        "이용이일시적으로제한", "일시적으로차단", "과도한요청", "과도한접속", "요청이너무많",
     )
     /** 只是标题(「安全提示」「安全检查」)的,还要同页有异常、验证、频繁一类的字。 */
-    private val INTERSTITIAL_TITLES = listOf("安全提示", "安全检查", "安全警告", "securitycheck", "securitynotice", "securityverification")
-    private val INTERSTITIAL_CUES = listOf("异常", "验证", "频繁", "风险", "unusual", "verify", "suspicious", "robot", "automated")
+    private val INTERSTITIAL_TITLES = listOf("安全提示", "安全检查", "安全警告", "securitycheck", "securitynotice", "securityverification",
+        "보안확인", "보안검사", "보안경고", "보안알림")
+    private val INTERSTITIAL_CUES = listOf("异常", "验证", "频繁", "风险", "unusual", "verify", "suspicious", "robot", "automated",
+        "비정상", "인증", "차단", "로봇", "매크로", "의심")
     /** 算「页面字不多」的上限:可见文字合计字数(去掉空白)、条数。 */
     private const val INTERSTITIAL_MAX_CHARS = 800
     private const val INTERSTITIAL_MAX_TEXTS = 40
@@ -48,6 +57,7 @@ object WebBarrier {
     /** 接口响应里表示被风控拦下的说法:和 [INTERSTITIAL_WORDS] 同一类,另加接口常用的写法。 */
     private val API_RISK_WORDS = INTERSTITIAL_WORDS + listOf(
         "环境存在风险", "账号存在风险", "请求异常", "访问受限", "abnormal", "riskcontrol", "toomanyrequests", "ratelimit",
+        "비정상적인", "접근이제한", "이용이제한", "요청횟수를초과", "요청횟수초과",
     )
     /** 只看响应顶层报信息的这几个字段(小写比)。 */
     private val API_MESSAGE_KEYS = setOf("message", "msg", "errmsg", "errormsg", "error_msg", "errormessage", "error", "tip", "tips", "toast", "reason")
@@ -56,6 +66,9 @@ object WebBarrier {
     /** 比对时去掉空白:「请下载 App 继续」和「请下载App继续」一样认。 */
     private val UNSUPPORTED_WORDS = listOf(
         "请在浏览器中打开", "当前浏览器不支持", "不支持此浏览器", "请下载app继续", "browserisnotsupported", "browsernotsupported",
+        // 한국어: 브라우저를 거부하거나 앱에서만 된다는 말. 「앱에서 열기」 같은 권유 배너는 넣지 않는다
+        "지원하지않는브라우저", "지원되지않는브라우저", "브라우저를지원하지않", "브라우저는지원하지않",
+        "앱에서만이용가능", "앱에서만이용할수있", "앱에서만확인가능", "앱에서만확인할수있", "앱에서만볼수있",
     )
 
     fun classify(f: WebFacts): ScreenCheck {

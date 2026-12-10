@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web
 
 import kotlinx.serialization.json.JsonPrimitive
@@ -76,5 +77,19 @@ class LoginProbeTest {
         assertNull(LoginProbe.parse("null"))
         assertNull(LoginProbe.parse(null))
         assertNull(LoginProbe.parse("\"not json\""))
+    }
+
+    @Test fun koreanSignals() {
+        assertEquals(LoginState.SignedOut, state("홈", "로그인"))
+        assertEquals(LoginState.SignedOut, state("로그인/회원가입"))
+        assertEquals(LoginState.SignedIn, state("홈", "로그아웃"))
+        assertEquals(LoginState.SignedIn, state("로그아웃 ›"))
+        assertEquals(LoginState.SignedIn, state("내 계정"))
+        // 로그아웃 방법 안내, 회원 탈퇴는 로그아웃 링크가 아니다
+        assertEquals(LoginState.Unknown, state("로그아웃 방법 안내"))
+        assertEquals(LoginState.Unknown, state("회원 탈퇴"))
+        // 마이페이지는 로그아웃 상태에서도 보이는 사이트가 많다: 로그인 링크가 같이 있으면 로그아웃 상태다
+        assertEquals(LoginState.SignedOut, state("로그인", "회원가입", "마이페이지", "장바구니"))
+        assertEquals(LoginState.Unknown, state("마이페이지", "장바구니"))
     }
 }

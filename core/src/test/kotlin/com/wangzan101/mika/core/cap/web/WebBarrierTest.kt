@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.web
 
 import com.wangzan101.mika.core.tool.execute
@@ -127,5 +128,39 @@ class WebBarrierTest {
         assertEquals("unsupported_browser", r["takeoverReason"]!!.jsonPrimitive.content)
         assertEquals("false", r["needsHuman"]!!.jsonPrimitive.content)
         assertEquals("This site refuses this embedded browser. Switch route once: open the app if it is installed, otherwise end_not_done.", r["hint"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun koreanRiskControlPages() {
+        // 상태 코드와 함께 나오는 차단 문구
+        assertEquals("access_blocked", WebBarrier.classify(facts(listOf("접근이 제한되었습니다"), 403)).takeoverReason)
+        assertEquals("access_blocked", WebBarrier.classify(facts(listOf("요청이 너무 많습니다"), 429)).takeoverReason)
+        // 점검·일시 오류 안내는 차단이 아니다
+        assertEquals(ScreenState.NORMAL, WebBarrier.classify(facts(listOf("서비스 점검 중입니다", "잠시 후 다시 이용해 주세요"), 503)).state)
+        // 상태가 정상이어도 글자가 적은 차단 안내 화면은 차단으로 본다
+        for (t in listOf(
+            listOf("비정상적인 접근이 감지되었습니다", "메인으로"),
+            listOf("회원님의 네트워크에서 비정상적인 검색 요청이 감지되어 이용이 일시적으로 제한되었습니다"),
+            listOf("보안 확인", "로봇이 아닌지 확인하고 있습니다"),
+        )) {
+            val c = WebBarrier.classify(facts(t))
+            assertEquals("$t", ScreenState.NEEDS_HUMAN, c.state)
+            assertTrue("$t", c.takeoverReason == "access_blocked" || c.takeoverReason == "captcha")
+        }
+        // 제목만 있고 차단을 뜻하는 말이 없으면 아니다
+        assertEquals(ScreenState.NORMAL, WebBarrier.classify(facts(listOf("보안 알림", "모르는 사람에게 송금하지 마세요"))).state)
+        // 글이 긴 화면(이런 문제를 설명하는 글)은 아니다
+        val article = listOf("비정상적인 접근 오류가 뜰 때 해결 방법") + List(60) { "$it 번째 문단. 흔한 원인과 해결 방법을 설명합니다." }
+        assertEquals(ScreenState.NORMAL, WebBarrier.classify(facts(article)).state)
+    }
+
+    @Test fun koreanUnsupportedBrowserAndApiRisk() {
+        for (t in listOf("지원하지 않는 브라우저입니다", "이 콘텐츠는 앱에서만 이용 가능합니다", "앱에서만 확인할 수 있어요")) {
+            val c = WebBarrier.classify(facts(listOf(t)))
+            assertEquals(t, ScreenDiagnosis.UNSUPPORTED_BROWSER, c.takeoverReason); assertFalse(c.needsHuman)
+        }
+        // 앱을 권하는 배너는 거부가 아니다
+        for (t in listOf("앱에서 열기", "앱 다운로드하고 쿠폰 받기", "앱으로 보기")) assertEquals(t, null, WebBarrier.classify(facts(listOf(t))).takeoverReason)
+        assertEquals("비정상적인 접근입니다.", WebBarrier.apiRisk("""{"code":"E403","message":"비정상적인 접근입니다."}"""))
+        assertNull(WebBarrier.apiRisk("""{"code":0,"message":"성공","data":{"title":"비정상적인 접근 안내"}}"""))
     }
 }

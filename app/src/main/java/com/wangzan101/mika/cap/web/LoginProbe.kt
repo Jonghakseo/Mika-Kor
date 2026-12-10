@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web
 
 import android.util.Log
@@ -40,11 +41,16 @@ object LoginProbe {
     /** 整条文字就是它才算(太常见,以它开头的多半是别的意思,如「退出全屏」)。 */
     private val LOGOUT_EXACT = setOf("退出", "注销", "logout", "signout")
     /** 整条文字是它、或以它开头(后面至多再跟 [LOGOUT_SLACK] 个字)。 */
-    private val LOGOUT = listOf("退出登录", "退出账号", "安全退出", "注销登录", "log out", "sign out", "log off")
+    private val LOGOUT = listOf("退出登录", "退出账号", "安全退出", "注销登录", "log out", "sign out", "log off", "로그아웃")
     /** 带这些字的不是退出链接(注销账号的说明、帮助页)。 */
-    private val NOT_LOGOUT = listOf("说明", "帮助", "须知", "协议", "账号注销", "注销账号", "注销账户", "help", "how to", "delete account")
-    private val SIGN_IN = listOf("登录", "登入", "请登录", "立即登录", "登录/注册", "注册/登录", "登录 / 注册", "注册 / 登录", "log in", "login", "sign in", "signin", "sign in / register", "sign up / log in")
-    private val ACCOUNT = listOf("个人中心", "我的账号", "我的账户", "账号设置", "账户设置", "my account", "your account", "account settings")
+    private val NOT_LOGOUT = listOf("说明", "帮助", "须知", "协议", "账号注销", "注销账号", "注销账户", "help", "how to", "delete account",
+        "안내", "도움말", "방법", "약관", "탈퇴")
+    private val SIGN_IN = listOf("登录", "登入", "请登录", "立即登录", "登录/注册", "注册/登录", "登录 / 注册", "注册 / 登录", "log in", "login", "sign in", "signin", "sign in / register", "sign up / log in",
+        "로그인", "로그인하기", "로그인/회원가입", "회원가입/로그인", "로그인 / 회원가입", "회원가입 / 로그인", "로그인 · 회원가입",
+        "로그인해 주세요", "로그인해주세요", "로그인이 필요합니다")
+    private val ACCOUNT = listOf("个人中心", "我的账号", "我的账户", "账号设置", "账户设置", "my account", "your account", "account settings",
+        // 한국어: 「마이페이지」는 로그아웃 상태에서도 보이는 사이트가 많아 넣지 않는다
+        "내 계정", "계정 설정", "회원정보 수정")
     /** 「退出」类词后面最多再跟几个字还算(如「退出登录 >」「Log out of Example」不算,太长的是句子)。 */
     private const val LOGOUT_SLACK = 4
 

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.uistate
 
 import org.junit.Assert.assertEquals
@@ -30,5 +31,19 @@ class LimitNoticeTest {
         // 输入框里打的字不算
         assertNull(LimitNotice.find(null, ScreenSnapshot("s", "x", listOf(el("明天再来", editable = true)), 1080, 2400)))
         assertNull(LimitNotice.find(screen("a"), null))
+    }
+
+    @Test fun koreanLimitTexts() {
+        val before = screen("채용 공고", "지원하기")
+        for (t in listOf("일일 지원 한도를 초과했습니다", "오늘 보낼 수 있는 횟수를 모두 사용했습니다", "일일 메시지 제한에 도달했습니다",
+            "요청이 너무 많습니다. 내일 다시 시도해 주세요", "커뮤니티 보호를 위해 일부 활동이 제한됩니다")) {
+            assertEquals(t, t, LimitNotice.find(before, screen("채용 공고", "지원하기", t)))
+        }
+        // 통신 오류 안내, 메뉴 이름은 한도 안내가 아니다
+        assertNull(LimitNotice.find(before, screen("채용 공고", "지원하기", "네트워크 오류입니다. 잠시 후 다시 시도해 주세요")))
+        assertNull(LimitNotice.find(before, screen("채용 공고", "지원하기", "한도 초과 시 안내", "이체한도 변경", "한도 조회")))
+        // 동작 전부터 있던 글은 아니다
+        val faq = screen("고객센터", "지원 횟수를 초과했습니다 라고 나와요")
+        assertNull(LimitNotice.find(faq, screen("고객센터", "지원 횟수를 초과했습니다 라고 나와요", "펼치기")))
     }
 }
