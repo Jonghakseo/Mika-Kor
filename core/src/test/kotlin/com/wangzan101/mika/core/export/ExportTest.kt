@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.export
 
 import com.wangzan101.mika.core.agent.AttachmentLines
@@ -250,6 +251,16 @@ class ExportTest {
         assertFalse(pii.contains("/data/user/0/x"))
         val kept = ExportRedactor.apply("mail a@b.com", RedactionLevel.Secrets)
         assertTrue(kept.contains("a@b.com"))
+    }
+
+    @Test fun redactsKoreanPhoneNumbersOnRequest() {
+        val text = "휴대폰 010-1234-5678, 01098765432, 집 02-345-6789, 사무실 031 234 5678, 안심번호 0507-1234-5678"
+        val pii = ExportRedactor.apply(text, RedactionLevel.SecretsAndPii)
+        assertFalse(pii, Regex("\\d{3,}").containsMatchIn(pii))
+        // 요청하지 않으면 그대로, 전화번호가 아닌 숫자도 그대로
+        assertEquals(text, ExportRedactor.apply(text, RedactionLevel.Secrets))
+        val other = "주문번호 20261210-0012345, 12,300원, 2026-12-10, 대표번호 1588-1234"
+        assertEquals(other, ExportRedactor.apply(other, RedactionLevel.SecretsAndPii))
     }
 
     @Test fun markdownEscapesUntrustedFields() = kotlinx.coroutines.runBlocking {

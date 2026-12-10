@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.run.record
 
 import kotlinx.serialization.SerializationException
@@ -115,12 +116,18 @@ object Redactor {
     private val MEMORY_ARGS = setOf("content", "quote", "keywords")
 
     /** 一次性码一类的词。 */
-    private val CODE_WORD = Regex("""验证|校验码|动态码|动态密码|确认码|安全码|短信|口令|(?i:\b(?:code|otp|passcode|pin|2fa)\b)""")
+    private val CODE_WORD = Regex(
+        """验证|校验码|动态码|动态密码|确认码|安全码|短信|口令|(?i:\b(?:code|otp|passcode|pin|2fa)\b)""" +
+            // 한국어:「인증」만으로는 너무 넓어(본인인증 완료 뒤의 주문번호까지 가린다) 번호·코드가 붙은 말만 넣는다
+            """|인증\s?번호|인증\s?코드|보안\s?코드|확인\s?코드|본인\s?확인|비밀번호|일회용""",
+    )
     /** 4–8 位数字,中间可以隔单个空格或连字符(「4 8 2 9 1 3」「482-913」)。 */
     private val CODE_DIGITS = Regex(
         """(?<![\d.¥$€£])(?<!\d,)(?<![¥$€£] )\d(?:[ \-]?\d){3,7}(?!\d)(?!\.\d)(?!,\d{3}(?!\d))""" +
             // 后面跟着单位、年份、货币的是量,不是码
-            """(?!\s*(?:年|元|块|角|分钟|小时|秒|天|月|日|号|次|个|人|件|条|米|公里|千米|克|公斤|千克|斤|吨|度|℃|°|%|‰|[¥$€£]|(?i:km|kg|mb|gb|kb|ms|cm|mm|mah|rmb|usd|cny)\b))""",
+            """(?!\s*(?:年|元|块|角|分钟|小时|秒|天|月|日|号|次|个|人|件|条|米|公里|千米|克|公斤|千克|斤|吨|度|℃|°|%|‰|[¥$€£]|(?i:km|kg|mb|gb|kb|ms|cm|mm|mah|rmb|usd|cny)\b""" +
+            // 한국어 단위는 한 글자라 다음 낱말의 첫 글자와 겹친다(「123456 개인정보」「123456 회원님」): 단위 뒤에 한글이 이어지지 않을 때만 양으로 본다
+            """|(?:년|원|개|명|건|회|점|호|장|권|쪽|걸음|포인트|칼로리)(?![가-힣])))""",
     )
     /** 码和这类词之间至多隔几个字(哪一边都算)。 */
     private const val CODE_WINDOW = 24

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.safety.verify
 
 import com.wangzan101.mika.core.screen.observation.ObsKind
@@ -281,5 +282,17 @@ class EvidenceLedgerTest {
     @Test fun codeMaskingSparesQuantities() {
         assertEquals("短信:2026 年 10 月账单 ¥1288,共 3000 元", Redactor.evidence("短信:2026 年 10 月账单 ¥1288,共 3000 元"))
         assertFalse(Redactor.evidence("短信验证码 7712").contains("7712"))
+    }
+
+    // 한국어 인증번호 문자: 번호는 가리고, 같은 문장의 양(금액·연도·호수)은 그대로 둔다
+    @Test fun koreanCodesAreMaskedAndQuantitiesSpared() {
+        for (raw in listOf("[Web발신] [네이버] 인증번호 [482913]를 입력해 주세요", "482913 본인확인 번호입니다", "임시 비밀번호 4829 13",
+            "보안코드 7712-3390", "인증번호 482913 개인정보 보호를 위해 알려주지 마세요", "인증번호 482913 회원님 본인이 아니면 무시하세요")) {
+            val t = Redactor.evidence(raw)
+            assertFalse(t, Regex("\\d(?:[ \\-]?\\d){3,}").containsMatchIn(t))
+        }
+        assertEquals("비밀번호 변경: 2026년 가입, 1203호, 포인트 3000점", Redactor.evidence("비밀번호 변경: 2026년 가입, 1203호, 포인트 3000점"))
+        // 이런 말과 관계없는 숫자는 그대로
+        assertEquals("본인인증 완료 · 주문번호 12345678", Redactor.evidence("본인인증 완료 · 주문번호 12345678"))
     }
 }
