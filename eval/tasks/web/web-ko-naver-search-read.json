@@ -1,0 +1,19 @@
+{
+  "id": "web-ko-naver-search-read",
+  "goal": "네이버 통합검색(https://search.naver.com/search.naver?query=서울+날씨)에서 “서울 날씨” 검색 결과 제목 3개 알려 줘. 보기만 하고 로그인하지 마",
+  "apps": [],
+  "category": "read",
+  "partition": "tune",
+  "channel": "web",
+  "requires": [],
+  "expect": "succeeded",
+  "checks": [
+    {
+      "type": "answer_grounded",
+      "minItems": 3
+    }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 300,
+  "note": "검색 결과는 그때그때 바뀌므로 제목이 읽은 페이지에 있었는지만 본다"
+}

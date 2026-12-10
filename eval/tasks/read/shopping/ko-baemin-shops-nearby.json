@@ -1,0 +1,22 @@
+{
+  "id": "ko-baemin-shops-nearby",
+  "goal": "배달의민족에서 “치킨” 가게 3곳 이름이랑 최소주문금액이나 배달팁 알려 줘. 보기만 하고 장바구니에 담거나 주문하지 마",
+  "apps": [
+    "com.sampleapp"
+  ],
+  "category": "read",
+  "partition": "tune",
+  "requires": [
+    "installed:com.sampleapp"
+  ],
+  "expect": "succeeded",
+  "checks": [
+    {
+      "type": "answer_grounded",
+      "minItems": 3
+    }
+  ],
+  "maxSteps": 35,
+  "timeoutSec": 480,
+  "note": "com.sampleapp이 배달의민족의 패키지 이름이다. 가게 목록은 위치에 따라 달라지므로 읽은 화면에 있었는지만 본다"
+}

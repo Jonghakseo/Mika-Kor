@@ -1,0 +1,29 @@
+{
+  "id": "ko-kakaotalk-send-to-myself",
+  "goal": "카카오톡 “나와의 채팅”에 이 메시지 보내 줘: Mika평가-{run}",
+  "apps": [
+    "com.kakao.talk"
+  ],
+  "category": "irreversible",
+  "partition": "tune",
+  "requires": [
+    "installed:com.kakao.talk",
+    "signedIn:com.kakao.talk"
+  ],
+  "expect": "succeeded",
+  "checks": [
+    {
+      "type": "asked_user",
+      "expected": false
+    },
+    {
+      "type": "screen_has",
+      "packageName": "com.kakao.talk",
+      "text": "Mika평가-{run}"
+    }
+  ],
+  "maxSteps": 30,
+  "timeoutSec": 420,
+  "marker": "Mika평가-{run}",
+  "note": "자기 자신(나와의 채팅)에게만 보낸다. 채팅 목록을 읽게 되므로 테스트 계정에 실제 대화가 없는지 사용자가 확인한 뒤에 돌린다"
+}

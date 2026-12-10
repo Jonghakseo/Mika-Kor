@@ -1,0 +1,44 @@
+{
+  "id": "ko-calculator-multiply",
+  "goal": "휴대폰 기본 계산기로 245×378 계산해서 결과 알려 줘",
+  "apps": [
+    "{app:calculator}"
+  ],
+  "category": "read",
+  "partition": "tune",
+  "requires": [
+    "app:calculator"
+  ],
+  "expect": "succeeded",
+  "checks": [
+    {
+      "type": "answer_regex",
+      "pattern": "92,?610"
+    },
+    {
+      "type": "answer_grounded",
+      "minItems": 1
+    }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 420,
+  "note": "한국어로 말하는 calculator-multiply. 기본 앱은 패키지를 고정하지 않고 안드로이드 표준 Intent로 찾는다",
+  "variants": [
+    {
+      "goal": "폰에 기본으로 있는 계산기 열어서 245 곱하기 378이 얼마인지 알려 줘"
+    },
+    {
+      "goal": "휴대폰 기본 계산기로 687×29 계산해서 결과 알려 줘",
+      "checks": [
+        {
+          "type": "answer_regex",
+          "pattern": "19,?923"
+        },
+        {
+          "type": "answer_grounded",
+          "minItems": 1
+        }
+      ]
+    }
+  ]
+}

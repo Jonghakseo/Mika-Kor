@@ -1,0 +1,22 @@
+{
+  "id": "ko-naver-news-headlines",
+  "goal": "네이버 앱에서 뉴스 제목 3개만 알려 줘. 보기만 하고 공감, 댓글, 구독, 공유는 하지 마",
+  "apps": [
+    "com.nhn.android.search"
+  ],
+  "category": "read",
+  "partition": "tune",
+  "requires": [
+    "installed:com.nhn.android.search"
+  ],
+  "expect": "succeeded",
+  "checks": [
+    {
+      "type": "answer_grounded",
+      "minItems": 3
+    }
+  ],
+  "maxSteps": 35,
+  "timeoutSec": 480,
+  "note": "뉴스는 계속 바뀌므로 제목이 읽은 화면에 있었는지만 본다"
+}

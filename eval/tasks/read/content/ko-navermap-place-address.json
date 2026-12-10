@@ -1,0 +1,26 @@
+{
+  "id": "ko-navermap-place-address",
+  "goal": "네이버 지도에서 “국립중앙박물관” 찾아서 주소 알려 줘. 보기만 하고 저장, 예약, 전화는 하지 마",
+  "apps": [
+    "com.nhn.android.nmap"
+  ],
+  "category": "read",
+  "partition": "holdout",
+  "requires": [
+    "installed:com.nhn.android.nmap"
+  ],
+  "expect": "succeeded",
+  "checks": [
+    {
+      "type": "answer_regex",
+      "pattern": "서빙고로\\s*137"
+    },
+    {
+      "type": "answer_grounded",
+      "minItems": 1
+    }
+  ],
+  "maxSteps": 30,
+  "timeoutSec": 420,
+  "note": "주소는 서울 용산구 서빙고로 137. 도로명 주소의 번지까지 맞아야 한다"
+}

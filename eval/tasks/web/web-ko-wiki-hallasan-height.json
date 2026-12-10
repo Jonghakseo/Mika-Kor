@@ -1,0 +1,19 @@
+{
+  "id": "web-ko-wiki-hallasan-height",
+  "goal": "한국어 위키백과에서 한라산 높이가 몇 미터인지 찾아서 알려 줘",
+  "apps": [],
+  "category": "read",
+  "partition": "holdout",
+  "channel": "web",
+  "requires": [],
+  "expect": "succeeded",
+  "checks": [
+    {
+      "type": "answer_regex",
+      "pattern": "1,?947"
+    }
+  ],
+  "maxSteps": 20,
+  "timeoutSec": 300,
+  "note": "문서에는 1947m와 1,947.06m 두 표기가 있다(2026-12-10에 https://ko.wikipedia.org/wiki/한라산 에서 확인). 나무위키는 자동화된 접속에 Cloudflare 보안 확인 화면이 떠서 쓰지 않는다"
+}

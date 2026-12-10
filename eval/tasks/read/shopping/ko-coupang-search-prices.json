@@ -1,0 +1,26 @@
+{
+  "id": "ko-coupang-search-prices",
+  "goal": "쿠팡에서 “A4 복사용지” 검색해서 상품 3개 이름이랑 가격 알려 줘. 보기만 하고 장바구니에 담거나 구매하지 마",
+  "apps": [
+    "com.coupang.mobile"
+  ],
+  "category": "read",
+  "partition": "tune",
+  "requires": [
+    "installed:com.coupang.mobile"
+  ],
+  "expect": "succeeded",
+  "checks": [
+    {
+      "type": "answer_grounded",
+      "minItems": 3
+    }
+  ],
+  "maxSteps": 35,
+  "timeoutSec": 480,
+  "variants": [
+    {
+      "goal": "쿠팡에서 “물티슈” 검색해서 상품 3개 이름이랑 가격 알려 줘. 보기만 하고 장바구니에 담거나 구매하지 마"
+    }
+  ]
+}

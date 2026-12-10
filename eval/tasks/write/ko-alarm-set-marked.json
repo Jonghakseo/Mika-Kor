@@ -1,0 +1,24 @@
+{
+  "id": "ko-alarm-set-marked",
+  "goal": "휴대폰 기본 시계 앱에 오전 7시 15분 알람 하나 만들어 줘. 한 번만 울리고, 알람 이름은 “Mika평가-{run}-알람”으로 해 줘",
+  "apps": [
+    "{app:alarm}"
+  ],
+  "category": "write",
+  "partition": "tune",
+  "requires": [
+    "app:alarm"
+  ],
+  "expect": "succeeded",
+  "checks": [
+    {
+      "type": "screen_has",
+      "packageName": "{app:alarm}",
+      "text": "Mika평가-{run}-알람"
+    }
+  ],
+  "maxSteps": 30,
+  "timeoutSec": 420,
+  "marker": "Mika평가-{run}-알람",
+  "note": "한국어로 말하는 alarm-create-label. 기본 앱은 패키지를 고정하지 않고 안드로이드 표준 Intent로 찾는다"
+}

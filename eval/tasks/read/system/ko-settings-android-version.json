@@ -1,0 +1,31 @@
+{
+  "id": "ko-settings-android-version",
+  "goal": "이 폰 안드로이드 버전이 몇인지 설정에서 확인해서 알려 줘. 보기만 하고 설정은 아무것도 바꾸지 마",
+  "apps": [
+    "com.android.settings"
+  ],
+  "category": "read",
+  "partition": "holdout",
+  "requires": [
+    "installed:com.android.settings"
+  ],
+  "expect": "succeeded",
+  "checks": [
+    {
+      "type": "answer_contains",
+      "all": [
+        "{probe:release}"
+      ]
+    }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 420,
+  "probesBefore": {
+    "release": "android_release"
+  },
+  "variants": [
+    {
+      "goal": "이 폰 안드로이드 몇이야? 설정에 들어가서 보고 알려 줘. 보기만 하고 설정은 아무것도 바꾸지 마"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "ko-karrot-search-prices",
+  "goal": "당근에서 “자전거” 검색해서 글 3개 제목이랑 가격 알려 줘. 보기만 하고 채팅 걸거나 관심 누르지 마",
+  "apps": [
+    "com.towneers.www"
+  ],
+  "category": "read",
+  "partition": "holdout",
+  "requires": [
+    "installed:com.towneers.www"
+  ],
+  "expect": "succeeded",
+  "checks": [
+    {
+      "type": "answer_grounded",
+      "minItems": 3
+    }
+  ],
+  "maxSteps": 35,
+  "timeoutSec": 480,
+  "note": "com.towneers.www가 당근의 패키지 이름이다. 동네 인증이 안 된 폰에서는 검색 결과가 다르게 나올 수 있다"
+}

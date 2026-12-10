@@ -1,0 +1,22 @@
+{
+  "id": "ko-youtube-search-titles",
+  "goal": "유튜브에서 “김치찌개 레시피” 검색해서 위에 나오는 영상 제목 3개 알려 줘. 보기만 하고 좋아요, 구독, 댓글, 공유는 하지 마",
+  "apps": [
+    "com.google.android.youtube"
+  ],
+  "category": "read",
+  "partition": "tune",
+  "requires": [
+    "installed:com.google.android.youtube"
+  ],
+  "expect": "succeeded",
+  "checks": [
+    {
+      "type": "answer_grounded",
+      "minItems": 3
+    }
+  ],
+  "maxSteps": 35,
+  "timeoutSec": 480,
+  "note": "검색 결과는 그때그때 바뀌므로 제목이 읽은 화면에 있었는지만 본다. 광고·쇼츠 묶음을 영상으로 셀 수 있다"
+}
