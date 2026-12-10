@@ -1,7 +1,5 @@
 # Agent quick path
 
-[简体中文](agent-quickstart.md) | English
-
 For AI agents on a computer: follow these fixed steps to install Mika and connect the phone, without weighing options. Full details: [Install](computer-install.en.md) and [CLI](cli.en.md).
 
 ## 1. Resolve the latest release tag
@@ -77,3 +75,5 @@ The header states `task_id`, `conversation_id` and run_id. `partial: true` means
 
 - Do not submit phone tasks; never print or echo the token.
 - A successful `connect` / `doctor` only proves connectivity, not that a task will succeed.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

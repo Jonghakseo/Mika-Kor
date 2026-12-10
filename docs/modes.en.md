@@ -1,7 +1,5 @@
 # Ask and Autonomous
 
-[简体中文](modes.md) | English
-
 When Mika works for you, the mode decides which steps it checks with you first. There is one global switch: "Autonomous mode" (自主模式) in Settings › Task running (任务运行), in the Preferences group. Off means Ask, on means Autonomous.
 
 | Mode | Behavior |
@@ -14,3 +12,5 @@ When Mika works for you, the mode decides which steps it checks with you first. 
 - For tasks that run while you are away, such as scheduled tasks, Ask mode does not wait at a step that would be asked about: it skips it and tells you plainly which step was not done. Everything else is completed as usual.
 
 You are responsible for actions you approve, and for actions Mika takes on your behalf in Autonomous mode. For anything important, use Ask mode and check the results; see the [disclaimer](disclaimer.en.md).
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

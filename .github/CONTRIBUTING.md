@@ -1,7 +1,5 @@
 # Contributing
 
-English | [简体中文](CONTRIBUTING.zh-CN.md)
-
 Help make Mika better. The easiest way is to add usage knowledge for an app or website, which needs no code; bug reports and code are welcome too.
 
 ## Add app / website knowledge (no code needed)
@@ -71,3 +69,5 @@ The developer docs index and reading order are in [`docs/dev/README.en.md`](../d
 - Releases are built from the `release` build type and signed with the release key plus the key-rotation lineage (see [`docs/dev/release.md`](../docs/dev/release.md)). Cut a release with `python3 tools/release/release.py`: `prepare` bumps the version, builds and verifies, `publish` pushes, tags and uploads. Each release carries two APKs with the same version and signature: `Mika-vX.Y.Z.apk` (all architectures) and `Mika-vX.Y.Z-arm64.apk` (arm64-v8a native libraries only, smaller); **upload the all-architecture APK first**. Older app versions take the first `.apk` asset. Current versions take `-arm64.apk` on devices that support arm64-v8a and the all-architecture APK elsewhere. Keep the all-architecture name unchanged; the install-by-computer guide and older app versions look for it.
 - Update checks: each time you open the app it queries `https://api.github.com/repos/wangzan101/Mika/releases/latest` and no other address.
 - After you tap "Download update" on the About page, the system download service fetches the APK in the background; you can watch progress, delete the download or retry after a failure, and it is still there after reopening the app. When it finishes, tap "Install update", allow Mika to install unknown apps the first time, then confirm on the system installer. Before installing, Mika checks the APK size, the SHA-256 published with the release asset, the package name, the version and the signing certificate, and the system installer verifies the signature again; a build you compiled and signed yourself cannot be installed over the official one without uninstalling first. If a release has no APK, the release page is opened instead.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

@@ -1,7 +1,5 @@
 # FAQ
 
-[简体中文](faq.md) | English
-
 The README keeps only the most common questions; this page has all of them. For specific errors at each step of phone-control setup, see [Troubleshooting](setup-guide.en.md#troubleshooting) in the setup guide.
 
 ## Installing and getting started
@@ -69,3 +67,5 @@ Yes. The app UI comes in English, Simplified Chinese, Traditional Chinese and a 
 
 **Where does my data go?**
 There is no Mika server: what you say and what's on your screen go only to the model provider you set up. API keys and memories are stored encrypted on the phone; conversations and run records stay on the device. See the [disclaimer and data privacy](disclaimer.en.md).
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

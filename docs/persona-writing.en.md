@@ -1,7 +1,5 @@
 # For AI assistants: writing a Mika persona for the user
 
-[简体中文](persona-writing.md) | English
-
 This document is written for **an AI assistant that is drafting a Mika persona for the user**. People can follow it too.
 
 If you are the user: send your AI assistant the line below, replacing the last sentence with what you want.
@@ -141,3 +139,5 @@ Then tell the user where to enter it and how to confirm it works:
 - Where: Mika › Settings › Persona. Enter the nickname, pick the base style and the options on the page, paste the instructions into the text box, then tap "Save" at the bottom. Nothing applies until it is saved.
 - Several personas: "Manage personas" at the bottom of the page creates, renames, copies and deletes them; tap one and choose "Use this one" and every conversation follows it. "Preview the full prompt" there shows the exact text sent to the model.
 - Confirm: send a message; the run details for that turn (expand "More details") show which persona was used.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

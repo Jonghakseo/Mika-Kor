@@ -1,7 +1,5 @@
 # Models and sign-in
 
-[简体中文](models.md) | English
-
 Mika doesn't come with a model; it uses a model provider you choose. Enter an API key, or sign in with an account. The main model must support tool calling.
 
 ## Add a model

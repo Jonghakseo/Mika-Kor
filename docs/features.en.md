@@ -1,7 +1,5 @@
 # What Mika can do, in detail
 
-[简体中文](features.md) | English
-
 Tell Mika what you want in one sentence, and it gets it done on your phone. This page has the details behind each item under "What it can do" in the [README](../README.md).
 
 ## Saved tasks
@@ -264,3 +262,5 @@ At the top of an empty conversation is a nebula of the apps you use; as the ligh
 ## FAQ
 
 The FAQ now has its own page: [FAQ](faq.en.md). For phone control, see [Troubleshooting](setup-guide.en.md#troubleshooting) in the setup guide.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

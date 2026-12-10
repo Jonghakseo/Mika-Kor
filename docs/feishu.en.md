@@ -1,7 +1,5 @@
 # Connect a Feishu bot
 
-[简体中文](feishu.md) | English
-
 Send Mika a private Feishu message, answer its questions and receive its result. An optional connector runs on your computer; the phone still plans and executes the task. No public webhook server is needed.
 
 ## Install
@@ -93,3 +91,5 @@ Incoming message IDs are durably deduplicated. A write whose response is lost is
 | Old task missing | Check the phone, then `/reset checked`; do not automatically resubmit. |
 
 To remove the local owner, stop the process and run `mika-feishu unpair`. Explicit `allowed_open_ids` configured manually are unaffected. Unpairing does not revoke the application itself or cancel phone tasks.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

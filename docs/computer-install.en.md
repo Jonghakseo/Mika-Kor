@@ -1,6 +1,6 @@
 # Computer CLI / Skill: install, update and remove
 
-[简体中文](computer-install.md) · [Connection and task commands](cli.en.md) · [MCP configuration](mcp.en.md)
+[Connection and task commands](cli.en.md) · [MCP configuration](mcp.en.md)
 
 The starting point for using Mika from a computer is [Use Mika from a computer](computer.en.md): pick CLI + Skill or MCP there, and USB or Wi-Fi / VPN. This page only covers installing, updating and removing the CLI and the Skill; if you use an MCP client, skip it and follow the [MCP guide](mcp.en.md).
 
@@ -93,3 +93,5 @@ mika --url http://PHONE:8765 --token-file /path/to/private-token-file doctor --j
 | The agent does not see the Skill | Check for an extra nested folder and that `scripts/` was copied too, then start a new session. |
 
 Removing the computer tools does not delete phone data or turn off computer access on the phone. To stop remote access, turn off the relevant switch in Settings › Advanced › Connect a computer on the phone.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

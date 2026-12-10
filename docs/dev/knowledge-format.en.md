@@ -1,7 +1,5 @@
 # Format of built-in knowledge and skills
 
-[简体中文](knowledge-format.md) | English
-
 Knowledge and skills ship with the app, under `knowledge/apps/`, `knowledge/sites/` and `skills/` in `core/src/main/resources/`. A user's own personal skills are drafted by Mika on the phone as it learns. App knowledge is also extended on the phone as Mika learns: the addition is a facts-only list (each line starts with `- `), likewise only facts and no methods or rules, appended after the built-in APP.md (see "Knowledge and skills" in `docs/dev/architecture.md`).
 
 Three kinds of file, each with one job:
@@ -140,3 +138,5 @@ Knowledge (apps and websites) and skills each have a pair of "search / read" too
 - The results of `knowledge_read` and `skill_read` list runnable scripts and their `scriptSource`; run them in the sandbox with `run_bundled_script` (`source`, `script`, `args`), see `docs/dev/skill-scripts.md`.
 - A website's site commands run by name with `web_run_site_command`, read-only like `web_evaluate_js`.
 - Tool names that appear in knowledge, skills and prompts must be currently registered tools; a test checks this.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

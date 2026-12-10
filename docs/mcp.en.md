@@ -1,7 +1,5 @@
 # Computer access (MCP): let AI tools on your computer hand tasks to Mika
 
-[简体中文](mcp.md) | English
-
 > Using Mika from a computer? Start with [Use Mika from a computer](computer.en.md): how to choose between CLI + Skill and MCP, and how to connect. For terminal or Skill-based use, see [CLI and Skill](cli.en.md).
 
 With "Computer access" on, Mika is an MCP server: an AI tool on your computer that speaks MCP (an MCP client) can hand Mika a job, and Mika does it on the phone its own way (operating apps, using the built-in browser, working with files), then hands back the result. The computer says what to get done; Mika on the phone decides how.
@@ -223,3 +221,5 @@ These tools are listed over USB and Wi-Fi / private networks; through a self-hos
 - **The computer can't connect**: make sure both are on the same network; some Wi-Fi networks (guest networks, for example) block devices from reaching each other.
 - **The task never starts** (the call fails right away, or the task turns `failed` after two minutes): open Mika on the phone and try again. Android sometimes stops a background app from starting work on its own; once you've opened Mika it works.
 - **The task stays `paused`**: the phone is most likely locked. Unlock it on the phone, or call `mika_unlock_device` if remote unlock is allowed on the phone; waking the screen alone may not dismiss the lock.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

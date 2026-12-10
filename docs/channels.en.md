@@ -1,7 +1,5 @@
 # Use Mika from WeChat, Telegram, Discord and Slack
 
-[简体中文](channels.md) | English
-
 Mika has four built-in messaging channels: WeChat, Telegram, Discord and Slack. Once one is connected, you can message Mika from any device; it gets the work done on this Android phone and sends text and image results back. Go to Settings › Capabilities › Messaging channels; each channel has its own page.
 
 What all channels have in common:
@@ -99,3 +97,5 @@ What to set up on each platform (the same steps are listed on the page):
 ## Feishu
 
 Feishu is not set up inside the app. A connector runs on your computer (`companions/mika-feishu`) and hands tasks to Mika on the phone over your local or private network. See [Feishu](feishu.en.md).
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
