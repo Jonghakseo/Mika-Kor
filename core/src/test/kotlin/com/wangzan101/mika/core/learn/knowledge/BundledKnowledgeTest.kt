@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.knowledge
 
 import com.wangzan101.mika.core.agent.KNOWLEDGE_BODY_LIMIT
@@ -140,5 +141,18 @@ class BundledKnowledgeTest {
         assertTrue(catalog.find("微信", kind = "app").any { it.name == "wechat" })
         assertTrue(catalog.find("微").any { it.name == "wechat" })
     }
-}
 
+    @Test fun koreanQueriesFindBundledSkills() {
+        fun top(query: String) = catalog.find(query, among = SKILL_KINDS).firstOrNull()?.name
+        assertEquals("messaging", top("메시지 보내기"))
+        assertEquals("messaging", top("카톡 답장"))
+        assertEquals("info-research", top("후기 조사"))
+        assertEquals("content-transcribe", top("영상 요약"))
+        assertEquals("documents", top("PDF 합치기"))
+        assertEquals("miniapp-authoring", top("가계부 만들기"))
+        assertEquals("skill-authoring", top("스킬로 저장"))
+        assertEquals("configure-mika", top("다크 모드"))
+        // 유튜브는 앱·사이트 지식에서 찾는다
+        assertTrue(catalog.find("유튜브", among = KNOWLEDGE_KINDS).any { it.name == "youtube" })
+    }
+}

@@ -32,7 +32,7 @@
 | 10 | 갤럭시 설치·유지 안내 | 완료(기기 확인 필요) |
 | 11 | 메모리 검색의 한글 처리 | 완료 |
 | 12 | 글로벌 앱 지식의 한국어 별칭 | 완료 |
-| 13 | 내장 스킬의 한국어 검색어 | 대기 |
+| 13 | 내장 스킬의 한국어 검색어 | 완료 |
 | 14 | 답변 수치 검증의 한국어 단위·날짜 | 대기 |
 | 15 | 채널 중지 명령 | 대기 |
 | 16 | 음성 인식 조각 붙이기 | 대기 |
@@ -196,3 +196,12 @@
 - 바뀐 파일: `core/src/main/resources/knowledge/` 아래 앱 24개의 `APP.md`와 사이트 10개의 `SITE.md`의 `aliases` 줄. 이 파일들은 머리말 형식 때문에 수정 표시를 넣지 못했다. 대상은 amazon, android-settings, chatgpt, chrome, discord, github, gmail, google-calendar, google-maps, instagram, linkedin, netflix, reddit, slack, spotify, telegram, tiktok, uber, uber-eats, whatsapp, x, youtube, wechat, taobao 앱과 amazon.com, github.com, mail.google.com, maps.google.com, calendar.google.com, instagram.com, youtube.com, telegram.org, whatsapp.com, taobao.com 사이트다.
 - 테스트 파일: `KnowledgeStoreTest.kt`
 - 확인: `KnowledgeStoreTest` 20개, `KnowledgeIndexTest` 6개 통과. README 생성 구간 검사(`ReadmeSectionsTest`) 통과.
+
+### 13. 내장 스킬의 한국어 검색어
+
+- 달라진 점:
+  - 내장 스킬 8개(메시지, 조사, 내용 정리, PDF 문서, Mika 설정, 앱 기능 호출, 미니앱 만들기, 스킬 만들기)의 `aliases`와 `terms`에 한국어를 넣었다. 모델이 "메시지 보내기", "후기 조사", "영상 요약", "가계부 만들기" 같은 말로 스킬을 찾을 수 있다.
+  - 조사 스킬 본문에 한국어로 찾을 때의 출처를 적었다. 검색은 네이버와 구글, 사용 후기는 네이버 블로그·카페·지식iN, 유튜브, 커뮤니티, 나무위키를 본다. 협찬·체험단 글을 알아보는 문구("소정의 원고료", "업체로부터 제공받아")와 나무위키를 다루는 법도 넣었다.
+- 아직 안 한 것: 스킬 머리말의 대상 앱·사이트는 여전히 위챗, 샤오훙수, 즈후다. 한국 앱·사이트 지식을 넣는 A3에서 함께 고친다.
+- 바뀐 파일: `core/src/main/resources/skills/` 아래 8개 스킬의 `SKILL.md`(머리말 형식 때문에 수정 표시를 넣지 못했다), 테스트 `BundledKnowledgeTest.kt`
+- 확인: `BundledKnowledgeTest` 15개 통과(한국어 검색 사례 추가), 저장소 규칙 테스트 통과.
