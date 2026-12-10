@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.acceptance
 
 import android.app.UiAutomation
@@ -123,9 +124,12 @@ class LiveRunTest {
         if (key != null) {
             val model = args.getString("liveModel") ?: error("liveModel missing")
             val id = args.getString("liveId") ?: model
-            val baseUrl = args.getString("liveBaseUrl") ?: ProviderPresets.all.first().baseUrl
+            // 한국향 포크: 목록의 첫 프리셋이 OpenAI로 바뀌었다. 주소를 안 줬을 때의 기본은 전과 같이 DeepSeek으로 둔다
+            // (아래에서 OpenAI 호환 방식으로 저장하는데, OpenAI의 주소는 그 방식으로 도구 호출을 받지 않는다)
+            val fallback = ProviderPresets.all.first { it.label == "DeepSeek" }
+            val baseUrl = args.getString("liveBaseUrl") ?: fallback.baseUrl
             // 能力按地址对得上的模板取(和在设置里选模板一样,含提示词缓存的方式)
-            val preset = ProviderPresets.forBaseUrl(baseUrl) ?: ProviderPresets.all.first()
+            val preset = ProviderPresets.forBaseUrl(baseUrl) ?: fallback
             store.save(
                 ProviderConfig(
                     id, ProviderConfig.Kind.OpenAiCompat, baseUrl,
