@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6d96cde7318e -->
+<!-- translated-from: README.md @ f12d184e4fd5 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -7,7 +7,7 @@
 
 **O assistente de IA que mora no seu celular: diga uma frase e ele resolve tudo em segundo plano.**
 
-Ele usa apps, navega na web, executa código, cria imagens e vídeos, atende e faz ligações, e lê e grava os dados do seu celular. Ele trabalha numa tela oculta em segundo plano, então você continua usando o celular normalmente.
+Ele usa apps, navega na web, executa código, cria imagens, atende e faz ligações, e lê e grava os dados do seu celular. Ele trabalha numa tela oculta em segundo plano, então você continua usando o celular normalmente.
 
 <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/badge/Baixar%20APK-Android%2010%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="Baixar APK" /></a> <a href="#comece-em-três-passos"><img src="https://img.shields.io/badge/Come%C3%A7ar-↓-555?style=for-the-badge" alt="Começar" /></a> <a href="../README.en.md"><img src="https://img.shields.io/badge/Documenta%C3%A7%C3%A3o-Guia-555?style=for-the-badge" alt="Documentação" /></a>
 
@@ -51,7 +51,7 @@ Ele usa apps, navega na web, executa código, cria imagens e vídeos, atende e f
 </tr>
 <tr>
 <th colspan="2" align="center">🧮 Arquivos e cálculos</th>
-<th align="center">🎨 Imagens e vídeos</th>
+<th align="center">🎨 Imagens</th>
 </tr>
 <tr>
 <td align="center" valign="top"><img src="../media/readme/files-bill-chart.webp" width="220" alt="Envie uma fatura e o Mika executa Python para desenhar um gráfico de gastos" /><br/><b>"Para onde foi meu dinheiro no mês passado? Faça um gráfico"</b><br/><sub>Executa Python no celular e responde com um gráfico e conclusões</sub></td>
@@ -75,7 +75,7 @@ Você também pode dizer:
 - **Apps**: "Resuma o que o grupo conversou hoje"; defina o Mika como assistente digital padrão e mantenha o botão liga/desliga pressionado para chamá-lo com a tela atual <sub>(funciona com qualquer app, sem root e sem integração específica para cada app; logins, códigos de verificação e pagamentos ficam com você)</sub>
 - **Web**: "Veja o que as pessoas dizem sobre estes fones e resuma prós e contras", "Baixe o PDF deste artigo e traduza para o português" <sub>(um navegador embutido de nível desktop que continua conectado, faz downloads e uploads)</sub>
 - **Arquivos**: "Transcreva esta gravação e transforme em ata de reunião", "Junte as tabelas destas capturas de tela em uma planilha do Excel" <sub>(cada conversa tem uma sandbox Linux que executa Python, Node e shell)</sub>
-- **Criar**: envie uma foto, "troque o fundo por uma praia"; "faça um vídeo de 5 segundos com esta foto" <sub>(imagens com OpenAI ou Gemini, vídeos com Volcengine Ark Seedance, tudo com a sua própria chave)</sub>
+- **Criar**: envie uma foto, "troque o fundo por uma praia" <sub>(imagens com OpenAI ou Gemini, com a sua própria chave)</sub>
 - **Ligações**: "Ligue para o técnico e pergunte a que horas ele pode vir consertar o ar-condicionado amanhã"; depois da ligação, rascunhe uma mensagem de acompanhamento <sub>(modo Padrão: reconhecimento de voz → seu modelo de chat → síntese de voz, com qualquer modelo; ou Tempo real com OpenAI Realtime ou Volcengine Ark Doubao)</sub>
 - **Dados do celular**: "Passe a reunião de amanhã para as 4 e mande SMS para todos os convidados", "Qual era aquele código de verificação de agora há pouco?", "Ative o Não perturbe e desative amanhã às 7" <sub>(pergunta antes de apagar ou enviar mensagens)</sub>
 - **Automação**: "Faça meus check-ins diários nestes apps de compras, e daqui pra frente todo dia às 8", "Me avise quando isto baixar mais de R$ 250"
@@ -232,3 +232,5 @@ Obrigado a todos que ajudaram a construir o Mika:
 ## Licença
 
 [Apache-2.0](../../LICENSE) · [NOTICE](../../NOTICE) · [Componentes de terceiros](../../licenses/THIRD_PARTY_NOTICES.md)
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

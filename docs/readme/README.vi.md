@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6d96cde7318e -->
+<!-- translated-from: README.md @ f12d184e4fd5 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -7,7 +7,7 @@
 
 **Trợ lý AI sống trong điện thoại của bạn: chỉ cần nói một câu, nó sẽ làm xong việc ở chế độ nền.**
 
-Nó điều khiển ứng dụng, duyệt web, chạy code, tạo ảnh và video, nghe và gọi điện thoại, đọc và ghi dữ liệu trên điện thoại. Nó làm việc trên một màn hình nền ẩn, nên bạn vẫn dùng điện thoại như bình thường.
+Nó điều khiển ứng dụng, duyệt web, chạy code, tạo ảnh, nghe và gọi điện thoại, đọc và ghi dữ liệu trên điện thoại. Nó làm việc trên một màn hình nền ẩn, nên bạn vẫn dùng điện thoại như bình thường.
 
 <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/badge/Download%20APK-Android%2010%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="Tải APK" /></a> <a href="#bắt-đầu-trong-ba-bước"><img src="https://img.shields.io/badge/Bắt%20đầu-↓-555?style=for-the-badge" alt="Bắt đầu" /></a> <a href="../README.en.md"><img src="https://img.shields.io/badge/Tài%20liệu-Hướng%20dẫn-555?style=for-the-badge" alt="Tài liệu" /></a>
 
@@ -51,7 +51,7 @@ Cứ nói ra là được. Mọi thứ bên dưới đều là bản quay hoặc
 </tr>
 <tr>
 <th colspan="2" align="center">🧮 Tệp và tính toán</th>
-<th align="center">🎨 Ảnh và video</th>
+<th align="center">🎨 Ảnh</th>
 </tr>
 <tr>
 <td align="center" valign="top"><img src="../media/readme/files-bill-chart.webp" width="220" alt="Gửi một hóa đơn và Mika chạy Python để vẽ biểu đồ chi tiêu" /><br/><b>"Tháng trước tiền của tôi đi đâu hết? Vẽ biểu đồ giúp tôi"</b><br/><sub>Chạy Python trên điện thoại, trả lời bằng biểu đồ kèm vài nhận xét chính</sub></td>
@@ -75,7 +75,7 @@ Bạn cũng có thể nói:
 - **Ứng dụng**: "Tóm tắt hôm nay nhóm đã nói những gì"; đặt Mika làm trợ lý kỹ thuật số mặc định và nhấn giữ nút nguồn để gọi nó kèm màn hình hiện tại <sub>(hoạt động với mọi ứng dụng, không cần root, không cần tích hợp riêng cho từng ứng dụng; đăng nhập, mã xác minh và thanh toán được giao lại cho bạn)</sub>
 - **Web**: "Xem mọi người nói gì về cặp tai nghe này và tóm tắt ưu điểm, nhược điểm", "Tải PDF của bài báo này và dịch sang tiếng Việt" <sub>(trình duyệt tích hợp đẳng cấp máy tính để bàn, giữ đăng nhập, tải xuống và tải lên)</sub>
 - **Tệp**: "Chép lại bản ghi âm này và biến nó thành biên bản cuộc họp", "Gộp các bảng trong những ảnh chụp màn hình này thành một bảng Excel" <sub>(mỗi cuộc trò chuyện có một sandbox Linux chạy Python, Node và shell)</sub>
-- **Sáng tạo**: gửi một tấm ảnh, "đổi phông nền thành bãi biển"; "làm một video 5 giây từ tấm ảnh này" <sub>(ảnh với OpenAI hoặc Gemini, video với Volcengine Ark Seedance, tất cả bằng khóa của riêng bạn)</sub>
+- **Sáng tạo**: gửi một tấm ảnh, "đổi phông nền thành bãi biển" <sub>(ảnh với OpenAI hoặc Gemini, bằng khóa của riêng bạn)</sub>
 - **Cuộc gọi**: "Gọi cho thợ sửa và hỏi mai mấy giờ anh ấy qua sửa máy lạnh được"; sau cuộc gọi, soạn sẵn một tin nhắn tiếp nối <sub>(chế độ Tiêu chuẩn: nhận dạng giọng nói → mô hình chat của bạn → tổng hợp giọng nói, mô hình nào cũng được; hoặc Thời gian thực với OpenAI Realtime hoặc Volcengine Ark Doubao)</sub>
 - **Dữ liệu điện thoại**: "Dời cuộc họp ngày mai sang 4 giờ và nhắn tin cho mọi người được mời", "Mã xác minh vừa nãy là gì?", "Bật Không làm phiền và tắt nó lúc 7 giờ sáng mai" <sub>(hỏi bạn trước khi xóa hoặc nhắn tin)</sub>
 - **Tự động hóa**: "Điểm danh hằng ngày giúp tôi trong mấy ứng dụng mua sắm này, và từ giờ làm vào 8 giờ mỗi ngày", "Báo tôi khi món này giảm hơn 50 đô la"
@@ -232,3 +232,5 @@ Cảm ơn tất cả những người đã góp phần xây dựng Mika:
 ## Giấy phép
 
 [Apache-2.0](../../LICENSE) · [NOTICE](../../NOTICE) · [Thành phần bên thứ ba](../../licenses/THIRD_PARTY_NOTICES.md)
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

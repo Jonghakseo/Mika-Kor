@@ -363,11 +363,11 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
 `video_generate`(用户在「模型 › 视频模型」里选了服务商和模型并打开才提供,每任务默认至多 1 个)提交异步任务、轮询、把结果边下边写进 `cache/video-gen/` 再写进 `/workspace/out/video/`,生成的视频随这一轮存进对话、画成卡片。进度(已提交、排队、生成中)按用户语言显示在任务卡片上。首帧图过大时先缩到长边 2048 的 JPEG 再发。
 
 视频生成是服务商声明出来的一项能力,不是每家都有。
-`core/model/VideoBackend.kt` 里一个 `VideoBackend` 声明一种协议:`serves(baseUrl)` 认哪些服务商地址(只认官方文档写明的地址,中转、自定义地址不认),`capabilities(model)` 给每个模型能做什么(时长范围、宽高比、清晰度、能否带首帧、带首帧时比例是否跟图走、能否要声音;认不出的模型给各模型都支持的那部分),`create(VideoEndpoint)` 建 `VideoModel` 适配器;`VideoBackends.all` 是登记表,目前只有火山方舟 Seedance(声明在 `ArkSeedance.kt`、适配器在 `ArkSeedanceModel.kt`,这家的细节只在这两个文件里)。
+`core/model/VideoBackend.kt` 里一个 `VideoBackend` 声明一种协议:`serves(baseUrl)` 认哪些服务商地址(只认官方文档写明的地址,中转、自定义地址不认),`capabilities(model)` 给每个模型能做什么(时长范围、宽高比、清晰度、能否带首帧、带首帧时比例是否跟图走、能否要声音;认不出的模型给各模型都支持的那部分),`create(VideoEndpoint)` 建 `VideoModel` 适配器;`VideoBackends.all` 是登记表。这个分支(Mika-Kor)目前一家也没有登记:原版唯一的一家(中国服务商的适配器)已连同声明一起去掉,所以 `video_generate` 不会提供,设置里的「视频模型」入口和搜索条目也不显示(`VideoProviders.supported`)。
 App 侧 `settings/VideoSelection.kt` 的 `VideoProviders` 按登记表筛服务商、核对存着的选择:设置页只列能生成视频的服务商,时长、宽高比、清晰度的选项来自所填模型的能力;存着的选择(`VideoChoice`:服务商、模型、协议 ID)在服务商被删、或地址改得不再说那种协议时为 `Stale`,不清掉(地址改回来还能用),设置页说明原因,`ProviderStore.videoModel` 不建模型,任务里也就没有这个工具,请求不会发到不说这种协议的地址。
 再接一家只要写一个适配器加一个声明、登记进 `VideoBackends.all`,工具、`AndroidVideoGenerationPort`、`TaskRun` 都不用改(服务商须先过「只接主流、可信的」审查)。
 
-计费安全:提交请求不自动重发(关掉 OkHttp 的连接失败重试),请求发出后连接断了报 `VideoModelError.Unconfirmed`(不知道建没建成);轮询有总时限(默认 30 分钟),偶发的网络 / 5xx / 限流容忍几次,不因一次抖动丢下已在计费的任务;提交时带服务商允许的最短过期时间(方舟 `execution_expires_after` 为 1 小时),本地放弃的任务不会排很久之后才跑。
+计费安全(这是对适配器的要求;原版那一家的适配器就是这样做的,再接一家时照此实现):提交请求不自动重发(关掉 OkHttp 的连接失败重试),请求发出后连接断了报 `VideoModelError.Unconfirmed`(不知道建没建成);轮询有总时限(默认 30 分钟),偶发的网络 / 5xx / 限流容忍几次,不因一次抖动丢下已在计费的任务;提交时带服务商允许的最短过期时间,本地放弃的任务不会排很久之后才跑。
 提交之后因取消、本地超时或出错不再等时,尽力发一次取消(方舟 DELETE:只有排队中的能取消、不再计费;生成中的取消不了,会跑完并计费)。
 每任务额度只在确定没花钱时退回(服务商还没收下任务,或明确报告任务失败);收下之后的超时、断网、下载失败和提交未确认都不退,提示词也要求模型不自动重试。
 下载结果用服务商给的临时链接,不带服务商的 Key 和请求头;取消时立即断开连接,缓存文件和写了一半的工作区文件都删掉。
@@ -498,3 +498,5 @@ shell 进程建 `UiAutomation` 要用隐藏的构造方法和 `connect(int)`,逐
 15 秒看门狗,异常只报类别,不写日志。
 CLI 只认这个入口的 JSON:找不到包、旧 APK(`app_process` 报找不到类)、ADB 出错或输出不是 JSON 都报 `screen_unavailable`,不重试、不回落。
 电脑上另有程序占着默认 ADB 服务器端口时,CLI 的 `--adb-server-port` 给所有 adb 调用加 `-P`。
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

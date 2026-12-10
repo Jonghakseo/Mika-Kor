@@ -1,6 +1,8 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import com.wangzan101.mika.R
+import com.wangzan101.mika.settings.VideoProviders
 import com.wangzan101.mika.settings.ui.SettingsDestination.ModelRoute
 import com.wangzan101.mika.settings.ui.SettingsDestination.Page
 
@@ -34,7 +36,7 @@ internal object SettingsSearchIndex {
         path: List<Int> = listOf(MODEL),
     ) = SettingsSearchEntry(id, ModelRoute(route), title, path, SettingsRequirement.ModelSubPages)
 
-    val entries: List<SettingsSearchEntry> = listOf(
+    val entries: List<SettingsSearchEntry> = listOfNotNull(
         SettingsSearchEntry("models", SettingsDestination.Models, MODEL),
         modelRoute("usage", SettingsModelRoute.Usage, R.string.usage_title),
         modelRoute("voice_stt", SettingsModelRoute.Speech, R.string.voice_hub_stt, listOf(MODEL, R.string.voice_hub_group)),
@@ -42,7 +44,8 @@ internal object SettingsSearchIndex {
         modelRoute("call_mode", SettingsModelRoute.CallMode, R.string.voice_hub_call_mode, listOf(MODEL, R.string.voice_hub_group)),
         modelRoute("voice_services", SettingsModelRoute.VoiceServices, R.string.voice_hub_services, listOf(MODEL, R.string.voice_hub_group)),
         modelRoute("image_model", SettingsModelRoute.Image, R.string.role_image),
-        modelRoute("video_model", SettingsModelRoute.Video, R.string.role_video),
+        // 한국향 포크: 동영상 백엔드가 없는 버전에서는 설정 목록에 이 항목이 없으므로 검색에도 넣지 않는다
+        modelRoute("video_model", SettingsModelRoute.Video, R.string.role_video).takeIf { VideoProviders.supported },
 
         SettingsSearchEntry("phone_ops", Page(SettingsPage.PhoneOps), R.string.settings_phone_ops, listOf(CAPABILITIES)),
         pageItem(SettingsPage.PhoneOps, SettingsFocusKey.ACCESSIBILITY, R.string.settings_a11y, listOf(CAPABILITIES, R.string.settings_phone_ops)),

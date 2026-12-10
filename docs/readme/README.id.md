@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6d96cde7318e -->
+<!-- translated-from: README.md @ f12d184e4fd5 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -7,7 +7,7 @@
 
 **Asisten AI yang tinggal di ponsel Anda: cukup ucapkan satu kalimat, dan pekerjaannya selesai di latar belakang.**
 
-Mika mengoperasikan aplikasi, menjelajah web, menjalankan kode, membuat gambar dan video, menerima dan melakukan panggilan, serta membaca dan menulis data ponsel Anda. Mika bekerja di layar latar belakang yang tersembunyi, jadi Anda tetap bisa memakai ponsel seperti biasa.
+Mika mengoperasikan aplikasi, menjelajah web, menjalankan kode, membuat gambar, menerima dan melakukan panggilan, serta membaca dan menulis data ponsel Anda. Mika bekerja di layar latar belakang yang tersembunyi, jadi Anda tetap bisa memakai ponsel seperti biasa.
 
 <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/badge/Unduh%20APK-Android%2010%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="Unduh APK" /></a> <a href="#mulai-dalam-tiga-langkah"><img src="https://img.shields.io/badge/Mulai-↓-555?style=for-the-badge" alt="Mulai" /></a> <a href="../README.en.md"><img src="https://img.shields.io/badge/Dokumentasi-Panduan-555?style=for-the-badge" alt="Dokumentasi" /></a>
 
@@ -51,7 +51,7 @@ Cukup ucapkan. Semua di bawah ini adalah rekaman layar atau tangkapan layar asli
 </tr>
 <tr>
 <th colspan="2" align="center">🧮 File dan komputasi</th>
-<th align="center">🎨 Gambar dan video</th>
+<th align="center">🎨 Gambar</th>
 </tr>
 <tr>
 <td align="center" valign="top"><img src="../media/readme/files-bill-chart.webp" width="220" alt="Kirim sebuah tagihan dan Mika menjalankan Python untuk menggambar grafik pengeluaran" /><br/><b>"Bulan lalu uang saya habis ke mana? Buatkan grafiknya"</b><br/><sub>Menjalankan Python di ponsel dan membalas dengan grafik serta beberapa kesimpulan</sub></td>
@@ -75,7 +75,7 @@ Anda juga bisa mengucapkan:
 - **Aplikasi**: "Rangkum apa saja yang dibahas grup hari ini"; jadikan Mika asisten digital default, lalu tekan lama tombol daya untuk memanggilnya beserta layar saat ini <sub>(bisa dengan aplikasi apa pun, tanpa root dan tanpa integrasi khusus per aplikasi; login, kode verifikasi, dan pembayaran diserahkan kepada Anda)</sub>
 - **Web**: "Lihat apa kata orang tentang earbud ini dan rangkum kelebihan dan kekurangannya", "Unduh PDF makalah ini dan terjemahkan ke bahasa Indonesia" <sub>(peramban bawaan kelas desktop yang tetap masuk, bisa mengunduh dan mengunggah)</sub>
 - **File**: "Transkripsikan rekaman ini dan jadikan notulen rapat", "Gabungkan tabel di tangkapan layar ini menjadi satu lembar Excel" <sub>(setiap obrolan punya sandbox Linux yang menjalankan Python, Node, dan shell)</sub>
-- **Kreasi**: kirim foto, "ganti latar belakangnya jadi pantai"; "buat video 5 detik dari foto ini" <sub>(gambar dengan OpenAI atau Gemini, video dengan Volcengine Ark Seedance, semuanya memakai kunci Anda sendiri)</sub>
+- **Kreasi**: kirim foto, "ganti latar belakangnya jadi pantai" <sub>(gambar dengan OpenAI atau Gemini, memakai kunci Anda sendiri)</sub>
 - **Panggilan**: "Telepon tukang servis dan tanyakan jam berapa dia bisa datang memperbaiki AC besok"; setelah panggilan, susun pesan tindak lanjut <sub>(mode Standar: pengenalan suara → model chat Anda → sintesis suara, model apa pun bisa; atau Waktu nyata dengan OpenAI Realtime atau Volcengine Ark Doubao)</sub>
 - **Data ponsel**: "Pindahkan rapat besok ke jam 4 dan kirim SMS ke semua yang diundang", "Kode verifikasi barusan berapa?", "Nyalakan Jangan Ganggu dan matikan besok jam 7" <sub>(bertanya dulu sebelum menghapus atau mengirim SMS)</sub>
 - **Otomatisasi**: "Lakukan check-in harian saya di aplikasi belanja ini, dan mulai sekarang setiap hari jam 8", "Beri tahu saya kalau harga barang ini turun lebih dari Rp500.000"
@@ -232,3 +232,5 @@ Terima kasih kepada semua orang yang telah membantu membangun Mika:
 ## Lisensi
 
 [Apache-2.0](../../LICENSE) · [NOTICE](../../NOTICE) · [Komponen pihak ketiga](../../licenses/THIRD_PARTY_NOTICES.md)
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

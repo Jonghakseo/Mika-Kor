@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import com.wangzan101.mika.i18n.ResFileTexts
@@ -33,6 +34,15 @@ class SettingsSearchIndexTest {
         assertEquals("SettingsFocusKey 有未进搜索索引的项", SettingsFocusKey.ALL, items.toSet())
         val pairs = keyed.map { it.page to it.item }
         assertEquals("同一子页下定位标识重复", pairs.distinct(), pairs)
+    }
+
+    /** 한국향 포크: 동영상 백엔드가 없는 버전에서는 설정 목록에 「동영상 모델」이 없고, 검색에도 나오지 않는다. */
+    @Test
+    fun videoModelIsIndexedOnlyWhenVideoCanBeGenerated() {
+        val all = SettingsSearchIndex.available(SettingsRequirement.entries.toSet()).map { it.id }
+        assertEquals(com.wangzan101.mika.settings.VideoProviders.supported, "video_model" in all)
+        assertFalse("video_model" in all)
+        assertTrue("image_model" in all)
     }
 
     @Test

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.model.VideoBackend
@@ -33,6 +34,12 @@ sealed interface VideoSelection {
 
 /** 按 [VideoBackends] 的声明筛服务商、核对存着的选择;纯函数,不碰存储。 */
 object VideoProviders {
+    /**
+     * 한국향 포크: 이 버전에서 동영상을 만들 방법이 있는가. 등록된 백엔드가 하나도 없으면(원본의 하나뿐이던 백엔드를 뺐다)
+     * 「동영상 모델」 화면에는 고를 것이 없으므로, 설정 목록과 설정 검색에서 그 항목을 감춘다.
+     */
+    val supported: Boolean get() = VideoBackends.all.isNotEmpty()
+
     fun compatible(providers: List<Provider>): List<VideoProvider> =
         providers.mapNotNull { p -> VideoBackends.forBaseUrl(p.baseUrl)?.let { VideoProvider(p, it) } }
 

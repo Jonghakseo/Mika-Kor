@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6d96cde7318e -->
+<!-- translated-from: README.md @ f12d184e4fd5 -->
 
 <div align="center">
 
@@ -8,7 +8,7 @@
 
 **휴대폰 속에 사는 AI 비서: 한마디만 하면 백그라운드에서 일을 끝내 줍니다.**
 
-앱 조작, 웹 검색, 코드 실행, 이미지와 동영상 생성, 전화 받기와 걸기, 휴대폰 데이터 읽고 쓰기까지 해냅니다. 보이지 않는 백그라운드 화면에서 일하기 때문에, 그동안에도 휴대폰은 평소처럼 쓰면 됩니다.
+앱 조작, 웹 검색, 코드 실행, 이미지 생성, 전화 받기와 걸기, 휴대폰 데이터 읽고 쓰기까지 해냅니다. 보이지 않는 백그라운드 화면에서 일하기 때문에, 그동안에도 휴대폰은 평소처럼 쓰면 됩니다.
 
 <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/badge/APK%20%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C-Android%2010%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="APK 다운로드" /></a> <a href="#3단계로-시작하기"><img src="https://img.shields.io/badge/%EC%8B%9C%EC%9E%91%ED%95%98%EA%B8%B0-↓-555?style=for-the-badge" alt="시작하기" /></a> <a href="../README.en.md"><img src="https://img.shields.io/badge/%EB%AC%B8%EC%84%9C-%EA%B0%80%EC%9D%B4%EB%93%9C-555?style=for-the-badge" alt="문서" /></a>
 
@@ -52,7 +52,7 @@
 </tr>
 <tr>
 <th colspan="2" align="center">🧮 파일과 계산</th>
-<th align="center">🎨 이미지와 동영상</th>
+<th align="center">🎨 이미지</th>
 </tr>
 <tr>
 <td align="center" valign="top"><img src="../media/readme/files-bill-chart.webp" width="220" alt="청구서를 보내면 Mika가 Python을 실행해 지출 차트를 그립니다" /><br/><b>"지난달에 돈을 어디에 썼는지 차트로 그려 줘"</b><br/><sub>휴대폰에서 Python을 실행해 차트와 요점을 답해 줍니다</sub></td>
@@ -76,7 +76,7 @@
 - **앱**: "단톡방에서 오늘 무슨 얘기 했는지 정리해 줘", 기본 디지털 어시스턴트로 설정하면 전원 버튼을 길게 눌러 지금 화면과 함께 호출 <sub>(어떤 앱이든 동작, 루팅도 앱별 연동도 필요 없음. 로그인, 인증 코드, 결제는 사용자에게 넘깁니다)</sub>
 - **웹**: "이 이어폰 평이 어떤지 찾아보고 장단점을 정리해 줘", "이 논문 PDF를 내려받아서 한국어로 번역해 줘" <sub>(PC급 브라우저 내장, 로그인 상태 유지, 다운로드와 업로드 지원)</sub>
 - **파일**: "이 녹음을 받아 적어서 회의록으로 정리해 줘", "이 스크린샷들에 있는 표를 엑셀 하나로 합쳐 줘" <sub>(대화마다 Python, Node, 셸을 실행하는 Linux 샌드박스)</sub>
-- **만들기**: 사진을 보내며 "배경을 해변으로 바꿔 줘", "이 사진으로 5초짜리 동영상 만들어 줘" <sub>(이미지는 OpenAI 또는 Gemini, 동영상은 Volcengine Ark Seedance, 모두 내 키로)</sub>
+- **만들기**: 사진을 보내며 "배경을 해변으로 바꿔 줘" <sub>(이미지는 OpenAI 또는 Gemini, 내 키로)</sub>
 - **전화**: "수리 기사님께 전화해서 내일 몇 시에 에어컨 고치러 올 수 있는지 물어봐 줘", 통화가 끝나면 후속 메시지 초안 작성 <sub>(표준 모드는 음성 인식 → 채팅 모델 → 음성 합성으로 어떤 모델이든 쓸 수 있고, 실시간 모드는 OpenAI Realtime 또는 Volcengine Ark Doubao)</sub>
 - **휴대폰 데이터**: "내일 회의를 4시로 옮기고 참석자 모두에게 문자 보내 줘", "방금 온 인증 코드 뭐였지?", "방해 금지 모드 켜고 내일 7시에 꺼 줘" <sub>(삭제하거나 문자를 보내기 전에 먼저 물어봅니다)</sub>
 - **자동화**: "이 쇼핑 앱들 출석 체크 해 주고, 앞으로 매일 8시에도 해 줘", "이거 50달러 넘게 떨어지면 알려 줘"
@@ -234,3 +234,5 @@ Mika에 함께해 주신 모든 분께 감사드립니다:
 ## 라이선스
 
 [Apache-2.0](../../LICENSE) · [NOTICE](../../NOTICE) · [서드파티 구성 요소](../../licenses/THIRD_PARTY_NOTICES.md)
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

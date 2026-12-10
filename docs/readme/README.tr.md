@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6d96cde7318e -->
+<!-- translated-from: README.md @ f12d184e4fd5 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -7,7 +7,7 @@
 
 **Telefonunda yaşayan yapay zekâ asistanı: tek bir cümle söyle, işi arka planda halletsin.**
 
-Uygulamaları kullanır, web'de gezinir, kod çalıştırır, görsel ve video üretir, aramaları yanıtlar ve arama yapar, telefonundaki verileri okur ve yazar. İşi gizli bir arka plan ekranında yapar, böylece sen telefonunu her zamanki gibi kullanmaya devam edersin.
+Uygulamaları kullanır, web'de gezinir, kod çalıştırır, görsel üretir, aramaları yanıtlar ve arama yapar, telefonundaki verileri okur ve yazar. İşi gizli bir arka plan ekranında yapar, böylece sen telefonunu her zamanki gibi kullanmaya devam edersin.
 
 <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/badge/Download%20APK-Android%2010%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="APK'yı indir" /></a> <a href="#üç-adımda-başla"><img src="https://img.shields.io/badge/Hemen%20başla-↓-555?style=for-the-badge" alt="Hemen başla" /></a> <a href="../README.en.md"><img src="https://img.shields.io/badge/Belgeler-Rehber-555?style=for-the-badge" alt="Belgeler" /></a>
 
@@ -49,7 +49,7 @@ Söylemen yeterli. Aşağıdakilerin hepsi bir test telefonundan gerçek ekran k
 </tr>
 <tr>
 <th colspan="2" align="center">🧮 Dosyalar ve hesaplama</th>
-<th align="center">🎨 Görseller ve videolar</th>
+<th align="center">🎨 Görseller</th>
 </tr>
 <tr>
 <td align="center" valign="top"><img src="../media/readme/files-bill-chart.webp" width="220" alt="Bir fatura gönder, Mika Python çalıştırıp bir harcama grafiği çizsin" /><br/><b>"Geçen ay param nereye gitti? Bir grafik çiz"</b><br/><sub>Telefonda Python çalıştırır, bir grafik ve birkaç çıkarımla cevap verir</sub></td>
@@ -73,7 +73,7 @@ Söylemen yeterli. Aşağıdakilerin hepsi bir test telefonundan gerçek ekran k
 - **Uygulamalar**: "Grupta bugün neler konuşulduğunu özetle"; Mika'yı varsayılan dijital asistan yap ve o anki ekranla çağırmak için güç düğmesine uzun bas <sub>(her uygulamayla çalışır, root ve uygulama başına entegrasyon gerekmez; girişler, doğrulama kodları ve ödemeler sana bırakılır)</sub>
 - **Web**: "İnsanların bu kulaklıklar hakkında ne dediğine bak, artılarını ve eksilerini özetle", "Bu makalenin PDF'ini indir ve Türkçeye çevir" <sub>(yerleşik, masaüstü sınıfı bir tarayıcı: oturumunu açık tutar, indirir ve yükler)</sub>
 - **Dosyalar**: "Bu kaydı yazıya dök ve toplantı notuna çevir", "Bu ekran görüntülerindeki tabloları tek bir Excel tablosunda birleştir" <sub>(her sohbetin Python, Node ve shell çalıştıran bir Linux sandbox'ı var)</sub>
-- **Üret**: bir fotoğraf gönder, "arka planı bir plajla değiştir"; "bu fotoğraftan 5 saniyelik bir video yap" <sub>(görseller OpenAI veya Gemini ile, videolar Volcengine Ark Seedance ile, hepsi kendi anahtarınla)</sub>
+- **Üret**: bir fotoğraf gönder, "arka planı bir plajla değiştir" <sub>(görseller OpenAI veya Gemini ile, kendi anahtarınla)</sub>
 - **Aramalar**: "Tamirciyi ara ve yarın klimayı tamire saat kaçta gelebileceğini sor"; bir aramadan sonra takip mesajı taslağı hazırla <sub>(Standart modda konuşma tanıma → sohbet modeliniz → konuşma sentezi, istediğiniz modellerle; ya da OpenAI Realtime veya Volcengine Ark Doubao ile Gerçek zamanlı mod)</sub>
 - **Telefon verileri**: "Yarınki toplantıyı 4'e al ve davet edilen herkese mesaj at", "Az önceki doğrulama kodu neydi?", "Rahatsız Etmeyin'i aç ve yarın 7'de kapat" <sub>(silmeden ya da mesaj atmadan önce sana sorar)</sub>
 - **Otomasyon**: "Bu alışveriş uygulamalarında günlük girişlerimi yap, bundan sonra da her gün 8'de", "Bunun fiyatı 50 dolardan fazla düşünce bana haber ver"
@@ -230,3 +230,5 @@ Mika'yı geliştirmeye yardım eden herkese teşekkürler:
 ## Lisans
 
 [Apache-2.0](../../LICENSE) · [NOTICE](../../NOTICE) · [Üçüncü taraf bileşenler](../../licenses/THIRD_PARTY_NOTICES.md)
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

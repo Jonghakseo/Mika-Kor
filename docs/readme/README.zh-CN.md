@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6d96cde7318e -->
+<!-- translated-from: README.md @ f12d184e4fd5 -->
 
 <div align="center">
 
@@ -8,7 +8,7 @@
 
 **住在你手机里的 AI 助手：说一句，它在后台把事办完。**
 
-操作 App、上网、跑代码、生成图片视频、接打电话、读写手机数据都行。它在一块看不见的后台屏上干活，你的手机照常用。
+操作 App、上网、跑代码、生成图片、接打电话、读写手机数据都行。它在一块看不见的后台屏上干活，你的手机照常用。
 
 <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/badge/下载%20APK-安卓%2010%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="下载 APK" /></a> <a href="#三步开始"><img src="https://img.shields.io/badge/三步开始-↓-555?style=for-the-badge" alt="三步开始" /></a> <a href="../README.md"><img src="https://img.shields.io/badge/文档-使用说明-555?style=for-the-badge" alt="文档" /></a>
 
@@ -48,7 +48,7 @@
 </tr>
 <tr>
 <th colspan="2" align="center">🧮 文件与计算</th>
-<th align="center">🎨 生成图片和视频</th>
+<th align="center">🎨 生成图片</th>
 </tr>
 <tr>
 <td align="center" valign="top"><img src="../media/readme/files-bill-chart.webp" width="220" alt="发一份账单，Mika 跑 Python 画出花销图" /><br/><b>「看看上个月钱都花哪了，画个图」</b><br/><sub>在手机里跑 Python，回你一张图和几句结论</sub></td>
@@ -72,7 +72,7 @@
 - **操作 App**：「总结一下群里今天聊了啥」；设成默认数字助理后，长按电源键也能带着这一屏叫它<sub>（什么 App 都能用，不用 Root、不用逐个适配；登录、验证码、付款交给你）</sub>
 - **上网**：「搜搜大家对这款耳机的评价，总结优缺点」「把这篇论文的 PDF 下下来，翻成中文」<sub>（内置电脑版浏览器，登录过的网站保持登录，能下载上传）</sub>
 - **文件**：「把这段录音转成文字，整理成会议纪要」「把这几张截图里的表格汇总成一个 Excel」<sub>（每个对话一个 Linux 沙箱，能跑 Python、Node 和 shell）</sub>
-- **生成**：发一张照片「背景换成海边」；「用这张照片做一段 5 秒的视频」<sub>（画图用 OpenAI 或 Gemini，做视频用火山方舟 Seedance，都用你自己的 Key）</sub>
+- **生成**：发一张照片「背景换成海边」<sub>（画图用 OpenAI 或 Gemini，用你自己的 Key）</sub>
 - **电话**：「打给王师傅，问明天几点能来修空调」；接完电话，顺手起草一条微信跟进消息<sub>（标准模式：语音识别 → 你的聊天模型 → 语音合成，什么模型都行；也可以用实时模式，OpenAI Realtime 或火山方舟豆包）</sub>
 - **手机数据**：「明天的会改到 4 点，短信告诉参会的人」「刚才那条验证码是多少」「开勿扰，明早 7 点关掉」<sub>（删除、发短信前先问你）</sub>
 - **自动化**：「把淘宝、京东、支付宝的签到都做了，以后每天 8 点自动做」「这件降价超过 50 块告诉我」
@@ -232,3 +232,5 @@ flowchart LR
 ## 许可证
 
 [Apache-2.0](../../LICENSE) · [NOTICE](../../NOTICE) · [第三方组件](../../licenses/THIRD_PARTY_NOTICES.md)
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import okhttp3.OkHttpClient
@@ -40,9 +41,13 @@ interface VideoBackend {
     fun create(endpoint: VideoEndpoint): VideoModel
 }
 
-/** 已接入的视频生成协议。 */
+/**
+ * 已接入的视频生成协议。
+ * 한국향 포크: 원본의 하나뿐이던 백엔드(중국 서비스의 것)를 뺐다. 지금은 등록된 백엔드가 없어서 동영상 생성 도구가 제공되지 않고,
+ * 설정의 「동영상 모델」 항목도 보이지 않는다. 틀(이 인터페이스와 도구)은 남겨 두었으니 다른 서비스의 백엔드를 여기에 등록하면 다시 쓸 수 있다.
+ */
 object VideoBackends {
-    val all: List<VideoBackend> = listOf(ArkSeedance)
+    val all: List<VideoBackend> = emptyList()
 
     fun of(id: String?): VideoBackend? = all.firstOrNull { it.id == id }
 

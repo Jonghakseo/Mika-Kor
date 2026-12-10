@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import kotlinx.coroutines.flow.toList
@@ -259,28 +260,7 @@ class KeyPoolCoverageTest {
         } finally { server.shutdown() }
     }
 
-    /** 视频:提交被拒时换下一把密钥重发;任务建好后的查询、取消都用提交时那把。 */
-    @Test fun `video submit rotates and later polls keep the submitting key`() = runBlocking {
-        val server = MockWebServer().also { it.start() }
-        try {
-            server.enqueue(MockResponse().setResponseCode(429).setBody("{}"))
-            server.enqueue(MockResponse().setBody("""{"id":"job-1"}"""))
-            server.enqueue(MockResponse().setBody("""{"status":"succeeded","content":{"video_url":"http://cdn/v.mp4"}}"""))
-            val pool = Pool("k1", "k2")
-            val model = ArkSeedanceModel(server.url("/api/v3").toString().trimEnd('/'), "", "m",
-                ArkSeedance.COMMON, OkHttpClient(), pollMs = 1, timeoutMs = 5_000,
-                keySupplier = pool.next, onKeyRejected = pool.reject)
-
-            val out = model.generate(VideoRequest("a cat", 5, "16:9", "720p"))
-
-            assertEquals("http://cdn/v.mp4", out.url)
-            assertEquals(listOf("k1" to 429), pool.rejected)
-            assertEquals(
-                listOf("Bearer k1", "Bearer k2", "Bearer k2"),
-                (1..3).map { server.takeRequest().getHeader("Authorization") },
-            )
-        } finally { server.shutdown() }
-    }
+    // 한국향 포크: 원본에는 여기에 동영상 어댑터가 키를 바꿔 가며 다시 보내는지 보는 테스트가 있었다. 그 어댑터(중국 서비스의 것)를 빼면서 같이 뺐다
 
     /** 直接把失败抛出来的调用:每把密钥最多试一次,池里没有别的可用密钥就把最后一次的异常原样抛回。 */
     @Test fun `failure based rotation tries each key once and rethrows the last failure`() = runTest {
