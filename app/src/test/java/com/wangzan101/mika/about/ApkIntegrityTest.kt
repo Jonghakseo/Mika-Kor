@@ -1,4 +1,4 @@
-// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.about
 
 import org.junit.Assert.assertEquals
@@ -11,21 +11,21 @@ class ApkIntegrityTest {
     @get:Rule val temp = TemporaryFolder()
 
     @Test fun acceptsOfficialApk() {
-        ApkIntegrity.requireOfficialUrl("https://github.com/Jonghakseo/Mika/releases/download/v0.2.0/Mika.apk")
+        ApkIntegrity.requireOfficialUrl("https://github.com/Jonghakseo/Mika-Kor/releases/download/v0.2.0/Mika.apk")
     }
 
     @Test fun rejectsUntrustedDownloads() {
         for (url in listOf(
-            "http://github.com/Jonghakseo/Mika/releases/download/v0.2.0/Mika.apk",
-            "https://github.com.evil.test/Jonghakseo/Mika/releases/download/v0.2.0/Mika.apk",
+            "http://github.com/Jonghakseo/Mika-Kor/releases/download/v0.2.0/Mika.apk",
+            "https://github.com.evil.test/Jonghakseo/Mika-Kor/releases/download/v0.2.0/Mika.apk",
             "https://github.com/other/Mika/releases/download/v0.2.0/Mika.apk",
-            "https://github.com/Jonghakseo/Mika/releases/download/../../other.apk",
-            "https://github.com/Jonghakseo/Mika/releases/download/%2e%2e/%2E%2e/%2e%2e/%2e%2e/other/x.apk",
-            "https://objects.githubusercontent.com/Jonghakseo/Mika/releases/download/v0.2.0/Mika.apk",
-            "https://github.com/Jonghakseo/Mika/releases/download/v0.2.0/Mika.zip",
-            "https://github.com/Jonghakseo/Mika/releases/tag/v0.2.0",
-            "https://user:pass@github.com/Jonghakseo/Mika/releases/download/v0.2.0/Mika.apk",
-            "https://github.com:8443/Jonghakseo/Mika/releases/download/v0.2.0/Mika.apk",
+            "https://github.com/Jonghakseo/Mika-Kor/releases/download/../../other.apk",
+            "https://github.com/Jonghakseo/Mika-Kor/releases/download/%2e%2e/%2E%2e/%2e%2e/%2e%2e/other/x.apk",
+            "https://objects.githubusercontent.com/Jonghakseo/Mika-Kor/releases/download/v0.2.0/Mika.apk",
+            "https://github.com/Jonghakseo/Mika-Kor/releases/download/v0.2.0/Mika.zip",
+            "https://github.com/Jonghakseo/Mika-Kor/releases/tag/v0.2.0",
+            "https://user:pass@github.com/Jonghakseo/Mika-Kor/releases/download/v0.2.0/Mika.apk",
+            "https://github.com:8443/Jonghakseo/Mika-Kor/releases/download/v0.2.0/Mika.apk",
             // 원본 저장소의 APK는 서명이 달라 설치되지 않으므로 받지 않는다.
             "https://github.com/wangzan101/Mika/releases/download/v0.2.0/Mika.apk",
         )) rejects { ApkIntegrity.requireOfficialUrl(url) }
@@ -33,7 +33,7 @@ class ApkIntegrityTest {
 
     /** 下载地址只信 GitHub 官方,或「镜像前缀 + 官方地址」这个精确形式;别的主机、路径和参数都不行。 */
     @Test fun acceptsOnlyOfficialOrConfiguredMirrorUrls() {
-        val official = "https://github.com/Jonghakseo/Mika/releases/download/v0.2.0/Mika.apk"
+        val official = "https://github.com/Jonghakseo/Mika-Kor/releases/download/v0.2.0/Mika.apk"
         val mirrors = listOf(UpdateMirror("m", "GhFast", "https://ghfast.top/"))
         ApkIntegrity.requireTrustedDownloadUrl(official, official, mirrors)
         ApkIntegrity.requireTrustedDownloadUrl("https://ghfast.top/$official", official, mirrors)
@@ -43,8 +43,8 @@ class ApkIntegrityTest {
             "https://evil.test/$official" to mirrors,
             "https://ghfast.top/$official?x=1" to mirrors,
             "https://user:pass@ghfast.top/$official" to mirrors,
-            "https://ghfast.top/https://github.com/Jonghakseo/Mika/releases/download/v0.2.0/other.apk" to mirrors,
-            "https://ghfast.top/https://github.com/Jonghakseo/Mika/releases/tag/v0.2.0" to mirrors,
+            "https://ghfast.top/https://github.com/Jonghakseo/Mika-Kor/releases/download/v0.2.0/other.apk" to mirrors,
+            "https://ghfast.top/https://github.com/Jonghakseo/Mika-Kor/releases/tag/v0.2.0" to mirrors,
         )) {
             rejects { ApkIntegrity.requireTrustedDownloadUrl(url, official, allowed) }
         }

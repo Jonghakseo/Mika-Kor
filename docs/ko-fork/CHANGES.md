@@ -5,7 +5,7 @@
 ## 원본과의 관계
 
 - `LICENSE`, `NOTICE`, `licenses/THIRD_PARTY_NOTICES.md`는 원본 그대로 둔다.
-- 고친 파일에는 파일 맨 위에 "Modified by the Jonghakseo/Mika fork" 한 줄을 넣는다. XML은 주석으로, 일반 문서는 파일 끝에 주석으로 넣는다.
+- 고친 파일에는 파일 맨 위에 "Modified by the Jonghakseo/Mika-Kor fork" 한 줄을 넣는다. XML은 주석으로, 일반 문서는 파일 끝에 주석으로 넣는다.
 - 주석을 넣을 수 없는 파일(JSON, 머리말이 있는 지식·스킬 문서)은 파일을 그대로 두고 아래 항목에 경로를 적는다.
 - 새로 만든 파일에는 표시하지 않는다.
 
@@ -370,7 +370,8 @@
 
 ### F1. 업데이트 확인 주소
 
-- 달라진 점: 앱의 저장소·사용 안내·릴리스·피드백(이슈) 주소와 업데이트 확인 주소(GitHub API의 releases/latest)를 원본(wangzan101/Mika)에서 포크(Jonghakseo/Mika)로 바꿨다. 포크 빌드는 서명이 원본과 달라 원본 릴리스의 APK를 설치할 수 없기 때문이다. 다운로드 주소 허용 목록은 업데이트 APK에 대해 포크 릴리스만 받고 원본 릴리스의 APK는 거부한다. 음성 팩 파일은 원본 릴리스에 올라가 있으므로 원본 릴리스와 포크 릴리스를 둘 다 받는다. 경로 비교는 `/Jonghakseo/Mika/releases/download/`처럼 저장소 경로 전체를 포함한다. 미러 주소를 받을 때 감싼 공식 주소도 이 파일에서 다시 확인하도록 했다(전에는 업데이트 APK의 공식 주소를 호출하는 쪽만 확인했다). 그래서 미러가 원본 릴리스의 APK를 감싸도 거부된다.
+- 달라진 점: 앱의 저장소·사용 안내·릴리스·피드백(이슈) 주소와 업데이트 확인 주소(GitHub API의 releases/latest)를 원본(wangzan101/Mika)에서 포크(Jonghakseo/Mika-Kor)로 바꿨다. 포크 빌드는 서명이 원본과 달라 원본 릴리스의 APK를 설치할 수 없기 때문이다. 다운로드 주소 허용 목록은 업데이트 APK에 대해 포크 릴리스만 받고 원본 릴리스의 APK는 거부한다. 음성 팩 파일은 원본 릴리스에 올라가 있으므로 원본 릴리스와 포크 릴리스를 둘 다 받는다. 경로 비교는 `/Jonghakseo/Mika-Kor/releases/download/`처럼 저장소 경로 전체를 포함한다. 미러 주소를 받을 때 감싼 공식 주소도 이 파일에서 다시 확인하도록 했다(전에는 업데이트 APK의 공식 주소를 호출하는 쪽만 확인했다). 그래서 미러가 원본 릴리스의 APK를 감싸도 거부된다.
+- 저장소 이름 변경(2026-12-10): 포크 저장소의 이름을 Mika에서 Mika-Kor로 바꿨다. 앱의 주소와 다운로드 허용 목록, 고친 파일의 수정 표시 문구를 새 이름으로 맞췄다. GitHub는 옛 주소를 새 주소로 넘겨주지만, 앱은 새 이름의 릴리스 주소만 받는다. 이름을 바꾸기 전에 만든 빌드는 옛 이름을 쓰므로, 릴리스를 올린 뒤에는 그 빌드에서 업데이트를 받지 못한다(새 빌드를 직접 설치해야 한다).
 - 그대로인 것: 원본 작성자의 X 계정 링크, 음성 팩 목록(`catalog.json`)의 원본 릴리스 주소, HuggingFace 등 상위 주소 규칙, 문자열 리소스와 문서에 있는 원본 저장소 주소(별 주기 예시, MCP 설치 안내, FAQ).
 - 알려진 한계: 포크에 릴리스가 아직 없으면 releases/latest가 404라서 수동 "업데이트 확인"은 실패로 표시된다. 자동 확인은 조용히 넘어간다. 포크 저장소는 GitHub에서 이슈가 기본으로 꺼져 있어, 앱의 "피드백 보내기"가 쓸모 있으려면 저장소 설정에서 이슈를 켜야 한다. 포크가 릴리스를 올릴 때는 원본과 같은 파일 이름 규칙(Mika-vX.Y.Z.apk 등)과 태그 규칙을 따라야 앱이 알아본다.
 - 바뀐 파일: `app/src/main/java/com/wangzan101/mika/about/MikaLinks.kt`, `app/src/main/java/com/wangzan101/mika/download/DownloadUrls.kt`, `ApkIntegrityTest.kt`, `MikaLinksTest.kt`, `DownloadUrlsTest.kt`

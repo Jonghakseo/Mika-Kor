@@ -1,4 +1,4 @@
-// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.download
 
 import com.wangzan101.mika.about.UpdateMirror
@@ -14,7 +14,7 @@ class DownloadUrlsTest {
 
     /** 和更新原来的规则一模一样:官方附件,或「镜像前缀 + 官方地址」,都得是 .apk。 */
     @Test fun apkRulesUnchanged() {
-        val official = "https://github.com/Jonghakseo/Mika/releases/download/v0.2.0/Mika.apk"
+        val official = "https://github.com/Jonghakseo/Mika-Kor/releases/download/v0.2.0/Mika.apk"
         DownloadUrls.requireTrusted(official, official, mirrors, ".apk")
         DownloadUrls.requireTrusted("https://ghfast.top/$official", official, mirrors, ".apk")
         DownloadUrls.requireTrusted(official.replace(".apk", ".APK"), official.replace(".apk", ".APK"), mirrors, ".apk")
@@ -24,17 +24,17 @@ class DownloadUrlsTest {
             "https://evil.test/$official" to mirrors,
             "https://ghfast.top/$official?x=1" to mirrors,
             "https://user:pass@ghfast.top/$official" to mirrors,
-            "https://ghfast.top/https://github.com/Jonghakseo/Mika/releases/download/v0.2.0/other.apk" to mirrors,
-            "https://ghfast.top/https://github.com/Jonghakseo/Mika/releases/tag/v0.2.0" to mirrors,
+            "https://ghfast.top/https://github.com/Jonghakseo/Mika-Kor/releases/download/v0.2.0/other.apk" to mirrors,
+            "https://ghfast.top/https://github.com/Jonghakseo/Mika-Kor/releases/tag/v0.2.0" to mirrors,
         )) rejects { DownloadUrls.requireTrusted(url, official, allowed, ".apk") }
         for (url in listOf(
-            "http://github.com/Jonghakseo/Mika/releases/download/v0.2.0/Mika.apk",
-            "https://github.com.evil.test/Jonghakseo/Mika/releases/download/v0.2.0/Mika.apk",
+            "http://github.com/Jonghakseo/Mika-Kor/releases/download/v0.2.0/Mika.apk",
+            "https://github.com.evil.test/Jonghakseo/Mika-Kor/releases/download/v0.2.0/Mika.apk",
             "https://github.com/other/Mika/releases/download/v0.2.0/Mika.apk",
-            "https://github.com/Jonghakseo/Mika/releases/download/%2e%2e/%2E%2e/%2e%2e/%2e%2e/other/x.apk",
-            "https://github.com/Jonghakseo/Mika/releases/download/v0.2.0/Mika.zip",
-            "https://user:pass@github.com/Jonghakseo/Mika/releases/download/v0.2.0/Mika.apk",
-            "https://github.com:8443/Jonghakseo/Mika/releases/download/v0.2.0/Mika.apk",
+            "https://github.com/Jonghakseo/Mika-Kor/releases/download/%2e%2e/%2E%2e/%2e%2e/%2e%2e/other/x.apk",
+            "https://github.com/Jonghakseo/Mika-Kor/releases/download/v0.2.0/Mika.zip",
+            "https://user:pass@github.com/Jonghakseo/Mika-Kor/releases/download/v0.2.0/Mika.apk",
+            "https://github.com:8443/Jonghakseo/Mika-Kor/releases/download/v0.2.0/Mika.apk",
             // 语音包的上游主机不能拿来当更新包的官方地址。
             "https://huggingface.co/x/y/resolve/bb53ee204431c90d314c1cc08d28d23e5b7927cc/Mika.apk",
         )) rejects { DownloadUrls.requireTrusted(url, url, mirrors, ".apk") }
@@ -84,14 +84,16 @@ class DownloadUrlsTest {
 
     /** 업데이트 APK는 포크 릴리스만 받는다. 원본 릴리스의 APK는 서명이 달라 설치되지 않으므로 거부한다. */
     @Test fun apkAcceptsForkReleaseOnly() {
-        val fork = "https://github.com/Jonghakseo/Mika/releases/download/v0.2.0/Mika-v0.2.0.apk"
+        val fork = "https://github.com/Jonghakseo/Mika-Kor/releases/download/v0.2.0/Mika-v0.2.0.apk"
         DownloadUrls.requireTrusted(fork, fork, mirrors, ".apk")
         DownloadUrls.requireTrusted("https://ghfast.top/$fork", fork, mirrors, ".apk")
         val upstreamApk = "https://github.com/wangzan101/Mika/releases/download/v0.2.0/Mika-v0.2.0.apk"
         for (url in listOf(
             upstreamApk,
-            "https://github.com/Jonghakseo/Mika-evil/releases/download/v0.2.0/Mika.apk",
-            "https://github.com/Jonghakseo/Mika/releases/tag/v0.2.0/Mika.apk",
+            "https://github.com/Jonghakseo/Mika-Kor-evil/releases/download/v0.2.0/Mika.apk",
+            "https://github.com/Jonghakseo/Mika-Kor/releases/tag/v0.2.0/Mika.apk",
+            // 저장소의 옛 이름(Mika-Kor로 바꾸기 전): GitHub는 넘겨주지만, 앱은 지금 이름의 릴리스만 받는다
+            "https://github.com/Jonghakseo/" + "Mika/releases/download/v0.2.0/Mika.apk",
         )) rejects { DownloadUrls.requireTrusted(url, url, mirrors, ".apk") }
         rejects { DownloadUrls.requireTrusted("https://ghfast.top/$upstreamApk", upstreamApk, mirrors, ".apk") }
     }
@@ -99,14 +101,14 @@ class DownloadUrlsTest {
     /** 음성 팩은 원본 릴리스와 포크 릴리스를 받고, 다른 저장소의 릴리스는 거부한다. */
     @Test fun packAcceptsUpstreamAndForkReleasesOnly() {
         val upstreamPack = "https://github.com/wangzan101/Mika/releases/download/voice-models-v1/sensevoice-small-int8--tokens.txt"
-        val forkPack = "https://github.com/Jonghakseo/Mika/releases/download/voice-models-v1/sensevoice-small-int8--tokens.txt"
+        val forkPack = "https://github.com/Jonghakseo/Mika-Kor/releases/download/voice-models-v1/sensevoice-small-int8--tokens.txt"
         for (r in listOf(upstreamPack, forkPack)) {
             DownloadUrls.requireTrusted(r, r, mirrors, null)
             DownloadUrls.requireTrusted("https://ghfast.top/$r", r, mirrors, null)
         }
         for (url in listOf(
             "https://github.com/someone/Mika/releases/download/voice-models-v1/sensevoice-small-int8--tokens.txt",
-            "https://github.com/Jonghakseo/Mika2/releases/download/voice-models-v1/x",
+            "https://github.com/Jonghakseo/Mika-Kor2/releases/download/voice-models-v1/x",
             "https://github.com/wangzan101/Mika/releases/tag/voice-models-v1",
         )) {
             rejects { DownloadUrls.requireTrusted(url, url, mirrors, null) }

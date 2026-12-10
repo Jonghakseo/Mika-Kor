@@ -1,14 +1,14 @@
-// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.about
 
 import java.net.URLEncoder
 
 /** Mika 对外的地址都在这里:仓库、问题、检查更新用的两个来源。换地址只改这一处。 */
 object MikaLinks {
-    // 포크(Jonghakseo/Mika) 빌드는 서명이 원본과 달라 원본 릴리스의 APK를 설치할 수 없다.
+    // 포크(Jonghakseo/Mika-Kor) 빌드는 서명이 원본과 달라 원본 릴리스의 APK를 설치할 수 없다.
     // 그래서 저장소·피드백·업데이트 확인은 포크 저장소를 가리킨다.
-    const val REPO = "https://github.com/Jonghakseo/Mika"
-    const val REPO_LABEL = "github.com/Jonghakseo/Mika"
+    const val REPO = "https://github.com/Jonghakseo/Mika-Kor"
+    const val REPO_LABEL = "github.com/Jonghakseo/Mika-Kor"
     const val README = "$REPO#readme"
     const val RELEASES = "$REPO/releases"
     const val NEW_ISSUE = "$REPO/issues/new"
@@ -18,7 +18,7 @@ object MikaLinks {
     const val X = "https://x.com/wangzan101"
     const val X_HANDLE = "@wangzan101"
     /** 检查更新只问 GitHub 发布页(不登录,每小时有次数限制)。 */
-    const val LATEST_RELEASE_API = "https://api.github.com/repos/Jonghakseo/Mika/releases/latest"
+    const val LATEST_RELEASE_API = "https://api.github.com/repos/Jonghakseo/Mika-Kor/releases/latest"
 
     /** 反馈时预先填进问题模板的设备与版本信息。 */
     data class Device(
