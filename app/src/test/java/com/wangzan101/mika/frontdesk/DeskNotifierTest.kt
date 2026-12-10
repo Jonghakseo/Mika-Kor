@@ -2,6 +2,8 @@ package com.wangzan101.mika.frontdesk
 
 import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.core.agent.GeneratedPhoto
+import com.wangzan101.mika.core.agent.GeneratedVideo
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.miniapp.MiniAppMark
 import com.wangzan101.mika.core.frontdesk.ActionKind
@@ -150,5 +152,18 @@ class DeskNotifierTest {
         store.append("c1", Turn("帮我做个记账的小应用", "做好了", "succeeded", miniapps = marks))
         DeskNotifier(store) { }.record("p", DeskReport(DeskEvent.Succeeded("c1", "做好了"), "做记账小应用"))
         assertEquals(marks, store.turns("p").last().miniapps)
+    }
+
+    // 汇报行带上这件任务这一轮生成的图和视频(照片格子、视频卡片),记在汇报那一轮里:任务之后被续聊、生成了新图,旧汇报也不变
+    @Test fun reportRowCarriesTheTasksPhotosAndVideos() = runBlocking {
+        val store = ConversationStore(tmp.newFolder())
+        val photos = listOf(GeneratedPhoto("/workspace/out/image/poster.png", 1024, 1536))
+        val videos = listOf(GeneratedVideo("/workspace/out/video/clip.mp4", 5000))
+        store.append("c1", Turn("画张海报再做段视频", "做好了", "succeeded", photos = photos, videos = videos))
+        DeskNotifier(store) { }.record("p", DeskReport(DeskEvent.Succeeded("c1", "做好了"), "做海报"))
+        store.append("c1", Turn("再画一张", "又画了一张", "succeeded", photos = listOf(GeneratedPhoto("/workspace/out/image/new.png"))))
+        val report = store.turns("p").last()
+        assertEquals(photos, report.photos)
+        assertEquals(videos, report.videos)
     }
 }

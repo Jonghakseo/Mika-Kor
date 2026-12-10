@@ -5,14 +5,18 @@
 两件事共用前台和「听 → 想 → 说」的语音链路,但对面不同:语音通话是用户本人在 App 里和 Mika 说话;AI 电话是 Mika 替用户接打真实电话,对面是第三方。
 
 - **语音通话**(`app/voicecall/`):`VoiceCallSession` 编排一次通话(音频焦点、开麦、播放、插话打断),`VoiceCallService` 是麦克风型前台服务,同一时刻只托管一通。通话里模型调的是前台工具,经 `VoiceDeskBridge` 交给前台:派单马上回结果,任务在后台跑,通话不等;前台的汇报排在当前这句后面说,用户插话只打断正在说的话,不碰后台任务。
-- **两种通话方式**:标准(`app/voice/cascade/`,`CascadeEngine` 按语音目录的选择拼出识别、聊天、合成三段;手机自带识别听不到通话音频,所以只用服务商的识别模型)和实时(`CallRealtimeProvider`,服务商的实时语音会话)。
+- **两种通话方式**:标准(`app/voice/cascade/`,`CascadeEngine` 按语音目录的选择拼出识别、聊天、合成三段;手机自带识别听不到通话音频,所以用服务商的识别模型,或一次出整句的本机语音包——`OnDeviceCatalog.callCapable` 按模型族认,SenseVoice、Dolphin 能用,Whisper 这类逐字生成的太慢不用;本机语音包是链头时,语音输入选的云端识别接在后面,本机一句超过 2.5 秒(`SttSelectionController.CALL_ON_DEVICE_BUDGET_MS`)或加载失败就这句改走云端)和实时(`CallRealtimeProvider`,服务商的实时语音会话)。
+- **标准通话打运营商电话的回声**:线路会把 Mika 自己的声音晚一点传回来。`CascadeVoiceSession` 按送出时长估的「还在出声」(`audibleUntil`)早于真实播放(桥接队列、管道、播放轨都在排),所以桥接(`CallPcmBridge`)在还有声音没播完时每 100ms 按助手回报的播放头把剩余时长报给会话(`playbackPending`,清空或重建过的那段不采信)。判断输入时再加 600ms 回声尾巴(移动网络往返延迟的量级),这段里按「Mika 还在说」处理;打断、收尾等待和开场白不加尾巴。插话打断照用户设置。电话下行录音比手机麦克风小,开口门槛按电话电平放低(`CascadeEngine.PHONE_LEVELS`,底噪很低的线路也认得出轻声的后半句;一句里按这句自己的响度跟踪,降到它的 5% 以下才算静音),所以回声尾巴之后再有 1.5 秒(`PHONE_STRICT_TAIL_MS`)只认更响、更长的声音。电话里对方说完 0.7 秒就算一句(设置里更短照用户的)。
+- **标准电话的出声和思考**:朗读服务支持流式 PCM、语速是默认时,一句回复的第一块边合成边播,后面几块在后台先合成(`CascadeVoiceSession.speakStream`、`prepareSpeech`);开场白在拿静音、开音频的同时就开始合成。电话里的思考档位压到 low 以下(`phoneEffortCap`,模型仍是「通话方式 › 想」选的那个)。
 - **AI 电话的入口**(`core/calls/PhoneCallsCapability.kt`):任务里的 `phone_call_state`、`phone_call_dial`、`phone_call_answer`、`phone_call_hangup`、`phone_call_takeover`;只拨用户明确要求的号码,结果不明时先查状态、不重拨。安卓实现是 `app/calls/AndroidPhoneCallPort.kt`。
 - **通话运行时**(`app/calls/CallRuntime.kt`):同一时刻只有一次 AI 通话;运营商通话本身仍归系统拨号器,Mika 经 `MikaInCallService` 拿通话状态和音频。来电待命是前台服务 `CallStandbyService`,开了自动接听时接起来电。
-- **手机通话音频的两种走法**(`app/cap/phone/shell/ShellCallAudio.kt`,内置助手里跑):直连(`USAGE_VOICE_COMMUNICATION` 指定电话上行设备)和重定向(安卓 13 起的 PSTN 通话转接)。设置里选的那种先试,走不通(上行路由不上、开场写入被系统作废等)时同一次接通里接着试另一种(`ShellCallAudio.candidates`),两种都失败才把通话交还系统,报错里两种各带一句和当时的收发设备。准备清单的「就绪」也按「两种里有一种给得出」算。
+- **手机通话音频的两种走法**(`app/cap/phone/shell/ShellCallAudio.kt`,内置助手里跑):直连(`USAGE_VOICE_COMMUNICATION` 指定电话上行设备)和重定向(安卓 13 起的 PSTN 通话转接)。设置里选的那种先试,走不通(上行路由不上、开场写入被系统作废等)时同一次接通里接着试另一种(`ShellCallAudio.candidates`),两种都失败才把通话交还系统,报错里两种各带一句和当时的收发设备。准备清单的「就绪」也按「两种里有一种给得出」算。接通后下行录音一直没声音(有的机型录音会悄悄停在静音上),助手重建录音,一通电话最多 4 次(`CaptureLivenessPolicy`);播放端的重建仍有次数上限,用完照旧交还系统。
+- **AI 通话时静音手机麦克风**:通用做法是请 Telecom 静音手机麦克风,免得手机周围的声音进上行,助手全程核对静音还在。有的机型静音会把整条上行静掉,连注入的 AI 音频也发不出去,这些机型登记在 `VendorFamily.callMuteSilencesInjectedUplink`(目前只有华为系 EMUI / HarmonyOS),App(`TelecomMuteLease`)和助手(`ShellCallAudio`)按同一判断不静音、不核对静音;代价是手机周围的声音对方可能听到。荣耀 MagicOS 待真机确认。
 - **通话音频被占**(`app/calls/CallAudioConflicts.kt`):手机自带的通话自动录音、AI 通话助手会先占住通话音频(安卓同一时刻一般只让一方录通话),Mika 只通一个方向,自己又读不到是谁占着。
   所以只提示用户关掉:「手机通话音频」页常驻一句;通话记录疑似单向(音频桥中途断了记成 `CallRecord.audioFailed`,或 `audioReport` 里 Mika 说了话却没检测到对方说话、Mika 的声音电话一个字节没收)时在结果下面说一句;`mika_call_state` 在音频还没确认时多带一条提示(字段 audio_conflict_hint)。
   按 `Build.MANUFACTURER`/`BRAND` 认出小米、红米、POCO 时再点名系统电话里的「通话录音」自动录音和「小爱通话」,认不出的只给通用说法。
 - **电话里的前台**(`app/calls/PhoneDesk.kt`):只有 `ask_owner`(请示主人),没有派活、取消和查询;问题写进这通电话所属的对话,同时发一条能直接回复的通知(`OwnerQuestions`),先到的回答算数。主人的回复和任务状态只交给模型转述,不原样念给对方。
+- **通话模板**(`app/calls/templates/CallTemplateStore.kt`,页面 `CallTemplatesScreen`):用户把常打的那类电话各存一份任务,可带类别(core 的 `PhoneCallScene`,英文 id)和预存号码,和通话交代一样加密存在本机;没有内置模板。外拨页目标下面一行选模板,任务填进目标再改;号码旁可从系统联系人选择器选号码(不要通讯录权限)。Agent 那边,用户存了模板时拨号工具的说明里列出来(`PhoneCallsCapability.templatesSection`),一个都没有就不出这一段;拨号任务的 `scene` 只认 `PhoneCallScene` 里的 id。带类别的任务在通话提示词里多一行「这类电话对方常问什么」(`CallScenes`,中英两份),不改授权边界。
 - **设置与记录**:「AI 接打电话」的页面在 `app/calls/ui/`(号码规则、通话说明、声音、录音);通话记录和可选的录音只存在本机(`CallHistory`、`CallRecorder`)。
 - **给用户看的电话提示**(`app/calls/CallMsg.kt`):反馈、失败和结束原因都是码加参数(`CallText`),界面按码取当前语言;通话记录里存的就是这个结构,不存某种语言的文案。
   `CallMsg` 每一项带中文原文(交给模型的工具结果、日志用它,也给只存了中文原文的旧记录认码)和界面资源;项名存进通话记录,不改名,新说法加新的一项。

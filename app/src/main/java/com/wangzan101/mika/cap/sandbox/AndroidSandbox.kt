@@ -349,9 +349,9 @@ class AndroidSandbox internal constructor(
 
     override val files: WorkspaceFileGate get() = dirs.gate
 
-    // 只有写(调用方持有 SandboxTree 的许可)才建工作区目录:读和查路径不持有许可,建了会和重置的删除撞上
+    // 工作区目录不在这里建:关口的新建/写入路径自己会建根目录(调用方那时持有 SandboxTree 的许可),读和查路径不建
     override fun hostRoot(workspace: String, normalized: String, forWrite: Boolean): Pair<File, String>? = when {
-        SandboxPaths.isWritable(normalized) -> dir(workspace).also { if (forWrite) it.mkdirs() } to normalized.removePrefix(SandboxPaths.WORKSPACE).trimStart('/')
+        SandboxPaths.isWritable(normalized) -> dir(workspace) to normalized.removePrefix(SandboxPaths.WORKSPACE).trimStart('/')
         forWrite -> null
         else -> dirs.skills to normalized.removePrefix(SandboxPaths.SKILLS).trimStart('/')
     }

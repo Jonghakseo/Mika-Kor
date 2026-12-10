@@ -58,6 +58,8 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
     if (!sameActiveMuteTarget(w, target) || target.suppressed || shell !== helper) {
         throw CallProblem(CallMsg.STATE_CHANGED_NO_AUDIO())
     }
+    // 开场白趁拿静音、开音频这段时间先合成好,接通后不必再等朗读模型。
+    if (greeting.isNotBlank()) session.prepareSpeech(greeting)
     w.mediaStage = MediaStage.MUTE_ACQUIRE
     val mute = acquireTelecomMute(w, target, helper)
     if (!sameActiveMuteTarget(w, target) || target.suppressed || shell !== helper ||
@@ -209,6 +211,16 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
                                 } else 0L
                             }
                         },
+                        playedFramesInEpoch = { epoch ->
+                            withContext(Dispatchers.IO) {
+                                val stats = runCatching { helper.callAudioStats(w.audioOwner) }.getOrNull()
+                                if (stats?.getBoolean("upPlaybackHeadFresh") == true && stats.getBoolean("upPlaybackRouteReady") &&
+                                    stats.getLong("upPlaybackEpoch", -1L) == epoch) {
+                                    (stats.getLong("upPlaybackHeadFrames") - stats.getLong("upPlaybackPrimeFrames"))
+                                        .coerceIn(0L, stats.getLong("upPlaybackEpochDataBytes") / 2L)
+                                } else null
+                            }
+                        },
                         awaitFarewellDrain = { fence ->
                             if (!sameActiveMuteTarget(w, target) || target.suppressed || work !== w) false
                             else awaitFarewellPlayback(helper, w, fence)
@@ -278,8 +290,9 @@ internal suspend fun CallRuntime.awaitFarewellPlayback(helper: IMikaShell, w: Wo
 }
 
 internal fun CallRuntime.appendTranscript(lines: MutableList<CallTranscriptLine>, role: String, text: String): Boolean {
-    val line = CallTranscriptLine(role, text.trim().take(CallHistory.MAX_LINE_LENGTH))
-    if (line.text.isEmpty() || lines.lastOrNull() == line) return false
+    val line = CallTranscriptLine(role, text.trim().take(CallHistory.MAX_LINE_LENGTH), System.currentTimeMillis())
+    val last = lines.lastOrNull()
+    if (line.text.isEmpty() || last != null && last.role == line.role && last.text == line.text) return false
     if (lines.size >= CallHistory.MAX_LINES) lines.removeAt(0)
     lines.add(line)
     return true

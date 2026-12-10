@@ -17,7 +17,12 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 @Serializable
-data class CallTranscriptLine(val role: String, val text: String) {
+data class CallTranscriptLine(
+    val role: String,
+    val text: String,
+    /** 这句记下的时刻(墙钟毫秒);旧记录没有这一项,是 0,不显示时间。 */
+    val atMs: Long = 0L,
+) {
     override fun toString(): String = "CallTranscriptLine(role=$role)"
 
     companion object {

@@ -20,6 +20,7 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import android.system.StructPollfd
+import com.wangzan101.mika.core.device.DeviceProfile
 import java.io.FileDescriptor
 import java.lang.reflect.InvocationTargetException
 import kotlin.math.abs
@@ -135,23 +136,33 @@ internal class ShellCallAudio(private val context: Context) {
                 check(built.playState == AudioTrack.PLAYSTATE_PLAYING) { "Uplink did not start." }
                 built
             }
-            if (backend == DIRECT) {
-                record = recordBuilder().setAudioSource(MediaRecorder.AudioSource.VOICE_DOWNLINK).build()
-            } else {
-                // Explicitly attribute the builders to shell. The framework convenience
-                // helpers create context-free builders, whose attribution depends on bootstrap.
-                record = RedirectApi().record(recordBuilder())
+            // 下行录音同一份规格:开场建一次,录音只收到线路底噪时重建也用它(见 checkCaptureHealth);出来的都没开始录。
+            val recordFactory: () -> AudioRecord = {
+                val built = if (backend == DIRECT) {
+                    recordBuilder().setAudioSource(MediaRecorder.AudioSource.VOICE_DOWNLINK).build()
+                } else {
+                    // Explicitly attribute the builders to shell. The framework convenience
+                    // helpers create context-free builders, whose attribution depends on bootstrap.
+                    RedirectApi().record(recordBuilder())
+                }
+                try {
+                    check(built.state == AudioRecord.STATE_INITIALIZED) { "Downlink audio could not be initialized." }
+                    check(built.audioSource == MediaRecorder.AudioSource.VOICE_DOWNLINK) {
+                        "The recorder is not using the cellular downlink source."
+                    }
+                } catch (e: Exception) {
+                    runCatching { built.release() }
+                    throw e
+                }
+                built
             }
+            record = recordFactory()
             track = trackFactory()
-            check(record.state == AudioRecord.STATE_INITIALIZED) { "Downlink audio could not be initialized." }
-            check(record.audioSource == MediaRecorder.AudioSource.VOICE_DOWNLINK) {
-                "The recorder is not using the cellular downlink source."
-            }
             fromCall = ParcelFileDescriptor.createPipe()
             toCall = ParcelFileDescriptor.createPipe()
             nonBlocking(fromCall[1].fileDescriptor)
             nonBlocking(toCall[0].fileDescriptor)
-            val created = Session(owner, backend, record, track, trackFactory, fromCall[1], toCall[0])
+            val created = Session(owner, backend, record, recordFactory, track, trackFactory, fromCall[1], toCall[0])
             session = created
             owner.linkToDeath(created.death, 0)
             check(inPstnCall() && owner.isBinderAlive) { "Cellular call or its owner ended." }
@@ -406,12 +417,62 @@ internal class ShellCallAudio(private val context: Context) {
         }
     }
 
+    /**
+     * 下行录音活没活着。有的机型(华为、荣耀上见过)接通后给的 VOICE_DOWNLINK 录音只出线路底噪(峰值几个 LSB),
+     * 对方说什么都录不到,重建一次录音就好。开录后 [firstDeadMs] 内、之后每 [deadMs] 内一直没有高过底噪的声音
+     * (对方说话、呼吸、Mika 自己的回声都会高过它)就重建,每通最多 [maxRebuilds] 次;
+     * 线路本来就安静时重建只花几十毫秒,不丢东西。Session 在 I/O 锁里串行调用。
+     */
+    internal class CaptureLivenessPolicy(
+        private val loudPeak: Int = CAPTURE_LOUD_PEAK,
+        private val deadMs: Long = CAPTURE_DEAD_MS,
+        private val maxRebuilds: Int = MAX_CAPTURE_REBUILDS,
+        private val firstDeadMs: Long = CAPTURE_FIRST_DEAD_MS,
+    ) {
+        var rebuilds = 0
+            private set
+        /** 上次有声音(或重建)以来最响的一下,即线路底噪的峰值。 */
+        var quietPeak = 0
+            private set
+        private var quietSinceMs = -1L
+        private var awaitingAlive = false
+
+        /** 记一帧的峰值;重建后头一次听到高过底噪的声音时返回 true(只一次)。 */
+        fun observe(peak: Int, atMs: Long): Boolean {
+            if (quietSinceMs < 0L) quietSinceMs = atMs
+            if (peak < loudPeak) {
+                quietPeak = maxOf(quietPeak, peak)
+                return false
+            }
+            quietSinceMs = atMs
+            quietPeak = 0
+            val first = awaitingAlive
+            awaitingAlive = false
+            return first
+        }
+
+        fun quietMs(nowMs: Long): Long = if (quietSinceMs < 0L) 0L else (nowMs - quietSinceMs).coerceAtLeast(0L)
+
+        /** 该重建了:记一次并重新计时。次数用尽后一直为 false,录音照旧用着。 */
+        fun shouldRebuild(nowMs: Long): Boolean {
+            val window = if (rebuilds == 0) firstDeadMs else deadMs
+            if (rebuilds >= maxRebuilds || quietSinceMs < 0L || nowMs - quietSinceMs < window) return false
+            rebuilds++
+            quietSinceMs = nowMs
+            quietPeak = 0
+            awaitingAlive = true
+            return true
+        }
+    }
+
     internal enum class UplinkFlushStage { NONE, DRAIN, PAUSE, FLUSH, PLAY, PRIME, DONE }
 
     private inner class Session(
         val owner: IBinder,
         private val backend: Int,
-        private val record: AudioRecord,
+        private var record: AudioRecord,
+        /** 重建下行录音用:按开场同一份规格建一个还没开始录的新录音。 */
+        private val recordFactory: () -> AudioRecord,
         private var track: AudioTrack,
         /** 重建假死 track 用:按开场同一份规格建一块已开始播放的新 track。 */
         private val trackFactory: () -> AudioTrack,
@@ -422,6 +483,7 @@ internal class ShellCallAudio(private val context: Context) {
         private val playbackDiagnostics = PlaybackDiagnostics()
         private val rebuildPolicy = PlaybackRebuildPolicy()
         private val captureSilence = CaptureSilenceDiagnostics()
+        private val captureLiveness = CaptureLivenessPolicy()
         private var closed = false
         private var downBytes = 0L
         private var upBytes = 0L
@@ -449,10 +511,13 @@ internal class ShellCallAudio(private val context: Context) {
             ", capture device ${it.deviceRate}Hz/${it.deviceChannels}ch"
         } ?: "")
 
+        /** 手机麦克风仍按要求静音着;静音会连注入上行一起静掉的机型不静音,不查(见 VendorFamily.callMuteSilencesInjectedUplink)。 */
+        private fun handsetMicMuteHeld(): Boolean = !MUTE_SILENCES_UPLINK || manager.isMicrophoneMute
+
         fun requireCallMicrophoneMute() {
             // Telecom owns this state. AudioManager writes race its authoritative state,
             // and could re-mute after the user has explicitly taken control.
-            check(manager.isMicrophoneMute) { "Telecom has not muted the handset microphone." }
+            check(handsetMicMuteHeld()) { "Telecom has not muted the handset microphone." }
         }
 
         fun establishRoute() {
@@ -482,7 +547,7 @@ internal class ShellCallAudio(private val context: Context) {
                 ensureActive = {
                     if (startupGuard != null) startupGuard() else {
                         check(!closed && owner.isBinderAlive && inPstnCall()) { "Cellular call or its owner ended." }
-                        check(manager.isMicrophoneMute) { "Handset microphone was unmuted." }
+                        check(handsetMicMuteHeld()) { "Handset microphone was unmuted." }
                         updateRoutes()
                     }
                 },
@@ -534,9 +599,10 @@ internal class ShellCallAudio(private val context: Context) {
                             if (closed) return@Thread
                             if (now - checkedAt >= DEVICE_CHECK_MS) {
                                 check(inPstnCall()) { "Cellular audio mode ended." }
-                                check(manager.isMicrophoneMute) { "Handset microphone was unmuted." }
+                                check(handsetMicMuteHeld()) { "Handset microphone was unmuted." }
                                 updateRoutes()
                                 checkPlaybackHealth(now)
+                                checkCaptureHealth(now)
                                 checkedAt = now
                             }
                             pump(now)
@@ -560,7 +626,9 @@ internal class ShellCallAudio(private val context: Context) {
                 val count = record.read(downBuffer, 0, downBuffer.size, AudioRecord.READ_NON_BLOCKING)
                 check(count >= 0) { "Downlink read failed ($count)." }
                 if (count > 0) {
-                    downPeak = maxOf(downPeak, pcmPeak(downBuffer, count))
+                    val peak = pcmPeak(downBuffer, count)
+                    downPeak = maxOf(downPeak, peak)
+                    captureLiveness.observe(peak, now)
                     downOffset = 0
                     downSize = count
                 }
@@ -637,7 +705,14 @@ internal class ShellCallAudio(private val context: Context) {
                     flushStage = UplinkFlushStage.PLAY
                     track.play()
                     flushStage = UplinkFlushStage.PRIME
-                    primePlayback()
+                    try {
+                        primePlayback()
+                    } catch (e: Exception) {
+                        // 冲刷后播放轨起不来:和假死一样重建,重建次数照旧受 rebuildPolicy 限制,用尽才交还系统
+                        val now = SystemClock.elapsedRealtime()
+                        if (!rebuildPolicy.allow(now)) throw e
+                        rebuildPlayback(now)
+                    }
                     flushStage = UplinkFlushStage.DONE
                 } finally {
                     playbackDiagnostics.recordFlush(SystemClock.elapsedRealtime() - started)
@@ -668,6 +743,19 @@ internal class ShellCallAudio(private val context: Context) {
             if (!dead || rebuildPolicy.throttled(now)) return
             check(rebuildPolicy.allow(now)) { "Uplink playback stopped accepting audio." }
             rebuildPlayback(now)
+        }
+
+        /** 下行录音只收到线路底噪时重建它(见 [CaptureLivenessPolicy]);重建后起不来就照常抛错交还系统。 */
+        private fun checkCaptureHealth(now: Long) {
+            if (!captureLiveness.shouldRebuild(now)) return
+            runCatching { record.stop() }
+            runCatching { record.release() }
+            downOffset = 0
+            downSize = 0
+            record = recordFactory()
+            record.startRecording()
+            check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "Downlink did not restart." }
+            rxDevice = record.routedDevice?.type ?: -1
         }
 
         private fun rebuildPlayback(now: Long) {
@@ -717,6 +805,9 @@ internal class ShellCallAudio(private val context: Context) {
                 putLong("upPlaybackRebuilds", playbackDiagnostics.rebuildCount)
                 putLong("upRebuildDroppedBytes", playbackDiagnostics.rebuildDroppedBytes)
                 putInt("downPeak", downPeak)
+                putInt("captureRebuilds", captureLiveness.rebuilds)
+                putLong("captureQuietMs", captureLiveness.quietMs(now))
+                putInt("captureNoisePeak", captureLiveness.quietPeak)
                 putInt("rxDevice", rxDevice)
                 putInt("txDevice", txDevice)
                 val config = recordingDiagnostics
@@ -816,8 +907,19 @@ internal class ShellCallAudio(private val context: Context) {
         private const val PLAY_RATE = 24000
         private const val DEVICE_CHECK_MS = 100L
         private const val ROUTE_TIMEOUT_MS = 700L
+        /** App 进程按同一份 Build 判断,两边一致:这些机型 App 不请求静音,这里也不要求静音。 */
+        private val MUTE_SILENCES_UPLINK: Boolean by lazy {
+            DeviceProfile.family(Build.MANUFACTURER, Build.BRAND, Build.PRODUCT).callMuteSilencesInjectedUplink
+        }
         private const val MAX_CAPTURE_STALL_MS = 500L
         private const val MAX_CAPTURE_SILENCED_MS = 2_000L
+        /** 线路底噪的峰值只有几个 LSB,对方小声说话也有几百:高过这个就算有声音。 */
+        internal const val CAPTURE_LOUD_PEAK = 24
+        /** 开录后这么久一直只有底噪就重建(活着的下行连开场白的回声都会录到,2 秒纯底噪多半是死的)。 */
+        internal const val CAPTURE_FIRST_DEAD_MS = 2_000L
+        /** 之后每这么久只有底噪再重建一次。 */
+        internal const val CAPTURE_DEAD_MS = 5_000L
+        internal const val MAX_CAPTURE_REBUILDS = 4
         private const val MAX_CAPTURE_SILENCE_POLL_GAP_MS = DEVICE_CHECK_MS * 3
         private const val MAX_UPLINK_WRITE_STALL_MS = 1_500L
         private const val MAX_FLUSH_BYTES = 256 * 1024

@@ -395,9 +395,11 @@ internal class DeskChatOps(
             kept()
             withContext(NonCancellable) {
                 val output = taskOutput(taskId)
-                update(runId) { it.copy(deskReply = text, status = ExchangeStatus.Done(text, null), files = output.files, miniapps = output.miniapps) }
+                update(runId) { it.copy(deskReply = text, status = ExchangeStatus.Done(text, null), files = output.files, miniapps = output.miniapps,
+                    photos = output.photos, videos = output.videos) }
                 autoRead(runId)
-                persist(Turn("", text, DeskTurn.REPORT_STATUS, runId = runId, atMs = startedAt, deskTasks = tasks, miniapps = output.miniapps), output.files)
+                persist(Turn("", text, DeskTurn.REPORT_STATUS, runId = runId, atMs = startedAt, deskTasks = tasks, miniapps = output.miniapps,
+                    photos = output.photos, videos = output.videos), output.files)
             }
             true
         }
@@ -415,10 +417,13 @@ internal class DeskChatOps(
         }
         autoRead(runId)
         withContext(NonCancellable) {
-            // 文件卡片、小应用卡片后补:读子会话要走 IO,不能挡在结果原文前面,也不随停止丢掉
+            // 文件卡片、小应用卡片、照片和视频后补:读子会话要走 IO,不能挡在结果原文前面,也不随停止丢掉
             val output = taskOutput(taskId)
-            if (output.files.isNotEmpty() || output.miniapps.isNotEmpty()) update(runId) { it.copy(files = output.files, miniapps = output.miniapps) }
-            persist(Turn("", text, DeskTurn.REPORT_STATUS, runId = runId, atMs = at, deskTasks = listOf(taskId), miniapps = output.miniapps), output.files)
+            if (output != TaskOutput()) update(runId) {
+                it.copy(files = output.files, miniapps = output.miniapps, photos = output.photos, videos = output.videos)
+            }
+            persist(Turn("", text, DeskTurn.REPORT_STATUS, runId = runId, atMs = at, deskTasks = listOf(taskId), miniapps = output.miniapps,
+                photos = output.photos, videos = output.videos), output.files)
         }
         return true
     }

@@ -61,6 +61,7 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
     updateAvailable: Boolean = false, focusRequest: Int = 0, onOpenVoiceCatalog: () -> Unit = {},
     openStandbyChecklist: Boolean = false, onStandbyChecklistOpened: () -> Unit = {}) {
     var instructionsOpen by rememberSaveable { mutableStateOf(false) }
+    var templatesOpen by rememberSaveable { mutableStateOf(false) }
     var voiceProfilesOpen by rememberSaveable { mutableStateOf(false) }
     var handledFocusRequest by rememberSaveable { mutableIntStateOf(0) }
     val workspaceState = rememberSaveableStateHolder()
@@ -68,6 +69,7 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
     LaunchedEffect(focusRequest) {
         if (focusRequest > 0 && focusRequest != handledFocusRequest) {
             instructionsOpen = false
+            templatesOpen = false
             voiceProfilesOpen = false
             handledFocusRequest = focusRequest
         }
@@ -76,19 +78,22 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
     LaunchedEffect(openStandbyChecklist) {
         if (openStandbyChecklist) {
             instructionsOpen = false
+            templatesOpen = false
             voiceProfilesOpen = false
         }
     }
     // 这里的子页都不是导航路由,系统返回键要先关子页,不能直接退出整个电话页
-    BackHandler(enabled = voiceProfilesOpen || instructionsOpen) {
+    BackHandler(enabled = voiceProfilesOpen || instructionsOpen || templatesOpen) {
         voiceProfilesOpen = false
         instructionsOpen = false
+        templatesOpen = false
     }
     // 电话几页用简约列表:浅灰页面、纯白分组、图标不垫底块
     val subPage = when {
         voiceProfilesOpen && runtime.realtimeMigrated -> 1
         voiceProfilesOpen -> 2
         instructionsOpen -> 3
+        templatesOpen -> 4
         else -> 0
     }
     PlainListTheme {
@@ -100,9 +105,10 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
                 )
                 2 -> CallVoiceProfilesScreen(runtime) { voiceProfilesOpen = false }
                 3 -> CallInstructionsScreen(runtime.instructions) { instructionsOpen = false }
+                4 -> CallTemplatesScreen(runtime.templates) { templatesOpen = false }
                 else -> workspaceState.SaveableStateProvider("call-workspace") {
                     CallSettingsWorkspace(runtime, taskDraft, onBack, onInstructions ?: { instructionsOpen = true },
-                        { voiceProfilesOpen = true }, standalone, onHelperSetup, onAbout, updateAvailable, focusRequest, initialHistoryCallId,
+                        { voiceProfilesOpen = true }, { templatesOpen = true }, standalone, onHelperSetup, onAbout, updateAvailable, focusRequest, initialHistoryCallId,
                         openStandbyChecklist, onStandbyChecklistOpened)
                 }
             }
@@ -113,7 +119,7 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
 @Composable
 private fun CallSettingsWorkspace(
     runtime: CallRuntime, taskDraft: CallTaskDraft,
-    onBack: () -> Unit, onInstructions: () -> Unit, onVoiceProfiles: () -> Unit,
+    onBack: () -> Unit, onInstructions: () -> Unit, onVoiceProfiles: () -> Unit, onTemplates: () -> Unit,
     standalone: Boolean, onHelperSetup: () -> Unit, onAbout: () -> Unit, updateAvailable: Boolean,
     focusRequest: Int,
     initialHistoryCallId: String?,
@@ -384,6 +390,7 @@ private fun CallSettingsWorkspace(
                                     runtime.queueLockedDial(submission.number, simId = submission.simId, task = submission.brief)
                                 }
                             },
+                            templates = runtime.templates, onTemplates = onTemplates,
                             )
                         }
                         CallWorkspaceTab.History -> {

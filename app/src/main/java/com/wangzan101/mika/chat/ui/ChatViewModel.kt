@@ -248,15 +248,15 @@ class ChatViewModel(
         scope.launch { playAudio(id, path) }
     }
 
-    /** 用系统播放器打开这一轮生成的一段视频;没有对话编号时不做。 */
-    fun playVideo(path: String) {
-        val id = _ui.value.conversationId ?: return
-        scope.launch { playVideo(id, path) }
+    /** 用系统播放器打开这一轮生成的一段视频;文件在 [owner] 那条对话(前台汇报时是任务子会话)的工作区,null 为当前对话。 */
+    fun playVideo(path: String, owner: String? = null) {
+        val id = owner ?: _ui.value.conversationId ?: return
+        scope.launch { playVideo.invoke(id, path) }
     }
 
     /** 视频卡片的封面(首帧);取不到返回 null。 */
-    suspend fun loadVideoPoster(path: String): android.graphics.Bitmap? {
-        val id = _ui.value.conversationId ?: return null
+    suspend fun loadVideoPoster(path: String, owner: String? = null): android.graphics.Bitmap? {
+        val id = owner ?: _ui.value.conversationId ?: return null
         return videoPosterLoader(id, path)
     }
 

@@ -170,7 +170,6 @@ object Attachments {
 
     private suspend fun copyOne(workspace: File, gate: WorkspaceFileGate, base: String, room: () -> AttachmentFailureReason?,
         open: () -> InputStream, maxFileBytes: Long = MAX_BYTES): GatedFile {
-        workspace.mkdirs()
         val (_, g) = gate.createNumbered(workspace, INBOX, base, max = 1000)
         var size = 0L
         try {

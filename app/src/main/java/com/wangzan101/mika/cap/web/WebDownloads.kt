@@ -311,7 +311,6 @@ class WebDownloads(
         if (files >= maxFiles) return failedEntry(name, mime, DOWNLOAD_LIMIT)
         // 关口拒绝(downloads/ 被换成链接等)或建不了:记 unsafe_path
         val opened = try {
-            workspaceDir.mkdirs()
             gate.createNumbered(workspaceDir, DIR, name, MAX_SAME_NAME)
         } catch (e: SandboxError) {
             null

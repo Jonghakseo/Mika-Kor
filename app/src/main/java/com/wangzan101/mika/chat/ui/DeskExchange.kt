@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
  */
 internal fun LazyListScope.deskExchange(
     index: Int, ex: Exchange, conversationId: String?, reduceMotion: Boolean, highlightKey: String?,
-    joinedAbove: Boolean = false, joinedBelow: Boolean = false,
+    joinedAbove: Boolean, joinedBelow: Boolean, vm: ChatViewModel,
 ) {
     if (ex.goal.isNotEmpty()) item("u$index") {
         JumpHighlight(highlightKey == "u$index", reduceMotion) {
@@ -56,6 +56,15 @@ internal fun LazyListScope.deskExchange(
     }
     // 汇报那一行带着后台任务导出的文件(存到「下载/Mika」的),和任务卡片下面一样出文件卡片
     // 汇报那一行带着后台任务建的、写进的小应用：和任务卡片下面一样出小应用卡片和「已记进… · 撤销」
+    // 汇报那一行带着后台任务这一轮生成的图和视频(记在汇报那一轮里):和普通一轮一样出照片格子、视频卡片;
+    // 文件在任务子会话的工作区里,按它去读;回话正文里已经引用了的(上面已画出)不再画一遍
+    val owner = ex.deskRef ?: conversationId
+    val photos = ex.deskPhotos
+    val videos = ex.deskVideos
+    if (photos.isNotEmpty()) item("p$index") {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { GeneratedPhotos(photos, owner, 292.dp) }
+    }
+    if (videos.isNotEmpty()) item("vi$index") { GeneratedVideoCards(videos, vm, owner) }
     if (ex.miniapps.isNotEmpty()) item("ma$index") { com.wangzan101.mika.miniapp.ui.MiniAppCards(ex.miniapps) }
     if (ex.files.isNotEmpty()) item("f$index") {
         JumpHighlight(highlightKey == "f$index", reduceMotion) { FileCards(ex.files) }
@@ -133,4 +142,16 @@ private fun ThinkingDots(reduceMotion: Boolean) {
             )
         }
     }
+}
+
+/** 前台那一行下面画的图、视频:这一轮记着的,去掉回话正文里已经以 `/workspace/...` 引用过的(那些已在回话下面画出)。 */
+internal val Exchange.deskPhotos: List<com.wangzan101.mika.core.agent.GeneratedPhoto> get() = notInReply(photos, deskReply) { it.path }
+internal val Exchange.deskVideos: List<com.wangzan101.mika.core.agent.GeneratedVideo> get() = notInReply(videos, deskReply) { it.path }
+
+private fun <T> notInReply(items: List<T>, reply: String?, path: (T) -> String): List<T> {
+    if (items.isEmpty() || reply.isNullOrBlank()) return items
+    val refs = com.wangzan101.mika.ui.MarkdownModel.workspaceRefs(reply)
+        .mapNotNull { com.wangzan101.mika.core.workspace.SandboxPaths.normalize(it) }.toSet()
+    if (refs.isEmpty()) return items
+    return items.filterNot { (com.wangzan101.mika.core.workspace.SandboxPaths.normalize(path(it)) ?: path(it)) in refs }
 }

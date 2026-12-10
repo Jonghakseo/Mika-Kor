@@ -57,7 +57,7 @@ class DiscordChannel(
 
         return withContext(Dispatchers.IO) {
             try {
-                val replyTo = store.lastSource(peer)
+                val replyTo = peer.replyReference ?: store.lastSource(peer)
                 when (delivery) {
                     is Delivery.Image -> {
                         if (!images.verify(peer, delivery)) {
@@ -117,9 +117,9 @@ class DiscordChannel(
         } else {
             val account = store.current() ?: return
             body = ChannelGroupMentions.extractUserIdMention(message.content, account.botUserId) ?: return
-            peer = store.groups.peer(ID, message.author.id, message.channelId) ?: return
-            // 只 @ 了一下,什么也没带:不是要办的事
-            if (body.isEmpty() && message.attachments.isEmpty() && message.referencedMessage == null) return
+            peer = store.groups.peer(ID, message.author.id, message.channelId)?.copy(replyReference = message.id) ?: return
+            if (ChannelGroupMentions.isBareMention(body, hasAttachments = message.attachments.isNotEmpty(),
+                    quotesMessage = message.referencedMessage != null)) return
         }
         if (!store.accepts(peer) || store.hasMessage(message.id)) return
 

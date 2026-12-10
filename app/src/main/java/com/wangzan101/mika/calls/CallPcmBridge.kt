@@ -12,6 +12,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -20,6 +21,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.concurrent.atomic.AtomicLong
+
+private const val PLAYBACK_PROGRESS_MS = 100L
 
 /** Pipes carry 16 kHz input and 24 kHz output, PCM16 LE mono. Only an opted-in [CallRecorder] writes audio to storage. */
 internal class CallPcmBridge(
@@ -34,6 +38,11 @@ internal class CallPcmBridge(
         onTranscript: (String, String) -> Unit,
         onFinalTranscript: (String, String) -> Unit = { _, _ -> },
         playedOutputFrames: suspend () -> Long = { 0L },
+        /**
+         * 播放轨在第 epoch 段(每次成对清空 +2,和 [CallFarewellFence] 同一计数)里真正播出去的帧数;
+         * 段号对不上(中途清空或重建过)、播放头不新鲜时为 null。给要校准播放进度的会话用([CallRealtimeSession.tracksPlayback])。
+         */
+        playedFramesInEpoch: (suspend (epoch: Long) -> Long?)? = null,
         awaitFarewellDrain: suspend (CallFarewellFence) -> Boolean = { false },
         commitFarewell: () -> Boolean = { false },
         sendDtmf: suspend (String) -> CallDtmfResult = { CallDtmfResult.rejected("unavailable", it.length) },
@@ -50,6 +59,9 @@ internal class CallPcmBridge(
         val farewell = CallFarewellPlayback()
         val finished = CompletableDeferred<Unit>()
         var toolJob: Job? = null
+        // 最近一次清空以来交给播放的字节数和清空段号;清空时先归零字节数再换段号,进度轮询前后段号一致才采信
+        val outputSent = AtomicLong()
+        val outputEpoch = AtomicLong()
         var farewellWaiter: Job? = null
         fun cancelFarewellWaiter() { farewellWaiter?.cancel(); farewellWaiter = null }
         fun checkFarewell() {
@@ -108,6 +120,23 @@ internal class CallPcmBridge(
                     }
                 }
             }
+            // 送出的声音还没播完时,每 100ms 把还剩多少没播告诉会话;播完一次就停,有新声音再接着报
+            val progress = playedFramesInEpoch?.takeIf { session.tracksPlayback }?.let { played ->
+                launch {
+                    var drained = 0L
+                    while (true) {
+                        delay(PLAYBACK_PROGRESS_MS)
+                        val epoch = outputEpoch.get()
+                        val sent = outputSent.get()
+                        if (sent == 0L || sent == drained) continue
+                        val frames = played(epoch) ?: continue
+                        if (epoch != outputEpoch.get()) continue
+                        val pending = (sent / 2L - frames).coerceAtLeast(0L)
+                        session.playbackPending(pending * 1000L / session.outputSampleRate)
+                        if (pending == 0L) drained = sent
+                    }
+                }
+            }
             val eventReader = launch {
                 try {
                     session.events.collect { event ->
@@ -122,6 +151,7 @@ internal class CallPcmBridge(
                                 }
                                 cancelFarewellWaiter()
                                 farewell.audio(event.pcm.size)
+                                outputSent.addAndGet(event.pcm.size.toLong())
                                 counters?.outputQueued(queuedBytes)
                             }
                             VolcRealtimeEvent.UserSpeaking, VolcRealtimeEvent.AssistantInterrupted -> {
@@ -138,6 +168,8 @@ internal class CallPcmBridge(
                                     } == true
                                     if (!cleared) throw CallMediaFailure(CallMsg.AUDIO_STOP_FAILED())
                                     farewell.afterPairedFlush()
+                                    outputSent.set(0L)
+                                    outputEpoch.addAndGet(2L)
                                     if (truncation?.interrupt(heardFrames) == false) {
                                         throw CallMediaFailure(CallMsg.PLAYBACK_SYNC_FAILED())
                                     }
@@ -231,6 +263,7 @@ internal class CallPcmBridge(
             } finally {
                 cancelFarewellWaiter()
                 toolJob?.cancel()
+                progress?.cancel()
                 eventReader.cancel()
             }
         } finally {

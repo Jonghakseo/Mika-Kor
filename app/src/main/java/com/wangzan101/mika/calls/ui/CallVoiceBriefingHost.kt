@@ -119,7 +119,8 @@ internal fun rememberCallVoiceBriefing(
             }
             val initial = runCatching {
                 if (listOf(draft.goal, draft.questions, draft.context, draft.constraints).all { it.isBlank() }) null
-                else CallTaskBrief(draft.goal, draft.questions.lines().filter { it.isNotBlank() }, draft.context, draft.constraints).validatedSnapshot()
+                else CallTaskBrief(draft.goal, draft.questions.lines().filter { it.isNotBlank() }, draft.context, draft.constraints,
+                    draft.scene).validatedSnapshot()
             }
             if (initial.isFailure) {
                 detail = context.getString(R.string.calls_voice_briefing_incomplete)
@@ -135,7 +136,8 @@ internal fun rememberCallVoiceBriefing(
                         else controller.start(key, credentials,
                             VolcRealtimeConfig(protocol = capturedProfile.protocol, speaker = capturedProfile.speaker, model = capturedProfile.model), initial.getOrNull(), valid) { brief ->
                             if (valid()) {
-                                draft.fill(number, brief)
+                                // 口述交代整理出的任务不带类别:沿用套用模板时带上的那个
+                                draft.fill(number, if (brief.scene.isEmpty()) brief.copy(scene = draft.scene) else brief)
                                 draft.simOverride = simId
                                 open = false
                                 currentAuthorized(CallTaskSubmission(number, simId, simLabel, capturedProfile.name, brief))

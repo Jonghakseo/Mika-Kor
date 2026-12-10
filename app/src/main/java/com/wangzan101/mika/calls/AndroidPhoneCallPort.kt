@@ -50,9 +50,10 @@ class AndroidPhoneCallPort(private val runtime: CallRuntime) : PhoneCallPort {
         put("ok", result.ok); put("message", result.message); put("call", snapshot())
     }
     override suspend fun dial(number: String, simId: String?, task: PhoneCallTask?, ownerConversationId: String?) = result(runtime.dial(
-        number, simId, task?.let { CallTaskBrief(it.goal, it.questions, it.context, it.constraints) }, ownerConversationId,
+        number, simId, task?.let { CallTaskBrief(it.goal, it.questions, it.context, it.constraints, it.scene?.id.orEmpty()) }, ownerConversationId,
     ))
     override suspend fun answer(callId: String) = result(runtime.answer(expectedCallId = callId))
     override suspend fun hangup(callId: String) = result(runtime.hangup(expectedCallId = callId))
     override suspend fun takeover() = result(runtime.takeover())
+    override fun callTemplates() = runtime.templates.forAgent()
 }

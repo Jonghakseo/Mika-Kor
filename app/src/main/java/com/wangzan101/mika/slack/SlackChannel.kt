@@ -61,7 +61,7 @@ class SlackChannel(
 
         return withContext(Dispatchers.IO) {
             try {
-                val threadTs = store.lastThread(peer)
+                val threadTs = peer.replyReference ?: store.lastThread(peer)
                 when (delivery) {
                     is Delivery.Image -> {
                         if (!images.verify(peer, delivery)) {
@@ -108,8 +108,11 @@ class SlackChannel(
     private fun addressed(message: SlackMessage, account: SlackAccount): Pair<ChannelPeer, String>? = when (message.channelType) {
         "im" -> ChannelPeer(ID, message.userId, message.channelId) to message.text.trim()
         SLACK_MENTION -> ChannelGroupMentions.extractUserIdMention(message.text, account.botUserId)
-            ?.takeIf { it.isNotEmpty() || message.files.isNotEmpty() }
-            ?.let { body -> store.groups.peer(ID, message.userId, message.channelId)?.let { it to body } }
+            ?.takeUnless { ChannelGroupMentions.isBareMention(it, hasAttachments = message.files.isNotEmpty(), quotesMessage = false) }
+            ?.let { body ->
+                val reply = message.threadTs?.takeIf { it.isNotBlank() } ?: message.ts.takeIf { it.isNotBlank() }
+                store.groups.peer(ID, message.userId, message.channelId)?.copy(replyReference = reply)?.let { it to body }
+            }
         else -> null
     }
 
@@ -127,8 +130,8 @@ class SlackChannel(
      * 重连后补收离线期间漏掉的主人消息:取上次收过的那条之后的私信历史,走和实时消息同一个入口
      * ([stageIncoming]),按 ts 去重。只有消息列外的消息(Slack 的历史接口不含列里的回复)。
      */
-    internal suspend fun catchUp(account: SlackAccount) {
-        val after = store.catchUpCursor() ?: return
+    internal suspend fun catchUp(account: SlackAccount, after: String? = store.catchUpCursor()) {
+        if (after == null) return
         for (message in api.historyAfter(account.botToken, account.dmChannelId, after)) stageIncoming(message, account)
     }
 

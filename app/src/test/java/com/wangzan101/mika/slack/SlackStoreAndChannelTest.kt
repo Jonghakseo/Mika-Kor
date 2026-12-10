@@ -248,6 +248,10 @@ class SlackStoreAndChannelTest {
             val account = checkNotNull(store.current())
             channel.stageIncoming(dm("Ev1", "seen live").copy(ts = "1700000000.000100"), account)
             channel.drainIncoming(account)
+            store.groups.set(ChannelGroupPolicy(allowGroupMentions = true))
+            channel.stageIncoming(mention("EvGroup", "U_OWNER", "<@U_BOT> another task", "1700000003.001000"), account)
+            channel.drainIncoming(account)
+            received.clear()
             server.enqueue(MockResponse().setBody("""{"ok":true,"messages":[
                 {"type":"message","user":"U_BOT","bot_id":"B1","text":"reply","ts":"1700000002.000100"},
                 {"type":"message","user":"U_OWNER","text":"second","ts":"1700000001.000200"},
@@ -263,7 +267,7 @@ class SlackStoreAndChannelTest {
 
             val request = server.takeRequest()
             assertTrue(request.path!!.startsWith("/api/conversations.history?channel=D_DM&oldest=1700000000.000100"))
-            assertEquals(listOf("seen live", "first", "second"), received.map { (it as ChannelInput.Text).text })
+            assertEquals(listOf("first", "second"), received.map { (it as ChannelInput.Text).text })
         } finally {
             server.shutdown()
         }
@@ -312,7 +316,7 @@ class SlackStoreAndChannelTest {
     }
 
     /** 频道里那一轮的图片结果和文字一样挂进消息列;私聊里没有消息列,不带。 */
-    @Test fun channelImageResultsGoIntoTheThreadLikeTextDoes() = runTest {
+    @Test fun anotherMentionDoesNotRetargetEarlierTextOrImage() = runTest {
         val server = MockWebServer()
         server.start()
         try {
@@ -328,11 +332,19 @@ class SlackStoreAndChannelTest {
                 SlackApi(OkHttpClient(), baseUrl = server.url("/api").toString().trimEnd('/')),
                 store, sent, { 1024L }, { "images failed" },
             )
-            channel.start(ChannelInputSink { })
+            val received = mutableListOf<ChannelInput>()
+            channel.start(ChannelInputSink { received += it })
             val account = checkNotNull(store.current())
-            channel.stageIncoming(mention("Ev1", "U_OWNER", "<@U_BOT> 画只猫", "300.1"), account)
+            channel.stageIncoming(mention("Ev1", "U_OWNER", "<@U_BOT> 画只猫", "300.1").copy(threadTs = "299.1"), account)
             channel.drainIncoming(account)
-            val owner = groupPeer(SlackChannel.ID, "U_OWNER", "C_TEAM")
+            val owner = received.single().peer
+            channel.stageIncoming(mention("Ev2", "U_OWNER", "<@U_BOT> another task", "300.2"), account)
+            channel.drainIncoming(account)
+            assertEquals(owner.threadId, received.last().peer.threadId)
+            server.enqueue(MockResponse().setBody("""{"ok":true,"ts":"301.1"}"""))
+            assertEquals(SendOutcome.Delivered, channel.send(owner, Delivery.Result("result:first", owner.threadId, "First result")))
+            val reply = server.takeRequest().body.readUtf8()
+            assertTrue(reply, reply.contains("\"thread_ts\":\"299.1\""))
             val image = Delivery.Image(RunDeliveryIds.result("run-1"), owner.threadId, "/workspace/out/cat.png", "cat.png", 3)
 
             // 两次发图,各三步:取上传地址、传二进制、确认
@@ -349,7 +361,7 @@ class SlackStoreAndChannelTest {
             val inThread = server.takeRequest()
             assertEquals("/api/files.completeUploadExternal", inThread.path)
             val inThreadBody = inThread.body.readUtf8()
-            assertTrue(inThreadBody, inThreadBody.contains("\"thread_ts\":\"300.1\""))
+            assertTrue(inThreadBody, inThreadBody.contains("\"thread_ts\":\"299.1\""))
             repeat(2) { server.takeRequest() }
             val inDm = server.takeRequest()
             assertEquals("/api/files.completeUploadExternal", inDm.path)

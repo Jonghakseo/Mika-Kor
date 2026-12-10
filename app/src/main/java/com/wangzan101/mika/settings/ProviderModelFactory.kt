@@ -59,10 +59,18 @@ fun ProviderStore.usableMainChoice(choice: ModelChoice?): ModelChoice? = when (c
 /**
  * 主模型、SameAsMain、备援和提示元数据共用的唯一覆盖解析入口。
  * [mainEffort] 是对话自己选的主模型思考档位，替换全局的主模型档位（「用主模型」的用途跟着它）；null 跟随全局。
+ * [effortCap] 再把每个用途最后的档位过一遍（如 AI 电话把较慢的档位压低）；没设档位的用途传进去是 null。
  */
-internal fun ProviderStore.effectiveRoles(mainOverride: ModelChoice? = null, mainEffort: String? = null): RoleChoices {
+internal fun ProviderStore.effectiveRoles(
+    mainOverride: ModelChoice? = null,
+    mainEffort: String? = null,
+    effortCap: ((String?) -> String?)? = null,
+): RoleChoices {
     val current = _roles.value.let { r ->
         if (mainEffort == null) r else r.copy(reasoningEfforts = r.reasoningEfforts + (ModelRole.Main to mainEffort))
+    }.let { r ->
+        if (effortCap == null) r
+        else r.copy(reasoningEfforts = ModelRole.entries.mapNotNull { role -> effortCap(r.reasoningEfforts[role])?.let { role to it } }.toMap())
     }
     return when (val usable = usableMainChoice(mainOverride)) {
         is ModelChoice.Model -> current.copy(main = usable.configId, mainGroup = null)
@@ -107,8 +115,9 @@ fun ProviderStore.primaryModelFor(
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
+    effortCap: ((String?) -> String?)? = null,
 ): ChatModel? {
-    val choices = effectiveRoles(mainOverride, mainEffort)
+    val choices = effectiveRoles(mainOverride, mainEffort, effortCap)
     // 无论组来自对话覆盖还是全局设置，都必须满足这个用途（例如 Vision 至少一个成员能看图）。
     choices.resolveGroup(role)?.let(::group)?.let { group ->
         if (!groupUsable(group, role)) return null
@@ -227,10 +236,11 @@ fun ProviderStore.fallbackChain(
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
+    effortCap: ((String?) -> String?)? = null,
 ): Pair<List<ChatModel>, List<String?>> {
     val models = ArrayList<ChatModel>()
     val providerIds = ArrayList<String>()
-    val choices = effectiveRoles(mainOverride, mainEffort)
+    val choices = effectiveRoles(mainOverride, mainEffort, effortCap)
     val rolePrimaryId = choices.resolve(role)
     for (id in choices.fallbacks(role)) {
         if (id == rolePrimaryId) continue
