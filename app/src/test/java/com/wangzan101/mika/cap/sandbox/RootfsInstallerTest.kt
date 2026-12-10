@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import org.junit.Rule
@@ -305,5 +306,29 @@ class RootfsInstallerTest {
         XZOutputStream(out, LZMA2Options()).use { it.write(tar.readBytes()) }
         tar.delete()
         return out.toByteArray()
+    }
+
+    /** 한국향 포크: 이미지에 구워진 pip·npm 설정(중국 미러)을 설치할 때 공식 저장소로 바꿔 쓴다. 집 폴더로 옮겨질 /root/.npmrc도 같다. */
+    @Test
+    fun configureWritesOfficialPackageSources() = runBlocking {
+        installer().install { _, _ -> }
+        assertEquals("registry=https://registry.npmjs.org/\n", File(dirs.rootfs, "root/.npmrc").readText())
+        assertEquals("registry=https://registry.npmjs.org/\n", File(dirs.rootfs, ".npmrc").readText())
+        assertEquals("[global]\nindex-url = https://pypi.org/simple\n", File(dirs.rootfs, "etc/pip/pip.conf").readText())
+        // 첫 명령 때 /root가 집 폴더로 옮겨진다: 옮겨진 설정도 공식 저장소다
+        dirs.ensureHome()
+        assertEquals("registry=https://registry.npmjs.org/\n", File(dirs.home, ".npmrc").readText())
+    }
+
+    /** 런타임을 새로 깔아도 사용자가 집 폴더에서 고친 npm 설정은 그대로다. */
+    @Test
+    fun reinstallKeepsTheUsersOwnNpmrc() = runBlocking {
+        installer().install { _, _ -> }
+        dirs.ensureHome()
+        File(dirs.home, ".npmrc").writeText("registry=https://npm.example.com/\n")
+        val v2 = makeBundle("two")
+        installer(bundle(v2, version = "v2")).install { _, _ -> }
+        assertEquals("two\n", File(dirs.rootfs, "etc/marker").readText())
+        assertEquals("registry=https://npm.example.com/\n", File(dirs.home, ".npmrc").readText())
     }
 }

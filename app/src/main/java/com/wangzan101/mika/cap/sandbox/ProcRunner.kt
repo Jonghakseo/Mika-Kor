@@ -1,4 +1,3 @@
-// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import com.wangzan101.mika.cap.OutputCollector
@@ -23,13 +22,6 @@ object ProcRunner {
     const val PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
     /** 走代理时本机、局域网地址照旧直连(和 Mika 自己的连接同一套,见 [LocalHosts])。 */
     const val NO_PROXY = LocalHosts.NO_PROXY
-    /**
-     * 한국향 포크: pip·npm이 쓰는 패키지 저장소. 런타임 이미지에는 중국 미러(칭화대 PyPI, npmmirror)가 설정 파일로 구워져 있다.
-     * 이미지를 다시 굽지 않고 환경변수로 공식 저장소를 가리킨다(pip과 npm 모두 환경변수가 설정 파일보다 먼저다).
-     * 사용자가 환경변수 설정에서 같은 이름을 주면 그 값을 쓴다.
-     */
-    const val PIP_INDEX_URL = "https://pypi.org/simple"
-    const val NPM_REGISTRY = "https://registry.npmjs.org/"
     /** 显式追加的环境变量名格式(和 preset 的 env 目标一致)。 */
     private val ENV_NAME = Regex("[A-Za-z_][A-Za-z0-9_]*")
     /** 基础 allowlist 里由 Mika 自己填的键,解析出的环境不得覆盖。 */
@@ -98,8 +90,6 @@ object ProcRunner {
         put("TMPDIR", "/tmp")
         // 每次启动都读取手机当前时区;Alpine 的 libc 不会读取 Android 的系统时区。
         put("TZ", timezone())
-        put("PIP_INDEX_URL", PIP_INDEX_URL)
-        put("NPM_CONFIG_REGISTRY", NPM_REGISTRY)
         bridgeName?.let { put("MIKA_BRIDGE", it) }
         token?.let { put("MIKA_TOKEN", it) }
         put("MIKA_CONVERSATION", conversationId)

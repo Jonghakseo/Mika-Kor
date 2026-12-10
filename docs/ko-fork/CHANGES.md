@@ -364,12 +364,16 @@
 
 ### F3. 샌드박스 패키지 저장소
 
-- 조사한 것: 앱에 들어 있는 리눅스 샌드박스 이미지(`app/src/main/assets/runtime/rootfs.tar.xz`)를 풀어 보니 pip은 칭화대 미러(pypi.tuna.tsinghua.edu.cn), npm은 npmmirror.com을 쓰도록 설정 파일이 구워져 있었다. 알파인 패키지 저장소는 공식 주소(dl-cdn.alpinelinux.org)뿐이었다.
-- 달라진 점: 샌드박스에서 명령을 띄울 때 환경변수 두 개를 준다. pip은 pypi.org, npm은 registry.npmjs.org를 쓴다. pip과 npm 모두 환경변수가 설정 파일보다 먼저라서 이미지를 다시 굽지 않아도 된다. 사용자가 설정 › 환경변수에서 같은 이름을 주면 그 값을 쓴다.
-- 건드리지 않은 것: 이미지 안의 설정 파일과 이미지를 굽는 스크립트(`tools/sandbox/build-runtime.py`)는 그대로다. 다음에 이미지를 다시 구울 때 스크립트의 미러 주소도 같이 바꾸는 편이 낫다.
-- 바뀐 파일: `app/.../cap/sandbox/ProcRunner.kt`, `ProcRunnerArgsTest.kt`
-- 확인: sandbox 패키지 테스트 100개 통과. 환경변수 목록을 정확히 단언하던 기존 테스트에 두 이름을 더했다.
-- 기기 확인: 샌드박스(arm64 기기)에서 `pip download`나 `npm view`가 실제로 공식 저장소로 가는지.
+- 조사한 것: 앱에 들어 있는 리눅스 샌드박스 이미지(`app/src/main/assets/runtime/rootfs.tar.xz`)를 풀어 보니 pip 설정(`/etc/pip/pip.conf`)은 칭화대 미러(pypi.tuna.tsinghua.edu.cn)를, npm 설정(`/.npmrc`, `/root/.npmrc`)은 npmmirror.com을 가리켰다. 알파인 패키지 저장소는 공식 주소(dl-cdn.alpinelinux.org)뿐이었다.
+  - npm: `/root`는 첫 명령 때 집 폴더로 옮겨지므로 `/root/.npmrc`가 사용자 설정으로 실제로 쓰인다.
+  - pip: pip의 소스를 보면 리눅스에서 읽는 전역 설정은 `/etc/pip.conf`와 `/etc/xdg/pip/pip.conf`다. `/etc/pip/pip.conf`는 XDG_CONFIG_DIRS에 `/etc`가 있을 때만 읽는데, 이미지와 앱 어디서도 그 변수를 주지 않는다. 그래서 pip은 지금도 공식 저장소를 쓰고 있을 가능성이 크다. 기기에서 확인하지는 못했다.
+- 달라진 점: 런타임을 설치하는 구성 단계에서 위 세 파일을 공식 저장소(pypi.org, registry.npmjs.org)를 가리키는 내용으로 바꿔 쓴다. 이 단계는 원본에서도 `/etc/hosts`와 `/etc/resolv.conf`를 써 넣는 곳이다.
+- 처음 방식과 바꾼 이유: 처음에는 명령을 띄울 때 환경변수(PIP_INDEX_URL, NPM_CONFIG_REGISTRY)를 줬다. pip과 npm 모두 환경변수가 설정 파일보다 먼저라서, 사용자가 `npm config set registry`나 프로젝트의 `.npmrc`로 정한 저장소가 무시된다는 지적이 2차 리뷰에서 나왔다. "설정 › 환경변수에서 같은 이름을 주면 그 값을 쓴다"고 적었던 것도 틀렸다. 그 설정의 값은 샌드박스로 가지 않고, 프로젝트의 환경변수만 간다. 환경변수 방식은 되돌렸고 `ProcRunner.kt`는 원본과 같다.
+- 사용자 설정: 이미 집 폴더가 있으면(런타임을 새로 깔 때) 집 폴더의 `.npmrc`는 건드리지 않는다. 사용자가 고친 값이 남는다.
+- 건드리지 않은 것: 이미지 자체와 이미지를 굽는 스크립트(`tools/sandbox/build-runtime.py`)는 그대로다. 다음에 이미지를 다시 구울 때 스크립트의 미러 주소도 같이 바꾸는 편이 낫다.
+- 바뀐 파일: `app/.../cap/sandbox/RootfsInstaller.kt`, `RootfsInstallerTest.kt`
+- 확인: sandbox 패키지 테스트 101개 통과. 설치 뒤 세 파일의 내용, 집 폴더로 옮겨진 `.npmrc`의 내용, 다시 설치해도 사용자가 고친 `.npmrc`가 남는 것을 본다.
+- 기기 확인: 샌드박스(arm64 기기)에서 `pip config list`, `npm config get registry`, `pip download`가 실제로 공식 저장소를 쓰는지.
 
 ### A2. 프로바이더 목록 순서
 

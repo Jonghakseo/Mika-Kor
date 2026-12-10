@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import com.wangzan101.mika.R
@@ -206,6 +207,11 @@ class RootfsInstaller(
     private suspend fun configure() {
         writeInRootfs("etc/hosts", "127.0.0.1 localhost\n::1 localhost\n")
         writeInRootfs("etc/resolv.conf", dnsServers().ifEmpty { FALLBACK_DNS }.joinToString("") { "nameserver $it\n" })
+        // 한국향 포크: 이미지에 구워진 pip·npm 설정은 중국 미러를 가리킨다(tools/sandbox/build-runtime.py). 공식 저장소로 바꿔 쓴다.
+        // 환경변수로 덮지 않는 까닭: 환경변수는 설정 파일보다 먼저라서 사용자가 자기 설정 파일로 저장소를 바꿀 수 없게 된다.
+        // /root는 첫 명령 때 집 폴더로 옮겨지므로([SandboxDirs.ensureHome]) 처음 설치에서는 여기서 고친 .npmrc가 그대로 간다.
+        // 이미 집 폴더가 있으면 그쪽 파일은 건드리지 않는다
+        for ((rel, text) in PACKAGE_SOURCES) writeInRootfs(rel, text)
         val client = clientScript() ?: throw IOException(tr(R.string.install_no_client))
         writeInRootfs("usr/local/bin/mika", client, executable = true)
         prepareDev(dirs.rootfs)
@@ -296,6 +302,13 @@ class RootfsInstaller(
             val bundled = newWorld.toSet()
             return oldWorld.filter { it !in bundled }.distinct()
         }
+
+        /** 한국향 포크: 설치할 때 rootfs에 쓰는 pip·npm 설정(경로 → 내용). 이미지의 중국 미러 설정을 공식 저장소로 바꾼다. */
+        internal val PACKAGE_SOURCES = mapOf(
+            "etc/pip/pip.conf" to "[global]\nindex-url = https://pypi.org/simple\n",
+            ".npmrc" to "registry=https://registry.npmjs.org/\n",
+            "root/.npmrc" to "registry=https://registry.npmjs.org/\n",
+        )
 
         private val STEPS = InstallStep.entries.toList()
         private val PERCENT = mapOf(
