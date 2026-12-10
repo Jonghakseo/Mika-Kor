@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="web_search_title">웹 검색</string>
     <string name="web_search_provider">검색 서비스</string>
@@ -9,6 +10,7 @@
     <string name="web_search_note_deepseek">API 키가 필요해요(채팅과 같은 키 사용 가능). DeepSeek 검색(api.deepseek.com)을 사용합니다.</string>
     <string name="web_search_note_searxng">직접 운영하는 SearXNG 인스턴스, 키는 필요 없어요. 인스턴스에서 JSON 출력을 켜야 해요(settings.yml의 search.formats에 json 추가).</string>
     <string name="web_search_note_ollama">무료 Ollama 계정의 API 키가 필요해요. Ollama 웹 검색(ollama.com)을 사용하고, 웹 페이지도 먼저 Ollama를 통해 읽어요.</string>
+    <string name="web_search_note_naver">네이버 검색 API 키가 필요해요. 클라이언트 ID와 시크릿을 ID:시크릿 형식으로 입력하세요. 결과는 네이버 웹 검색(openapi.naver.com)에서 가져와요.</string>
     <string name="web_search_api_key_required">API 키(필수)</string>
     <string name="web_search_missing_key">%1$s을(를) 쓰려면 API 키가 필요해요.</string>
     <string name="web_search_get_key">API 키 받기</string>

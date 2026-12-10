@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="web_search_title">ウェブ検索</string>
     <string name="web_search_provider">検索サービス</string>
@@ -9,6 +10,7 @@
     <string name="web_search_note_deepseek">API キーが必要です（チャットと同じキーを使えます）。DeepSeek 検索（api.deepseek.com）を使います。</string>
     <string name="web_search_note_searxng">自分で運用する SearXNG インスタンス。キーは不要です。JSON 出力を有効にしてください（settings.yml の search.formats に json を追加）。</string>
     <string name="web_search_note_ollama">無料の Ollama アカウントの API キーが必要です。Ollama ウェブ検索（ollama.com）を使い、ウェブページもまず Ollama 経由で読み込みます。</string>
+    <string name="web_search_note_naver">Needs a Naver Search API key, entered as ClientID:ClientSecret. Results come from Naver web search (openapi.naver.com).</string>
     <string name="web_search_api_key_required">API キー（必須）</string>
     <string name="web_search_missing_key">%1$s を使うには API キーが必要です。</string>
     <string name="web_search_get_key">API キーを取得</string>

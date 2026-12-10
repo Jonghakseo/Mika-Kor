@@ -1,8 +1,10 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.search.DeepSeekSearch
 import com.wangzan101.mika.core.search.DirectFetch
 import com.wangzan101.mika.core.search.FallbackFetch
+import com.wangzan101.mika.core.search.NaverSearch
 import com.wangzan101.mika.core.search.OllamaSearch
 import com.wangzan101.mika.core.search.ExaSearch
 import com.wangzan101.mika.core.search.JinaSearch
@@ -226,5 +228,20 @@ class WebSearchSettingsTest {
         s.set(loaded.copy(enabled = false))
         assertFalse(s.get().enabled)
         assertNull(s.get().problem)
+    }
+
+    @Test fun naverUsesOnlyItsKey() {
+        val prefs = MemoryPrefs()
+        settings(prefs).set(WebSearchConfig(true, WebSearchProvider.Naver, mapOf(WebSearchProvider.Naver to WebSearchEntry(apiKey = "naver-id:naver-secret"))))
+        assertTrue(settings(prefs).service() is NaverSearch)
+        assertEquals(WebSearchProvider.Naver, settings(prefs).get().provider)
+        assertEquals("naver-id:naver-secret", settings(prefs).get().entries[WebSearchProvider.Naver]!!.apiKey)
+        // 네이버를 골라도 web_fetch는 직접 읽는다
+        assertTrue(settings(prefs).fetch() is DirectFetch)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun naverCannotBeSavedWithoutAKey() {
+        settings().set(WebSearchConfig(true, WebSearchProvider.Naver))
     }
 }

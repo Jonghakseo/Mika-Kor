@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="web_search_title">Web araması</string>
     <string name="web_search_provider">Arama hizmeti</string>
@@ -9,6 +10,7 @@
     <string name="web_search_note_deepseek">Bir API anahtarı gerekir (sohbet için aynısı çalışır). Sonuçlar DeepSeek aramasından (api.deepseek.com) gelir.</string>
     <string name="web_search_note_searxng">Kendi SearXNG örneğiniz; anahtar yok. Örnek, JSON çıktısına izin vermeli (settings.yml\'de search.formats\'a json ekleyin).</string>
     <string name="web_search_note_ollama">Ücretsiz bir Ollama hesabından API anahtarı gerekir. Sonuçlar Ollama web aramasından (ollama.com) gelir; web sayfaları da önce Ollama üzerinden okunur.</string>
+    <string name="web_search_note_naver">Needs a Naver Search API key, entered as ClientID:ClientSecret. Results come from Naver web search (openapi.naver.com).</string>
     <string name="web_search_api_key_required">API anahtarı (gerekli)</string>
     <string name="web_search_missing_key">%1$s çalışmak için bir API anahtarı gerektirir.</string>
     <string name="web_search_get_key">API anahtarı al</string>

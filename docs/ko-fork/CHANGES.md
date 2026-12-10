@@ -42,7 +42,7 @@
 | 20 | 수신 전화 분류 | 완료(기기 확인 필요) |
 | 21 | 갤럭시 통화 음성 확인 | 보류(실기기 필요) |
 | 22 | 내장 브라우저 검색 엔진 | 완료 |
-| 23 | 웹 검색 도구의 네이버 검색 | 대기 |
+| 23 | 웹 검색 도구의 네이버 검색 | 완료(기기 확인 필요) |
 | 24 | 빈 대화 예시 문구 | 대기 |
 | F1 | 업데이트 확인 주소 | 대기 |
 | F2 | GitHub 다운로드 미러 기본값 | 대기 |
@@ -305,3 +305,13 @@
 - 바뀐 파일: `app/.../browser/SearchEngine.kt`, `app/.../browser/SearchEngineStore.kt`, 모든 언어 폴더의 `strings_browser.xml`(키 `browser_engine_naver`, `browser_engine_daum` 추가. 한국어는 "네이버"·"다음", 다른 언어는 "Naver"·"Daum"), `SearchEngineStoreTest.kt`, `AddressInputTest.kt`
 - 확인: browser 패키지 테스트 통과, 번역 키 검사 통과(리소스 5610개).
 - 기기 확인: 내장 브라우저(데스크톱 모드가 기본)에서 네이버 검색 결과가 제대로 보이는지.
+
+### 23. 웹 검색 도구에 네이버 검색 API 추가
+
+- 달라진 점: 웹 검색 도구(web_search)의 검색 서비스 목록 맨 끝에 네이버를 더했다. 네이버 검색 API의 웹 문서 검색(`webkr.json`)을 부르고, 결과 제목과 설명에서 `<b>` 태그를 지우고 HTML 엔티티를 푼다. 키 칸이 하나뿐이라 키를 `클라이언트ID:클라이언트시크릿` 형식으로 받으며, 콜론이 없거나 한쪽이 비면 요청을 보내지 않고 키 형식을 알려 주는 실패를 돌려준다. 설정 화면에는 이름 "Naver", 안내 문구, 키 발급 주소(developers.naver.com)가 나온다.
+- 그대로인 것: 기본 검색 서비스, 다른 서비스의 저장 값과 동작. 네이버를 골라도 web_fetch는 직접 페이지를 읽는다.
+- 일부러 넣지 않은 것: 블로그·뉴스·카페·쇼핑 검색. 다음에 넣을 만하다.
+- 알려진 한계: 실제 네이버 서버로는 확인하지 못했다(키가 없다). 요청·응답 형식은 공개 문서를 따랐다.
+- 바뀐 파일: `core/src/main/kotlin/com/wangzan101/mika/core/search/NaverSearch.kt`(새 파일), `core/src/main/kotlin/com/wangzan101/mika/core/search/WebSearchProvider.kt`, `app/src/main/java/com/wangzan101/mika/settings/WebSearchSettings.kt`, `app/src/main/java/com/wangzan101/mika/settings/ui/WebSearchSettings.kt`, 모든 언어 폴더의 `strings_web_search.xml`(안내 문구 키 web_search_note_naver 추가. 한국어 외에는 영어 문구), `ProviderSearchTest.kt`, `WebSearchSettingsTest.kt`, `WebSearchCopyTest.kt`
+- 확인: core 전체 테스트 5366개 통과, app의 WebSearch 테스트 23개 통과, 번역 키 검사 통과(리소스 5611개).
+- 기기 확인: 실제 네이버 키(`ID:시크릿`)로 웹 검색이 되는지, 결과 제목에 태그나 엔티티가 남지 않는지.

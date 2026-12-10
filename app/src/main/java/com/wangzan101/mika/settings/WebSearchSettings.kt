@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import android.content.Context
@@ -7,6 +8,7 @@ import com.wangzan101.mika.core.search.DirectFetch
 import com.wangzan101.mika.core.search.ExaSearch
 import com.wangzan101.mika.core.search.FallbackFetch
 import com.wangzan101.mika.core.search.JinaSearch
+import com.wangzan101.mika.core.search.NaverSearch
 import com.wangzan101.mika.core.search.OllamaFetch
 import com.wangzan101.mika.core.search.OllamaSearch
 import com.wangzan101.mika.core.search.SearxngSearch
@@ -113,6 +115,7 @@ class WebSearchSettings(
             WebSearchProvider.DeepSeek -> DeepSeekSearch(entry.apiKey)
             WebSearchProvider.SearXNG -> SearxngSearch(checkNotNull(WebSearch.parseEndpoint(entry.endpoint)))
             WebSearchProvider.Ollama -> OllamaSearch(entry.apiKey)
+            WebSearchProvider.Naver -> NaverSearch(entry.apiKey)
         }
     }
 

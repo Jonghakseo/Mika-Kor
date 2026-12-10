@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import com.wangzan101.mika.core.search.WebSearchProvider
@@ -62,6 +63,22 @@ class WebSearchCopyTest {
                     ),
                 ),
             )
+        } finally {
+            UiText.source = prev
+        }
+    }
+
+    @Test fun naverCopyNamesTheServiceAndTheKeyFormat() {
+        val prev = UiText.source
+        UiText.source = ResFileTexts.english
+        try {
+            assertEquals("Naver", WebSearchCopy.name(WebSearchProvider.Naver))
+            assertTrue(WebSearchCopy.note(WebSearchProvider.Naver).contains("ClientID:ClientSecret"))
+            assertEquals("https://developers.naver.com/apps/#/register", WebSearchCopy.keyPage(WebSearchProvider.Naver))
+            // 키가 꼭 있어야 하는 서비스의 라벨을 쓴다
+            assertEquals(WebSearchCopy.keyLabel(WebSearchProvider.Exa), WebSearchCopy.keyLabel(WebSearchProvider.Naver))
+            // Google에는 여전히 키 발급 주소가 없다
+            assertEquals(null, WebSearchCopy.keyPage(WebSearchProvider.Google))
         } finally {
             UiText.source = prev
         }

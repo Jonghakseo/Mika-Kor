@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.search
 
 import kotlinx.coroutines.test.runTest
@@ -187,5 +188,71 @@ class ProviderSearchTest {
         assertEquals(null, WebSearch.parseEndpoint("https://:pass@example.com/search"))
         assertEquals(null, WebSearch.parseEndpoint("https://example.com/search?key=value"))
         assertTrue(WebSearch.parseEndpoint("http://127.0.0.1:1234/") != null)
+    }
+
+    // ---------- 네이버 ----------
+
+    @Test fun naverIsAGetWithIdAndSecretHeaders() = withServer(ok("""{"lastBuildDate":"Mon, 01 Jan 2024 00:00:00 +0900","total":3,"start":1,"display":3,"items":[
+        {"title":"<b>안드로이드</b> 개발 &amp; &quot;가이드&quot;","link":"https://n.example/1","description":"&lt;중요&gt; <b>안드로이드</b> 앱 &apos;시작&apos; &#39;하기&#39;"},
+        {"title":"링크 없음","link":"","description":"버린다"},
+        {"title":"둘째","link":"https://n.example/2","description":"&amp;lt;b&amp;gt;는 글자로 남는다"},
+        {"title":"셋째","link":"https://n.example/3","description":"개수 제한으로 버린다"}]}""")) { server ->
+        val result = NaverSearch(" my-id : my-secret ", client, server.url("/v1/search/webkr.json")).search("안드로이드", 2)
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("/v1/search/webkr.json?query=%EC%95%88%EB%93%9C%EB%A1%9C%EC%9D%B4%EB%93%9C&display=2&start=1", request.path)
+        assertEquals("my-id", request.getHeader("X-Naver-Client-Id"))
+        assertEquals("my-secret", request.getHeader("X-Naver-Client-Secret"))
+        assertEquals(null, request.getHeader("Authorization"))
+        assertEquals(
+            listOf(
+                WebSearchHit("안드로이드 개발 & \"가이드\"", "https://n.example/1", "<중요> 안드로이드 앱 '시작' '하기'"),
+                WebSearchHit("둘째", "https://n.example/2", "&lt;b&gt;는 글자로 남는다"),
+            ),
+            (result as WebSearchResult.Success).hits,
+        )
+    }
+
+    @Test fun naverAsksForAtMostTheSharedLimit() = withServer(ok("""{"items":[]}""")) { server ->
+        assertEquals(WebSearchResult.Success(emptyList()), NaverSearch("id:secret", client, server.url("/")).search("q", 50))
+        assertEquals("/?query=q&display=10&start=1", server.takeRequest().path)
+    }
+
+    @Test fun naverKeyWithoutBothPartsSendsNothing() = withServer(ok("""{"items":[]}""")) { server ->
+        for (key in listOf("only-id", "id:", ":secret", " : ")) {
+            val failure = NaverSearch(key, client, server.url("/")).search("q", 5) as WebSearchResult.Failure
+            assertEquals("authentication_failed", failure.code)
+            assertTrue(failure.message.contains("ClientID:ClientSecret"))
+        }
+        assertEquals(0, server.requestCount)
+        // 시크릿 안에 콜론이 더 있어도 첫 콜론에서만 나눈다
+        assertEquals("id" to "a:b", NaverSearch.credentials("id:a:b"))
+    }
+
+    @Test fun naverRejectedKeyIsAuthenticationFailure() = withServer(
+        MockResponse().setResponseCode(401).setBody("""{"errorMessage":"Authentication failed","errorCode":"024"}"""),
+    ) { server ->
+        assertEquals("authentication_failed", (NaverSearch("id:bad", client, server.url("/")).search("q", 5) as WebSearchResult.Failure).code)
+    }
+
+    @Test fun naverRateLimitIsAFailureNotResults() = withServer(
+        MockResponse().setResponseCode(429).setBody("""{"errorMessage":"Rate limit exceeded","errorCode":"012"}"""),
+    ) { server ->
+        assertEquals("rate_limited", (NaverSearch("id:secret", client, server.url("/")).search("q", 5) as WebSearchResult.Failure).code)
+    }
+
+    @Test fun naverErrorBodyWithoutItemsIsInvalidResponse() = withServer(ok("""{"errorMessage":"x","errorCode":"SE99"}""")) { server ->
+        assertEquals("invalid_response", (NaverSearch("id:secret", client, server.url("/")).search("q", 5) as WebSearchResult.Failure).code)
+    }
+
+    @Test fun naverIsAddedLastAndNeedsAKey() {
+        assertEquals(WebSearchProvider.Naver, WebSearchProvider.entries.last())
+        assertEquals(WebSearchProvider.Naver, WebSearchProvider.of("naver"))
+        assertEquals(true, WebSearchProvider.Naver.takesKey)
+        assertEquals(false, WebSearchProvider.Naver.needsEndpoint)
+        assertEquals(WebSearchProvider.Problem.Key, WebSearchProvider.Naver.problem("", " "))
+        assertEquals(null, WebSearchProvider.Naver.problem("", "id:secret"))
+        // 기존 서비스의 저장 값은 그대로다
+        assertEquals(WebSearchProvider.Ollama, WebSearchProvider.of("ollama"))
     }
 }

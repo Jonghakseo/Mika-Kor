@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="web_search_title">Поиск в интернете</string>
     <string name="web_search_provider">Поисковый сервис</string>
@@ -9,6 +10,7 @@
     <string name="web_search_note_deepseek">Нужен ключ API (подойдёт тот же, что для чата). Результаты берутся из поиска DeepSeek (api.deepseek.com).</string>
     <string name="web_search_note_searxng">Ваш собственный экземпляр SearXNG, ключ не нужен. В нём должен быть включён вывод JSON (добавьте json в search.formats в settings.yml).</string>
     <string name="web_search_note_ollama">Нужен ключ API бесплатного аккаунта Ollama. Используется веб-поиск Ollama (ollama.com); веб-страницы тоже сначала читаются через Ollama.</string>
+    <string name="web_search_note_naver">Needs a Naver Search API key, entered as ClientID:ClientSecret. Results come from Naver web search (openapi.naver.com).</string>
     <string name="web_search_api_key_required">Ключ API (обязательно)</string>
     <string name="web_search_missing_key">Для работы %1$s нужен ключ API.</string>
     <string name="web_search_get_key">Получить ключ API</string>

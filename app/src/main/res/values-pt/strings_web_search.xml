@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="web_search_title">Pesquisa na web</string>
     <string name="web_search_provider">Serviço de pesquisa</string>
@@ -9,6 +10,7 @@
     <string name="web_search_note_deepseek">Precisa de uma chave de API (a mesma do chat serve). Os resultados vêm da pesquisa do DeepSeek (api.deepseek.com).</string>
     <string name="web_search_note_searxng">Sua própria instância do SearXNG, sem chave. Ela precisa permitir saída JSON (adicione json a search.formats no settings.yml).</string>
     <string name="web_search_note_ollama">Precisa de uma chave de API de uma conta gratuita do Ollama. Usa a pesquisa na web do Ollama (ollama.com); as páginas da web também são lidas primeiro pelo Ollama.</string>
+    <string name="web_search_note_naver">Needs a Naver Search API key, entered as ClientID:ClientSecret. Results come from Naver web search (openapi.naver.com).</string>
     <string name="web_search_api_key_required">Chave de API (obrigatória)</string>
     <string name="web_search_missing_key">O %1$s precisa de uma chave de API para funcionar.</string>
     <string name="web_search_get_key">Obter uma chave de API</string>

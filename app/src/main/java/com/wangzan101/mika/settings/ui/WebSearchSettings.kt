@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import androidx.compose.foundation.layout.Arrangement
@@ -50,6 +51,7 @@ internal object WebSearchCopy {
         WebSearchProvider.DeepSeek -> "DeepSeek"
         WebSearchProvider.SearXNG -> "SearXNG"
         WebSearchProvider.Ollama -> "Ollama"
+        WebSearchProvider.Naver -> "Naver"
     }
 
     /** 选中这一家时,服务商下面那一行:它怎么用、要填什么。 */
@@ -62,6 +64,7 @@ internal object WebSearchCopy {
             WebSearchProvider.DeepSeek -> R.string.web_search_note_deepseek
             WebSearchProvider.SearXNG -> R.string.web_search_note_searxng
             WebSearchProvider.Ollama -> R.string.web_search_note_ollama
+            WebSearchProvider.Naver -> R.string.web_search_note_naver
         },
     )
 
@@ -96,6 +99,7 @@ internal object WebSearchCopy {
         WebSearchProvider.Exa -> "https://dashboard.exa.ai/api-keys"
         WebSearchProvider.DeepSeek -> "https://platform.deepseek.com/api_keys"
         WebSearchProvider.Ollama -> "https://ollama.com/settings/keys"
+        WebSearchProvider.Naver -> "https://developers.naver.com/apps/#/register"
         else -> null
     }
 

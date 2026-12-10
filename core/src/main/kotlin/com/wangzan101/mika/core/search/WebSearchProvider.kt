@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.search
 
 /**
@@ -19,7 +20,9 @@ enum class WebSearchProvider(val wire: String) {
     /** 自建的 SearXNG 实例:填实例地址,不要密钥;实例要打开 JSON 输出。 */
     SearXNG("searxng"),
     /** Ollama 网页搜索(ollama.com/api/web_search):必须有密钥;选了它时 web_fetch 也先经 Ollama 读页面。 */
-    Ollama("ollama");
+    Ollama("ollama"),
+    /** 네이버 검색 API의 웹 문서 검색(openapi.naver.com): 키가 꼭 있어야 하고 `클라이언트ID:클라이언트시크릿` 형식으로 받는다. */
+    Naver("naver");
 
     /** 要用户填地址:SearXNG 的实例地址。 */
     val needsEndpoint: Boolean get() = this == SearXNG
@@ -28,7 +31,7 @@ enum class WebSearchProvider(val wire: String) {
     val takesKey: Boolean get() = this != SearXNG && this != Google
 
     /** 不填密钥不能用,也不让保存。 */
-    val keyRequired: Boolean get() = this == Jina || this == Exa || this == DeepSeek || this == Ollama
+    val keyRequired: Boolean get() = this == Jina || this == Exa || this == DeepSeek || this == Ollama || this == Naver
 
     /** 照 [endpoint]、[apiKey]、[groundingAvailable] 这一家能不能用;能用为 null。 */
     fun problem(endpoint: String, apiKey: String, groundingAvailable: Boolean = true): Problem? = when {
