@@ -218,7 +218,7 @@ App:{{app}}
 
 {"checks": [{"criterion": "标准原文", "status": "met", "quote": "材料原文"}], "verdict": "pass", "reason": "一句话说明结论"}
 
-status 只能是 met、unmet、unknown;verdict 只能是 pass、fail、cannot_verify;没有可引用的原文时 quote 写 null。
+status 只能是 met、unmet、unknown;verdict 只能是 pass、fail、cannot_verify;没有可引用的原文时 quote 写 null。reason 会显示给用户:用 goal(用户这次的原话)所用的语言写。
 
 ## stop_summary
 The user stopped an assistant in the middle of a task on their phone. Tell

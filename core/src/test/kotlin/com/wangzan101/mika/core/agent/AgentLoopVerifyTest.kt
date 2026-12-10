@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.assembly.toolDispatcher
@@ -282,5 +283,42 @@ class AgentLoopVerifyTest {
         val main = FakeModel(observe(), answerReply(forged), answerReply(forged))
         val r = loop(main, FakeModel(text(PASS), text(PASS))).run("找搜索")
         assertTrue("$r", r is TaskState.Succeeded && !r.verified)
+    }
+
+    /**
+     * 한국향 포크: 앱이 화면 언어의 문구를 넣어 두면, 확인하는 동안의 진행 표시와
+     * 「확인하지 못한 곳」 설명이 그 문구로 나온다(넣지 않으면 원본의 중국어이고, 위 테스트들이 그것을 본다).
+     */
+    @Test fun verificationTextsFollowTheInstalledWording() = runTest {
+        val texts = com.wangzan101.mika.core.safety.verify.VerifyTexts
+        try {
+            texts.localized = { t ->
+                when (t) {
+                    com.wangzan101.mika.core.safety.verify.VerifyText.Checking -> "결과를 확인하는 중"
+                    is com.wangzan101.mika.core.safety.verify.VerifyText.Unconfirmed -> "미확인: " + t.items.joinToString(", ")
+                    else -> "L:$t"
+                }
+            }
+            // 확인 모델의 답을 기다리는 동안
+            val stuck = object : ChatModel {
+                override val capabilities = Capabilities(toolCalls = false, vision = false, contextTokens = 8_000, reasoning = false)
+                override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply = awaitCancellation()
+            }
+            val l = AgentLoop(FakeModel(observe(), text(UNGROUNDED)), toolDispatcher(FakeScreen()), "BASE", verifier = Verifier(stuck, null))
+            val run = async { l.run("t") }
+            runCurrent()
+            val running = l.state.value as TaskState.Running
+            assertEquals("결과를 확인하는 중", running.note)
+            assertEquals("결과를 확인하는 중", running.reason)
+            l.cancel()
+            assertEquals(TaskState.Cancelled, run.await())
+            // 한 번 돌려보낸 뒤에도 근거를 찾지 못한 곳이 남았을 때
+            val r = loop(FakeModel(observe(), text(UNGROUNDED), text(UNGROUNDED)), FakeModel(text(FAIL), text(FAIL))).run("看价格")
+            r as TaskState.Succeeded
+            assertEquals("미확인: 89, 屏上没有价格", r.note)
+            assertEquals(listOf("89", "屏上没有价格"), r.unconfirmed)
+        } finally {
+            texts.localized = null
+        }
     }
 }

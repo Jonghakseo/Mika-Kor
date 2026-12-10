@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.safety.verify
 
 import com.wangzan101.mika.core.model.Author
@@ -118,7 +119,7 @@ class Verifier(
     suspend fun verify(goal: String, criteria: Criteria, answer: String, evidence: Evidence, earlierGoals: List<String> = emptyList()): Verification {
         val chosen = evidence.ledger.forAnswer(goal, answer)
         val reads = evidence.sources(chosen)
-        if (evidence.protected && reads.isEmpty()) return cannot("结果页受系统防截屏保护,看不到画面,没法核实")
+        if (evidence.protected && reads.isEmpty()) return cannot(VerifyTexts.text(VerifyText.Protected))
         val image = evidence.freshImage?.takeIf { visionModel != null && !evidence.protected }
         val model = if (image != null) visionModel!! else textModel
         val v = when (val first = ask(model, goal, criteria, answer, evidence, chosen, EvidenceLedger.EXCERPT_CHARS, earlierGoals, image)) {
@@ -128,19 +129,19 @@ class Verifier(
             Asked.TimedOut -> when (val second = ask(model, goal, criteria, answer, trimmed(evidence), chosen, TRIM_EXCERPT_CHARS, earlierGoals, image)) {
                 is Asked.Done -> second.v
                 is Asked.Failed -> return cannot(second.reason)
-                Asked.TimedOut -> return cannot("核查超时")
+                Asked.TimedOut -> return cannot(VerifyTexts.text(VerifyText.TimedOut))
             }
         }
         return when (v.verdict) {
             Verdict.Pass -> when {
                 // 没有逐条核对每一条标准的 pass 不算数
-                v.checks.size < criteria.items.size -> v.copy(verdict = Verdict.CannotVerify, reason = NOT_EVERY_CRITERION)
+                v.checks.size < criteria.items.size -> v.copy(verdict = Verdict.CannotVerify, reason = VerifyTexts.text(VerifyText.NotEveryCriterion))
                 evidence.nothingRead -> v
                 else -> backstop(v, goal, answer, reads, imageSent = image != null, evidence.today)
             }
             // 接着上文的追问没列出标准,只能对照一句没头没尾的原话,判 fail 不可靠
-            Verdict.Fail -> if (criteria.fallback && earlierGoals.isNotEmpty()) v.copy(verdict = Verdict.CannotVerify, reason = FOLLOW_UP_UNCLEAR)
-                else if (v.reason.isBlank()) v.copy(reason = FAIL_WITHOUT_REASON) else v
+            Verdict.Fail -> if (criteria.fallback && earlierGoals.isNotEmpty()) v.copy(verdict = Verdict.CannotVerify, reason = VerifyTexts.text(VerifyText.FollowUpUnclear))
+                else if (v.reason.isBlank()) v.copy(reason = VerifyTexts.text(VerifyText.FailWithoutReason)) else v
             Verdict.CannotVerify -> v
         }
     }
@@ -164,11 +165,11 @@ class Verifier(
             withTimeoutOrNull(timeoutMs(body.length, if (image != null) 1 else 0)) {
                 // 回复走容错解析;读不出来时再问一次、只要 JSON;还不行才算解析不了
                 ModelJson.completeParsed(model, PROMPT, listOf(Message(Role.User, parts, Author.Mika)), ::parse).also { unparsed = it == null }
-            }?.let { Asked.Done(it) } ?: if (unparsed) Asked.Failed("核查器的回复无法解析") else Asked.TimedOut
+            }?.let { Asked.Done(it) } ?: if (unparsed) Asked.Failed(VerifyTexts.text(VerifyText.Unparsed)) else Asked.TimedOut
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Asked.Failed("核查器出错:${e.message ?: e::class.simpleName}")
+            Asked.Failed(VerifyTexts.text(VerifyText.Error(e)))
         }
     }
 
@@ -279,10 +280,10 @@ class Verifier(
                 ok -> v
                 imageSent && g.unmatched.all { it.visualOnly } && (g.anchored || g.unmatched.none { it.kind == Grounding.Kind.Quote }) ->
                     v.copy(groundedBy = IMAGE, notFound = missing)
-                else -> v.copy(verdict = Verdict.CannotVerify, reason = NOT_IN_READS, notFound = missing)
+                else -> v.copy(verdict = Verdict.CannotVerify, reason = VerifyTexts.text(VerifyText.NotInReads), notFound = missing)
             }
             // 依据是屏上被截断的文字(以 … 结尾):只看到了一部分,核实不了全貌
-            return if (result.verdict == Verdict.Pass && Grounding.builtOnTruncated(answer, screens)) result.copy(verdict = Verdict.CannotVerify, reason = TRUNCATED) else result
+            return if (result.verdict == Verdict.Pass && Grounding.builtOnTruncated(answer, screens)) result.copy(verdict = Verdict.CannotVerify, reason = VerifyTexts.text(VerifyText.Truncated)) else result
         }
 
         /**

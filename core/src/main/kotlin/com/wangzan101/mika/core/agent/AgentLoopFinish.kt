@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.screen.observation.Place
@@ -15,13 +16,13 @@ import com.wangzan101.mika.core.model.ToolSpec
 import com.wangzan101.mika.core.run.record.Redactor
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.run.RunInbox
+import com.wangzan101.mika.core.safety.verify.VerifyText
+import com.wangzan101.mika.core.safety.verify.VerifyTexts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.selects.select
-import com.wangzan101.mika.core.agent.AgentLoop.Companion.VERIFYING_NOTE
-import com.wangzan101.mika.core.agent.AgentLoop.Companion.UNCONFIRMED_NOTE
 
 // Agent 循环:结束、中断、改道与收尾轮
 /**
@@ -101,7 +102,9 @@ internal suspend fun AgentLoop.conclude(task: String, answer: String, step: Int,
         return TaskState.Succeeded(answer, verified = false, sources = sources, reviewed = false)
     }
     val r = review.review(task, answer, step, facts, earlierGoals, media) {
-        _state.value = TaskState.Running(step, VERIFYING_NOTE, reason = VERIFYING_NOTE,
+        // 한국향 포크: 확인 중 표시를 화면 언어로(VerifyTexts 참고). 앱이 문구를 넣지 않았으면 원본의 문구다
+        val checking = VerifyTexts.text(VerifyText.Checking)
+        _state.value = TaskState.Running(step, checking, reason = checking,
             preview = (_state.value as? TaskState.Running)?.preview)
     }
     val missing = r.unconfirmed
@@ -113,7 +116,7 @@ internal suspend fun AgentLoop.conclude(task: String, answer: String, step: Int,
     if (missing.isNotEmpty()) emit(RunEvent.Unconfirmed(now(), step, missing.map(::detail)))
     if (r.sources.isNotEmpty()) emit(RunEvent.Sources(now(), r.sources))
     return if (missing.isEmpty()) TaskState.Succeeded(answer, r.verified, r.note, r.sources, reviewed = r.reviewed)
-    else TaskState.Succeeded(answer, verified = false, note = UNCONFIRMED_NOTE + missing.joinToString("、"), sources = r.sources, unconfirmed = missing)
+    else TaskState.Succeeded(answer, verified = false, note = VerifyTexts.text(VerifyText.Unconfirmed(missing)), sources = r.sources, unconfirmed = missing)
 }
 
 /**

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="notif_channel_prepare">背景準備</string>
     <string name="notif_preparing">Mika 正在準備</string>
@@ -89,4 +90,16 @@
     <string name="task_video_submitted">影片任務已提交</string>
     <string name="task_video_queued">影片任務排隊中</string>
     <string name="task_video_running">正在生成影片…</string>
+    <!-- Mika-Kor fork: texts of the answer-check step (core VerifyTexts); see docs/ko-fork/CHANGES.md K8. -->
+    <string name="task_verifying">正在核實結果</string>
+    <string name="task_unconfirmed_note">未確認:%1$s</string>
+    <string name="verify_why_protected">結果頁受系統防截屏保護,看不到畫面,沒法核實</string>
+    <string name="verify_why_timed_out">核查超時</string>
+    <string name="verify_why_unparsed">核查器的回覆無法解析</string>
+    <string name="verify_why_error">核查器出錯:%1$s</string>
+    <string name="verify_why_not_every_criterion">核查器沒有逐條核對每一條標準</string>
+    <string name="verify_why_fail_without_reason">核查器認為沒有做成,但沒有指出哪條標準沒滿足</string>
+    <string name="verify_why_follow_up_unclear">這是接著上文的追問,沒能列出具體標準,核查判不準</string>
+    <string name="verify_why_not_in_reads">回答的依據在讀到的界面、網頁或命令輸出裡都找不到</string>
+    <string name="verify_why_truncated">回答依據的是屏上被截斷的文字(以…結尾),只看到了一部分,沒能完整核實</string>
 </resources>

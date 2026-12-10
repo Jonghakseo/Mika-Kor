@@ -90,4 +90,16 @@
     <string name="task_video_submitted">동영상 작업을 보냈어요</string>
     <string name="task_video_queued">동영상 작업 대기 중</string>
     <string name="task_video_running">동영상 생성 중…</string>
+    <!-- Mika-Kor fork: texts of the answer-check step (core VerifyTexts); see docs/ko-fork/CHANGES.md K8. -->
+    <string name="task_verifying">결과를 확인하는 중</string>
+    <string name="task_unconfirmed_note">미확인: %1$s</string>
+    <string name="verify_why_protected">결과 화면이 캡처 방지로 보호되어 있어 화면을 볼 수 없었어요</string>
+    <string name="verify_why_timed_out">점검 시간이 초과됐어요</string>
+    <string name="verify_why_unparsed">점검 모델의 답을 읽을 수 없었어요</string>
+    <string name="verify_why_error">점검 모델에서 오류가 났어요: %1$s</string>
+    <string name="verify_why_not_every_criterion">점검 모델이 기준을 하나씩 모두 대조하지 않았어요</string>
+    <string name="verify_why_fail_without_reason">점검 모델이 안 됐다고 봤지만, 어느 기준이 안 맞는지는 말하지 않았어요</string>
+    <string name="verify_why_follow_up_unclear">앞의 말에 이어진 질문이라 구체적인 기준을 세우지 못해, 점검 결과를 믿기 어려워요</string>
+    <string name="verify_why_not_in_reads">답의 근거를 읽은 화면, 웹 페이지, 명령 출력 어디에서도 찾지 못했어요</string>
+    <string name="verify_why_truncated">답이 화면에서 잘린 글자(…으로 끝남)에 기대고 있어요. 일부만 보여서 전부 확인하지는 못했어요</string>
 </resources>

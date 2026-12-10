@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika
 
 import com.wangzan101.mika.diag.MikaLog
@@ -804,6 +805,8 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         UiText.source = ResourceTexts { AppLanguage.resources(this) }
         // core 的任务失败、停止原因按失败码取当前语言的文案
         com.wangzan101.mika.core.agent.FailureTexts.localized = { com.wangzan101.mika.task.failureText(it) }
+        // 한국향 포크: 답을 확인하는 단계의 문구(확인 중 표시, 확인하지 못한 사유)도 화면 언어로 고른다
+        com.wangzan101.mika.core.safety.verify.VerifyTexts.localized = { com.wangzan101.mika.task.verifyText(it) }
         com.wangzan101.mika.i18n.ClockFormat.uses24Hour = { android.text.format.DateFormat.is24HourFormat(this) }
         t.step("teach recover") {
             teach = TeachRuntime(this, taskState)

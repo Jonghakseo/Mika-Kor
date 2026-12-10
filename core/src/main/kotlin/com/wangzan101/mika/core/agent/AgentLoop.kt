@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.tool.fail
@@ -59,6 +60,7 @@ import com.wangzan101.mika.core.tool.Verb
 import com.wangzan101.mika.core.learn.replay.RouteMatcher
 import com.wangzan101.mika.core.screen.map.ScreenMapStore
 import com.wangzan101.mika.core.safety.verify.Verifier
+import com.wangzan101.mika.core.safety.verify.VerifyTexts
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -900,10 +902,10 @@ class AgentLoop(
         /** 正常任务没有固定步数截止；显式步数预算只用于评测和指定上限的子任务。 */
         const val UNLIMITED_STEPS = Int.MAX_VALUE
         /** 核查期间界面上这一步的说明。 */
-        const val VERIFYING_NOTE = "正在核实结果"
+        const val VERIFYING_NOTE = VerifyTexts.CHECKING
         val APPROVED_STEP_FIRST: String get() = Feedback["approved_step_first"]
         /** 回答里退回一次后仍没对上的几处,结局说明里这样开头(界面另按 [TaskState.Succeeded.unconfirmed] 逐条标出)。 */
-        const val UNCONFIRMED_NOTE = "未确认:"
+        const val UNCONFIRMED_NOTE = VerifyTexts.UNCONFIRMED
         /** hand_to_user 交给用户付款时的原因;付款是不可逆的事,回答要另请核查。 */
         internal const val PAYMENT = "payment"
         /** 逐条干活重复提醒的来源标签。 */

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="notif_channel_prepare">Penyiapan latar belakang</string>
     <string name="notif_preparing">Mika sedang bersiap</string>
@@ -89,4 +90,16 @@
     <string name="task_video_submitted">Tugas video dikirim</string>
     <string name="task_video_queued">Tugas video dalam antrean</string>
     <string name="task_video_running">Membuat video…</string>
+    <!-- Mika-Kor fork: texts of the answer-check step (core VerifyTexts); see docs/ko-fork/CHANGES.md K8. -->
+    <string name="task_verifying">Checking the result</string>
+    <string name="task_unconfirmed_note">Not confirmed: %1$s</string>
+    <string name="verify_why_protected">The result page is protected against screen capture, so it couldn’t be seen or checked</string>
+    <string name="verify_why_timed_out">The check timed out</string>
+    <string name="verify_why_unparsed">The checker’s reply couldn’t be read</string>
+    <string name="verify_why_error">The checker ran into an error: %1$s</string>
+    <string name="verify_why_not_every_criterion">The checker didn’t go through every criterion</string>
+    <string name="verify_why_fail_without_reason">The checker judged it not done, but didn’t say which criterion wasn’t met</string>
+    <string name="verify_why_follow_up_unclear">This follows up on an earlier message, so no specific criteria could be listed and the check isn’t reliable</string>
+    <string name="verify_why_not_in_reads">The basis for the answer wasn’t found in any screen, web page or command output that was read</string>
+    <string name="verify_why_truncated">The answer relies on text that was cut off on screen (ending with …). Only part of it was seen, so it couldn’t be fully checked</string>
 </resources>
