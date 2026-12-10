@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import androidx.activity.ComponentActivity
@@ -36,7 +37,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 设置首页的搜索:按界面语言(这里是简体中文)的标题找,点结果去对应的页,能力不在的入口不出现。 */
+/** Search on the settings home page: finds by titles in the UI language (here Simplified Chinese), tapping a result goes to the matching page, and entry points for missing capabilities don't appear. */
 @RunWith(AndroidJUnit4::class)
 class SettingsSearchScreenTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -62,7 +63,7 @@ class SettingsSearchScreenTest {
         home(setOf(SettingsRequirement.Sandbox))
         compose.onNodeWithTag("settings-search-input").performTextInput("运行环境")
         compose.onNodeWithTag("settings-search-sandbox").assertIsDisplayed()
-        // 搜索时首页的状态卡和各组收起来
+        // While searching, the status card and groups of the home page collapse
         compose.onNodeWithTag("settings-status").assertDoesNotExist()
         compose.onNodeWithTag("settings-search-sandbox").performClick()
         assertEquals(listOf<SettingsDestination>(SettingsDestination.Page(SettingsPage.Sandbox)), opened)

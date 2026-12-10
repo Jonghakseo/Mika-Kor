@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.tool
 
 import com.wangzan101.mika.core.agent.AgentLoop
@@ -25,8 +26,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 工具分两层:一直都在的通用工具加各组的入口(短说明),第一次用到一组时展开整组(全文)并留到任务结束;
- * 顺序固定,展开只改从那一组起的部分;开局按上一轮用过的组、带着的工作区文件预先展开。
+ * Tools come in two layers: general tools that are always there plus each group's entry tool (short description); the first use of a group opens the whole group (full text), which stays until the task ends;
+ * the order is fixed, and opening a group only changes the part from that group on; at the start, groups used in the previous turn and attached workspace files open groups in advance.
  */
 class ToolGroupsTest {
     private var seq = 0
@@ -34,7 +35,7 @@ class ToolGroupsTest {
     private fun all() = toolDispatcher(FakeScreen(), web = FakeWebPort(), sandbox = FakeSandbox(), workspace = { "w" })
     private fun names(specs: List<ToolSpec>) = specs.map { it.name }
 
-    /** 只聊天时发给模型的:通用工具(接管、报障碍、回看画面不在内)加各能力的入口。 */
+    /** Sent to the model when only chatting: general tools (excluding takeover, report obstacle and view past frames) plus each capability's entry tool. */
     private val chatOnly = listOf(
         "wait", "ask_user", "request_confirmation", "end_not_done",
         "phone_system_command", "phone_list_apps", "phone_launch_app", "phone_take_user_app", "phone_set_alarm", "phone_set_timer", "phone_add_calendar_event",
@@ -45,7 +46,7 @@ class ToolGroupsTest {
         val d = all()
         assertEquals(chatOnly, names(d.offeredNow()))
         assertEquals(emptySet<String>(), d.expanded)
-        // 入口收着时用短说明,参数和全文一样
+        // While folded, the entry tool uses the short description; its parameters are the same as in the full text
         val now = d.offeredNow().associateBy { it.name }
         val full = d.definitions().associateBy { it.name }
         for (e in listOf("phone_launch_app", "phone_list_apps", "phone_set_alarm", "phone_set_timer", "phone_add_calendar_event", "phone_calendar_bulk_insert", "web_navigate", "web_read_page", "run_command")) {
@@ -53,14 +54,14 @@ class ToolGroupsTest {
             assertEquals(full.getValue(e).parametersJsonSchema, now.getValue(e).parametersJsonSchema)
             assertTrue(e, now.getValue(e).description.length < full.getValue(e).description.length)
         }
-        // 全部工具(每组都展开)一个不少
+        // All tools (every group opened), none missing
         assertTrue(names(d.definitions()).containsAll(listOf("phone_tap", "web_tap", "read_file", "hand_to_user", "handle_obstacle", "view_past_screens")))
     }
 
     /**
-     * 不靠屏幕也能用的工具,收着时模型也得知道有它:要么自己是入口,要么在发给模型的入口说明或系统提示词里点了名。
-     * 漏了模型就会拿别的工具硬试(#1045:看不到 phone_system_command,拿沙箱的 run_command 跑 pm、settings,报没有通道)。
-     * 要读屏、要先打开 App 或网页才有用的工具不在此列,入口说明会说「带出操作屏幕的工具」。
+     * Tools usable without the screen must be known to the model even while folded: either the tool is an entry tool itself, or it is named in the entry descriptions sent to the model or in the system prompt.
+     * If one is missed, the model forces the job with another tool (#1045: it could not see phone_system_command, ran pm and settings with the sandbox's run_command, and was told there was no channel).
+     * Tools that are only useful after reading the screen or opening an app or web page are not in this list; the entry description says it "brings in the tools to operate the screen".
      */
     @Test fun offScreenToolsAreNamedWhileTheirGroupIsFolded() {
         val d = allCapabilitiesDispatcher()
@@ -70,7 +71,7 @@ class ToolGroupsTest {
         val unnamed = d.definitions().map { it.name }
             .filter { it !in shown && d.offScreen(it) && !Regex("\\b$it\\b").containsMatchIn(folded) }
         assertEquals(emptyList<String>(), unnamed)
-        // 安卓 shell 和沙箱分得清:手机的 shell 收着时也在,沙箱的入口说明它不是手机的 shell
+        // The Android shell and the sandbox are kept apart: the phone's shell is there even while folded, and the sandbox's entry tool says it is not the phone's shell
         assertTrue("phone_system_command" in shown)
         assertTrue(now.first { it.name == "run_command" }.description.contains("not the phone's own Android shell"))
     }
@@ -81,13 +82,13 @@ class ToolGroupsTest {
         assertTrue("phone" in r["moreTools"]!!.jsonPrimitive.content)
         assertEquals(setOf("phone"), d.expanded)
         val now = d.offeredNow()
-        // 整组和有屏时才有的通用工具都来了,入口换回全文
+        // The whole group and the general tools that only exist with a screen all arrive, and the entry tool switches back to the full text
         assertTrue(names(now).containsAll(listOf("phone_observe", "phone_tap", "hand_to_user", "handle_obstacle", "view_past_screens")))
         assertEquals(d.definitions().single { it.name == "phone_launch_app" }, now.single { it.name == "phone_launch_app" })
-        // 网页、沙箱还收着
+        // Web and sandbox are still folded
         assertFalse("web_tap" in names(now))
         assertEquals(Prompts.entry("web_navigate"), now.single { it.name == "web_navigate" }.description)
-        // 第二次调用不再说
+        // The second call does not say it again
         assertNull(d.execute(call("phone_launch_app", """{"package":"com.x"}""")).content["moreTools"])
         assertEquals(setOf("phone"), d.used)
     }
@@ -95,7 +96,7 @@ class ToolGroupsTest {
     @Test fun readersAloneDoNotExpand() = runTest {
         val d = all()
         d.execute(call("phone_list_apps"))
-        // 设闹钟、计时器单用就够:不展开手机一组
+        // Setting an alarm or a timer works on its own: it does not open the phone group
         d.execute(call("phone_set_alarm", """{"hour":9,"minute":40}"""))
         d.execute(call("phone_set_timer", """{"seconds":600}"""))
         d.execute(call("phone_calendar_bulk_insert", """{"events":[{"title":"t","start":"2026-11-02T14:30"}]}"""))
@@ -107,12 +108,12 @@ class ToolGroupsTest {
 
     @Test fun collapsedToolCalledFromMemoryRunsAndExpands() = runTest {
         val d = all()
-        // 模型没看到 phone_observe(手机一组收着),凭记忆调了:照常执行,手机一组展开
+        // The model did not see phone_observe (phone group folded) and called it from memory: it runs as usual and the phone group opens
         val r = d.execute(call("phone_observe")).content
         assertEquals("true", r["ok"]!!.jsonPrimitive.content)
         assertTrue(r["moreTools"] != null)
         assertEquals(setOf("phone"), d.expanded)
-        // 参数不对也展开:下一次看得到全文再改
+        // Wrong arguments also open the group: next time the model sees the full text and can fix them
         val w = d.execute(call("web_tap", """{"bogus":1}""")).content
         assertEquals("false", w["ok"]!!.jsonPrimitive.content)
         assertTrue(w["moreTools"] != null)
@@ -128,20 +129,20 @@ class ToolGroupsTest {
         val both = d.offeredNow()
         d.execute(call("run_command", """{"command":"ls"}"""))
         val everything = d.offeredNow()
-        // 一直都在的那几个始终在最前面、逐字不变
+        // The few always-present tools are always at the very front, unchanged word for word
         val base = collapsed.takeWhile { it.name !in setOf("phone_system_command", "phone_list_apps", "phone_launch_app") }
         for (l in listOf(web, both, everything)) assertEquals(base, l.take(base.size))
-        // 先开网页再开手机,和反过来一样:顺序只看组,不看展开的先后
+        // Opening web then phone is the same as the reverse: the order depends only on the groups, not on the order they were opened in
         assertEquals(both, toolDispatcher(FakeScreen(), web = FakeWebPort(), sandbox = FakeSandbox(), workspace = { "w" }).also {
             it.expand("phone"); it.expand("web")
         }.offeredNow())
-        // 展开沙箱(排在最后)只在末尾改:前面的手机、网页两组逐字不变
+        // Opening the sandbox (ordered last) only changes the end: the phone and web groups before it stay unchanged word for word
         val runCommandAt = both.indexOfFirst { it.name == "run_command" }
         assertEquals(both.take(runCommandAt), everything.take(runCommandAt))
-        // 每组都展开了:就是全部的工具(顺序按组)
+        // Every group opened: that is all the tools (ordered by group)
         assertEquals(d.definitions().map { it.name }.toSet(), names(everything).toSet())
         assertEquals(everything, d.offeredNow(all = true))
-        // 有屏的通用工具一组排在一直都在的后面、手机一组前面
+        // The group of screen-dependent general tools comes after the always-present ones and before the phone group
         val i = names(everything)
         assertTrue(i.indexOf("end_not_done") < i.indexOf("hand_to_user") && i.indexOf("view_past_screens") < i.indexOf("phone_observe"))
     }
@@ -154,23 +155,23 @@ class ToolGroupsTest {
         assertFalse("do_steps" in names(d.offeredNow(listOf(batch))))
         d.expand("web")
         val now = names(d.offeredNow(listOf(batch)))
-        // 排在有屏的通用工具一组的末尾,后面就是手机一组(收着,只有入口)
+        // At the end of the screen-dependent general tools group, followed directly by the phone group (folded, entry tool only)
         assertEquals(now.indexOf("handle_obstacle") + 1, now.indexOf("do_steps"))
         assertEquals("phone_system_command", now[now.indexOf("do_steps") + 1])
     }
 
     @Test fun preloadRules() {
-        // 上一轮用过的组
+        // Groups used in the previous turn
         assertEquals(listOf("phone", "web"), all().preload("再看一下", listOf("web", "phone")))
-        // 带着工作区里的文件(附件一行写着 /workspace/ 下的路径)
+        // Carrying files from the workspace (the attachment line has a path under /workspace/)
         assertEquals(listOf("sandbox"), all().preload("总结一下\n附件:/workspace/inbox/a.pdf(12 KB)", emptyList()))
-        // 从浏览器页上对着一页问的:那一页已是当前标签
+        // Asked about a page from the browser page: that page is already the current tab
         val page = com.wangzan101.mika.core.agent.AttachedPage.compose(com.wangzan101.mika.core.agent.AttachedPage.Page("https://shop.example.com/", "店"), "挑一个")
         assertEquals(listOf("web"), all().preload(page, emptyList()))
-        // 设备不支持沙箱:不展开
+        // The device does not support the sandbox: do not open it
         val none = toolDispatcher(FakeScreen(), sandbox = FakeSandbox(SandboxStatus.Unsupported("x86")), workspace = { "w" })
         assertEquals(emptyList<String>(), none.preload("附件:/workspace/inbox/a.pdf", listOf("sandbox")))
-        // 本任务没有的组不展开;什么都没有就都收着
+        // Groups this task does not have are not opened; with nothing, everything stays folded
         assertEquals(emptyList<String>(), toolDispatcher(FakeScreen()).preload("看看", listOf("web")))
         assertEquals(emptyList<String>(), all().preload("1+1 等于几", emptyList()))
     }
@@ -180,7 +181,7 @@ class ToolGroupsTest {
         val loop = AgentLoop(m, all(), SystemPrompt.identity())
         loop.run("打开看看")
         assertEquals(setOf("phone"), loop.usedGroups)
-        // 下一轮带着「上一轮用过手机」:开局第一次请求就有整组手机工具和手机一段
+        // The next turn carries "used the phone in the previous turn": the very first request at the start already has the whole phone tool group and the phone section
         val m2 = fakeModel("main") { answer("好") }
         AgentLoop(m2, all(), SystemPrompt.identity()).run("再看一下", listOf(Turn("打开看看", "好了", "succeeded", groups = loop.usedGroups.toList())))
         val first = m2.requests.first()
@@ -190,7 +191,7 @@ class ToolGroupsTest {
     }
 
     @Test fun childAndScheduledRunsUseTheSameLayers() = runTest {
-        // 子任务只有网页和(只读的)沙箱:网页一样只给入口,用到才展开;只读的沙箱没有入口(跑命令不给),那一组一开始就展开
+        // A subtask only has web and the (read-only) sandbox: web likewise only gets its entry tool and opens when used; the read-only sandbox has no entry tool (it gets no run_command), so that group is open from the start
         val child = toolDispatcher(FakeScreen(), web = FakeWebPort(), sandbox = FakeSandbox(), workspace = { "w" },
             runSpec = RunSpec(RunId("c"), "查", "t", provenance = RunProvenance(RunOrigin.Child, Attendance.Unattended)))
         val start = names(child.offeredNow())
@@ -200,7 +201,7 @@ class ToolGroupsTest {
         child.execute(call("web_navigate", """{"url":"https://example.com"}"""))
         assertEquals(setOf("sandbox", "web"), child.expanded)
         assertTrue("web_observe" in names(child.offeredNow()))
-        // 定时触发的任务(没人在场):接管不给,其余同样分层
+        // A task fired on a schedule (nobody present): no takeover, the rest is layered the same way
         val scheduled = toolDispatcher(FakeScreen(), web = FakeWebPort(), runSpec = RunSpec(RunId("s"), "查", "t",
             provenance = RunProvenance(RunOrigin.Trigger, Attendance.Unattended)))
         assertFalse("phone_observe" in names(scheduled.offeredNow()))

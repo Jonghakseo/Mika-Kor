@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import com.wangzan101.mika.core.assembly.knownTools
@@ -16,7 +17,7 @@ import org.junit.Test
 class ToolLabelsTest {
     @get:Rule val texts = ChineseTexts()
 
-    /** 每个声明了 label 的工具都按码(动作/工具名)取到界面文字,中文和声明一字不差;英文另有一份。 */
+    /** Every tool that declares a label gets its UI text by code (action/tool name); the Chinese matches the declaration character for character; the English is a separate copy. */
     @Test
     fun everyDeclaredLabelIsLocalized() {
         val tools = knownTools()
@@ -35,7 +36,7 @@ class ToolLabelsTest {
         assertEquals("Copy device file", labels.label("copy_device_file"))
     }
 
-    /** 不靠中文原文查:声明的 label 换了字,界面照样按码出译文;认不得的工具才显示声明的 label 或工具名。 */
+    /** Not looked up by the Chinese source text: if the declared label's wording changes, the UI still gets the translation by code; only an unrecognized tool shows the declared label or the tool name. */
     @Test
     fun toolWithoutDeclaredLabelIsLocalizedByName() {
         val labels = ToolLabels(knownTools())
@@ -65,7 +66,7 @@ class ToolLabelsTest {
         assertEquals("Wait for page change", labels.label("web_wait_for"))
     }
 
-    /** 没声明 label 的内置工具也按码出界面文字,步骤列表和运行过程里不露出工具名;插件工具带自己的 label,不在此列。 */
+    /** Built-in tools without a declared label also get UI text by code, and the tool name is not exposed in the step list or the run progress; plugin tools carry their own label and are not covered here. */
     @Test
     fun builtInToolsWithoutDeclaredLabelAreLocalized() {
         val tools = knownTools()
@@ -85,7 +86,7 @@ class ToolLabelsTest {
         }
     }
 
-    /** 建 ToolLabels 不建工具声明(启动、打开对话时只是拿着备用);第一次叫出工具名时才建,且只建一次。 */
+    /** Building ToolLabels does not build the tool declarations (at startup or when opening a conversation it is only held in reserve); they are built the first time a tool name is asked for, and only once. */
     @Test
     fun toolDeclarationsAreBuiltOnFirstLabelOnly() {
         var built = 0

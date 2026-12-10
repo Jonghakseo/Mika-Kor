@@ -1,8 +1,9 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.device.shell
 
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** 测试和还没接上真实现时用:记下调用,状态由调用方摆。[pairingResult] 是 [startPairing] 之后的状态。 */
+/** Used in tests and before the real implementation is wired in: records calls; the state is set by the caller. [pairingResult] is the state after [startPairing]. */
 class FakeBuiltinShellControl(
     initial: BuiltinShellStatus = BuiltinShellStatus.NotPaired,
     var pairingResult: BuiltinShellStatus = BuiltinShellStatus.Running,
@@ -41,7 +42,7 @@ class FakeBuiltinShellControl(
         status.value = retryResult
     }
 
-    /** 测试里直接拨这个标记,再调 [pauseChanged],模拟持久化的暂停标记变了。 */
+    /** Tests flip this flag directly and then call [pauseChanged] to simulate the persisted pause flag changing. */
     var pausedFlag = false
 
     override val paused: Boolean get() = pausedFlag

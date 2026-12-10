@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.frontdesk
 
 import com.wangzan101.mika.chat.ConversationStore
@@ -34,7 +35,7 @@ class DeskNotifierTest {
         assertEquals(DeskNotifier.STATUS, last.status)
         assertEquals("", last.userText)
         assertEquals(listOf("c1"), last.deskTasks)
-        // 办好了写后台给的结果原文,不加任务名、不截断
+        // Done writes the result text from the background as is, with no task name added and no truncation
         assertEquals("订好了明早 8 点的票", last.outcome)
         val notice = notices.single()
         assertEquals("p", notice.conversationId)
@@ -42,7 +43,7 @@ class DeskNotifierTest {
         assertFalse(notice.needsYou)
     }
 
-    // 要用户回答、确认、接管的:任务自己发带按钮的「需要你处理」通知;前台兜底不写行(聊天页对话末尾有问题卡),也不发第二条。
+    // When the user needs to answer, confirm or take over: the task itself sends the "Needs you" notification with buttons; the front desk catch-all writes no row (the chat screen has a problem card at the end of the conversation) and sends no second one.
     @Test fun needsYouWritesNoRowAndNoSecondNotification() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notices = mutableListOf<DeskNotice>()
@@ -54,7 +55,7 @@ class DeskNotifierTest {
         assertTrue(notices.isEmpty())
     }
 
-    // 前置条件不满足:任务不另发提醒,前台这一条就是「需要你处理」。
+    // Prerequisite not met: the task sends no separate reminder, and this front desk entry is the "Needs you".
     @Test fun prerequisiteStillNotifiesAsNeedsYou() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notices = mutableListOf<DeskNotice>()
@@ -62,7 +63,7 @@ class DeskNotifierTest {
         assertTrue(notices.single().needsYou)
     }
 
-    // 每种事件都有一句非空的话(包括排队位置)。
+    // Every kind of event has a non-empty message (including the queue position).
     @Test fun everyEventHasCopy() {
         val events = listOf(
             DeskEvent.Started("c"), DeskEvent.Queued("c", 2), DeskEvent.Progress("c", "打开日历"),
@@ -78,7 +79,7 @@ class DeskNotifierTest {
         assertEquals(events.size, lines.toSet().size)
     }
 
-    // 页面不在时:排队、开始、进度都不写行也不发通知(聊天页的进度条看任务的实时状态)。
+    // While the page is gone: queueing, start and progress write no row and send no notification (the chat screen's progress bar reads the task's realtime state).
     @Test fun queueStartAndProgressWriteNothing() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notices = mutableListOf<DeskNotice>()
@@ -90,7 +91,7 @@ class DeskNotifierTest {
         assertTrue(notices.isEmpty())
     }
 
-    // 一件事从开始到收尾,会话里只留收尾那一行:办好了是原文,没办成是「这件:…」一句。
+    // From start to wrap-up, only the wrap-up row of a task stays in the conversation: done is the original text, not done is a "This one: ..." message.
     @Test fun onlyTheEndingIsWritten() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notifier = DeskNotifier(store) { }
@@ -105,7 +106,7 @@ class DeskNotifierTest {
         assertTrue(rows[1], rows[1].contains("查汇率") && rows[1].contains("没网"))
     }
 
-    // 通知正文是纯文字:任务回答里的 Markdown 记号不原样出现在通知里;写回会话的那行照旧保留(聊天页会渲染)。
+    // The notification body is plain text: Markdown marks in the task's answer do not appear as is in the notification; the row written back to the conversation keeps them as before (the chat screen renders it).
     @Test fun notificationTextHasNoMarkdown() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notices = mutableListOf<DeskNotice>()
@@ -117,7 +118,7 @@ class DeskNotifierTest {
         assertTrue(store.turns("p").last().outcome.contains("**14**"))
     }
 
-    // 页面不在时写回的汇报行也带上这件任务最近一轮导出的文件(文件卡片);办好了、没办成都带,只取这件任务自己的。
+    // While the page is gone, the report row written back also carries the files exported in this task's latest turn (file cards); both done and not done carry them, only this task's own.
     @Test fun reportRowCarriesTheTasksLatestFiles() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         store.append("p", Turn("导出账单和发票", "好的", "desk", deskTasks = listOf("c1", "c2")),
@@ -134,7 +135,7 @@ class DeskNotifierTest {
         assertEquals(store.records("c2").last().second, store.records("p").last().second)
     }
 
-    // 任务最近一轮没有导出文件时汇报行不带文件:更早一轮导出的不算。
+    // If the task's latest turn exported no files, the report row has no files: files exported in an earlier turn do not count.
     @Test fun reportRowHasNoFilesWhenTheLatestTurnExportedNone() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         store.append("c1", Turn("导出账单", "导出好了", "succeeded"), listOf(SharedFile("a.xlsx", 1, "Download/Mika/a.xlsx", "content://x")))
@@ -145,7 +146,7 @@ class DeskNotifierTest {
         assertTrue(files.toString(), files.isEmpty())
     }
 
-    // 页面不在时写回的汇报行也带上这件任务最近一轮存的小应用、写进小应用的几批(小应用卡片和「已记进…」那一行)
+    // While the page is gone, the report row written back also carries the mini apps this task saved in its latest turn and the batches written into mini apps (mini app cards and the "Recorded in ..." row)
     @Test fun reportRowCarriesTheTasksMiniApps() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val marks = listOf(MiniAppMark("ledger-3f9a", "账本"), MiniAppMark("ledger-3f9a", "账本", 3L))
@@ -154,7 +155,7 @@ class DeskNotifierTest {
         assertEquals(marks, store.turns("p").last().miniapps)
     }
 
-    // 汇报行带上这件任务这一轮生成的图和视频(照片格子、视频卡片),记在汇报那一轮里:任务之后被续聊、生成了新图,旧汇报也不变
+    // The report row carries the images and videos this task generated in this turn (photo grid, video cards), recorded in that report turn: if the task is continued later and generates new images, the old report does not change
     @Test fun reportRowCarriesTheTasksPhotosAndVideos() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val photos = listOf(GeneratedPhoto("/workspace/out/image/poster.png", 1024, 1536))

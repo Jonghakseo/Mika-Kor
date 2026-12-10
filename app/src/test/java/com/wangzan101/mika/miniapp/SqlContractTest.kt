@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import com.wangzan101.mika.core.miniapp.JdbcOpener
@@ -11,13 +12,13 @@ import org.junit.Test
 import java.io.File
 
 /**
- * 库契约在 app 的单测里也能编译、跑通（JdbcSqlDb）。AndroidSqlDb 要真机的系统 SQLite：
- * androidTest 的 AndroidSqlContractTest 跑同一份契约，开发者菜单的「小应用库自检」跑同一份 [SqlDbChecks]。
+ * The database contract also compiles and passes in the app's unit tests (JdbcSqlDb). AndroidSqlDb needs the system SQLite of a real device:
+ * androidTest's AndroidSqlContractTest runs the same contract, and the developer menu's "Mini app self-test" runs the same [SqlDbChecks].
  */
 class SqlContractTest : SqlDbContract() {
     override fun open(file: File, readOnly: Boolean): SqlDb = JdbcSqlDb(file, readOnly)
 
-    /** 自检用的 [SqlDbChecks.run]：全过时返回空，跑完把目录删掉。 */
+    /** [SqlDbChecks.run] used by the self-test: returns empty when all pass, and deletes the directory when done. */
     @Test fun selfTestRunPassesOnJdbcAndCleansUp() {
         val dir = tmp.root.resolve("selftest")
         assertEquals(emptyList<String>(), SqlDbChecks.run(JdbcOpener, dir))

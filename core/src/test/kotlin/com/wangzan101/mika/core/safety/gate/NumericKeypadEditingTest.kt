@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.safety.gate
 
 import com.wangzan101.mika.core.action.ClassifiedRisk
@@ -86,7 +87,7 @@ class NumericKeypadEditingTest {
         val screen = pricePad().let { it.copy(elements = it.elements.filterNot { e -> e.ref == "@stock" }) }
         val hit = tap(screen, "@done")
         assertNotNull(hit)
-        // 卖家价格页的「预估服务费/到手价」只是页面内容,不是应付金额,不按付款判;但仍按不可逆动作拦。
+        // The "预估服务费/到手价" (estimated service fee / net proceeds) on a seller's pricing page is just page content, not an amount due, so it isn't judged as payment; it is still blocked as an irreversible action.
         assertFalse(ClassifiedRisk.assess(Verb.Tap, hit) { screen }.payment)
     }
 

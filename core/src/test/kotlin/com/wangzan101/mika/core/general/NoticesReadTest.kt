@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.general
 
 import com.wangzan101.mika.core.assembly.toolDispatcher
@@ -48,7 +49,7 @@ class NoticesReadTest {
         override suspend fun digests(level: DigestLevel): DigestsView? = if (readable) stored[level] ?: DigestsView(emptyList()) else null
         override val zone: ZoneId = ZoneOffset.UTC
         val asked = ArrayList<Pair<Long, Long>>()
-        // 固定的「现在」:今天下午三点
+        // A fixed "now": 3 p.m. today
         override fun now() = today + 15 * hour
         override fun appLabel(packageName: String) =
             mapOf("com.chat" to "微信", "com.shop" to "淘宝", "com.odd" to """Bob's Shop: "Deals" <b>""")[packageName] ?: packageName
@@ -81,7 +82,7 @@ class NoticesReadTest {
 
     private fun call(s: NoticeSource, args: String) = runBlocking { tools(s).execute(Part.ToolCall("n", NOTICES_READ, args), ActionPass()) }
 
-    // 没给来源、不是用户在手机上发起的、只读运行:都不出现
+    // No source given, not started by the user on the phone, read-only run: it does not appear in any of them
     @Test fun offeredOnlyToTasksTheUserStartedOnThePhone() {
         fun offered(notices: NoticeSource?, spec: RunSpec) = NOTICES_READ in tools(notices, spec).definitions().map { it.name }
         val ui = RunSpec(RunId("now"), "x", "thread")
@@ -93,7 +94,7 @@ class NoticesReadTest {
         assertFalse(offered(source(), ui.copy(readOnly = true)))
     }
 
-    // 默认:今天各 App 收到几段,加上已经写好的分段归纳;问的是当天零点到次日零点
+    // Default: how many pieces each app received today, plus the segment digests already written; the query covers today's midnight to the next midnight
     @Test fun summaryListsAppsAndNotes() {
         val s = source()
         val r = call(s, "{}").content
@@ -111,13 +112,13 @@ class NoticesReadTest {
         assertEquals("微信", note["app"]!!.jsonPrimitive.content)
         for (field in listOf("chat", "text")) assertTrue(note[field]!!.jsonPrimitive.content.startsWith(Untrusted.OPEN))
         assertFalse("items" in r)
-        // 昨天
+        // Yesterday
         val y = call(source(), """{"day":"yesterday"}""").content
         assertEquals(listOf("淘宝"), (y["apps"] as JsonArray).map { (it as JsonObject)["app"]!!.jsonPrimitive.content })
         assertEquals(1, (y["notes"] as JsonArray).size)
     }
 
-    // 原文:由旧到新;说话的人、会话名、正文各自套着不可信标记,里面自带的标记是坏的;是群还是私聊是我们给的
+    // Original text: from old to new; sender, chat name and body are each wrapped in untrusted markers, and markers they contain are broken; whether it is a group or a private chat is given by us
     @Test fun messagesAreWrappedPieceByPiece() {
         val items = (call(source(), """{"view":"messages"}""").content["items"] as JsonArray).map { it as JsonObject }
         assertEquals(listOf(0, 1, 2), items.map { it["n"]!!.jsonPrimitive.int })
@@ -134,11 +135,11 @@ class NoticesReadTest {
         }
     }
 
-    // emoji 占两个单元:切点落在它中间时不留半个(模型读到的是问号),退一格
+    // An emoji takes two units: when the cut falls in the middle of it, do not leave half of it (the model would read a question mark), step back one
     @Test fun aLongMessageIsNotCutInsideAnEmoji() {
         val entry = NoticeEntry("com.chat", today + 9 * hour, "字".repeat(78) + "🎉群", "字".repeat(78) + "🎉老师", "字".repeat(298) + "🎉后面还有", group = true)
         val item = (call(Fake(today - hour, listOf(entry), emptyList()), """{"view":"messages"}""").content["items"] as JsonArray).single() as JsonObject
-        // 套上不可信标记之前的那一段
+        // The part before the untrusted markers were added
         fun bare(field: String) = item[field]!!.jsonPrimitive.content.let { it.removePrefix(Untrusted.OPEN + "\n").removeSuffix("\n" + Untrusted.CLOSE) }
         assertEquals("字".repeat(78) + "…", bare("chat"))
         assertEquals("字".repeat(78) + "…", bare("sender"))
@@ -152,7 +153,7 @@ class NoticesReadTest {
         assertEquals(1, call(source(), """{"view":"messages","query":"家长会"}""").content["total"]!!.jsonPrimitive.int)
         assertEquals(1, call(source(), """{"view":"messages","query":"王老师"}""").content["total"]!!.jsonPrimitive.int)
         assertEquals(0, call(source(), """{"view":"messages","query":"没有这句"}""").content["total"]!!.jsonPrimitive.int)
-        // 很多条:一页大约 PAGE_CHARS 字,带 nextOffset 接着读,读完为止
+        // Many entries: one page is about PAGE_CHARS characters, with nextOffset to read on until done
         val many = Fake(today - hour, (0 until 60).map { NoticeEntry("com.chat", today + it * 60_000L, "群", "甲", "话".repeat(280) + it) }, emptyList())
         var offset = 0
         val seen = ArrayList<Int>()
@@ -166,14 +167,14 @@ class NoticesReadTest {
         assertEquals((0 until 60).toList(), seen)
     }
 
-    // 记录是今天半道才开始的:说明从几点起、不全
+    // The record only started partway through today: say from what time, and that it is incomplete
     @Test fun saysWhenTheRecordStartedAndThatItIsIncomplete() {
         val r = call(source(since = today + 8 * hour), "{}").content
         assertEquals(JsonPrimitive(true), r["incomplete"])
         assertTrue(r["recordedSince"]!!.jsonPrimitive.content.endsWith(" 08:00"))
     }
 
-    // 不作为观察记进账本;进运行记录前文字遮掉,时间、App、条数照记
+    // Not recorded in the ledger as an observation; text is masked before it goes into the run record, while time, app and count are recorded as usual
     @Test fun nothingReadIsKeptInTheRunRecord() {
         val exec = call(source(), """{"view":"messages"}""")
         assertTrue(exec.observations.isEmpty())
@@ -189,7 +190,7 @@ class NoticesReadTest {
         assertEquals(2, ((summary["apps"] as JsonArray)[0] as JsonObject)["notifications"]!!.jsonPrimitive.int)
     }
 
-    // 读不出来(刚被关掉、等太久、存着的那份读不出):报错,不是一份空的「今天什么都没有」
+    // Cannot be read (just turned off, waited too long, stored copy unreadable): report an error, not an empty "nothing today"
     @Test fun aFailedReadIsAnErrorNotAnEmptyDay() {
         val r = call(Fake(today, emptyList(), emptyList(), readable = false), "{}").content
         assertEquals(JsonPrimitive(false), r["ok"])
@@ -199,8 +200,8 @@ class NoticesReadTest {
         assertEquals("notices_unavailable", m["error"]!!.jsonPrimitive.content)
     }
 
-    // 分段归纳多了也分页:不悄悄丢掉前面的;总数、接着读的位置都给
-    // 分段归纳那份读不出来:通知条数照给,另说明句子这会儿读不出来——不是「今天没有归纳」
+    // Many segment digests are paged too: earlier ones are not silently dropped; the total and the position to read on are given
+    // The segment digests cannot be read: the notification counts are still given, with a note that the lines cannot be read right now, not "no digest today"
     @Test fun unreadableNotesAreReportedNotShownAsNone() {
         val entry = NoticeEntry("com.chat", today + hour, "家长群", "王老师", "明天开家长会")
         val note = DigestNote("d1", "com.chat", today / (24 * hour), today + hour, today + hour, 1, title = "家长群", text = "王老师通知明天开家长会", madeAtMs = today + hour)
@@ -209,11 +210,11 @@ class NoticesReadTest {
         assertEquals(JsonPrimitive(true), broken["notesUnavailable"])
         assertEquals(0, broken["notesTotal"]!!.jsonPrimitive.int)
         assertEquals(1, (broken["apps"] as JsonArray).size)
-        // 读得出来时不带这个字段
+        // When they can be read, this field is absent
         assertNull(call(Fake(today, listOf(entry), listOf(note)), "{}").content["notesUnavailable"])
     }
 
-    // App 的名字收过一遍再给模型(搭不出标记);用户照原来的名字说、照收过的名字说,都筛得到它
+    // App names are narrowed once before going to the model (no markers can be built from them); whether the user says the original name or the narrowed one, it can still be filtered by it
     @Test fun appNamesAreNarrowedAndStillSelectable() {
         val odd = NoticeEntry("com.odd", today + hour, "到货", null, "你的订单到了")
         val other = NoticeEntry("com.chat", today + hour, "家长群", "王老师", "明天开家长会")
@@ -248,15 +249,15 @@ class NoticesReadTest {
         assertTrue(pages > 1)
     }
 
-    // 有通知、但来源档位不够格没给出来的 App:说有几个(两种读法都说)
+    // Apps that have notifications but were not given because their source level is not high enough: say how many (both read modes say it)
     @Test fun saysHowManyAppsWereWithheld() {
         val s = Fake(today - hour, emptyList(), emptyList(), withheld = 3)
         assertEquals(3, call(s, "{}").content["appsWithheld"]!!.jsonPrimitive.int)
         assertEquals(3, call(s, """{"view":"messages"}""").content["appsWithheld"]!!.jsonPrimitive.int)
     }
 
-    // 走真的一整条:模型调工具 → 执行 → 运行记录。活动那条的名字就是工具名(RunLearning 靠它认「这次读过通知」);
-    // 交给模型的结果里有原文,运行记录里的、跟踪里的没有
+    // Goes through the whole real path: model calls the tool → execution → run record. The activity entry's name is the tool name (RunLearning relies on it to know "notifications were read this time");
+    // the result given to the model has the original text, the ones in the run record and in the trace do not
     @Test fun aRealRunRecordsTheCallButNotTheText() {
         val events = ArrayList<com.wangzan101.mika.core.run.record.RunEvent>()
         val sink = object : com.wangzan101.mika.core.run.record.RunSink {
@@ -267,7 +268,7 @@ class NoticesReadTest {
         val model = com.wangzan101.mika.core.agent.FakeModel(
             com.wangzan101.mika.core.model.ModelReply(listOf(Part.ToolCall("c1", NOTICES_READ, """{"view":"messages"}""")), com.wangzan101.mika.core.model.StopReason.ToolUse, null),
             com.wangzan101.mika.core.model.ModelReply(listOf(Part.ToolCall("c2", NOTICES_READ, "{}")), com.wangzan101.mika.core.model.StopReason.ToolUse, null),
-            // 按人名筛:这个人名是从通知里来的,调用参数、活动的对象里都不能留
+            // Filtering by a person's name: the name comes from the notifications and must not remain in the call arguments or in the activity's target
             com.wangzan101.mika.core.model.ModelReply(listOf(Part.ToolCall("c3", NOTICES_READ, """{"view":"messages","query":"王老师","app":"微信"}""")), com.wangzan101.mika.core.model.StopReason.ToolUse, null),
             com.wangzan101.mika.core.testing.answerReply("今天有三条"),
         )
@@ -279,16 +280,16 @@ class NoticesReadTest {
         val results = events.filterIsInstance<com.wangzan101.mika.core.run.record.RunEvent.ToolResult>()
         assertEquals(3, results.size)
         assertTrue(results.all { it.tool == NOTICES_READ })
-        // 调用参数照记,只是筛的那段字遮掉
+        // The call arguments are recorded as usual, only the filter text is masked
         val asked = events.filterIsInstance<com.wangzan101.mika.core.run.record.RunEvent.ModelReply>().mapNotNull { it.argsJson }
         assertTrue(asked.toString(), asked.any { "微信" in it && "query" in it })
-        // 模型拿到的那份里有
+        // The copy the model gets has it
         val sent = model.requests.last().flatMap { it.parts }.filterIsInstance<Part.ToolResult>()
         assertEquals(3, sent.size)
         assertTrue(sent.all { canary in it.content })
-        // 运行记录里没有(整份事件里都没有)
+        // Not in the run record (nowhere in all the events)
         for (word in listOf(canary, "家长群", "王老师", "张三", "快递已发货")) assertFalse(word, events.any { word in it.toString() })
-        // 跟踪里:请求体里的工具结果是这段字符串,存之前遮掉
+        // In the trace: the tool result in the request body is this string, masked before storing
         for (r in sent) {
             val body = buildJsonObject {
                 put("messages", JsonArray(listOf(
@@ -318,7 +319,7 @@ class NoticesReadTest {
             lines = listOf(DigestViewLine("十月换了工作", listOf("com.chat")))))),
     )
 
-    // 存着的各天、各周、各月的归纳:一句一项,新的那份在前;写着是哪一段的(日期是我们的)、是不是还没过完时做的;句子套着不可信标记
+    // Stored digests for days, weeks and months: one item per line, newest copy first; each says which period it covers (the dates are ours) and whether it was made before the period was over; lines are wrapped in untrusted markers
     @Test fun storedDigestsCanBeReadByLevel() {
         val s = Fake(today, emptyList(), emptyList(), stored = storedDigests())
         val days = call(s, """{"view":"days"}""").content
@@ -332,7 +333,7 @@ class NoticesReadTest {
         assertTrue(items[0]["soFarAsOf"]!!.jsonPrimitive.content.endsWith(" 15:00"))
         assertNull(items[1]["soFarAsOf"])
         assertNull(items[1]["inputsLeftOut"])
-        // 做的时候有几句放不下的那一份:说出来(这一份没有照着那段时间的全部写)
+        // A copy that had sentences it could not fit when it was made: say so (this copy was not written from everything in that period)
         val week = (call(s, """{"view":"weeks"}""").content["items"] as JsonArray).map { it as JsonObject }
         assertEquals(JsonPrimitive(3), week[0]["inputsLeftOut"])
         assertEquals(listOf("微信", "淘宝"), (items[2]["apps"] as JsonArray).map { it.jsonPrimitive.content })
@@ -341,26 +342,26 @@ class NoticesReadTest {
             assertTrue(v, v.startsWith(Untrusted.OPEN) && v.trimEnd().endsWith(Untrusted.CLOSE))
             assertEquals(v, 1, Regex("</untrusted>").findAll(v).count())
         }
-        // 不看通知原文那一份:没有 recordedSince 这些
+        // The copy that does not look at the original notification text: none of recordedSince and the like
         assertFalse("recordedSince" in days || "apps" in days)
         val weeks = call(s, """{"view":"weeks"}""").content
         assertEquals("2026-11-02 to 2026-11-08", ((weeks["items"] as JsonArray).single() as JsonObject)["period"]!!.jsonPrimitive.content)
         assertNull(weeks["linesWithheld"])
-        // 月归纳管的是结束在这个月的几周:月份和实际管到的日子都写
+        // A month digest covers the weeks that end in that month: both the month and the days actually covered are written
         val months = call(s, """{"view":"months"}""").content
         assertEquals("2026-10 (2026-09-28 to 2026-10-25)", ((months["items"] as JsonArray).single() as JsonObject)["period"]!!.jsonPrimitive.content)
-        // 可以按 App、按一段字筛;筛完没有和一份都没存分得清
+        // Can be filtered by app and by a piece of text; nothing left after filtering is distinguishable from nothing stored at all
         assertEquals(2, call(s, """{"view":"days","app":"淘宝"}""").content["total"]!!.jsonPrimitive.int)
         val none = call(s, """{"view":"days","query":"没有这句"}""").content
         assertEquals(0, none["total"]!!.jsonPrimitive.int)
         assertEquals(2, none["stored"]!!.jsonPrimitive.int)
         assertEquals(1, call(s, """{"view":"days","query":"张三"}""").content["total"]!!.jsonPrimitive.int)
         assertEquals(0, call(Fake(today, emptyList(), emptyList()), """{"view":"weeks"}""").content["stored"]!!.jsonPrimitive.int)
-        // 读不出来是报错
+        // Cannot be read: an error
         assertEquals("notices_unavailable", call(Fake(today, emptyList(), emptyList(), readable = false), """{"view":"months"}""").content["error"]!!.jsonPrimitive.content)
     }
 
-    // 归纳多了也分页,读得完;进运行记录前句子遮掉,哪一段、哪些 App、几句照记
+    // Many digests are paged too and can be read to the end; lines are masked before going into the run record, while which period, which apps and how many lines are recorded as usual
     @Test fun storedDigestsArePagedAndMaskedInTheRecord() {
         val lines = (0 until 60).map { DigestViewLine("句".repeat(280) + it, listOf("com.chat")) }
         val s = Fake(today, emptyList(), emptyList(), stored = mapOf(DigestLevel.Week to DigestsView(listOf(DigestView(monday - 7, monday - 1, today, false, lines)))))

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat
 
 import com.wangzan101.mika.core.agent.Turn
@@ -22,7 +23,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 class ProjectDeleterTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    /** 删项目不连带删项目里前台对话派活开的子对话(它们留着、回到列表里):影响里照实数出来,同一个子对话不重复数。 */
+    /** Deleting a project does not delete the child conversations opened by dispatches from front desk conversations in it (they stay and return to the list): the impact counts them truthfully, and the same child is not counted twice. */
     @Test fun impactCountsDeskChildrenThatAreKept() = runTest {
         val projects = ProjectStore(tmp.newFolder("projects"))
         val conversations = ConversationStore(tmp.newFolder("chats"))
@@ -103,8 +104,8 @@ class ProjectDeleterTest {
     }
 
     /**
-     * 项目里的任务超过等待上限(15 秒)还没收尾:成员对话照样删掉。之后旧任务才写回它的取消回合
-     * (运行创建时记下的是删前的代次),不会复活成没有项目归属的孤儿对话;项目外的对话不受影响。
+     * A task in the project has not wrapped up after the wait limit (15 seconds): the member conversation is deleted anyway. Only afterwards does the old task write back its cancel turn
+     * (the run recorded the pre-deletion epoch when created), and it is not revived as an orphan conversation with no project; conversations outside the project are unaffected.
      */
     @Test fun memberTaskThatOutlivesTheWaitCannotWriteBackAnOrphanConversation() = runTest {
         val projects = ProjectStore(tmp.newFolder("projects"))
@@ -127,32 +128,32 @@ class ProjectDeleterTest {
             ).delete(p.id)
         }
         runCurrent()
-        // 等待上限到了(生产默认 15 秒,这里用虚拟时间),任务还没收尾,照样删
+        // Wait limit reached (production default 15 seconds, virtual time here) and the task has not wrapped up: delete anyway
         advanceTimeBy(15_001)
         job.join()
         assertNull(projects.get(p.id))
         assertEquals(listOf("other"), conversations.list(includeArchived = true).map { it.id })
 
-        // 旧成员任务这时才收尾:这一轮被代次拒收,不会变成没有项目的孤儿对话
+        // Only now does the old member task wrap up: this turn is rejected by the epoch and does not become an orphan conversation without a project
         conversations.append("m1", Turn("q1", "", "cancelled", runId = "r-old"), runEpoch = staleEpoch)
         conversations.append("m2", Turn("q2", "", "cancelled", runId = "r-old-2"), runEpoch = staleEpoch)
         assertEquals(listOf("other"), conversations.list(includeArchived = true).map { it.id })
         assertNull(conversations.projectId("m1"))
 
-        // 项目外、没删过的对话照常写
+        // Conversations outside the project that were never deleted write as usual
         conversations.append("other", Turn("q4", "a4", "succeeded"), runEpoch = otherEpoch)
         assertEquals(listOf("q3", "q4"), conversations.turns("other").map { it.userText })
     }
 
-    /** 新对话发出首句、任务还在跑:有 `.project` 旁文件,首轮等任务收尾才写进对话文件,它也是项目里的对话。 */
+    /** A new conversation sent its first message and the task is still running: it has a `.project` sidecar, its first turn is written to the conversation file only when the task wraps up, and it is a conversation in the project too. */
     @Test fun deleteAlsoStopsAndRemovesAMemberWhoseFirstTurnIsNotSavedYet() = runTest {
         val projects = ProjectStore(tmp.newFolder("projects"))
         val conversations = ConversationStore(tmp.newFolder("chats"))
         val p = projects.create("科研").getOrThrow()
         val p2 = projects.create("日常").getOrThrow()
-        // 和 ChatViewModel.begin 一样:交给服务之前先写旁文件
+        // Same as ChatViewModel.begin: the sidecar is written before handing over to the service
         conversations.setProject("fresh", p.id)
-        // 别的项目里同样还没存下首轮的,不算
+        // Ones in other projects that likewise have not saved their first turn do not count
         conversations.setProject("elsewhere", p2.id)
         conversations.append("other", Turn("q", "a", "succeeded"))
 
@@ -175,7 +176,7 @@ class ProjectDeleterTest {
         val job = launch { deleter.delete(p.id) }
         runCurrent()
         assertEquals(listOf("fresh"), cancelled)
-        // 任务停下时照常补写这一轮,然后才退出
+        // When the task stops it writes this turn as usual, and only then exits
         conversations.append("fresh", Turn("q", "", "cancelled"))
         active.value = listOf("elsewhere", "other")
         job.join()

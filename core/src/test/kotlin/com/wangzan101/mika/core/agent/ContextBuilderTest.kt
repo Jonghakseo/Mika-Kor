@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.model.TokenEstimate
@@ -41,7 +42,7 @@ class ContextBuilderTest {
         assertEquals(ContextKind.Notice, ContextBuilder.kindOf(m))
         assertEquals("步数自查", ContextBuilder.sourceOf(m))
         assertEquals("正文里有 <\\/context> 也不会提前合上", ContextBuilder.bodyOf(m))
-        // 用户原话、工具结果不是上下文
+        // The user's own words and tool results are not context
         assertNull(ContextBuilder.kindOf(Message(Role.User, listOf(Part.Text("帮我查天气")), Author.Mika)))
         assertNull(ContextBuilder.kindOf(Message(Role.Tool, listOf(Part.ToolResult("c", ContextBuilder.envelope(ContextKind.Notice, "x", "y"), false)), Author.Mika)))
         assertNull(ContextBuilder.kindOf(Message(Role.User, listOf(Part.Text("<context kind=\"unknown\" source=\"x\">\n\n</context>")), Author.Mika)))
@@ -64,25 +65,25 @@ class ContextBuilderTest {
         assertEquals("站s · s.example.com", ContextBuilder.sourceOf(s.messages[5]))
         assertEquals("索引", ContextBuilder.bodyOf(s.messages[6]))
         assertEquals(listOf("a", "s"), s.knowledge.map { it.name })
-        // 参考资料标明可能过时;记忆标明是用户以前说的
+        // Reference material is labeled as possibly outdated; memory is labeled as what the user said before
         assertTrue(Trust.Reference.label in text(s.messages[4]) && Trust.UserMemory.label in text(s.messages[1]))
     }
 
     @Test fun startCarriesMiniAppsIndex() {
         val s = ContextBuilder().start("记一笔", memory = "记忆", knowledge = listOf(app("a")), miniapps = "x", skillsIndex = "索引")
-        // 小应用索引在任务原话之后、技能索引之前;任务层、参考资料、压缩时保留
+        // The mini app index comes after the task's original words and before the skill index; it is in the task layer, is reference material, and is kept during compaction
         assertEquals(listOf(ContextKind.Memory, null, ContextKind.AppKnowledge, ContextKind.MiniApps, ContextKind.SkillsIndex),
             s.messages.map { ContextBuilder.kindOf(it) })
         val t = text(s.messages[3])
         assertTrue(t, t.startsWith("<context kind=\"miniapps\" source=\"mini apps\" trust=\"${Trust.Reference.label}\">\n"))
         assertEquals("x", ContextBuilder.bodyOf(s.messages[3]))
         assertTrue(ContextKind.MiniApps.pinned && ContextKind.MiniApps.layer == ContextLayer.Task)
-        // 任务层:总额用完也整段给,不截
+        // Task layer: given whole even when the total is used up, not cut
         val big = ContextBuilder(ContextBudget(total = 100)).start("t", memory = "忆".repeat(500), miniapps = "索".repeat(800))
         assertEquals("索".repeat(800), ContextBuilder.bodyOf(big.messages.single { ContextBuilder.kindOf(it) == ContextKind.MiniApps }))
-        // 不给就没有这一段
+        // Not given, so this section is absent
         assertTrue(ContextBuilder().start("t").messages.none { ContextBuilder.kindOf(it) == ContextKind.MiniApps })
-        // 主循环把构造时给的索引原样放进开局
+        // The main loop puts the index given at construction into the start as is
         val model = FakeModel(com.wangzan101.mika.core.testing.answerReply("ok"))
         runBlocking { AgentLoop(model, toolDispatcher(FakeScreen()), "B", miniapps = "ledger-3f9a · 账本").run("记一笔") }
         val first = model.requests.first().withoutRuntime()
@@ -91,7 +92,7 @@ class ContextBuilderTest {
     }
 
     @Test fun knowledgeItemCappedWithHint() {
-        // 上限按 token:汉字约 0.75 个 token,两倍上限的字数一定超
+        // The limit is in tokens: a Chinese character is about 0.75 tokens, so twice the limit in characters certainly exceeds it
         val long = "字".repeat(KNOWLEDGE_BODY_LIMIT * 2)
         val s = ContextBuilder().start("t", knowledge = listOf(app("a", body = long)))
         val body = ContextBuilder.bodyOf(s.messages[1])!!
@@ -101,7 +102,7 @@ class ContextBuilderTest {
     }
 
     @Test fun layerBudgetClipsThenDrops() {
-        // L2 上限 5000 token:第一份 3000 全给(4000 个汉字),第二份截到剩下的 2000,第三份没额度了不给
+        // L2 limit 5000 tokens: the first gets all 3000 (4000 Chinese characters), the second is cut to the remaining 2000, the third has no allowance left and is not given
         val b = ContextBuilder(ContextBudget(layers = mapOf(ContextLayer.Knowledge to 5_000), knowledgeItem = 10_000))
         val s = b.start("t", knowledge = (1..3).map { app("k$it", body = "字".repeat(4_000)) })
         val bodies = s.messages.mapNotNull { m -> ContextBuilder.bodyOf(m)?.takeIf { ContextBuilder.kindOf(m) == ContextKind.AppKnowledge } }
@@ -110,12 +111,12 @@ class ContextBuilderTest {
         assertTrue("${TokenEstimate.of(bodies[1])}", TokenEstimate.of(bodies[1]) in 1_995..2_000)
         assertTrue(bodies[1].endsWith(KNOWLEDGE_TRUNCATED_HINT))
         assertEquals(listOf("k1", "k2"), s.knowledge.map { it.name })
-        // 中途再来一份:L2 已满,不给
+        // One more arrives midway: L2 is full, not given
         assertNull(b.knowledge(app("k4"), "", withLinks = false))
     }
 
     @Test fun totalBudgetTrimsLowPriorityLayersFirst() {
-        // 总额 4000 token:L5 先拿走 2250(3000 个汉字,不截),L2 截到剩下的 1750;技能索引是找技能的唯一入口,额度用完也整份给
+        // Total 4000 tokens: L5 takes 2250 first (3000 Chinese characters, not cut), L2 is cut to the remaining 1750; the skill index is the only way to find skills, so it is given whole even when the allowance is used up
         val b = ContextBuilder(ContextBudget(total = 4_000))
         val s = b.start("t", memory = "忆".repeat(3_000), knowledge = listOf(app("a", body = "知".repeat(3_000))),
             skillsIndex = "索".repeat(800))
@@ -124,7 +125,7 @@ class ContextBuilderTest {
         val clipped = TokenEstimate.of(ContextBuilder.bodyOf(s.messages[2])!!)
         assertTrue("$clipped", clipped in 1_745..1_750)
         assertEquals(800, ContextBuilder.bodyOf(s.messages[3])!!.length)
-        // L5 即使超出总额也不丢
+        // L5 is not dropped even when it exceeds the total
         val big = ContextBuilder(ContextBudget(total = 100)).start("t", priorTurns = "前".repeat(500), memory = "忆".repeat(500))
         assertEquals(listOf(ContextKind.PriorTurns, ContextKind.Memory, null), big.messages.map { ContextBuilder.kindOf(it) })
     }
@@ -154,13 +155,13 @@ class ContextBuilderTest {
         assertTrue(on, "an https link on yt.com, y.tu" in on && "package com.yt" in on && "link_unresolved" in on)
         val off = ContextBuilder.bodyOf(ContextBuilder().knowledge(e, "", withLinks = false)!!)!!
         assertFalse("Web links:" in off)
-        // 没有关联站点的 App 不写这一行
+        // An app with no linked sites doesn't get this line
         assertFalse("Web links:" in ContextBuilder.bodyOf(ContextBuilder().knowledge(app("b"), "", withLinks = true)!!)!!)
     }
 
     @Test fun runtimeStateFormats() {
         val b = ContextBuilder(zone = utc)
-        val t0 = 1_793_000_000_000L // 2026-10-26 07:33 UTC,周一
+        val t0 = 1_793_000_000_000L // 2026-10-26 07:33 UTC, a Monday
         fun body(place: Place?, label: String? = null, mode: String? = null, step: Int = 3) =
             ContextBuilder.bodyOf(Message(Role.User, listOf(b.runtimeState(place, label, mode, step, 60, t0)), Author.Mika))
         assertEquals("Current place: no screen or page read yet\nStep: 3 of at most 60\nLocal time: 2026-10-26 07:33 Monday", body(null))
@@ -172,7 +173,7 @@ class ContextBuilderTest {
         assertEquals(ContextKind.RuntimeState, ContextBuilder.kindOf(b.runtimeState(null, null, null, 1, 60, t0).text))
     }
 
-    // 用户最近一句话的开头摆在生成处:模型照这句话的语言写给用户,读到的内容是别的语言也不跟着换
+    // The start of the user's latest message is placed where generation happens: the model writes to the user in that message's language, and doesn't switch even if what it read is in another language
     @Test fun runtimeStateQuotesUserWordsForReplyLanguage() {
         val b = ContextBuilder(zone = utc)
         fun last(words: String?) = ContextBuilder.bodyOf(Message(Role.User, listOf(b.runtimeState(null, null, null, 1, 60, 0, words)), Author.Mika))!!.lines().last()
@@ -184,13 +185,13 @@ class ContextBuilderTest {
         assertEquals("Local time: 1970-01-01 00:00 Thursday", last("   "))
     }
 
-    // 摘录按单元截到 60 个:切点落在 emoji 中间时退一格,不以半个代理结尾;emoji 整个在上限之内的照旧
+    // An excerpt is cut to 60 units: when the cut falls inside an emoji it steps back one, so it never ends with half a surrogate pair; an emoji wholly within the limit stays as before
     @Test fun anExcerptIsNotCutInsideAnEmoji() {
         assertEquals("x".repeat(59) + "…", ContextBuilder.excerpt("x".repeat(59) + "🎉还有"))
         assertEquals("x".repeat(58) + "🎉", ContextBuilder.excerpt("x".repeat(58) + "🎉"))
     }
 
-    // 从通知里得来的那一段:自己的种类和可信度说明,和「用户告诉你的」分开;排在记忆之后、用户的话之前;没有就不带
+    // The part obtained from notifications: its own kind and trust note, kept apart from "what the user told you"; placed after memory and before the user's words; absent when there is none
     @Test fun observedPieceIsSeparateFromMemoryAndComesBeforeTheTask() {
         val s = ContextBuilder().start("帮我查天气", priorTurns = "之前", memory = "记忆", observed = "Today so far:\n- x", channel = "可用渠道:…")
         assertEquals(listOf(ContextKind.PriorTurns, ContextKind.Memory, ContextKind.Observed, null, ContextKind.Channel), s.messages.map { ContextBuilder.kindOf(it) })
@@ -203,7 +204,7 @@ class ContextBuilderTest {
         assertEquals(listOf(ContextKind.Memory, null), none.messages.map { ContextBuilder.kindOf(it) })
     }
 
-    // 记忆和之前几轮把任务层的额度占满时,这一段也整段进,不从中间截:里面是一对对不可信标记,截了就丢了结束标记
+    // When memory and earlier turns fill the task layer's allowance, this part still goes in whole and is not cut in the middle: it holds pairs of untrusted markers, and cutting it would lose the closing marker
     @Test fun observedPieceIsNeverCutInTheMiddle() {
         val observed = "Today so far:\n<untrusted>\n" + (1..40).joinToString("\n") { "- 第 $it 件事,说得比较长一些" } + "\n</untrusted>"
         val s = ContextBuilder().start(
@@ -215,7 +216,7 @@ class ContextBuilderTest {
         assertTrue(ContextBuilder.bodyOf(piece)!!.endsWith("</untrusted>"))
     }
 
-    // 任务不是用户当场说的(电脑派来、自动化触发):原文前一段 Mika 的来源说明,和原文一起留着,压缩不折掉
+    // The task was not said by the user right then (sent by a computer, triggered by automation): a Mika note on the source comes right before the original text, kept together with it and not folded by compaction
     @Test fun taskSourceIsPinnedMikaPieceRightBeforeTheTask() {
         val s = ContextBuilder(zone = utc).start("读包,没有包就自己判断", memory = "只按电脑给的包做", taskSource = "sent by a program", channel = "可用渠道:…")
         assertEquals(listOf(ContextKind.Memory, ContextKind.TaskSource, null, ContextKind.Channel), s.messages.map { ContextBuilder.kindOf(it) })
@@ -228,7 +229,7 @@ class ContextBuilderTest {
         assertTrue(ContextBuilder().start("帮我订票").messages.none { ContextBuilder.kindOf(it) == ContextKind.TaskSource })
     }
 
-    // 前台的补充说明:Mika 写的、套着自己的外壳(不是用户原话),排在通知那一段之后、用户的话之前;压缩折叠旧步骤时留着
+    // The front desk's added note: written by Mika in its own wrapper (not the user's own words), placed after the notification part and before the user's words; kept when compaction folds old steps
     @Test fun deskNoteIsPinnedMikaPieceNotUserWords() {
         val b = ContextBuilder(zone = utc)
         val s = b.start("帮我订明早的票", memory = "记忆", observed = "Today so far:\n- x", deskNote = "用户刚才说要靠窗", channel = "可用渠道:…")
@@ -240,9 +241,9 @@ class ContextBuilderTest {
         assertEquals("用户刚才说要靠窗", ContextBuilder.bodyOf(note))
         assertEquals("帮我订明早的票", text(s.messages[3]))
         assertTrue(ContextKind.DeskNote.pinned)
-        // 没给就不带
+        // Not included when not given
         assertTrue(ContextBuilder().start("帮我订票").messages.none { ContextBuilder.kindOf(it) == ContextKind.DeskNote })
-        // 压缩:旧步骤折叠了,这一段还在
+        // Compaction: old steps are folded, this part is still there
         fun round(i: Int) = listOf(
             Message(Role.Assistant, listOf(Part.ToolCall("c$i", "phone_tap", """{"target":"按钮$i"}""")), Author.Mika),
             Message(Role.Tool, listOf(Part.ToolResult("c$i", """{"ok":true,"changed":true,"pad":"${"x".repeat(400)}"}""", false)), Author.Mika),
@@ -254,13 +255,13 @@ class ContextBuilderTest {
 }
 
 /**
- * 运行时状态:每步一段,接在这一步最后一条消息的末尾,只追加;发过的消息一概不改,
- * 所以第 N 步的请求是第 N+1 步请求的前缀(裁剪、折叠的档位移动处除外)。
+ * Runtime state: one section per step, appended to the end of that step's last message, append-only; messages already sent are never changed,
+ * so the request of step N is a prefix of the request of step N+1 (except where the trim or fold level moves).
  */
 class RuntimeStateHistoryTest {
     private fun tools(vararg c: Part.ToolCall) = ModelReply(c.toList(), StopReason.ToolUse, null)
     private val finish = com.wangzan101.mika.core.testing.answerReply("ok")
-    /** 一次请求按消息逐条序列化;前缀关系按字符串判断。 */
+    /** A request is serialized message by message; the prefix relation is judged on the strings. */
     private fun wire(req: List<Message>) = req.joinToString("\n") { it.toString() }
 
     private fun run(flags: SpeedFlags, vararg script: ModelReply, web: com.wangzan101.mika.core.cap.web.FakeWebPort? = null): FakeModel {
@@ -277,7 +278,7 @@ class RuntimeStateHistoryTest {
             assertTrue("request ${i + 1} is not a prefix of request ${i + 2}", wire(b).startsWith(wire(a)))
         }
         m.requests.forEachIndexed { i, req ->
-            // 每步一段,都还在;最新一段在最后一条消息的末尾
+            // One section per step, all still there; the newest one is at the end of the last message
             assertEquals(i + 1, req.runtimeStates().size)
             assertTrue(req.runtimeStates().last().contains("Step: ${i + 1} of at most 20"))
             val tail = req.last().parts.last() as Part.Text
@@ -289,13 +290,13 @@ class RuntimeStateHistoryTest {
 
     @Test fun requestsAreAppendOnlyInPlainMode() = assertAppendOnly(run(SpeedFlags.OFF, *waits))
 
-    // 读屏在阶梯档位内(不超过 5 次)也不动前缀
+    // Screen reads within a level band (no more than 5) don't touch the prefix either
     @Test fun observationsWithinBandAreAppendOnly() =
         assertAppendOnly(run(SpeedFlags.OFF, *(1..5).map { tools(Part.ToolCall("o$it", "phone_observe", """{"n":$it}""")) }.toTypedArray()))
 
     @Test fun stateRidesOnTheStepsOwnMessage() {
         val m = run(SpeedFlags.OFF, tools(Part.ToolCall("o1", "phone_observe", "{}")))
-        // 第 1 步接在任务原话上(没有别的上下文);第 2 步接在 observe 的工具结果上,而不是另起一条
+        // Step 1 is appended to the task's original words (no other context); step 2 is appended to the observe tool result instead of starting a new message
         val first = m.requests[0]
         assertEquals(1, first.size)
         assertEquals("t", (first[0].parts[0] as Part.Text).text)
@@ -311,7 +312,7 @@ class RuntimeStateHistoryTest {
         val go = tools(Part.ToolCall("n1", "web_navigate", """{"url":"https://shop.example.com/a"}"""))
         val desktop = run(SpeedFlags.OFF, go, web = web)
         assertTrue(desktop.requests[1].runtimeStates().last(), desktop.requests[1].runtimeStates().last().startsWith("Current place: website shop.example.com (desktop version)"))
-        // 版本以浏览器此刻实际用的为准,不看本任务调没调过 web_site_mode
+        // The version follows what the browser actually uses at this moment, not whether this task called web_site_mode
         web.mode = "mobile"
         val mobile = run(SpeedFlags.OFF, go, web = web)
         assertTrue(mobile.requests[1].runtimeStates().last().startsWith("Current place: website shop.example.com (mobile version)"))
@@ -330,7 +331,7 @@ class RuntimeStateHistoryTest {
         val c = ContextCompressor(TOOLS).compress(h, contextTokens = 1000)
         assertTrue(c.foldedSteps > 0)
         assertTrue(knowledge in c.messages)
-        // 留下的状态都是没折叠的那些步自己的
+        // The states left all belong to the steps that weren't folded
         assertEquals(30 - c.foldedSteps, c.messages.runtimeStates().size)
     }
 
@@ -345,14 +346,14 @@ class RuntimeStateHistoryTest {
         }
         AgentLoop(model, toolDispatcher(FakeScreen()), "BASE", maxSteps = 10, clock = { 0L }, zone = ZoneId.of("UTC")).run("t")
         assertEquals(3, systems.size)
-        // 第一次读屏展开了手机一组:系统提示词只在那之后变一次,之后逐字相同
+        // The first screen read opened the phone group: the system prompt changes only once after that, and is identical word for word afterwards
         assertEquals(2, systems.distinct().size)
         assertEquals(systems[1], systems[2])
         assertEquals("Current place: no screen or page read yet", m.requests[0].runtimeStates().single().lines()[0])
     }
 }
 
-/** 开局已列出全部技能:前台到了关联技能的 App 也不再补技能索引,开局那份不改。 */
+/** All skills are listed at the start: when the foreground reaches an app with linked skills, no skill index is added again, and the one from the start is unchanged. */
 class ForegroundAddsNoSkillsIndexTest {
     @Test fun foregroundAppAddsNoSkillLines() = runBlocking {
         val catalog = com.wangzan101.mika.core.learn.knowledge.GuideCatalog.loadBundled()
@@ -368,7 +369,7 @@ class ForegroundAddsNoSkillsIndexTest {
         val last = m.requests.last().filter { ContextBuilder.kindOf(it) == ContextKind.SkillsIndex }
         assertEquals(1, first.size)
         assertEquals(first, last)
-        // 微信的知识正文照样在进入时补上
+        // The WeChat knowledge body is still added on entry
         assertTrue(m.requests.last().any { ContextBuilder.kindOf(it) == ContextKind.AppKnowledge })
         assertTrue(ContextBuilder.bodyOf(first.single())!!.contains("- skill:messaging("))
     }

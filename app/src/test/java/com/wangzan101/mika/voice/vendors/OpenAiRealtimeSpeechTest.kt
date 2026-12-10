@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.vendors
 
 import com.wangzan101.mika.calls.OpenAiCallProtocol
@@ -36,7 +37,7 @@ class OpenAiRealtimeSpeechTest {
         assertEquals("24000", output["format"]!!.jsonObject["rate"]!!.jsonPrimitive.content)
         assertEquals("marin", output.text("voice"))
         assertEquals("1.5", output["speed"]!!.jsonPrimitive.content)
-        // Realtime 自己有的声音、自定义声音原样
+        // Realtime's own voices and custom voices stay unchanged
         assertEquals("coral", OpenAiCallProtocol.speechVoice("coral"))
         assertEquals("my-clone", OpenAiCallProtocol.speechVoice("my-clone"))
 

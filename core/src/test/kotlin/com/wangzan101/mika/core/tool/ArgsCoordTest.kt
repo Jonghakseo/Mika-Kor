@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.tool
 
 import kotlinx.serialization.json.JsonArray
@@ -8,7 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/** 坐标容忍 [a,b] 时,非有限的中点应当报错,不能静默变成 0。 */
+/** When coordinates tolerate [a,b], a non-finite midpoint should be an error and must not silently become 0. */
 class ArgsCoordTest {
     private fun args(v: JsonElement) = Args(
         ToolDef("t", "d", mapOf("x" to JsonObject(emptyMap())), emptyList()),

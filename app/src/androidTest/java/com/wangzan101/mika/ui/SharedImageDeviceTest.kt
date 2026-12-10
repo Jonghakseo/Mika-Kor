@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import android.content.ClipData
@@ -28,7 +29,7 @@ import com.wangzan101.mika.settings.ui.models.use
 
 @RunWith(AndroidJUnit4::class)
 class SharedImageDeviceTest {
-    /** 走真实 ACTION_SEND、系统内容 URI 和生产 Activity,确认图片只进私有草稿,不自动启动任务。 */
+    /** Goes through a real ACTION_SEND, a system content URI and the production Activity, and confirms the image only goes into a private draft and no task is started automatically. */
     @Test
     fun imageShareBecomesPrivateDraftWithoutStartingTask() {
         val encoded = ByteArrayOutputStream()
@@ -186,7 +187,7 @@ class SharedImageDeviceTest {
         }
     }
 
-    /** 界面已在后台存活时收到分享:空输入框直接填入当前会话,已有草稿时等待用户确认替换或取消。 */
+    /** A share arrives while the UI is alive in the background: an empty composer is filled in the current conversation directly; when a draft exists, wait for the user to confirm replacing it or to cancel. */
     @Test
     fun shareWhileActivityAliveTargetsCurrentConversationAndPromptsWhenDraftExists() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()

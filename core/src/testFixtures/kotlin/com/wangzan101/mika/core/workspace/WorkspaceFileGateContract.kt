@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.workspace
 
 import org.junit.Assert.assertArrayEquals
@@ -11,12 +12,12 @@ import java.io.IOException
 import java.nio.file.Files
 
 /**
- * 关口的规则:每个 [FdSys] 实现都跑同一套。JVM 上是按路径的 NioFdSys,真机上是按句柄的安卓实现
- * (app 的 WorkspaceFileGateDeviceTest,另加 FIFO 等只在真机上测得了的)。
+ * Rules of the gate: every [FdSys] implementation runs the same set. On the JVM it is the path-based NioFdSys, on a real device the handle-based Android implementation
+ * (app's WorkspaceFileGateDeviceTest, plus things like FIFOs that can only be tested on a real device).
  */
 abstract class WorkspaceFileGateContract {
     protected abstract val sys: FdSys
-    /** 一个空的临时目录;测试在里面建工作区和「外面」。 */
+    /** An empty temp directory; tests create the workspace and "outside" in it. */
     protected abstract fun tempDir(): File
 
     protected val tmp: File by lazy { tempDir() }
@@ -26,7 +27,7 @@ abstract class WorkspaceFileGateContract {
 
     protected fun code(block: () -> Unit): String = try { block(); fail("expected a refusal"); "" } catch (e: SandboxError) { e.code }
     protected fun link(at: File, to: File) { Files.createSymbolicLink(at.toPath(), to.toPath()) }
-    /** 系统不让建硬链接时跳过这条测试。 */
+    /** Skip this test when the system does not allow hard links. */
     protected fun hardLink(at: File, to: File) {
         org.junit.Assume.assumeTrue("hard links not allowed here", runCatching { Files.createLink(at.toPath(), to.toPath()) }.isSuccess)
     }
@@ -44,7 +45,7 @@ abstract class WorkspaceFileGateContract {
     @Test fun linksAnywhereOnThePathAreRefused() {
         link(File(ws, "dir"), secret)
         link(File(ws, "f.txt"), File(secret, "key.txt"))
-        File(ws, "real").mkdirs(); link(File(ws, "inner"), File(ws, "real")) // 指向工作区里面的也不跟
+        File(ws, "real").mkdirs(); link(File(ws, "inner"), File(ws, "real")) // Links pointing inside the workspace are not followed either
         assertEquals("not_a_file", code { gate.openRead(ws, "dir/key.txt").close() })
         assertEquals("not_a_file", code { gate.openRead(ws, "f.txt").close() })
         assertEquals("not_a_file", code { gate.openRead(ws, "inner/x").close() })
@@ -58,7 +59,7 @@ abstract class WorkspaceFileGateContract {
         val target = File(secret, "db").apply { writeText("keep me") }
         hardLink(File(ws, "h.txt"), target)
         assertEquals("linked_file", code { gate.openRead(ws, "h.txt").close() })
-        // 截断在核实之后:链进来的文件不会被清空
+        // Truncation happens after verification: a linked-in file is not emptied
         assertEquals("linked_file", code { gate.openWrite(ws, "h.txt", append = false).close() })
         assertEquals("keep me", target.readText())
         assertEquals("linked_file", code { gate.delete(ws, "h.txt") })
@@ -73,7 +74,7 @@ abstract class WorkspaceFileGateContract {
     }
 
     @Test fun creatingBuildsAMissingRootFolder() {
-        // 新对话还没用过沙箱时工作区目录本身还不存在:新建、编号新建、写入、建目录都先把根目录建好
+        // When a new conversation has not used the sandbox yet, the workspace directory itself does not exist yet: create-new, numbered create-new, write and mkdir all create the root first
         val fresh = File(tmp, "fresh/ws")
         gate.createNew(fresh, "out/image/a.png").use { it.write("1".toByteArray()) }
         assertEquals("1", File(fresh, "out/image/a.png").readText())
@@ -82,7 +83,7 @@ abstract class WorkspaceFileGateContract {
         assertTrue(File(other, "out/audio/a.mp3").isFile)
         gate.openWrite(File(tmp, "fresh3"), "a.txt", append = false).use { it.write("x".toByteArray()) }
         assertEquals("x", File(tmp, "fresh3/a.txt").readText())
-        // 读不建
+        // Reading does not create it
         val missing = File(tmp, "missing")
         assertEquals("file_not_found", code { gate.openRead(missing, "a.txt").close() })
         assertFalse(missing.exists())
@@ -96,7 +97,7 @@ abstract class WorkspaceFileGateContract {
         assertEquals("a (2).pdf", name)
         assertEquals("1", File(ws, "downloads/a.pdf").readText())
         assertEquals("2", File(ws, "downloads/a (2).pdf").readText())
-        // under 只认那一层目录本身
+        // under only accepts that one directory level itself
         assertEquals("path_outside_workspace", code { gate.createNew(ws, "downloads/x/b.pdf", under = "downloads").close() })
     }
 
@@ -115,7 +116,7 @@ abstract class WorkspaceFileGateContract {
 
     @Test fun deleteOnlyRemovesTheVerifiedFile() {
         val g = gate.createNew(ws, "downloads/p.part")
-        // 核实之后名字被换成了别的文件:不删
+        // After verification the name was swapped for another file: do not delete
         File(ws, "downloads/p.part").delete(); File(ws, "downloads/p.part").writeText("someone else")
         g.delete(); g.close()
         assertEquals("someone else", File(ws, "downloads/p.part").readText())
@@ -131,7 +132,7 @@ abstract class WorkspaceFileGateContract {
         gate.deleteTree(ws, "t")
         assertFalse(File(ws, "t").exists())
         assertEquals("private", File(secret, "key.txt").readText())
-        gate.deleteTree(ws, "never-was") // 不存在不报错
+        gate.deleteTree(ws, "never-was") // No error if it does not exist
     }
 
     @Test fun replaceSwapsOutLinksInsteadOfWritingThroughThem() {
@@ -156,13 +157,13 @@ abstract class WorkspaceFileGateContract {
         assertTrue(File(ws, "docs").list()!!.none { it.startsWith(".mika-new-") })
     }
 
-    /** 改名这一步失败(磁盘满、进程被杀前的最后一次系统调用):replace 报错,原文件原样,临时文件删掉。 */
+    /** The rename step fails (disk full, the last syscall before the process is killed): replace reports the error, the original file is unchanged, the temp file is deleted. */
     @Test fun replaceFailureLeavesTheOriginalAndNoTempFile() {
         File(ws, "docs").mkdirs()
         File(ws, "docs/a.txt").writeText("original")
         val failing = object : FdSys by sys {
             override fun rename(dir: OpenFd, from: String, to: String) {
-                // 改名之前原文件仍是旧内容:没有先截断
+                // Before the rename the original file still has the old content: it was not truncated first
                 assertEquals("original", File(ws, "docs/a.txt").readText())
                 throw IOException("disk full")
             }
@@ -171,7 +172,7 @@ abstract class WorkspaceFileGateContract {
             WorkspaceFileGate(failing).replace(ws, "docs/a.txt", "new".toByteArray())
             fail("expected the replace to fail")
         } catch (e: IOException) {
-            // 预期:改名失败原样抛出
+            // Expected: the rename failure is rethrown as is
         }
         assertEquals("original", File(ws, "docs/a.txt").readText())
         assertTrue(File(ws, "docs").list()!!.none { it.startsWith(".mika-new-") })

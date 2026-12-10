@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.eval
 
 import org.junit.Assert.assertEquals
@@ -30,7 +31,7 @@ class EvalReportTest {
         assertTrue(md, "| 输入 token | 4000000 |" in md)
     }
 
-    /** 跑完没清掉的测试数据(例如没删掉的小应用)和标记列在同一节;都没有才写「无」。 */
+    /** Test data not cleaned up after the run (for example a mini app that was not deleted) is listed in the same section as the markers; "无" (none) is written only when there is neither. */
     @Test fun leftoversListedWithMarkers() {
         val md = EvalReport.markdown("r1", "m", scores, emptyList(), null, leftovers = listOf("ledger-create" to "小应用「记账 r1」(app-1)没删掉:boom"))
         val section = md.substringAfter("## 留下的测试数据标记(需人工清理)")
@@ -55,7 +56,7 @@ class EvalReportTest {
         val md = EvalReport.markdown("r1", "m", listOf(s to o, s2 to o2.copy(inputTokens = 1000, cachedTokens = 900, outputTokens = 7)), emptyList(), null)
         assertTrue(md, md.lines().any { it.startsWith("| t-a |") && it.endsWith("| 1000000 | 40.0% | 200000 |") })
         assertTrue(md, md.lines().any { it.startsWith("| t-b |") && it.endsWith("| 1000 | 90.0% | 7 |") })
-        // 汇总:按 token 加权的命中率,以及每题命中率的中位数
+        // Summary: hit rate weighted by tokens, and the median of the per-task hit rates
         assertTrue(md, "| 缓存命中率(cached/input) | 40.0% |" in md)
         assertTrue(md, "| 每题缓存命中率中位数 | 65% |" in md)
     }
@@ -64,7 +65,7 @@ class EvalReportTest {
         val none = EvalReport.markdown("r1", "m", scores, emptyList(), null)
         assertFalse("花费" in none)
         val priced = EvalReport.markdown("r1", "m", scores, emptyList(), Prices(inputPerM = 1.0, outputPerM = 2.0, cachedPerM = 0.5))
-        // 每题: 未缓存输入 0.6M×1 + 缓存 0.4M×0.5 + 输出 0.2M×2 = 1.2;四题 4.8
+        // Per task: uncached input 0.6M×1 + cached 0.4M×0.5 + output 0.2M×2 = 1.2; four tasks 4.8
         assertTrue("花费" in priced)
         assertTrue(priced, "4.8" in priced)
     }

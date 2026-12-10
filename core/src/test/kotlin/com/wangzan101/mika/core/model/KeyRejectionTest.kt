@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import kotlinx.coroutines.test.runTest
@@ -5,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 语音等不经 RawResponse 的调用,按抛出的 ModelError 判断「这把密钥被拒」并轮换。 */
+/** Calls that don't go through RawResponse, such as speech, judge "this key was rejected" from the thrown ModelError and rotate. */
 class KeyRejectionTest {
     @Test fun `rate limit auth and rejecting server statuses are key rejections, through wrappers`() {
         assertEquals(KeyRejection(429, 1500L), keyRejectionOf(ModelError.RateLimited(1500L)))
@@ -22,8 +23,8 @@ class KeyRejectionTest {
     }
 
     /**
-     * 「这把密钥被拒」只有一处判定:鉴权失败耗尽;限流、额度/余额用完、这个模型额度为零(都按账号算)冷却;
-     * 403 没开通这个模型只在这次请求里换 Key、不记账;模型不存在、参数不对、服务端故障都不换 Key。包在别的异常里也认得出。
+     * "This key was rejected" is judged in one place only: an auth failure exhausts; rate limits, quota/balance used up, and zero quota for this model (all per account) cool down;
+     * 403 model not enabled only switches keys for this request without recording; model not found, bad parameters and server faults don't switch keys. Recognized even when wrapped in another exception.
      */
     @Test fun `key rejection is judged in one place for every rotation path`() {
         assertEquals(KeyRejection(401, null), keyRejectionOf(ModelError.Auth()))

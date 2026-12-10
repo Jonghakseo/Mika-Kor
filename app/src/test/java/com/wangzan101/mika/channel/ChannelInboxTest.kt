@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.channel
 
 import com.wangzan101.mika.core.run.ChannelInput
@@ -10,7 +11,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 所有远程渠道共用的收件规则。 */
+/** Inbox rules shared by all remote channels. */
 class ChannelInboxTest {
     private val peer = ChannelPeer("any", "owner", "thread")
     private val notices = mutableListOf<Delivery.Notice>()

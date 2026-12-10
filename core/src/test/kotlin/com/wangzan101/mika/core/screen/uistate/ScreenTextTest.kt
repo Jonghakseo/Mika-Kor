@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.uistate
 
 import kotlinx.serialization.json.jsonObject
@@ -36,7 +37,7 @@ class ScreenTextTest {
         val o = arr[0].jsonObject
         assertEquals("@e1", o["ref"]!!.jsonPrimitive.content)
         assertEquals("a:id/x", o["resourceId"]!!.jsonPrimitive.content)
-        // 像素 (540,120) 在 1080x2400 上,与 tap 坐标同为 0–999
+        // Pixel (540,120) on 1080x2400, same 0–999 as tap coordinates
         assertEquals(500, o["center"]!!.jsonObject["x"]!!.jsonPrimitive.content.toInt())
         assertEquals(50, o["center"]!!.jsonObject["y"]!!.jsonPrimitive.content.toInt())
     }

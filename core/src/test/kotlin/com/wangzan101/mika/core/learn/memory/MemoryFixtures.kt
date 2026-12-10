@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.memory
 
 private var fixtureSeq = 0
@@ -15,5 +16,5 @@ internal fun mem(
     createdAt = 0L, updatedAt = 0L,
 )
 
-/** 互不相关的填充条目,让检索的 IDF 接近真实规模。 */
+/** Mutually unrelated filler items, so that retrieval IDF is close to real scale. */
 internal fun distractors(n: Int) = (1..n).map { mem("无关事实第${it}条:用户周${it % 7}去健身房锻炼身体") }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.screen.observation.Place
@@ -19,11 +20,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 主循环的各条策略:只看传进去的快照,返回决定。 */
+/** The main loop's policies: each looks only at the snapshot passed in and returns a decision. */
 class LoopPoliciesTest {
     private fun warn(code: String) = GuardVerdict(code, Severity.Warn, JsonObject(emptyMap()))
 
-    // ---- 回合 ----
+    // ---- Turns ----
 
     @Test fun progressChecksAtHalfAndThreeQuarters() {
         val at = (1..21).filter { TurnPolicy.beforeStep(TurnSnapshot(it, 20)) != null }
@@ -63,7 +64,7 @@ class LoopPoliciesTest {
         assertEquals(Feedback["final_turn"], TurnPolicy.finalTurn().text)
     }
 
-    // ---- 停止 ----
+    // ---- Stopping ----
 
     @Test fun giveUpEndsBeforeGuardStop() {
         val stop = GuardVerdict("no_progress", Severity.Stop, JsonObject(emptyMap()))
@@ -88,7 +89,7 @@ class LoopPoliciesTest {
         assertTrue(daily.reason.contains("服务商甲") && daily.reason.contains("本地日期"))
     }
 
-    // ---- 卡住提醒 ----
+    // ---- Stuck reminders ----
 
     @Test fun giveUpAdviceFromSecondStuckWarning() {
         val (s1, a1) = StuckAdvice.next(StuckState(), StuckInput(listOf(warn("no_progress")), null, "com.x"))
@@ -96,7 +97,7 @@ class LoopPoliciesTest {
         val (s2, a2) = StuckAdvice.next(s1, StuckInput(listOf(warn("read_loop")), null, "com.x"))
         assertEquals(2, s2.warnings)
         assertEquals(Feedback.format("give_up_advice", "answer_or_failure" to ANSWER_OR_FAILURE), a2)
-        // 不是卡住类的结论不算
+        // Verdicts that aren't of the stuck kind don't count
         assertNull(StuckAdvice.next(StuckState(), StuckInput(listOf(warn("too_many_failures")), null, null)).second)
     }
 
@@ -133,7 +134,7 @@ class LoopPoliciesTest {
         assertNull(StuckAdvice.typedText(Verb.TypeText, args, null))
     }
 
-    // ---- 结果之后的说明 ----
+    // ---- Notes after a result ----
 
     @Test fun imageNotes() {
         assertEquals(Feedback["recalled_note"], NoticePolicy.imageNote(Verb.ViewPastScreens, false))
@@ -144,12 +145,12 @@ class LoopPoliciesTest {
 
     @Test fun knowledgeLookups() {
         assertEquals(listOf(KnowledgeLookup.App("com.x")), NoticePolicy.knowledgeAfter(Verb.Observe, Place.app("com.x"), true))
-        // 打开一个 App 后也要补它的资料(没在开局 top 3 里的,靠这里补进来)
+        // After opening an app its material is added too (apps not in the top 3 at the start get added here)
         assertEquals(listOf(KnowledgeLookup.App("com.x")), NoticePolicy.knowledgeAfter(Verb.LaunchApp, Place.app("com.x"), true))
         assertEquals(listOf(KnowledgeLookup.Site("example.com")), NoticePolicy.knowledgeAfter(Verb.Observe, Place.site("WWW.Example.com"), true))
         assertEquals(listOf(KnowledgeLookup.Site("shop.example.com")), NoticePolicy.knowledgeAfter(Verb.Navigate, Place.site("shop.example.com"), true))
         assertEquals(emptyList<KnowledgeLookup>(), NoticePolicy.knowledgeAfter(Verb.Navigate, Place.site("shop.example.com"), false))
-        // 动作把任务带到了别处,只有看过那里才找资料;打开网页不算看了 App
+        // When an action took the task elsewhere, material is looked up only after seeing that place; opening a web page doesn't count as seeing an app
         assertEquals(emptyList<KnowledgeLookup>(), NoticePolicy.knowledgeAfter(Verb.Tap, Place.app("com.x"), true))
         assertEquals(emptyList<KnowledgeLookup>(), NoticePolicy.knowledgeAfter(Verb.Navigate, Place.app("com.x"), true))
         assertEquals(emptyList<KnowledgeLookup>(), NoticePolicy.knowledgeAfter(Verb.Observe, null, true))
@@ -161,7 +162,7 @@ class LoopPoliciesTest {
         assertNull(placeAfter(Verb.Tap, nav))
     }
 
-    // ---- 压缩时机 ----
+    // ---- When to compact ----
 
     @Test fun compressionReportedOnlyWhenFoldingChanges() {
         var s = CompactionState()
@@ -178,13 +179,13 @@ class LoopPoliciesTest {
         val (s, again) = CompactionPolicy.overflow(CompactionState(), retried = false) { true }
         assertTrue(again && s.aggressive)
         assertFalse(CompactionPolicy.overflow(CompactionState(), retried = false) { false }.second)
-        // 已是狠压缩的任务再次超长:历史长了、压得更小就再重发一次
+        // A task already under hard compaction is too long again: if the history has grown and compacts smaller, resend once more
         assertTrue(CompactionPolicy.overflow(s, retried = false) { true }.second)
-        // 同一次超长已经重发过:不再算、不再发
+        // This same overflow was already resent: no more computing, no more sending
         assertFalse(CompactionPolicy.overflow(s, retried = true) { error("不该再算") }.second)
     }
 
-    // ---- 重试 ----
+    // ---- Retries ----
 
     private val fixed = RetryPolicy(jitter = { 1.0 })
 
@@ -194,7 +195,7 @@ class LoopPoliciesTest {
         assertEquals(1000L, fixed.delayFor(ModelError.RateLimited(null), 0))
         assertEquals(1000L, fixed.delayFor(ModelError.StreamCut(), 0))
         assertEquals("stream_cut", RetryPolicy.label(ModelError.StreamCut()))
-        // 流里的坏帧/空流和断流同一类:重试;非流式的格式不对是确定性的,不重试(下面 BadResponse())
+        // A bad frame / empty stream within a stream is the same class as a dropped stream: retried; a malformed non-streaming response is deterministic and not retried (BadResponse() below)
         assertEquals(1000L, fixed.delayFor(ModelError.BadResponse("坏帧", inStream = true), 0))
         for (e in listOf(ModelError.Server(400), ModelError.Server(404), ModelError.Auth(), ModelError.QuotaExceeded(),
             ModelError.ModelNotFound(), ModelError.ContentRefused(), ModelError.BadResponse(), ModelError.ContextTooLong(), IllegalStateException())) {

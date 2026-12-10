@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import android.content.pm.ApplicationInfo
@@ -16,8 +17,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机测试:系统动作的 intent 在这台手机上有没有 App 接(没有就跳过,不算失败),有的话打开闹钟列表落在 Mika 的屏上、
- * 用户的主屏不动。不设真的闹钟、计时器,不建日程。
+ * Real-device test: whether this phone has apps that handle the system-action intents (skipped if not, not a failure); if so, opening the alarm list lands on Mika's screen
+ * and the user's main screen does not move. No real alarms or timers are set, and no calendar events are created.
  */
 @RunWith(AndroidJUnit4::class)
 class SystemActionDeviceTest {
@@ -37,7 +38,7 @@ class SystemActionDeviceTest {
         val all = listOf(SystemAction.SetAlarm(9, 40), SystemAction.SetTimer(60), SystemAction.ShowAlarms, SystemAction.AddCalendarEvent("t", 0))
         val resolved = all.associateWith { handlers(it) }
         assumeTrue("no app on this phone takes these actions: $resolved", resolved.values.any { it.isNotEmpty() })
-        // 接得住的都能挑出一个直接指定的页面
+        // For every action that has handlers, one page can be picked to target directly
         for ((a, h) in resolved) if (h.isNotEmpty()) assertTrue("$a", SystemIntents.choose(h, null) in h)
     }
 

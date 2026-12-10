@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import com.wangzan101.mika.core.miniapp.MiniAppSamples.LEDGER_HTML
@@ -20,7 +21,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
-/** .mikaapp 包的导出与读取（设计稿 §12.1、§12.2）。 */
+/** .mikaapp package export and reading (design doc §12.1, §12.2). */
 class MiniAppPackageTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -35,7 +36,7 @@ class MiniAppPackageTest {
     private val appJson = MiniAppJson.encodeToString(MiniAppManifest.serializer(), ledger).toByteArray()
     private val metaJson = MiniAppJson.encodeToString(PackageMeta.serializer(), meta).toByteArray()
 
-    /** 按给定顺序手工拼一个 zip，用来造各种坏包。 */
+    /** Hand-builds a zip in the given order, for making all kinds of bad packages. */
     private fun zip(vararg entries: Pair<String, ByteArray>): ByteArray = ByteArrayOutputStream().also { out ->
         ZipOutputStream(out).use { z ->
             entries.forEach { (name, bytes) ->
@@ -48,7 +49,7 @@ class MiniAppPackageTest {
 
     private fun valid(vararg extra: Pair<String, ByteArray>) = zip("app.json" to appJson, "meta.json" to metaJson, *extra)
 
-    /** 读不了，原因的大类是 [problem]（界面按它说），英文细节（只进日志）里提到 [messagePart]。 */
+    /** Can't be read; the broad category of the reason is [problem] (the UI words it by that), and the English detail (log only) mentions [messagePart]. */
     private fun assertRejected(bytes: ByteArray, messagePart: String, problem: PackageProblem = PackageProblem.Invalid) {
         val r = MiniAppPackage.read(bytes)
         assertTrue("expected failure, got $r", r.isFailure)
@@ -58,7 +59,7 @@ class MiniAppPackageTest {
         assertEquals(msg, problem, e.problem)
     }
 
-    /** 把 zip 字节里所有的 [from] 换成等长的 [to]（本地头和中央目录里的名字一起换）。 */
+    /** Replaces every [from] in the zip bytes with the equal-length [to] (names in the local headers and the central directory alike). */
     private fun sameNames(bytes: ByteArray, from: String, to: String): ByteArray {
         require(from.length == to.length)
         return String(bytes, Charsets.ISO_8859_1).replace(from, to).toByteArray(Charsets.ISO_8859_1)
@@ -77,9 +78,9 @@ class MiniAppPackageTest {
         assertNull(back.data)
         assertEquals(files.keys, back.files.keys)
         files.forEach { (p, b) -> assertArrayEquals(p, b, back.files.getValue(p)) }
-        // 顺序固定：app.json、meta.json、icon.png、ui/ 和 scripts/ 排好序
+        // Fixed order: app.json, meta.json, icon.png, then ui/ and scripts/ sorted
         assertEquals(listOf("app.json", "meta.json", "icon.png", "scripts/sum.js", "ui/index.html", "ui/style.css"), entryNames(bytes))
-        // 同样的输入出同样的字节（文件时间固定、顺序固定）
+        // Same input gives the same bytes (fixed file times, fixed order)
         assertArrayEquals(bytes, MiniAppPackage.export(PackageContent(ledger, files.entries.reversed().associate { it.toPair() }, meta, null)))
     }
 
@@ -91,7 +92,7 @@ class MiniAppPackageTest {
             repeat(3) { i -> engine.run("add", buildJsonObject { put("amount", 10 + i) }, "user") }
             engine.run("add", buildJsonObject { put("amount", 99) }, "feed:sms")
             val last = engine.run("add", buildJsonObject { put("amount", 7) }, "mcp") as ActionResult.Wrote
-            // 撤销一批：_mika_meta 里留下 undone:<批次>，还有 batch_high
+            // Undo a batch: _mika_meta keeps undone:<batch>, plus batch_high
             assertTrue(engine.undo(last.batch, "user") is ActionResult.Wrote)
             assertTrue(db.query("SELECT 1 FROM _mika_meta WHERE key LIKE 'undone:%'").total > 0)
             BatchNumbers.recordTableDrop(db, "old_table")
@@ -99,7 +100,7 @@ class MiniAppPackageTest {
             val copy = tmp.root.resolve("export.db")
             MiniAppPackage.exportData(db, copy, JdbcOpener)
 
-            // 原库不受影响
+            // The original database is unaffected
             assertEquals(1, db.query("SELECT 1 FROM sqlite_master WHERE name = '_mika_log'").total)
             assertTrue(db.query("SELECT count(*) FROM _mika_log").rows.single().single() as Long > 0)
 
@@ -133,7 +134,7 @@ class MiniAppPackageTest {
             val copy = tmp.root.resolve("export.db")
             MiniAppPackage.exportData(db, copy, JdbcOpener)
             val text = String(copy.readBytes(), Charsets.ISO_8859_1)
-            // 删掉的行只留在日志里；日志表删了、库重新整理过，文件里不该还有它和来源标记
+            // Deleted rows remain only in the log; with the log table dropped and the database vacuumed, the file should no longer contain them or the source marker
             assertFalse("SECRET-NOTE-IN-LOG" in text)
             assertFalse("mika:run-77" in text)
             assertFalse(tmp.root.resolve("export.db-wal").let { it.exists() && it.length() > 0 })
@@ -151,10 +152,10 @@ class MiniAppPackageTest {
 
         val stripped = MiniAppPackage.stripBindings(bound)
         assertTrue(stripped.feeds.all { it.on.notification?.apps.isNullOrEmpty() })
-        // 只清 apps，别的都不动
+        // Only apps is cleared; nothing else changes
         assertEquals(bound.feeds.map { it.on.notification?.match }, stripped.feeds.map { it.on.notification?.match })
         assertEquals(parcel, stripped)
-        // 定时、网页这些来源没有绑定项，原样留着
+        // Sources such as scheduled and web have no bound items and stay as is
         assertEquals(ledger.copy(feeds = ledger.feeds.map { f -> f.copy(on = f.on.copy(notification = f.on.notification?.copy(apps = emptyList()))) }), MiniAppPackage.stripBindings(ledger))
     }
 
@@ -166,43 +167,43 @@ class MiniAppPackageTest {
         assertRejected(valid("ui\\..\\evil.txt" to x), "ui\\..\\evil.txt")
         assertRejected(valid("notes.txt" to x), "notes.txt")
         assertRejected(valid("ui//x.html" to x), "ui//x.html")
-        // ZipOutputStream 不让写重名条目：先写两个等长的不同名字，再把字节里的名字改成一样
+        // ZipOutputStream won't write duplicate entries: write two different names of equal length first, then make the names identical in the bytes
         assertRejected(sameNames(valid("ui/a.html" to x, "ui/b.html" to x), "ui/b.html", "ui/a.html"), "duplicate")
         assertRejected(sameNames(valid("app.jsoX" to x), "app.jsoX", "app.json"), "duplicate")
-        // 目录条目可以有，只要也在允许的位置
+        // Directory entries are allowed, as long as they are also in an allowed location
         assertTrue(MiniAppPackage.read(valid("ui/" to ByteArray(0), "ui/index.html" to x)).isSuccess)
         assertRejected(valid("etc/" to ByteArray(0)), "etc/")
     }
 
     @Test fun oversizedPackageIsRejected() {
-        // 6 MB 的全零文件压缩后只有几 KB，靠实际解压的字节数拦下
+        // A 6 MB all-zero file compresses to only a few KB; it is stopped by the number of bytes actually decompressed
         val bomb = valid("ui/zeros.bin" to ByteArray(6 * 1024 * 1024))
         assertTrue(bomb.size < 100 * 1024)
         assertRejected(bomb, "5 MB", PackageProblem.TooLarge)
-        // 分成几个文件加起来超也一样
+        // Same when several files add up to more than the limit
         val parts = (1..3).map { "ui/part$it.bin" to ByteArray(2 * 1024 * 1024) }.toTypedArray()
         assertRejected(valid(*parts), "5 MB", PackageProblem.TooLarge)
-        // 刚好不超可以
+        // Just under the limit is fine
         assertTrue(MiniAppPackage.read(valid("ui/ok.bin" to ByteArray(4 * 1024 * 1024))).isSuccess)
     }
 
     @Test fun tooManyFilesIsRejected() {
-        // 每个条目都算：app.json、meta.json、目录也算
+        // Every entry counts: app.json, meta.json and directories too
         val ok = listOf("ui/" to ByteArray(0)) + (1..MiniAppPackage.MAX_FILES - 3).map { "ui/f$it.txt" to "a".toByteArray() }
         assertTrue(MiniAppPackage.read(valid(*ok.toTypedArray())).isSuccess)
         val tooMany = ok + ("ui/one-more.txt" to "a".toByteArray())
         assertRejected(valid(*tooMany.toTypedArray()), "200")
-        // 只有目录条目也一样拦：201 个空目录
+        // Directory entries alone are stopped too: 201 empty directories
         val dirs = (1..MiniAppPackage.MAX_FILES + 1).map { "ui/d$it/" to ByteArray(0) }
         assertRejected(zip(*dirs.toTypedArray()), "200")
     }
 
     @Test fun directoryEntryCarryingDataIsRejected() {
-        // 名字是合规目录、里面却塞了 6 MB 全零：不能在跳过时被悄悄整个解压掉
+        // The name is a valid directory but it holds 6 MB of zeros: it must not be quietly decompressed in full while being skipped
         val bomb = valid("ui/d0/" to ByteArray(6 * 1024 * 1024))
         assertTrue(bomb.size < 100 * 1024)
         assertRejected(bomb, "ui/d0/")
-        // 哪怕只有一个字节也不行
+        // Not even a single byte
         assertRejected(valid("ui/d1/" to byteArrayOf(0)), "has data")
     }
 
@@ -213,7 +214,7 @@ class MiniAppPackageTest {
         assertRejected(zip("app.json" to appJson, "meta.json" to "{}".toByteArray()), "meta.json")
         val future = """{"format":2,"mikaVersion":"9","lib":3,"note":"","withData":false,"extra":1}""".toByteArray()
         assertRejected(zip("app.json" to appJson, "meta.json" to future), "newer", PackageProblem.NewerFormat)
-        // withData 和 data.db 要对得上
+        // withData and data.db must match
         assertRejected(valid("data.db" to byteArrayOf(1)), "data.db")
         val withData = MiniAppJson.encodeToString(PackageMeta.serializer(), meta.copy(withData = true)).toByteArray()
         assertRejected(zip("app.json" to appJson, "meta.json" to withData), "data.db")

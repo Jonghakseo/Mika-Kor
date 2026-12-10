@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import org.junit.Rule
@@ -18,7 +19,7 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.security.MessageDigest
 
-/** 仓库里的自带运行环境与生成的常量、软件包清单、构建脚本彼此一致,并且真能解开。单元测试的工作目录是 app/。 */
+/** The bundled runtime environment in the repository agrees with the generated constants, package list and build script, and really unpacks. The working directory of unit tests is app/. */
 class BundledRuntimeTest {
     @get:Rule val texts = ChineseTexts()
 

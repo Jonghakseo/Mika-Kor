@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import kotlinx.coroutines.test.runTest
@@ -92,7 +93,7 @@ class ReasoningEffortTest {
         }
     }
 
-    // DeepSeek 的 /models 把档位写在 effort.supported_levels(#563)
+    // DeepSeek's /models puts the levels in effort.supported_levels (#563)
     @Test fun catalogReadsDeepSeekEffortLevels() = runTest {
         MockWebServer().use { server ->
             server.start()
@@ -106,7 +107,7 @@ class ReasoningEffortTest {
             assertEquals(listOf("low", "high", "max"), models[0].reasoningEfforts)
             assertEquals(true, models[0].reasoning)
             assertEquals(emptyList<String>(), models[1].reasoningEfforts)
-            // 不是这种写法的不当成档位
+            // Other forms aren't taken as levels
             assertNull(models[2].reasoningEfforts)
             assertNull(models[3].reasoningEfforts)
         }

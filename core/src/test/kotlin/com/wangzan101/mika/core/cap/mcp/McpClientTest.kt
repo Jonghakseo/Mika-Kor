@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.mcp
 
 import com.wangzan101.mika.core.action.ActionRisk
@@ -143,7 +144,7 @@ class McpClientTest {
         )
         val tools = toolDispatcher(FakeScreen(), mcpServers = listOf(McpConnection(endpoint)))
         val schema = parameters(tools)
-        // 缺席的 required 补成空的宽松 schema,Args 的 allowed 才会包含它
+        // A missing required property is filled in with an empty permissive schema, so that Args' allowed includes it
         assertEquals(JsonObject(emptyMap()), schema["properties"]!!.jsonObject["missing"])
         assertEquals(listOf("missing"), schema["required"]!!.jsonArray.map { it.jsonPrimitive.content })
         val result = tools.execute(Part.ToolCall("c", "mcp_demo__search", """{"missing":"x"}"""), ActionPass())
@@ -163,7 +164,7 @@ class McpClientTest {
     }
 
     @Test fun serverCallForwardsOnlyServerArgumentsAndKeepsAnExplicitServerReason() = runBlocking {
-        // reason 是我们给工具统一加的用意说明;服务端自己声明了(属性或 required)才当服务端参数原样转发
+        // reason is the purpose note we add to every tool; only when the server declares it itself (property or required) is it forwarded unchanged as a server parameter
         val query = Part.ToolCall("c", "mcp_demo__search", """{"q":"lights","reason":"check status"}""")
         for ((schema, expected) in listOf(
             """{"properties":{"q":{}}}""" to """{"q":"lights"}""",
@@ -217,7 +218,7 @@ class McpClientTest {
 
         started.await()
         assertEquals("Team notes", (loop.state.value as TaskState.Running).mcpConnector)
-        // 调用还在进行:这次调用还没记进运行事件
+        // Call still in progress: this call isn't recorded in the run events yet
         assertTrue(events.filterIsInstance<RunEvent.Activity>().none { it.label == name })
         release.complete(Unit)
         job.await()
@@ -394,15 +395,15 @@ class McpClientTest {
         assertEquals(listOf("image", "audio", "file"), files.map { it["kind"]!!.jsonPrimitive.content })
         assertEquals("/workspace/mcp-results/1", files[0]["path"]!!.jsonPrimitive.content)
         assertTrue(result.content["text"].toString().contains("attachment 1: image/png, 4 bytes, saved to /workspace/mcp-results/1"))
-        // 能看图的模型直接看到图片;音频、文件只给路径
+        // A model that can see images sees the image directly; audio and files get only a path
         assertEquals(listOf(png.toList()), result.images.map { it.toList() })
-        // 不能看图时只落盘
+        // When it can't see images, only persist to disk
         val blind = toolDispatcher(FakeScreen(), mcpServers = listOf(McpConnection(endpoint, store)))
             .execute(Part.ToolCall("c", "mcp_demo__search", "{}"), ActionPass())
         assertTrue(blind.images.isEmpty())
     }
 
-    /** MIME 带参数(image/png; charset=binary)是合法写法:落盘时按 image/png 认(ConversationMcpResultStore.extension),看图也一样。 */
+    /** A MIME type with parameters (image/png; charset=binary) is valid: persisted as image/png (ConversationMcpResultStore.extension), and the same for vision. */
     @Test fun imageWhoseMimeCarriesParametersStillReachesVisionModel() = runBlocking {
         val png = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte())
         val b64 = java.util.Base64.getEncoder().encodeToString(png)
@@ -418,7 +419,7 @@ class McpClientTest {
         assertTrue(blind.images.isEmpty())
     }
 
-    /** 嵌入资源按 MIME 的类型部分归类:大写的 Image/JPEG、带参数的 audio/ogg; codecs=opus 也一样。 */
+    /** Embedded resources are classified by the type part of the MIME type: uppercase Image/JPEG and audio/ogg; codecs=opus with parameters work the same. */
     @Test fun embeddedResourceIsClassifiedByTheMediaType() = runBlocking {
         val jpg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte())
         val b64 = java.util.Base64.getEncoder().encodeToString(jpg)
@@ -452,7 +453,7 @@ class McpClientTest {
         assertEquals("[audio: audio/wav, attachment 1]\n{\"k\":1}", result("""{"type":"audio","data":"AAAA","mimeType":"audio/wav"}"""))
         assertEquals("[resource_link: file:///r.txt]\n{\"k\":1}", result("""{"type":"resource_link","uri":"file:///r.txt","name":"r.txt"}"""))
         assertEquals("[image: image/png, attachment 1]\n{\"k\":1}", result("""{"type":"image","data":"AAAA","mimeType":"image/png"}"""))
-        // 有正文时照旧只给正文,占位说明各占一行
+        // With body text, only the body text is given as before, each placeholder note on its own line
         assertEquals("found\n[audio: audio/wav, attachment 1]", result("""{"type":"text","text":"found"},{"type":"audio","data":"AAAA","mimeType":"audio/wav"}"""))
     }
 
@@ -462,7 +463,7 @@ class McpClientTest {
                 McpAnnotations(openWorldHint = true)))
         }
         val tools = toolDispatcher(FakeScreen(), mcpServers = listOf(McpConnection(endpoint)))
-        // 不花钱的对外调用:无人值守也直接做(只记审批),不在判定时就调服务端
+        // An outward call that costs no money: done directly even unattended (only the approval is recorded), the server isn't called during the judgment
         val decision = ConfirmDecision(tools, null, provenance = RunProvenance(RunOrigin.Trigger, Attendance.Unattended))
             .judge("mcp_demo__send", buildJsonObject {}, Origin.Model(1))
         assertEquals(Decision.Clear, decision)

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import org.junit.Assert.assertEquals
@@ -17,7 +18,7 @@ class ShareIntentTest {
     @Test fun severalShareScreensOnlyLimitThePackage() {
         val args = ShareIntent.amArgs(7, "com.example.chat", text, null)
         assertEquals(listOf("-p", "com.example.chat"), args.takeLast(2))
-        // 文字原样作一个参数,不经 shell 拆开
+        // The text goes as a single argument as is, not split by the shell
         assertEquals(text, args[args.indexOf("android.intent.extra.TEXT") + 1])
     }
 }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.knowledge
 
 import com.wangzan101.mika.core.learn.replay.Anchors
@@ -27,7 +28,7 @@ class FileRouteStoreTest {
         assertEquals(setOf("a", "c"), store.all().map { it.id }.toSet())
         assertEquals(2, store.count())
         assertTrue(File(dir, "com.a/c.json").isFile)
-        // 换一个实例读回来也一样
+        // Read back with another instance, the same
         assertEquals(setOf("a", "c"), FileRouteStore(dir, max = 2).all().map { it.id }.toSet())
     }
 
@@ -57,7 +58,7 @@ class FileRouteStoreTest {
         assertEquals("new", r.id); assertEquals(3, r.successes)
     }
 
-    /** 同一模板下走了同一条路(换了个新记录):之前对不上、停用的结论留着,不能靠换记录清零。 */
+    /** The same path under the same template (as a new record): earlier doesn't-match and disabled verdicts are kept and cannot be reset by replacing the record. */
     @Test fun samePathKeepsMissesAndDisabledOnDisk() {
         val dir = tmp.newFolder("routes")
         val store = FileRouteStore(dir)
@@ -102,7 +103,7 @@ class FileRouteStoreTest {
         assertEquals(listOf("a"), store.all().map { it.id })
     }
 
-    // 两个任务同时给同一条路线记数:读改写一次完成,一次也不丢
+    // Two tasks counting on the same route at once: the read-modify-write happens in one step and none is lost
     @Test fun updateIsAtomicAcrossThreads() {
         val store = FileRouteStore(tmp.newFolder("routes"))
         store.put(route("a", "p.one", 1))
@@ -110,7 +111,7 @@ class FileRouteStoreTest {
         threads.forEach(Thread::start)
         threads.forEach(Thread::join)
         assertEquals(100, store.all().single().successes)
-        // 没有这条、或不改时什么也不做
+        // Does nothing when the entry is missing or there is no change
         store.update("missing") { error("not called") }
         store.update("a") { null }
         assertEquals(100, store.all().single().successes)

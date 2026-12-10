@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import com.wangzan101.mika.core.miniapp.MiniAppSamples.LEDGER_HTML
@@ -18,7 +19,7 @@ import org.junit.rules.TemporaryFolder
 import java.time.ZoneOffset
 import kotlin.random.Random
 
-/** 小应用的文件布局（设计稿 §6.1）、版本与快照（§11.3）、回退（§11.4）。 */
+/** Mini app file layout (design doc §6.1), versions and snapshots (§11.3), rollback (§11.4). */
 class MiniAppStoreTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -34,7 +35,7 @@ class MiniAppStoreTest {
 
     @After fun closeAll() = store.list().forEach { store.delete(it.id) }
 
-    /** 账本的 entries 表改成 [f] 改过的列。 */
+    /** The ledger's entries table with its columns changed by [f]. */
     private fun ledgerWith(f: (MutableMap<String, ColumnDecl>) -> Unit): MiniAppManifest {
         val cols = LinkedHashMap(entries.columns).also(f)
         return ledger.copy(tables = ledger.tables + ("entries" to TableDecl(cols)))
@@ -42,7 +43,7 @@ class MiniAppStoreTest {
 
     private fun create() = store.create(ledger, ui, AppOrigin.Own, "conv-1")
 
-    /** 从当前版本的清单改到 [m]，迁移计划现算。 */
+    /** Changes from the current version's manifest to [m]; the migration plan is computed on the spot. */
     private fun commit(id: String, m: MiniAppManifest, note: String = "改", files: Map<String, ByteArray> = ui): MiniAppEntry {
         val plan = SchemaDiff.plan(store.manifest(id), m, emptyList(), store.db(id))
         return store.commit(id, m, files, plan, note)
@@ -83,7 +84,7 @@ class MiniAppStoreTest {
         assertEquals(listOf(e), store.list())
         val index = tmp.root.resolve("miniapps/index.json").readText()
         assertTrue(index, e.id in index)
-        // 重新打开也读得到
+        // Still readable after reopening
         assertEquals(listOf(e), MiniAppStore(tmp.root.resolve("miniapps"), JdbcOpener, { now }).list())
 
         assertEquals(ledger, store.manifest(e.id))
@@ -97,27 +98,27 @@ class MiniAppStoreTest {
         assertNull(store.boundTo("conv-2"))
     }
 
-    // 两个小应用不同名:导入、从目录装、模型新建、改名,无论哪条路撞上了已有的名字都加上「 (2)」「 (3)」;
-    // 清单里的名字跟着改,模型和用户看到的是同一个名字(真机验收 E8:导入的副本和原来的同名,模型分不清、查了原来那个)
+    // No two mini apps share a name: import, install from the directory, created by the model, rename; whichever path hits an existing name gets " (2)", " (3)" appended;
+    // the name in the manifest changes along with it, so the model and the user see the same name (device acceptance E8: an imported copy had the same name as the original, the model couldn't tell them apart and queried the original)
     @Test fun namesStayDistinctOnEveryPath() {
         val a = create()
         val b = store.create(ledger, ui, AppOrigin.Imported, null)
         val c = store.create(ledger.copy(name = " 账本 "), ui, AppOrigin.Own, null)
         assertEquals(listOf("账本", "账本 (2)", "账本 (3)"), listOf(a, b, c).map { it.name })
         assertEquals("账本 (2)", store.manifest(b.id).name)
-        // 改名撞上别的:同样加号(自己现在的名字不算撞);不撞的照旧
+        // Renaming onto another app's name: same suffix (the app's own current name doesn't count as a clash); no clash, unchanged
         val d = store.create(ledger.copy(name = "记账"), ui, AppOrigin.Own, null)
         assertEquals("记账 (2)", commit(c.id, ledger.copy(name = "记账")).name.also { assertEquals(it, store.manifest(c.id).name) })
         store.delete(d.id)
         assertEquals("账本 (2)", commit(b.id, ledger.copy(name = "账本 (2)")).name)
         assertEquals("记账", commit(a.id, ledger.copy(name = "记账")).name)
-        // 原来的名字空出来了就能用
+        // Once the original name is freed, it can be used
         assertEquals("账本", commit(c.id, ledger).name)
     }
 
     /**
-     * 前台每次调模型前都要小应用清单（复审 E3）：登记每次读，新建、改名、换版本、删掉马上反映；
-     * forMika 同一版只读一次清单（读过之后把盘上的清单弄坏，照样给记住的）；读不出的不记，修好了下次就读到。
+     * The front desk needs the mini app list before every model call (review E3): the registry is read every time, so creation, rename, version change and deletion show up at once;
+     * forMika reads the manifest only once per version (after reading, the manifest on disk is corrupted and the remembered one is still given); unreadable ones aren't remembered, and once fixed they are read next time.
      */
     @Test fun deskAppsReadsEachVersionsManifestOnce() {
         val desk = DeskApps(store)
@@ -127,12 +128,12 @@ class MiniAppStoreTest {
         val good = appJson.readText()
         appJson.writeText("{坏了")
         assertEquals(listOf(ledger.forMika), desk.list().map { it.forMika })
-        // 新的 DeskApps 没记过：读不出只少 forMika，名字照列；修好了下次读到
+        // A new DeskApps has nothing remembered: unreadable means only forMika is missing, the name is still listed; once fixed, it is read next time
         val fresh = DeskApps(store)
         assertEquals(listOf(a.name to ""), fresh.list().map { it.name to it.forMika })
         appJson.writeText(good)
         assertEquals(listOf(ledger.forMika), fresh.list().map { it.forMika })
-        // 换了版本、改了名：下一次就是新的
+        // Version changed and renamed: the next call has the new one
         commit(a.id, ledger.copy(name = "家用账本", forMika = "记家里的开销"))
         assertEquals(listOf("家用账本" to "记家里的开销"), desk.list().map { it.name to it.forMika })
         val b = store.create(ledger.copy(name = "取件码"), ui, AppOrigin.Imported, null)
@@ -141,16 +142,16 @@ class MiniAppStoreTest {
         assertEquals(listOf(b.id), desk.list().map { it.id })
     }
 
-    /** 一个对话绑了几个小应用时，最近建的或最近绑上的那个算数。 */
+    /** When a conversation is bound to several mini apps, the most recently created or most recently bound one counts. */
     @Test fun boundToPicksNewest() {
         val first = create()
         now += 1_000
         val second = create()
         assertEquals(second.id, store.boundTo("conv-1"))
-        // 改别的字段不算重新绑定
+        // Changing other fields doesn't count as rebinding
         store.update(second.id) { it.copy(usedMs = now) }
         assertEquals(second.id, store.boundTo("conv-1"))
-        // 先改绑到别的对话再绑回来：它成了最近绑上的
+        // Rebinding to another conversation first and then back: it becomes the most recently bound
         store.update(first.id) { it.copy(conversationId = "conv-2") }
         store.update(first.id) { it.copy(conversationId = "conv-1") }
         assertEquals(first.id, store.boundTo("conv-1"))
@@ -180,9 +181,9 @@ class MiniAppStoreTest {
             store.db(id).rows("SELECT amount, note, budget FROM entries ORDER BY _id"))
         assertEquals(3L, store.dataVersion(id))
         assertEquals(listOf(id, id, id), changes)
-        // 迁移前的快照
+        // Snapshot from before the migration
         assertTrue(appDir(id).resolve("data/snapshots/1.db").isFile)
-        // 新清单的引擎认新列
+        // The new manifest's engine accepts the new column
         val r = store.engine(id, ZoneOffset.UTC).run("add", buildJsonObject { put("amount", 1); put("budget", 100) }, "user")
         assertTrue(r.toString(), r is ActionResult.Wrote)
     }
@@ -207,7 +208,7 @@ class MiniAppStoreTest {
         val id = create().id
         add(id, 35, "午饭")
         val before = store.entry(id)
-        // index.json 的临时文件位置被一个目录占着：迁移做完之后写登记时失败
+        // The temp file location of index.json is taken by a directory: writing the registry fails after the migration is done
         val blocker = tmp.root.resolve("miniapps/index.json.tmp").also { it.mkdirs() }
         val v2 = ledgerWith { it.remove("note"); it["budget"] = ColumnDecl(ColType.money) }
         assertThrows(Exception::class.java) { commit(id, v2) }
@@ -217,7 +218,7 @@ class MiniAppStoreTest {
         assertEquals(listOf("_id", "_created", "_updated", "_source", "amount", "category", "note", "at"), store.db(id).columns("entries"))
         assertEquals(listOf(listOf<Any?>(3500L, "午饭")), store.db(id).rows("SELECT amount, note FROM entries"))
         assertEquals(emptyList<String>(), appDir(id).resolve("data/snapshots").list()?.toList().orEmpty())
-        // 挪开之后照常能存，写入也照常
+        // Once it's moved away, saving works as usual, and so do writes
         blocker.delete()
         assertEquals(2, commit(id, v2).version)
         add(id, 1)
@@ -252,13 +253,13 @@ class MiniAppStoreTest {
         assertEquals(ledger, store.manifest(id))
         assertArrayEquals(LEDGER_HTML.toByteArray(), store.read(id, "ui/index.html"))
         assertEquals(dv + 1, store.dataVersion(id))
-        // 多出的列留着不显示，数据都在
+        // Extra columns are kept but not shown; the data is all there
         assertEquals(listOf(listOf<Any?>(3500L, null), listOf<Any?>(500L, 10000L)),
             store.db(id).rows("SELECT amount, budget FROM entries ORDER BY _id"))
         add(id, 7)
-        // 版本不删：还能回到第 2 版
+        // Versions aren't deleted: it can still go back to version 2
         assertEquals((1..2).toList(), store.versions(id).map { it.version })
-        // 再存新版本号接着最大的往上
+        // The next saved version number continues from the highest
         assertEquals(3, commit(id, v2).version)
         assertEquals(listOf(listOf<Any?>(3500L, null), listOf<Any?>(500L, 10000L), listOf<Any?>(700L, null)),
             store.db(id).rows("SELECT amount, budget FROM entries ORDER BY _id"))
@@ -325,7 +326,7 @@ class MiniAppStoreTest {
         val issued = before + after
         val next = write(7)
         assertTrue("$next vs $issued", next > issued.max())
-        // 旧的撤销编号指的那些批次随快照一起没了，不会撤到新的一批上
+        // The batches the old undo IDs pointed to are gone along with the snapshot, so they can't undo a new batch
         val stale = store.engine(id, ZoneOffset.UTC).undo(after.first(), "user")
         assertEquals("no_batch", (stale as ActionResult.Rejected).code)
     }
@@ -341,8 +342,8 @@ class MiniAppStoreTest {
     }
 
     /**
-     * 存储自己也认 id 的样子（纵深防御：调用方都先查过登记，这里不靠它）：不合规的 id 和没有这个小应用一样处理，
-     * 读的给 null、删什么也不做、要库要清单的抛 NoSuchElementException；绝不拼进路径、不在盘上建出东西。
+     * The store checks the shape of an id itself too (defense in depth: callers all check the registry first, but this doesn't rely on that): a malformed id is treated like a missing mini app,
+     * reads give null, deletes do nothing, asking for the database or manifest throws NoSuchElementException; it is never joined into a path and nothing is created on disk.
      */
     @Test fun malformedIdsAreTreatedAsMissing() {
         val id = create().id
@@ -361,7 +362,7 @@ class MiniAppStoreTest {
                 { store.importData(bad, tmp.root.resolve("none.db")) },
             ).forEachIndexed { i, call -> assertThrows("$bad #$i", NoSuchElementException::class.java) { call() } }
         }
-        // 别的东西都还在
+        // Everything else is still there
         assertTrue(outside.resolve("keep.txt").isFile)
         assertEquals(listOf(id), store.list().map { it.id })
         assertEquals(setOf("miniapps", "outside"), tmp.root.list()!!.toSet())
@@ -377,12 +378,12 @@ class MiniAppStoreTest {
         assertTrue(pw, Regex("^price-watch-[0-9a-f]{4}$").matches(pw))
         val mixed = store.newId("  记账 Pro  2.0!! ")
         assertTrue(mixed, Regex("^pro-2-0-[0-9a-f]{4}$").matches(mixed))
-        // 名字一样的两个小应用 id 不同
+        // Two mini apps with the same name have different ids
         val a = store.create(ledger, ui, AppOrigin.Own, null).id
         val b = store.create(ledger, ui, AppOrigin.Imported, null).id
         assertTrue(a != b)
         listOf(zh, pw, mixed, a, b).forEach { assertTrue(it, idRule.matches(it)) }
-        // 固定种子的随机数一直撞已有的 id 也能换到新的
+        // Even when a fixed-seed random keeps hitting existing ids, it still gets a new one
         val clash = MiniAppStore(tmp.root.resolve("miniapps"), JdbcOpener, { now }, Random(7))
         val ids = (1..5).map { clash.create(ledger, ui, AppOrigin.Own, null).id }
         assertEquals(ids.size, (ids + a + b).toSet().size - 2)
@@ -407,7 +408,7 @@ class MiniAppStoreTest {
         assertEquals(listOf("1"), appDir(id).resolve("versions").list()!!.toList())
     }
 
-    /** 加 drafted 之前写的 index.json 照样读得出；记下的 drafted 存得住。 */
+    /** An index.json written before drafted was added still loads; a recorded drafted is persisted. */
     @Test fun oldIndexWithoutDraftedLoads() {
         val id = create().id
         val index = tmp.root.resolve("miniapps/index.json")
@@ -444,7 +445,7 @@ class MiniAppStoreTest {
         val w = e.run("add", buildJsonObject { put("amount", JsonPrimitive(2)) }, "user") as ActionResult.Wrote
         e.undo(w.batch, "user")
         assertEquals(3L, store.dataVersion(id))
-        // 查询不算
+        // Queries don't count
         e.run("summary", buildJsonObject { }, "user")
         assertEquals(3L, store.dataVersion(id))
         assertEquals(listOf(id, id, id), changes)
@@ -462,11 +463,11 @@ class MiniAppStoreTest {
         assertEquals(2, store.importData(to.id, exported))
         assertEquals(mapOf("entries" to 2), store.engine(to.id, ZoneOffset.UTC).counts())
         assertEquals(listOf("import"), store.db(to.id).query("SELECT DISTINCT _source FROM entries").rows.map { it.single() })
-        // 打开着的界面靠它刷新
+        // Open UIs rely on it to refresh
         assertEquals(listOf(to.id), changes)
     }
 
-    /** 备份恢复换掉库文件：关掉缓存的连接后按盘上的新文件重新打开；换完通知各小应用重读。 */
+    /** A backup restore swaps the database file: after the cached connection is closed, it reopens from the new file on disk; after the swap, the mini apps are told to reload. */
     @Test fun closeAllReopensFromDisk() {
         val id = create().id
         add(id, 1)
@@ -483,7 +484,7 @@ class MiniAppStoreTest {
         saved.copyTo(dbFile)
         changes.clear()
 
-        // 重新打开的是换上来的文件：只有换之前那一行
+        // What reopens is the swapped-in file: only the one row from before the swap
         assertEquals(mapOf("entries" to 1), store.engine(id, ZoneOffset.UTC).counts())
         assertEquals(emptyList<String>(), changes)
         val other = create().id
@@ -492,7 +493,7 @@ class MiniAppStoreTest {
         assertEquals(mapOf("entries" to 1), store.engine(id, ZoneOffset.UTC).counts())
     }
 
-    /** 恢复期间(放开连接到换完文件)别人要开库得等着:换完才开,开到的是换上来的文件,不会抓着旧文件把恢复的 WAL 删掉。 */
+    /** During a restore (from releasing the connection until the file is swapped), anyone opening the database must wait: it opens only after the swap, gets the swapped-in file, and won't hold on to the old file and delete the restored WAL. */
     @Test fun opensWaitWhileRestoring() {
         val id = create().id
         add(id, 1)
@@ -521,7 +522,7 @@ class MiniAppStoreTest {
         saved.copyTo(dbFile)
         changes.clear()
         store.endRestore()
-        // 打开着的界面要重读
+        // Open UIs must reload
         assertEquals(listOf(id), changes)
 
         assertTrue(opened.await(5, java.util.concurrent.TimeUnit.SECONDS))

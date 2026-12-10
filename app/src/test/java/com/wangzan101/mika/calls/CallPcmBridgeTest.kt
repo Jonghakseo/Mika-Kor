@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import java.io.IOException
@@ -163,7 +164,7 @@ class CallPcmBridgeTest {
             withTimeout(4_000L) {
                 events.send(VolcRealtimeEvent.Audio(ByteArray(48_000))) // 1 s at 24 kHz
                 assertEquals(1_000L, reported.receive())
-                // 播放头不新鲜(或段号对不上)时不报
+                // When the playback head is not fresh (or the segment number does not match), nothing is reported
                 played.set(null)
                 delay(300)
                 while (reported.tryReceive().isSuccess) Unit
@@ -361,7 +362,7 @@ class CallPcmBridgeTest {
         assertTrue(callAudioHasStarted("", downBytes = 640, upBytes = 0))
         assertFalse(callAudioHasStarted("开场白", downBytes = 640, upBytes = 0))
         assertTrue(callAudioHasStarted("开场白", downBytes = 640, upBytes = 960))
-        // 对方先说了话、开场白还没出声:已经听到对方,也算通了
+        // The other party spoke first and the opening line has not been heard yet: the other party was already heard, so it counts as connected
         assertTrue(callAudioHasStarted("开场白", downBytes = 640, upBytes = 0, heardOther = true))
     }
 

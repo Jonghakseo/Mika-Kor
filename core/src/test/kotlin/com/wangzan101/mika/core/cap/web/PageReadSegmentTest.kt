@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.web
 
 import org.junit.Assert.assertEquals
@@ -6,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 整页正文按 PageRead 分段:每段至多 maxChars 个 UTF-16 单元,切点不落在一对代理中间。 */
+/** Whole-page body text is segmented by PageRead: each segment is at most maxChars UTF-16 units, and a cut never falls inside a surrogate pair. */
 class PageReadSegmentTest {
     private val emoji = "🎉"
 
@@ -38,7 +39,7 @@ class PageReadSegmentTest {
         assertEquals(2, tiny.nextOffset)
     }
 
-    /** 一段只许一个单元、下一段正从 emoji 起头:退了就空了、nextOffset 停在原地,这时不退。 */
+    /** A segment allows only one unit and the next segment starts right at an emoji: stepping back would leave it empty with nextOffset stuck in place, so in this case it does not step back. */
     @Test fun aOneUnitSegmentDoesNotGetStuckOnAnEmoji() {
         val seg = PageRead(maxChars = 1, offset = 3).segment("促销 $emoji 全场")
         assertEquals(1, seg.text.length)

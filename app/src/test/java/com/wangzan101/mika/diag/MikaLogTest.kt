@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.diag
 
 import java.io.File
@@ -19,7 +20,7 @@ class MikaLogTest {
 
     @After fun tearDown() = MikaLog.clearForTest()
 
-    /** 照常转给 logcat,同时留在环里;满了丢最旧的。 */
+    /** Forwarded to logcat as usual and also kept in the ring; when full, the oldest is dropped. */
     @Test fun keepsTheNewestEntriesAndStillForwards() {
         repeat(MikaLog.CAPACITY + 10) { MikaLog.w("T", "#$it") }
         MikaLog.e("T", "bad", IllegalStateException("boom"))
@@ -30,7 +31,7 @@ class MikaLogTest {
         assertEquals("E/T: bad", forwarded.last())
     }
 
-    /** 落到 files/logs/recent.log;下个进程起来时上次的那份改名成 previous.log。 */
+    /** Written to files/logs/recent.log; when the next process starts, the previous one is renamed to previous.log. */
     @Test fun flushWritesRecentAndInitKeepsThePreviousRun() {
         MikaLog.init(files)
         MikaLog.w("T", "before crash")

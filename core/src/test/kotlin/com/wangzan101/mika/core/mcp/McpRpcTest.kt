@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.mcp
 
 import com.wangzan101.mika.core.remote.HttpResponse
@@ -37,7 +38,7 @@ class McpRpcTest {
     private fun modernHeaders(method: String, version: String = McpRpc.MODERN, name: String? = null) =
         mapOf("MCP-Protocol-Version" to version, "Mcp-Method" to method) + (name?.let { mapOf("Mcp-Name" to it) } ?: emptyMap())
 
-    // ---------- 老一代:握手 ----------
+    // ---------- Legacy generation: handshake ----------
 
     @Test fun initializeNegotiatesALegacyVersion() {
         val r = post("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"desk","version":"1"}}}""")
@@ -48,7 +49,7 @@ class McpRpcTest {
         assertTrue(result["capabilities"]!!.jsonObject.containsKey("tools"))
         assertNull("no sessions", r.headers["Mcp-Session-Id"])
         assertEquals(listOf<String?>("desk"), seen)
-        // 不认的版本给最新的老一代版本
+        // An unrecognized version gets the newest legacy version
         val other = post("""{"jsonrpc":"2.0","id":2,"method":"initialize","params":{"protocolVersion":"2024-01-01","capabilities":{}}}""")
         assertEquals(McpRpc.LEGACY_VERSIONS.first(), other.json()["result"]!!.jsonObject["protocolVersion"]!!.jsonPrimitive.content)
     }
@@ -109,7 +110,7 @@ class McpRpcTest {
         assertEquals(400, post("""{"jsonrpc":"2.0","id":1,"method":"ping"}""", mapOf("MCP-Protocol-Version" to "1999-01-01")).status)
     }
 
-    // ---------- 新一代:每个请求自带版本 ----------
+    // ---------- New generation: every request carries its own version ----------
 
     @Test fun modernDiscoverAndToolsList() {
         val d = post("""{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{${modernMeta()}}}""", modernHeaders("server/discover"))
@@ -122,7 +123,7 @@ class McpRpcTest {
         val l = post("""{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{${modernMeta()}}}""", modernHeaders("tools/list"))
         assertEquals(7, l.json()["result"]!!.jsonObject["tools"]!!.jsonArray.size)
 
-        // 新一代规定这两种完整结果必须带缓存提示,缺了客户端(如 Claude Code)整个拒收
+        // The new generation requires these two complete results to carry a cache hint; without it clients (such as Claude Code) reject the whole thing
         for (r in listOf(result, l.json()["result"]!!.jsonObject)) {
             assertTrue(r["ttlMs"]!!.jsonPrimitive.content.toLong() >= 0)
             assertEquals("private", r["cacheScope"]!!.jsonPrimitive.content)
@@ -159,7 +160,7 @@ class McpRpcTest {
         }
         val noCaps = """{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"${McpRpc.MODERN}"}}}"""
         post(noCaps, modernHeaders("tools/list")).let { assertEquals(400, it.status); assertEquals(McpRpc.INVALID_PARAMS, it.errorCode()) }
-        // 头里是新一代版本、正文却没有 _meta
+        // The header has a new-generation version but the body has no _meta
         post("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""", modernHeaders("tools/list")).let {
             assertEquals(400, it.status); assertEquals(McpRpc.INVALID_PARAMS, it.errorCode())
         }

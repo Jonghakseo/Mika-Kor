@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.workspace
 
 import com.wangzan101.mika.core.workspace.AtomicFiles.Fallback
@@ -27,7 +28,7 @@ class AtomicFilesTest {
         root.deleteRecursively()
     }
 
-    // ---- 写成功：每种换法、落不落盘都把内容放到目标上，临时文件不留 ----
+    // ---- Write succeeds: every move method, durable or not, puts the content on the target and leaves no temp file ----
 
     @Test fun everyMoveReplacesExistingTarget() {
         for (move in Move.entries) for (durable in listOf(false, true)) {
@@ -71,7 +72,7 @@ class AtomicFilesTest {
         assertFalse(target.parentFile.exists())
     }
 
-    // ---- 换不过去：目标是非空目录，改名和覆盖写都不行 ----
+    // ---- Cannot move it over: the target is a non-empty directory, neither rename nor overwrite works ----
 
     @Test fun renameFailureWithoutFallbackReportsFalseAndKeepsTemp() {
         val target = nonEmptyDir("r")
@@ -104,10 +105,10 @@ class AtomicFilesTest {
         }
     }
 
-    // ---- 补救成功 ----
+    // ---- Recovery succeeds ----
 
     @Test fun deleteAndRetrySucceedsOnceTargetIsGone() {
-        // 文件改名到空目录上会失败;删掉空目录后再改名就成了
+        // Renaming a file onto an empty directory fails; after deleting the empty directory, the rename works
         val target = File(root, "e").apply { mkdir() }
         assertTrue(AtomicFiles.write(target, "v", durable = false, move = Move.Rename, fallback = Fallback.DeleteAndRetry))
         assertEquals("v", target.readText())
@@ -115,7 +116,7 @@ class AtomicFilesTest {
     }
 
     @Test fun writeDirectOverwritesTargetWhenRenameIsRefused() {
-        // 目录只读:改名进不去,但目标文件本身可写
+        // Directory is read-only: rename cannot get in, but the target file itself is writable
         for (move in listOf(Move.Rename, Move.AtomicThenRename)) {
             val (target, temp) = readOnlyDirTarget("ro-$move")
             assertTrue(AtomicFiles.write(target, "new", durable = true, move = move, fallback = Fallback.WriteDirect, temp = temp))
@@ -134,7 +135,7 @@ class AtomicFilesTest {
         assertEquals("old", target2.readText())
     }
 
-    // ---- 坏文件留现场 ----
+    // ---- Keep corrupt files for inspection ----
 
     @Test fun copyCorruptKeepsOriginalAndDedupes() {
         val f = File(root, "runs.json").apply { writeText("first") }
@@ -198,13 +199,13 @@ class AtomicFilesTest {
     private fun nonEmptyDir(name: String): File =
         File(root, name).apply { mkdir(); File(this, "inside").writeText("keep") }
 
-    /** 目标文件可写、所在目录只读;临时文件放在别的可写目录里。 */
+    /** Target file writable, its directory read-only; the temp file goes in another writable directory. */
     private fun readOnlyDirTarget(name: String): Pair<File, File> {
         val dir = File(root, name).apply { mkdir() }
         val target = File(dir, "f.json").apply { writeText("old") }
         val temp = File(File(root, "$name-tmp").apply { mkdir() }, "f.json.tmp")
         assumeTrue(dir.setWritable(false, false))
-        // 以 root 跑时权限不生效,这几条测不了
+        // Permissions do not apply when running as root, so these cases cannot be tested
         assumeTrue(!File(dir, "probe").let { runCatching { it.createNewFile() }.getOrDefault(false) })
         return target to temp
     }

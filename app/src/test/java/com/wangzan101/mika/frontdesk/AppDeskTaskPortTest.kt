@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.frontdesk
 
 import com.wangzan101.mika.chat.ConversationStore
@@ -54,13 +55,13 @@ class AppDeskTaskPortTest {
         val child = (outcome as DispatchOutcome.Started).taskId
         assertEquals("p", rig.store.deskParent(child))
         assertEquals(listOf(Start("帮我订明早的票", child, "用户偏好靠窗")), rig.starts)
-        // 每件活都进一个新建的空子会话,不会落进已有任务的会话被当成插话。
+        // Every task goes into a newly created empty child conversation, never into an existing task's conversation where it would be taken as a steer.
         val second = rig.port.dispatch("查天气", "", "p") as DispatchOutcome.Started
         assertTrue(second.taskId != child)
         assertNull(rig.starts.last().brief)
     }
 
-    // 前台对话里早先发过的文件随任务进子会话,说明里列出路径,后台能直接打开。
+    // Files sent earlier in the front desk conversation go with the task into the child conversation; the description lists the paths so the background can open them directly.
     @Test fun dispatchCarriesEarlierFilesIntoChild() = runTest {
         val store = ConversationStore(tmp.newFolder())
         val starts = mutableListOf<Start>()
@@ -74,7 +75,7 @@ class AppDeskTaskPortTest {
         assertTrue("/workspace/inbox/a.pdf" in brief)
     }
 
-    // 项目里的前台会话派出的子会话(两条派单路都一样)进同一个项目,任务用项目的共享工作区;不在项目里的照旧不绑。
+    // Child conversations dispatched by a front desk conversation in a project (the same for both dispatch paths) join the same project, and the task uses the project's shared workspace; those not in a project stay unbound as before.
     @Test fun childrenJoinTheParentsProject() = runTest {
         val store = ConversationStore(tmp.newFolder())
         val pid = java.util.UUID.randomUUID().toString()
@@ -94,7 +95,7 @@ class AppDeskTaskPortTest {
         assertEquals(DESK_NOTE_MAX_CHARS, rig.starts.single().brief!!.length)
     }
 
-    // 截断不切开一个字符的两半(表情等占两个 char)。
+    // Truncation does not split the two halves of a character (emoji and the like take two chars).
     @Test fun noteCapKeepsSurrogatePairsWhole() = runTest {
         val rig = Rig(this)
         rig.port.dispatch("查天气", "a" + "\uD83D\uDE00".repeat(DESK_NOTE_MAX_CHARS), "p")
@@ -111,8 +112,8 @@ class AppDeskTaskPortTest {
         assertEquals(1, rig.port.queuePosition(outcome.taskId))
     }
 
-    // 刚派出、服务还没登记的也占着位置,接连派两件不会都当成开始了。
-    // 上限是任务总数(不是手机座位数):已有一个在跑时,第二件照样预判为开始。
+    // Tasks just dispatched but not yet registered by the service also take a slot, so two dispatches in a row are not both taken as started.
+    // The limit is the total number of tasks (not the number of phone seats): with one already running, the second is still predicted to start.
     @Test fun startedWhileUnderTaskTotal() = runTest {
         val rig = Rig(this, limit = com.wangzan101.mika.task.TaskCapacity.TOTAL)
         rig.runs.value = listOf(FakeRun("other", TaskState.Running(1, "在做")))
@@ -125,7 +126,7 @@ class AppDeskTaskPortTest {
         assertEquals(1, (rig.port.dispatch("订票", "", "p") as DispatchOutcome.Queued).position)
     }
 
-    // 进程刚启动、任务服务还没登记过任务时,预判用的就是登记处的任务总数上限:接连派两件都预判为开始。
+    // Right after the process starts, before the task service has registered any task, the prediction uses the registry's total task limit: two dispatches in a row are both predicted to start.
     @Test fun freshStateLimitIsTheTaskTotal() = runTest {
         val rig = Rig(this, limit = TaskCenterState(lowRam = false).parallelLimit.value.max)
         val first = rig.port.dispatch("查天气", "", "p")
@@ -134,7 +135,7 @@ class AppDeskTaskPortTest {
         assertTrue("第二件:$second", second is DispatchOutcome.Started)
     }
 
-    // 上限就是登记处用的那个数(低内存设备更紧):派满之前都预判为开始,再派一件排第一。
+    // The limit is the very number the registry uses (tighter on low-memory devices): until it is full, every dispatch is predicted to start; one more after that is queued first in line.
     @Test fun freshStateLimitFollowsDeviceMemory() = runTest {
         for (lowRam in listOf(false, true)) {
             val rig = Rig(this, limit = TaskCenterState(lowRam).parallelLimit.value.max)
@@ -200,7 +201,7 @@ class AppDeskTaskPortTest {
         assertEquals(DispatchOutcome.Failed("blocked"), port.dispatch("查天气", "", "p"))
     }
 
-    // 重开会话时接回:不认识的编号为 null;挂在前台会话下、任务已不在的按子会话记下的结局给终态。
+    // Picked up again when reopening a conversation: an unknown ID gives null; one under a front desk conversation whose task is gone gets a final state from the outcome recorded in the child conversation.
     @Test fun restoredChildUsesRecordedOutcome() = runTest {
         val rig = Rig(this)
         assertNull(rig.port.state("stranger"))
@@ -212,7 +213,7 @@ class AppDeskTaskPortTest {
         assertEquals(TaskState.Cancelled, rig.port.state("c2")!!.value)
     }
 
-    // 进程中途没了的子会话:任务不在、也没记下结局,直接给中断的终态,不等登记、不会过一分钟后报「没开始」。
+    // A child conversation whose process died midway: the task is gone and no outcome was recorded, so it gets the interrupted final state directly, without waiting for registration and without reporting "not started" a minute later.
     @Test fun adoptedChildWithoutRunOrRecordIsInterruptedAtOnce() = runTest {
         val rig = Rig(this, timeoutMs = 1_000)
         rig.store.setDeskParent("c3", "p")
@@ -223,7 +224,7 @@ class AppDeskTaskPortTest {
         assertEquals(TaskState.Failed("中断了", FailKind.Interrupted), state.value)
     }
 
-    // 接回的子会话不算「刚派出还没登记」的占位:上限 1 时也照样能开始新的。
+    // A picked-up child conversation does not count as a "just dispatched, not yet registered" placeholder: even with a limit of 1, a new one can still start.
     @Test fun adoptedChildDoesNotHoldASlot() = runTest {
         val rig = Rig(this, limit = 1)
         rig.store.setDeskParent("c3", "p")
@@ -231,8 +232,8 @@ class AppDeskTaskPortTest {
         assertTrue(rig.port.dispatch("查天气", "", "p") is DispatchOutcome.Started)
     }
 
-    // 接回时任务还在服务里:只按服务里那份计数,不再当成没登记的多算一次。
-    // 端口只认它跟着的那次运行:子会话里收尾后再开的另一件(另一个运行)不算它在跟。
+    // The task is still in the service when picked up: count only the service's copy, not once more as unregistered.
+    // The port only recognizes the run it follows: another task started in the child conversation after the wrap-up (another run) does not count as followed.
     @Test fun followedTaskOfIsBoundToTheRunItMirrors() = runTest {
         val rig = Rig(this)
         val child = (rig.port.dispatch("查天气", "", "p") as DispatchOutcome.Started).taskId
@@ -250,7 +251,7 @@ class AppDeskTaskPortTest {
         assertNull(rig.port.followedTaskOf("nope"))
     }
 
-    // 接回的:任务还在跑的跟着那次运行;已经收尾的不跟任何运行。
+    // Picked up: if the task is still running, follow that run; if it has already wrapped up, follow no run.
     @Test fun adoptedChildIsBoundOnlyWhileItsRunIsLive() = runTest {
         val rig = Rig(this)
         rig.runs.value = listOf(FakeRun("c5", TaskState.Running(1, "在做"), key = "k5"))
@@ -271,7 +272,7 @@ class AppDeskTaskPortTest {
         assertEquals(TaskState.Running(1, "在做"), rig.port.state("c4")!!.value)
         assertTrue(rig.port.dispatch("查天气", "", "p") is DispatchOutcome.Started)
     }
-    // 带文件派:先开好挂在前台会话下的子会话,文件放好后才开始,交给服务的是放好后给出的原话,没有说明
+    // Dispatch with files: first open the child conversation under the front desk conversation, start only after the files are in place; the service gets the user's words given after placing them, with no description
     @Test fun dispatchWithFilesOpensTheChildFirstAndStartsAfterPrepare() = runTest {
         val rig = Rig(this)
         var prepared: String? = null
@@ -284,12 +285,12 @@ class AppDeskTaskPortTest {
         val child = (outcome as DispatchOutcome.Started).taskId
         assertEquals(prepared, child)
         assertEquals(listOf(Start("看合同\n附件:/workspace/inbox/a.pdf(1 B)", child, null)), rig.starts)
-        // 它和别的派单一样占并行位置
+        // It takes a parallel slot like any other dispatch
         assertTrue(rig.port.dispatch("查天气", "", "p") is DispatchOutcome.Started)
         assertTrue(rig.port.dispatch("订票", "", "p") is DispatchOutcome.Queued)
     }
 
-    // 文件没放进去(或出错):不交给服务,子会话删掉
+    // Files were not placed (or there was an error): not handed to the service, and the child conversation is deleted
     @Test fun dispatchWithFilesThatFailToPrepareLeaveNoChild() = runTest {
         val rig = Rig(this)
         var child: String? = null

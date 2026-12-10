@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.discord
 
 import com.wangzan101.mika.core.cap.discord.DiscordApi
@@ -116,7 +117,7 @@ class DiscordStoreAndChannelTest {
         assertTrue(reloaded.canUnlock(peer))
         assertTrue(reloaded.hasMessage("m1"))
 
-        // 关掉接收后不再解锁
+        // After receiving is turned off, no more unlocking
         reloaded.setEnabled(false)
         assertFalse(reloaded.canUnlock(peer))
     }
@@ -137,7 +138,7 @@ class DiscordStoreAndChannelTest {
         assertEquals("/stop", (h.received[1] as ChannelInput.Text).text)
     }
 
-    /** 任务在等回答时,私信里的回复要带上提问编号,网关才会当回答;没引用的「停止」不带,停整条线。 */
+    /** While a task waits for an answer, replies in DMs must carry the question ID for the gateway to treat them as the answer; a "stop" without a quote does not carry it and stops the whole thread. */
     @Test fun replyWhileAskIsOpenCarriesAskIdExceptBareStop() = runTest {
         val h = harness(ask = Delivery.Ask("d1", "dm1", "ask-1", Delivery.Ask.Kind.Input, "Which one?"))
         h.channel.handleIncoming(dm("m1", "the blue one"))
@@ -156,7 +157,7 @@ class DiscordStoreAndChannelTest {
         assertNull((h.received.single() as ChannelInput.Text).replyToAskId)
     }
 
-    /** 图片收不下来:只回一条提示并确认,不把提示当成用户的话起任务。 */
+    /** Images could not be received: only send back one notice and acknowledge; do not start a task treating the notice as the user's words. */
     @Test fun imageFailureSendsNoticeAndNeverStartsTask() = runTest {
         val h = harness(failImages = true)
         h.channel.handleIncoming(dm("m1", "look at this", image = true))
@@ -167,7 +168,7 @@ class DiscordStoreAndChannelTest {
         assertTrue(h.store.pending().isEmpty())
     }
 
-    /** 文件、语音这类收不了的消息:回一句不支持,不起任务;带了字也一样(不能丢下附件开跑)。 */
+    /** Messages such as files or voice that cannot be received: reply that they are not supported and start no task; the same when text is included (it must not start running and drop the attachment). */
     @Test fun unsupportedAttachmentSendsNoticeAndNeverStartsTask() = runTest {
         val h = harness()
         val file = DiscordAttachment("f1", "report.pdf", 10L, "https://cdn.example/report.pdf", contentType = "application/pdf")
@@ -236,7 +237,7 @@ class DiscordStoreAndChannelTest {
             channel.handleIncoming(guild("1004", owner, "<@bot1> another task"))
             channel.acknowledge("1004")
             received.clear()
-            // 接口按新到旧给;机器人自己的、别人的都不收
+            // The API returns newest to oldest; neither the bot's own messages nor other people's are accepted
             server.enqueue(MockResponse().setBody("""[
                 {"id":"1003","channel_id":"dm1","author":{"id":"bot1","username":"mika","bot":true},"content":"reply"},
                 {"id":"1002","channel_id":"dm1","author":{"id":"owner1","username":"alice"},"content":"second"},
@@ -270,14 +271,14 @@ class DiscordStoreAndChannelTest {
         assertTrue(h.received.isEmpty())
         assertFalse(h.store.hasMessage("g1"))
 
-        // 开了以后,没 @ 的群消息也不记
+        // Once enabled, group messages without an @ are still not recorded
         h.store.groups.set(ChannelGroupPolicy(allowGroupMentions = true))
         h.channel.handleIncoming(guild("g2", owner, "just chatting"))
         assertTrue(h.received.isEmpty())
         assertFalse(h.store.hasMessage("g2"))
     }
 
-    /** 群里一人一条对话线:主人的任务在等回答时,别人的话不会被当成回答,别人说「停」也只停自己那条。 */
+    /** One conversation thread per person in a group: while the owner's task waits for an answer, other people's messages are not taken as the answer, and another person saying "stop" only stops their own thread. */
     @Test fun guildMentionsAreKeyedPerSenderSoStrangersCannotAnswerOrStopOwnersTask() = runTest {
         val ownerThread = groupPeer(DiscordChannel.ID, "owner1", "chan1").threadId
         val ask = Delivery.Ask("d1", ownerThread, "ask-1", Delivery.Ask.Kind.Input, "Which one?")
@@ -329,7 +330,7 @@ class DiscordStoreAndChannelTest {
         }
     }
 
-    /** 频道里那一轮的图片结果和文字一样引用 @Mika 的那条;私聊里没有可引用的来源,不带。 */
+    /** In a channel, that turn's image results quote the @Mika message just like the text; in a DM there is no source to quote, so none is included. */
     @Test fun anotherMentionDoesNotRetargetEarlierTextOrImage() = runTest {
         val server = MockWebServer()
         server.start()

@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 保活行最多再等一个读超时:边界用定值时钟钉死,不靠真实时间。 */
+/** Keep-alive lines wait at most one more read timeout: the boundary is pinned with a fixed clock, not real time. */
 class SseStallWatchTest {
     private var at = 0L
 

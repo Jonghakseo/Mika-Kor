@@ -126,7 +126,7 @@ class FileTriggerStoreTest {
         assertEquals(10L, restored.lastFiredAtMs)
     }
 
-    // 来源属于扩展状态:存进 sidecar,不写进主文件,旧版严格解码仍能读整份计划。
+    // The source belongs to the extended state: it is stored in the sidecar, not the main file, so the old version's strict decoding can still read the whole plan file.
     @Test fun preauthorizedCallNumberSurvivesReopenWithoutEnteringTheMainFile() {
         val file = Files.createTempDirectory("trigger-preauth").resolve("triggers.json").toFile()
         FileTriggerStore(file).upsert(TriggerDefinition("call", "thread", "打电话", 1_000, preauthorizedCallNumber = "+12025550123"))
@@ -150,7 +150,7 @@ class FileTriggerStoreTest {
         Json.decodeFromString<TriggerSnapshot>(file.readText())
     }
 
-    // 升级前存下的计划文件没有新字段:照常读,按默认值算
+    // A plan file saved before the upgrade lacks the new fields: it loads as usual, using the default values
     @Test fun planFileFromBeforeConditionStateStillLoads() {
         val file = Files.createTempDirectory("trigger-test").resolve("triggers.json").toFile()
         file.writeText("""{"triggers":[{"id":"old","threadId":"thread","goal":"告诉我","nextAtMs":1000,"conditionGoal":"下雨","lastConditionMet":true}],"windows":[]}""")
@@ -168,7 +168,7 @@ class FileTriggerStoreTest {
         store.upsert(TriggerDefinition("price", "thread", "告诉我", 2_000, conditionGoal = "降价",
             notifyWhen = ConditionNotify.EachTimeMet, cooldownMs = 60_000, baselineValue = "¥700"))
 
-        // 用旧版同样的严格解码读取主文件；扩展字段必须只在 sidecar 中，不能让旧版清空全部计划。
+        // Read the main file with the same strict decoding as the old version; extended fields must live only in the sidecar, so the old version can't wipe all plans.
         val oldSchema = Json.decodeFromString<TriggerSnapshot>(file.readText())
         assertEquals(setOf("fixed", "price"), oldSchema.triggers.map { it.id }.toSet())
         assertEquals(false, file.readText().contains("baselineValue"))
@@ -246,14 +246,14 @@ class FileTriggerStoreTest {
         FileTriggerStore(file).upsert(plan)
 
         assertEquals(plan, FileTriggerStore(file).get("feed-1"))
-        // 主文件不带新字段：旧版本（不认识的键会整份读不出来）照样能读
+        // The main file carries no new fields: old versions (which can't read the whole file when a key is unknown) can still read it
         assertEquals(false, file.readText().contains("miniapp"))
         assertEquals(null, Json.decodeFromString<TriggerSnapshot>(file.readText()).triggers.single().miniappId)
     }
 
     @Test fun plansWrittenBeforeMiniAppsStillLoad() {
         val file = Files.createTempDirectory("trigger-old").resolve("triggers.json").toFile()
-        // 旧版本写的：主文件加一份没有小应用字段的扩展状态
+        // Written by an old version: the main file plus an extended state without the mini app field
         val old = TriggerDefinition("plain", "conv", "提醒", 1_000, reminderText = "喝水")
         file.writeText(Json.encodeToString(TriggerSnapshot.serializer(), TriggerSnapshot(listOf(old), emptyList())))
         File(file.parentFile, file.name + ".conditions").writeText("""{"states":{"plain":{"source":"User"}}}""")
@@ -276,7 +276,7 @@ class FileTriggerStoreTest {
     }
 
     @Test fun aPlanMadeInAGroupKeepsWhoItIsForButNotTheMessageItWasMadeFrom() {
-        // 群里建计划的那一方带着那条消息的回复位置;计划存下来(新建、编辑)只记是谁,以后每次到点不再回到那条消息下面
+        // The party that created the plan in a group carries the reply position of that message; when the plan is saved (created, edited) only who it is gets recorded, and later runs no longer go back under that message
         val file = Files.createTempDirectory("trigger-channel-reply").resolve("triggers.json").toFile()
         val peer = com.wangzan101.mika.core.run.ChannelPeer("slack", "U1", "slack-group_C1_U1", group = "C1", replyReference = "123.1")
         val plan = TriggerDefinition("ch-2", peer.threadId, "每天早上报天气", 1_000, intervalMs = 86_400_000, channelPeer = peer)

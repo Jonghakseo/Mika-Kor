@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui.components
 
 import androidx.compose.runtime.saveable.SaverScope
@@ -8,7 +9,7 @@ import org.junit.Test
 class PageScrollsTest {
     private enum class Page { Home, Advanced, Sandbox }
 
-    // 首页离开组合去了子页(其间取过子页的状态),回来拿到的还是原来那一份,位置没动
+    // The home page left composition for a sub-page (the sub-page's state was fetched meanwhile); on return it gets the same original instance, position unchanged
     @Test fun aPageKeepsItsScrollPositionWhileAnotherPageIsShown() {
         val scrolls = PageScrolls()
         val home = scrolls.of(Page.Home)
@@ -21,7 +22,7 @@ class PageScrollsTest {
         assertEquals(150, sandbox.value)
     }
 
-    // 页面重建:存下来的是取过的各页的位置,取回来接上;没存过的页从 0 开始
+    // Page recreation: what is saved is the positions of every page that was fetched, and they are picked up again on fetch; a page never saved starts from 0
     @Test fun savedPositionsComeBackAfterRecreation() {
         val scrolls = PageScrolls()
         scrolls.of(Page.Home).dispatchRawDelta(600f)

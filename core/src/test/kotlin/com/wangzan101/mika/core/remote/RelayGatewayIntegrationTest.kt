@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.remote
 
 import com.wangzan101.mika.core.agent.TaskState
@@ -25,7 +26,7 @@ import java.net.ServerSocket
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.TimeUnit
 
-/** 真正启动 Go 网关,经 WebSocket 接到与 Android 完全相同的隧道与 MCP 入口。 */
+/** Really starts the Go gateway and connects over WebSocket to exactly the same tunnel and MCP entry point as Android. */
 class RelayGatewayIntegrationTest {
     @get:Rule val tmp = TemporaryFolder()
 

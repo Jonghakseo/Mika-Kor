@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.run.ChildPhase
@@ -28,7 +29,7 @@ class FileChildRunStoreTest {
         assertEquals(listOf("ended2", "ended3"), FileChildRunStore(file).all().map { it.id }.filter { it != "running" })
     }
 
-    /** 和运行账本、送达账本一样先写盘再改内存:写失败时内存仍和盘上一致,被裁掉的旧记录也还在。 */
+    /** Like the run ledger and the delivery ledger, write to disk first and change memory afterwards: when the write fails, memory still matches the disk, and the old records that were pruned are still there too. */
     @Test fun failedWriteKeepsTheDiskAndMemoryAtThePreviousCommittedState() {
         val dir = Files.createTempDirectory("child-failure").toFile()
         try {
@@ -37,7 +38,7 @@ class FileChildRunStoreTest {
             val first = ChildRecord("first", "parent", ChildPhase.Completed, atMs = 1)
             store.save(first)
             val disk = file.readText()
-            // 临时文件写不进去,已提交的文件不动
+            // The temp file can't be written; the committed file is untouched
             assertTrue(dir.resolve("children.json.tmp").mkdir())
             try {
                 store.save(ChildRecord("second", "parent", ChildPhase.Completed, atMs = 2))

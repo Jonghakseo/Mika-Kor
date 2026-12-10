@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.memory.ui
 
 import com.wangzan101.mika.ChineseUi
@@ -64,7 +65,7 @@ class MemoryScreenTest {
         compose.onNodeWithText("手写一条").performClick()
         compose.onNodeWithTag("memory-content").performTextInput("用户住在张江")
         compose.onNodeWithTag("memory-save").performClick()
-        // 点一行升起操作面板,选「改一改」
+        // Tap a row to raise the action sheet and choose "Edit"
         compose.onNodeWithText("用户住在张江").performClick()
         compose.onNodeWithText("改一改").performClick()
         compose.onNodeWithTag("memory-content").performTextClearance()
@@ -78,21 +79,21 @@ class MemoryScreenTest {
         assertTrue(store.items.value.isEmpty())
     }
 
-    /** 存不进去时框还开着、打的字还在、原因写在框里;改对了才存进去并关掉。 */
+    /** When saving fails, the dialog stays open, the typed text stays, and the reason is written in the dialog; only once it is corrected is it saved and the dialog closed. */
     @Test fun invalidSaveKeepsDialogOpenWithText() {
         show()
         compose.onNodeWithText("手写一条").performClick()
         compose.onNodeWithTag("memory-content").performTextInput("字".repeat(205))
-        // 还没点保存,超长就已经在输入框下面报字数
+        // Before save is tapped, the overlong text already reports its length below the input field
         compose.onNodeWithTag("memory-length").assertTextContains("205 / 200", substring = true)
         compose.onNodeWithTag("memory-save").performClick()
         compose.waitForIdle()
-        // 页面上不另弹提示:原因只在框里出现一次
+        // No separate notice pops up on the page: the reason appears only once, in the dialog
         compose.onNodeWithTag("memory-problem").assertExists()
         compose.onNodeWithTag("memory-content").assertTextContains("字".repeat(205))
         compose.onNodeWithTag("memory-keywords").performTextInput("家")
         assertTrue(store.items.value.isEmpty())
-        // 删到 200 字以内再存:存进去、框关掉
+        // Delete down to 200 characters or fewer and save: it is saved and the dialog closes
         compose.onNodeWithTag("memory-content").performTextClearance()
         compose.onNodeWithTag("memory-content").performTextInput("用户住在张江")
         compose.onNodeWithTag("memory-save").performClick()
@@ -101,7 +102,7 @@ class MemoryScreenTest {
         assertEquals(listOf("家"), store.items.value.single().keywords)
     }
 
-    /** 空白和敏感内容同样不丢字;改一条时存不进去原内容也不动。 */
+    /** Blank and sensitive content likewise don't lose the text; when editing an entry, a failed save leaves the original content untouched. */
     @Test fun blankAndSensitiveSavesKeepDialogOpen() {
         store.add(MemoryKind.fact, "用户住在张江", emptyList(), MemorySource("manual", atMs = 1)).getOrThrow()
         show()
@@ -120,7 +121,7 @@ class MemoryScreenTest {
         compose.onNodeWithTag("memory-problem").assertTextContains("这类信息我不会记")
         compose.onNodeWithTag("memory-content").assertTextContains("我的支付密码是123456")
         assertEquals("用户住在张江", store.items.value.single().content)
-        // 改对了才存进去并关掉
+        // Saved and closed only once corrected
         compose.onNodeWithTag("memory-content").performTextClearance()
         compose.onNodeWithTag("memory-content").performTextInput("用户住在张江高科")
         compose.onNodeWithTag("memory-save").performClick()
@@ -136,7 +137,7 @@ class MemoryScreenTest {
         compose.onNodeWithText("好").performClick()
         compose.waitForIdle()
         assertEquals(MemoryStatus.active, store.items.value.single().status)
-        // 批准后从「待确认」里拿走,出现在记忆列表里
+        // After approval it is taken out of "To review" and appears in the memory list
         compose.onNodeWithText("没有等你确认的东西").assertExists()
         compose.onNodeWithTag("segment-Memories").performClick()
         assertEquals(1, compose.onAllNodesWithTag("memory-row").fetchSemanticsNodes().size)
@@ -163,7 +164,7 @@ class MemoryScreenTest {
         compose.waitUntil(30_000) { compose.onAllNodesWithText("加入试用").fetchSemanticsNodes().isNotEmpty() }
         capture("preview")
         compose.onNodeWithText("加入试用").performScrollTo().performClick()
-        // 市场来的技能和别的导入一样,点了加入就直接试用
+        // Skills from the market, like other imports, go straight to trial when added
         compose.waitUntil(10_000) { files.list().size == 1 }
         assertEquals("meeting-action-list", files.list().single().name)
         assertEquals(com.wangzan101.mika.core.learn.skills.SkillStatus.trial, files.list().single().status)
@@ -178,7 +179,7 @@ class MemoryScreenTest {
         assertEquals(listOf("web", "routes"), opened)
     }
 
-    /** 「全部清除」的第一道确认要把真正会删掉的每一类都写出来,第二道只说不能恢复。 */
+    /** The first confirmation of "Clear all" must list every category it will really delete; the second only says it can't be undone. */
     @Test fun clearAllConfirmDisclosesEveryCategoryItDeletes() {
         show()
         compose.onNodeWithText("全部清除").performScrollTo().performClick()

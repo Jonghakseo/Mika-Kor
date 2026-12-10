@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat
 
 import com.wangzan101.mika.core.agent.GeneratedAudio
@@ -18,7 +19,7 @@ import java.io.File
 class ConversationCodecTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    /** 原先手写字段表写出的样子(每个字段都有;null、空列表、false 不写)。 */
+    /** What the old hand-written field table wrote (every field present; null, empty lists and false not written). */
     private val legacy = """[
         {"userText":"查天气","outcome":"晴","status":"succeeded","note":"n","runId":"r1","result":"success","verified":true,
          "remoteTaskId":"rt","outcomeSystemType":"sys",

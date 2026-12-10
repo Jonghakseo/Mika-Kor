@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.docs
 
 import org.junit.Assert.assertEquals
@@ -6,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** README.md、docs/readme/README.zh-CN.md 里生成的段落(内置知识、服务商预设)和源头一致;不一致就跑 `./gradlew updateReadme`。 */
+/** The generated sections (built-in knowledge, provider presets) in README.md and docs/readme/README.zh-CN.md match their source; if they do not, run `./gradlew updateReadme`. */
 class ReadmeSectionsTest {
     private val root = File("..").canonicalFile
 
@@ -51,7 +52,7 @@ class ReadmeSectionsTest {
         )
     }
 
-    /** 自定义能接的接口也写 Responses,排在最后(和界面上的次序一致),不按预设里出现的先后。 */
+    /** The endpoints a custom provider can use also list Responses, placed last (same order as in the UI), not in the order they appear in the presets. */
     @Test fun customKindsListResponsesLast() {
         val presets = listOf(
             ReadmeSections.Preset("甲", "OpenAiCompat", "https://a.example/v1"),

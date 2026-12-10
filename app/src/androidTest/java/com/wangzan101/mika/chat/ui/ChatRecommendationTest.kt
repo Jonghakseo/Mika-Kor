@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import android.graphics.Bitmap
@@ -25,7 +26,7 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.util.UUID
 
-/** 空输入框可直接填推荐任务;已有草稿时,误触只会询问,明确确认后才替换。 */
+/** An empty composer can be filled with a suggested task directly; with a draft already there, an accidental tap only asks, and replaces it only after explicit confirmation. */
 @RunWith(AndroidJUnit4::class)
 class ChatRecommendationTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()

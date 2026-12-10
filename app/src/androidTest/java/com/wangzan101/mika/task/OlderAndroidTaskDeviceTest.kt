@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -20,7 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
 
-/** 安卓 11:不操作手机的任务不需要内置助手和无障碍服务。 */
+/** Android 11: tasks that don't operate the phone need neither the built-in helper nor the accessibility service. */
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 30, maxSdkVersion = 30)
 class OlderAndroidTaskDeviceTest {

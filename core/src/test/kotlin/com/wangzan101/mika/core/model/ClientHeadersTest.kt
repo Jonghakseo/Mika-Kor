@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import kotlinx.coroutines.test.runTest
@@ -18,7 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** 每个请求都带的头:三种协议的适配器(一次性和流式)、列模型都带上,Key 的头不被盖掉;会话号由对话 id 推出。 */
+/** Headers on every request: the adapters for all three protocols (one-shot and streaming) and model listing all include them, the key header isn't overwritten; the session ID is computed from the conversation id. */
 class ClientHeadersTest {
     private lateinit var server: MockWebServer
     private val caps = Capabilities(toolCalls = true, vision = false, contextTokens = 64_000, reasoning = false)

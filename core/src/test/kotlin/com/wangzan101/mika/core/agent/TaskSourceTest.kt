@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.assembly.toolDispatcher
@@ -18,8 +19,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * #1236:电脑派来、自动化触发的任务原文不是用户当场说的。开局给模型的第一份请求里,原文前要有来源说明;
- * 用户自己在对话里、聊天渠道里说的不带。系统提示词写明用户存下的限制不能被这种原文放开。
+ * #1236: the text of a task sent from a computer or fired by an automation is not something the user said right then. In the first request given to the model at the start, the text must be preceded by a source note;
+ * what the user said themselves in the conversation or in a chat channel doesn't get one. The system prompt states that limits the user saved can't be lifted by such text.
  */
 class TaskSourceTest {
     private fun end() = ModelReply(listOf(Part.ToolCall("e", "end_done", """{"message":"ok"}""")), StopReason.ToolUse, null)
@@ -36,7 +37,7 @@ class TaskSourceTest {
             val kinds = firstRequestKinds(origin)
             val at = kinds.indexOf(ContextKind.TaskSource)
             assertTrue("$origin: $kinds", at >= 0)
-            // 紧跟着就是任务原文
+            // Followed immediately by the task text
             assertEquals("$origin: $kinds", null, kinds[at + 1])
         }
         for (origin in listOf(RunOrigin.Ui, RunOrigin.Channel, RunOrigin.Child)) {

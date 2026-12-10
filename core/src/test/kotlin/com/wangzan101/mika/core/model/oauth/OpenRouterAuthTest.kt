@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model.oauth
 
 import kotlinx.coroutines.Dispatchers
@@ -33,7 +34,7 @@ class OpenRouterAuthTest {
     private fun json(code: Int = 200, body: String) =
         MockResponse().setResponseCode(code).setHeader("Content-Type", "application/json").setBody(body)
 
-    /** RFC 7636 附录 B 的例子。 */
+    /** Example from RFC 7636 Appendix B. */
     @Test fun pkceChallengeIsS256OfTheVerifier() {
         assertEquals("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", Pkce.challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"))
         val v = Pkce.verifier()
@@ -54,7 +55,7 @@ class OpenRouterAuthTest {
         assertEquals("S256", url.queryParameter("code_challenge_method"))
         assertEquals("Mika", url.queryParameter("key_label"))
         assertEquals(attempt.state, url.queryParameter("state"))
-        // 校验串本身不出现在授权页地址里
+        // The verifier itself doesn't appear in the authorization page URL
         assertFalse(url.toString().contains(attempt.verifier))
     }
 
@@ -63,9 +64,9 @@ class OpenRouterAuthTest {
         val attempt = a.newAttempt("http://localhost:1/auth/callback")
         assertTrue(a.accepts(mapOf("code" to "c", "state" to attempt.state), attempt))
         assertFalse(a.accepts(mapOf("code" to "c", "state" to "other"), attempt))
-        // 带 code 却没有 state:不是这次发起的
+        // code without state: not started by this attempt
         assertFalse(a.accepts(mapOf("code" to "c"), attempt))
-        // 拒绝时不带 state,也不带 code,带 error:收下,当作没同意;什么都没带的不是这次的
+        // A denial carries no state and no code, but error: accepted, treated as not consented; one carrying nothing at all isn't from this attempt
         assertTrue(a.accepts(mapOf("error" to "access_denied"), attempt))
         assertFalse(a.accepts(emptyMap(), attempt))
         assertEquals("c", a.readCallback(mapOf("code" to "c", "state" to attempt.state), attempt))
@@ -105,7 +106,7 @@ class OpenRouterAuthTest {
         assertEquals(AccountSignInFailure.Network, (runCatching { a.exchange("c", attempt) }.exceptionOrNull() as AccountSignInException).reason)
     }
 
-    /** 整个流程:授权页地址里的回调地址是本机 localhost,浏览器带着 code 和 state 回来,换到 Key,浏览器收到结果页。 */
+    /** Whole flow: the callback URL in the authorization page URL is localhost on this device, the browser returns with code and state, the key is obtained, and the browser receives the result page. */
     @Test fun signInRunsThroughTheLoopbackCallback() = runBlocking {
         server.enqueue(json(body = """{"key":"sk-or-v1-abc"}"""))
         val opened = CompletableFuture<String>()
@@ -117,7 +118,7 @@ class OpenRouterAuthTest {
         val callback = url.queryParameter("callback_url")!!.toHttpUrl()
         assertEquals("localhost", callback.host)
         assertEquals("/auth/callback", callback.encodedPath)
-        // 先来一个 state 对不上的:回 400,接着等
+        // First one with a mismatched state: reply 400 and keep waiting
         val bad = callback.newBuilder().addQueryParameter("code", "c").addQueryParameter("state", "forged").build()
         val badCode = withContext(Dispatchers.IO) { http.newCall(Request.Builder().url(bad.newBuilder().host("127.0.0.1").build()).build()).execute().use { it.code } }
         assertEquals(400, badCode)

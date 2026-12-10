@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.core.miniapp.PageValues
@@ -166,7 +167,7 @@ class ShareIntentsTest {
         )
     }
 
-    /** 分享进来的字去掉小应用页面值的标记(从 Mika 拷出去的字可能带着)。 */
+    /** Shared-in text drops mini app page-value marks (text copied out of Mika may carry them). */
     @Test fun sharedTextDropsPageValueMarks() {
         val copied = "查 " + PageValues.mark("牛奶")
         assertEquals(ParsedShare.Text("查 牛奶"), parseShareInput<String>(false, "text/plain", copied, emptyList(), emptyList(), 0, false))

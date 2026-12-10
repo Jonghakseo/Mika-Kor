@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y;
 
 import android.app.Activity;
@@ -7,16 +8,16 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 
 /**
- * 点一下按钮,交给另一个进程里的服务({@link SpillLaunchService})带 NEW_TASK 打开 {@link #EXTRA_TARGET} 那个 App 的启动页:
- * 和 App 经后台的进程(服务、SDK、跳转)打开另一个 App 一样,发起的进程在 Mika 的屏上没有页面,系统按默认放到主屏。
- * 用来重现「开到用户主屏上」。(同一进程里从应用上下文打开时,安卓按这个进程最上面页面所在的屏放,不会外溢。)
- * 测试 APK 的页面运行在测试包自己的进程里、不带 Kotlin 标准库,所以用 Java 写。
+ * Tap the button to hand off to a service in another process ({@link SpillLaunchService}), which opens the launch page of the {@link #EXTRA_TARGET} app with NEW_TASK:
+ * just like an app opening another app through a background process (service, SDK, redirect), the starting process has no page on Mika's screen, so the system puts it on the main screen by default.
+ * Used to reproduce "opens on the user's main screen". (When opened from the application context in the same process, Android places it on the display of that process's top page, so it does not spill.)
+ * Pages of the test APK run in the test package's own process without the Kotlin standard library, so this is written in Java.
  */
 public class SpillTestActivity extends Activity {
     public static final String EXTRA_TARGET = "target";
-    /** 给了时另加一个按钮:同样经后台服务打开这个对话框样式的页面。 */
+    /** When given, adds another button: likewise opens this dialog-style page through the background service. */
     public static final String EXTRA_DIALOG = "dialog";
-    /** 给了时另加一个按钮:经后台服务打开这个整屏的账号登录页(测试包是账号认证器)。 */
+    /** When given, adds another button: opens this full-screen account sign-in page through the background service (the test package is an account authenticator). */
     public static final String EXTRA_AUTH = "auth";
 
     @Override

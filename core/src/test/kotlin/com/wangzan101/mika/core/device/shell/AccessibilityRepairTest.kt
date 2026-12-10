@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.device.shell
 
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +20,7 @@ class AccessibilityRepairTest {
     private val on = A11yObservation(enabled = true, connected = true)
     private val off = A11yObservation(enabled = false, connected = false)
 
-    /** 假的环境:[comesBack] 为 true 时,重启后过 [connectAfterMs] 服务连上。 */
+    /** Fake environment: when [comesBack] is true, the service connects [connectAfterMs] after the restart. */
     private inner class Rig(
         initial: A11yObservation = stuck,
         helperStatus: BuiltinShellStatus = BuiltinShellStatus.Running,
@@ -63,13 +64,13 @@ class AccessibilityRepairTest {
 
     @Test
     fun waitsForTheFirstUnlockThenRepairs() = runTest {
-        // 开机后还没解锁过:服务本来就绑不上,不动系统里的无障碍列表
+        // Not unlocked yet since boot: the service cannot bind anyway, so the system's accessibility list is left alone
         val rig = Rig(unlocked = false).also { it.start(this) }
         advanceTimeBy(AccessibilityRepair.WORST_CASE_MS * 2)
         assertEquals(emptyList<Long>(), rig.restarts)
         assertNull(rig.repair.last.value)
         assertEquals(RepairPhase.Idle, rig.repair.phase.value)
-        // 解锁了还是没连上:照常先等一会儿再修
+        // Unlocked but still not connected: wait a while first as usual, then repair
         val unlockedAt = currentTime
         rig.userUnlocked.value = true
         advanceTimeBy(10_000)
@@ -102,7 +103,7 @@ class AccessibilityRepairTest {
 
     @Test
     fun turnsItBackOnWhenRemovedFromTheSystemList() = runTest {
-        // 强行停止时系统会把 Mika 从无障碍列表里拿掉:一样自动打开
+        // On a force stop the system removes Mika from the accessibility list: turned on automatically just the same
         val rig = Rig(initial = off).also { it.start(this) }
         advanceTimeBy(60_000)
         assertEquals(1, rig.restarts.size)
@@ -121,7 +122,7 @@ class AccessibilityRepairTest {
         val rig = Rig(allowed = false).also { it.start(this) }
         advanceTimeBy(60_000)
         assertEquals(emptyList<Long>(), rig.restarts)
-        // 手动打开只改变同一个 active/allowed 状态,不另建一套恢复流程
+        // Turning it on manually only changes the same active/allowed state; no separate recovery flow
         rig.allowed = true
         rig.active.value = true
         advanceTimeBy(10_000)
@@ -131,7 +132,7 @@ class AccessibilityRepairTest {
 
     @Test
     fun repairsWithoutHelperWhenAppCanWriteSettingsItself() = runTest {
-        // 无线调试关着、助手不在,但 App 自己有修改系统设置的授权:照样修
+        // Wireless debugging off and the helper absent, but the app itself has permission to modify system settings: repair it just the same
         val rig = Rig(initial = off, helperStatus = BuiltinShellStatus.NotPaired, direct = true).also { it.start(this) }
         advanceTimeBy(60_000)
         assertEquals(1, rig.restarts.size)
@@ -148,7 +149,7 @@ class AccessibilityRepairTest {
         assertEquals(1, rig.restarts.size)
     }
 
-    /** 写系统设置被拒:放弃时记下系统给的原因,给设置页、自检和诊断信息。 */
+    /** Writing system settings is refused: when giving up, record the reason the system gave, for the settings page, the self-check and diagnostics. */
     @Test
     fun givingUpKeepsTheSystemReason() = runTest {
         val rig = Rig(result = PermissionResult.Failed("settings put: SecurityException")).also { it.start(this) }
@@ -163,13 +164,13 @@ class AccessibilityRepairTest {
         val rig = Rig(comesBack = false).also { it.start(this) }
         advanceTimeBy(120_000)
         assertEquals(AccessibilityRepair.MAX_ATTEMPTS, rig.restarts.size)
-        // 第二次在第一次等连接超时、再退避之后
+        // The second one comes after the first waits out the connection timeout and then backs off
         val gap = rig.restarts[1] - rig.restarts[0]
         assertTrue("gap $gap", gap >= AccessibilityRepair.CONNECT_TIMEOUT_MS + AccessibilityRepair.BACKOFF_MS)
         assertFalse(rig.repair.last.value!!.restarted)
-        // 命令都成功、只是没连上:没有系统给的原因
+        // All commands succeeded, it just did not connect: no reason from the system
         assertNull(rig.repair.last.value!!.error)
-        // 用尽之后状态再变(助手掉线又回来)也不再试
+        // After running out, a later state change (helper dropping and coming back) does not trigger another try either
         rig.helper.value = BuiltinShellStatus.Connecting
         runCurrent()
         rig.helper.value = BuiltinShellStatus.Running
@@ -182,7 +183,7 @@ class AccessibilityRepairTest {
         val rig = Rig(comesBack = false).also { it.start(this) }
         advanceTimeBy(120_000)
         assertEquals(2, rig.restarts.size)
-        // 用户手动关掉再打开后连上了;之后又卡住:重新计数
+        // The user turned it off and on manually and it connected; later it gets stuck again: the count restarts
         rig.service.value = on
         runCurrent()
         rig.comesBack = true
@@ -226,7 +227,7 @@ class AccessibilityRepairTest {
         assertEquals(RepairPhase.Repairing, rig.repair.phase.value)
         advanceTimeBy(10_000)
         assertEquals(RepairPhase.Idle, rig.repair.phase.value)
-        // 被拿掉了也要修;只有在 Mika 里关掉了替我打开才一直是 Idle
+        // Removed must be repaired too; only when "Turn on accessibility for me" is turned off in Mika does it stay Idle
         assertEquals(RepairPhase.Pending, Rig(initial = off).also { it.start(this) }.repair.phase.value)
         val declined = RecoveryConsent(declined = setOf(RecoveryCapability.Accessibility))
         assertEquals(RepairPhase.Idle, Rig(initial = off, consent = declined).also { it.start(this) }.repair.phase.value)
@@ -248,7 +249,7 @@ class AccessibilityRepairTest {
         advanceTimeBy(5_001)
         assertTrue(wait.isCompleted)
         assertNull(wait.await())
-        // 一开始就连着:马上拿到
+        // Connected from the start: got immediately
         assertEquals("svc", AccessibilityRepair.awaitService(MutableStateFlow<String?>("svc"), phase, baseMs = 5_000))
     }
 
@@ -313,7 +314,7 @@ class AccessibilityRepairTest {
     @Test
     fun awaitWithTheRealRepairEndToEnd() = runTest {
         val rig = Rig(connectAfterMs = 3_000).also { it.start(this) }
-        // 服务实例:连上前是 null
+        // Service instance: null before connecting
         val instance = MutableStateFlow<String?>(null)
         backgroundScope.launch { rig.service.collect { instance.value = if (it.connected) "svc" else null } }
         val wait = async { AccessibilityRepair.awaitService(instance, rig.repair.phase, baseMs = 5_000) }

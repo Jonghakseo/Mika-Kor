@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.files.ui
 
 import com.wangzan101.mika.chat.FileSource
@@ -15,7 +16,7 @@ class FileLibraryTargetTest {
 
     @Test fun outputFileJumpsToTheTurnFileCard() {
         assertEquals(ChatTarget.Files(3), fileLibraryTarget(source, input = false))
-        // 产物卡片属于整轮,不跟随某次插话
+        // The output card belongs to the whole turn, not to a particular steer
         assertEquals(ChatTarget.Files(3), fileLibraryTarget(source.copy(steerIndex = 1), input = false))
     }
 }

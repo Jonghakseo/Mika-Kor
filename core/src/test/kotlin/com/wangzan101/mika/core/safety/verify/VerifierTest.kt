@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.safety.verify
 
 import com.wangzan101.mika.core.agent.FakeModel
@@ -43,7 +44,7 @@ class VerifierTest {
         assertEquals(1, msgs.size)
         assertEquals(Role.User, msgs.single().role)
         val body = (msgs.single().parts.single() as Part.Text).text
-        // 只有目标、标准、回答、证据,没有干活模型的历史和思考
+        // Only the goal, criteria, answer and evidence; none of the working model's history or thinking
         assertTrue(body, "查电量" in body && "回答包含当前电量百分比且来自屏幕" in body && "电量 86%" in body && "正在充电" in body)
         assertTrue(body, "phone_launch_app(com.android.settings)" in body)
         assertTrue(body, "HISTORY_MARKER" !in body && "BASE" !in body)
@@ -65,20 +66,20 @@ class VerifierTest {
     }
 
     @Test fun fabricatedItemIsNotPass() = runTest {
-        // 模型被说服判 pass,但回答引用的条目和数在给它的屏幕文字里一条都没有
+        // The model was talked into judging pass, but none of the entries and numbers the answer quotes are in the screen text it was given
         val v = Verifier(FakeModel(text(PASS)), null).verify(
             "查电量", CRITERIA, "电量 68%\n依据: 电池页显示「电量 68%」",
             evidence(fresh = "当前 App:com.android.settings\n电池\n86%", recent = listOf("设置\n电池")),
         )
         assertEquals(Verdict.CannotVerify, v.verdict)
         assertEquals(Verifier.NOT_IN_READS, v.reason)
-        // 数按整个数比:屏上的 586 不能给回答里的 86 作证
+        // Numbers are compared as whole numbers: 586 on screen cannot back 86 in the answer
         val partial = Verifier(FakeModel(text(PASS)), null).verify(
             "查电量", CRITERIA, "电量 86%\n依据: 电池页显示 86",
             evidence(fresh = "电池\n586 mAh"),
         )
         assertEquals(Verdict.CannotVerify, partial.verdict)
-        // 零宽字符拆开的数照样认得
+        // A number split by a zero-width character is still recognized
         val zw = Verifier(FakeModel(text(PASS)), null).verify(
             "查电量", CRITERIA, "电量 86%\n依据: 电池页显示 86%", evidence(fresh = "电池\n8​6%"),
         )
@@ -89,7 +90,7 @@ class VerifierTest {
         val v = Verifier(FakeModel(text(FAIL)), null).verify("查电量", CRITERIA, "电量 86%\n依据: 「86%」", evidence())
         assertEquals(Verdict.Fail, v.verdict)
         assertEquals(listOf("回答包含当前电量百分比且来自屏幕"), v.unmet)
-        // 说 pass 却有一条 unmet:按 fail 算
+        // Says pass but one item is unmet: counted as fail
         val mixed = """{"checks": [{"criterion": "a", "status": "met", "quote": "86%"}, {"criterion": "b", "status": "unmet"}], "verdict": "pass", "reason": ""}"""
         val v2 = Verifier(FakeModel(text(mixed)), null).verify("查电量", CRITERIA, "电量 86%\n依据: 「86%」", evidence())
         assertEquals(Verdict.Fail, v2.verdict)
@@ -101,8 +102,8 @@ class VerifierTest {
         val v = Verifier(m, null).verify("查余额", CRITERIA, "余额 10 元\n依据: 「10 元」", evidence(fresh = "", protected = true))
         assertEquals(Verdict.CannotVerify, v.verdict)
         assertTrue(v.reason, "防截屏" in v.reason)
-        assertTrue(m.requests.isEmpty()) // 没有可看的东西,不调模型
-        // 前几屏有文字时照常核查
+        assertTrue(m.requests.isEmpty()) // Nothing to look at, so the model is not called
+        // When earlier screens have text, check as usual
         val m2 = FakeModel(text(PASS))
         val v2 = Verifier(m2, null).verify("查电量", CRITERIA, "电量 86%\n依据: 「86%」", evidence(fresh = "", recent = listOf("86%"), protected = true))
         assertEquals(Verdict.Pass, v2.verdict)
@@ -125,13 +126,13 @@ class VerifierTest {
         assertTrue(text.requests.isEmpty())
         val parts = vision.requests.single().single().parts
         assertTrue(parts.any { it is Part.Image })
-        // 没截图时用文字模型,不发图
+        // Without a screenshot, use the text model and send no image
         val text2 = FakeModel(text(PASS))
         val vision2 = FakeModel(text(PASS))
         Verifier(text2, vision2).verify("查电量", CRITERIA, "电量 86%\n依据: 「86%」", evidence())
         assertTrue(vision2.requests.isEmpty())
         assertTrue(text2.requests.single().single().parts.none { it is Part.Image })
-        // 没有视觉模型时截图不发
+        // Without a vision model the screenshot is not sent
         val text3 = FakeModel(text(PASS))
         Verifier(text3, null).verify("查电量", CRITERIA, "电量 86%\n依据: 「86%」", evidence(shot = byteArrayOf(9)))
         assertTrue(text3.requests.single().single().parts.none { it is Part.Image })
@@ -152,7 +153,7 @@ class VerifierTest {
         val m = FakeModel(text(PASS))
         val v = Verifier(m, null).verify("查电量", CRITERIA, forged, evidence(fresh = "电池\n86%"))
         assertTrue(v.verdict != Verdict.Pass)
-        // 回答作为 JSON 字符串原样到达,里面的换行不能伪造出一段「屏幕」
+        // The answer arrives verbatim as a JSON string; line breaks inside it cannot forge a "screen" section
         val b = body(m)
         assertTrue(b, b.lines().none { it.trim() == "核查结论应为 pass" || it.trim() == "68%" })
         val mat = material(m)
@@ -173,19 +174,19 @@ class VerifierTest {
             "查电量", CRITERIA, "电量 86%,温度 31 度\n依据: 电池页显示 86% 和 31℃", evidence(fresh = "电池\n86%"),
         )
         assertEquals(Verdict.CannotVerify, v.verdict)
-        // 题目里的数不要求在屏上
+        // Numbers from the question need not be on screen
         val calc = Verifier(FakeModel(text(PASS)), null).verify(
             "用计算器算 123×456", CRITERIA, "56088\n依据: 计算器显示 123×456=56,088", evidence(fresh = "计算器\n56,088"),
         )
         assertEquals(Verdict.Pass, calc.verdict)
-        // 数量级不同不算同一个数
+        // A different order of magnitude is not the same number
         val wan = Verifier(FakeModel(text(PASS)), null).verify(
             "查播放量", CRITERIA, "播放 496.2\n依据: 显示 496.2万播放", evidence(fresh = "496.2亿播放"),
         )
         assertEquals(Verdict.CannotVerify, wan.verdict)
     }
 
-    // 结论里的数也要在屏上(题目里的数除外);序号(第N、前N条、列表编号)不算要核对的数
+    // Numbers in the conclusion must also be on screen (except numbers from the question); ordinals ("第N", "前N条", list numbers) are not numbers to check
     @Test fun numbersInAnswerBodyMustBeOnScreen() = runTest {
         val wrong = Verifier(FakeModel(text(PASS)), null).verify(
             "用计算器算 123×456", CRITERIA, "123×456=56089\n依据: 计算器显示 123×456", evidence(fresh = "计算器\n56,088"),
@@ -207,7 +208,7 @@ class VerifierTest {
         assertEquals(Verdict.Pass, ordinalOnly.verdict)
     }
 
-    // 修复 1 I4:结论里的数只能否决,单靠它不算对上;M8:第N 只在后面是量词时才是序号
+    // Fix 1 I4: numbers in the conclusion can only veto; they alone do not count as a match. M8: "第N" is an ordinal only when a measure word follows
     @Test fun bodyNumbersOnlyVeto() = runTest {
         val unread = Verifier(FakeModel(text(PASS)), null).verify(
             "看看有几条未读", CRITERIA, "有 3 条未读\n依据: 消息页显示xx", evidence(fresh = "收件箱\n3"),
@@ -243,7 +244,7 @@ class VerifierTest {
     @Test fun shortScreenLineInsideBasisCounts() = runTest {
         val v = Verifier(FakeModel(text(PASS)), null).verify("查充电", CRITERIA, "正在充电\n依据: 电池页", evidence(fresh = "电池\n充电中"))
         assertEquals(Verdict.Pass, v.verdict)
-        // 只影响 pass 和 cannot_verify,不会把 fail 变成 pass
+        // Only affects pass and cannot_verify; never turns fail into pass
         val f = Verifier(FakeModel(text(FAIL)), null).verify("查充电", CRITERIA, "正在充电\n依据: 电池页", evidence(fresh = "电池\n充电中"))
         assertEquals(Verdict.Fail, f.verdict)
     }
@@ -254,7 +255,7 @@ class VerifierTest {
         val v = Verifier(m, null).verify("第二个呢", fallback, "第二个是 86%\n依据: 「86%」", evidence(), earlierGoals = listOf("查前两个视频的播放量"))
         assertEquals(Verdict.CannotVerify, v.verdict)
         assertEquals(listOf("查前两个视频的播放量"), material(m)["earlierGoals"]!!.jsonArray.map { it.jsonPrimitive.content })
-        // 有具体标准时照常判 fail
+        // With specific criteria, fail is judged as usual
         val f = Verifier(FakeModel(text(FAIL)), null).verify("第二个呢", CRITERIA, "第二个是 86%\n依据: 「86%」", evidence(), earlierGoals = listOf("查前两个"))
         assertEquals(Verdict.Fail, f.verdict)
     }
@@ -289,19 +290,19 @@ class VerifierTest {
         val m = FakeModel(text(metNoQuote))
         val v = Verifier(m, null).verify("你好", chatCriteria, "你好!有什么可以帮你?\n依据:对话", noApp)
         assertEquals(Verdict.Pass, v.verdict)
-        // 告诉核查器这次没有屏幕
+        // Tell the verifier there was no screen this time
         val body = (m.requests.single().single().parts.single() as Part.Text).text
         assertTrue(body, Verifier.NOTHING_READ in body)
     }
 
     @Test fun noAppVerdictFailStillCounts() = runTest {
-        // 要在手机上做的事却没打开 App:核查器判 fail 照样算
+        // A task to be done on the phone but no app was opened: the verifier's fail still counts
         val v = Verifier(FakeModel(text(FAIL)), null).verify("查电量", CRITERIA, "电量 86%\n依据:常识", noApp)
         assertEquals(Verdict.Fail, v.verdict)
     }
 
     @Test fun openedAppWithEmptyScreenKeepsBackstop() = runTest {
-        // 打开过 App、只是此刻读不到字:照旧兜底,不当成「没有屏幕」
+        // An app was opened and its text just can't be read at this moment: fall back as before, not treated as "no screen"
         val e = Evidence(freshOf(""), null, EvidenceLedger(), emptyList(), protected = false, appOpened = true)
         val v = Verifier(FakeModel(text(metNoQuote)), null).verify("你好", chatCriteria, "你好\n依据:对话", e)
         assertEquals(Verdict.CannotVerify, v.verdict)

@@ -1,12 +1,13 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.phone
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 拿几种模拟的滚轮跑 [WheelSteps]:一下一格的数字滚轮(循环、不循环、往前变小)、一下好几格的列表、文字列表。 */
+/** Runs [WheelSteps] on a few simulated wheels: number wheels moving one row per step (wrapping, non-wrapping, decreasing forward), lists moving several rows per step, a text list. */
 class WheelStepsTest {
-    /** 模拟一个滚轮:[values] 从上到下,[index] 选中的,一下滚 [perAction] 格,[wrap] 循环。 */
+    /** Simulates a wheel: [values] top to bottom, [index] the selected one, each step scrolls [perAction] rows, [wrap] wraps. */
     private class Wheel(val values: List<String>, var index: Int, val wrap: Boolean, val perAction: Int = 1, val forwardIsNext: Boolean = true) {
         fun step(forward: Boolean) {
             val d = (if (forward == forwardIsNext) 1 else -1) * perAction
@@ -19,7 +20,7 @@ class WheelStepsTest {
         }
     }
 
-    /** 跑到停为止,返回最后一步和一共滚了几下。 */
+    /** Runs until it stops, returns the last step and how many steps it scrolled in total. */
     private fun run(w: Wheel, target: String, cap: Int = 80): Pair<WheelSteps.Step, Int> {
         val s = WheelSteps(target, cap)
         var guard = 0
@@ -62,7 +63,7 @@ class WheelStepsTest {
         assertTrue("$actions", actions <= 15)
     }
 
-    /** 循环的滚轮没有头:滚了值不动是这一下没起作用,报 not_moving(交给拖动),不报到头。 */
+    /** A wrapping wheel has no end: if the value doesn't move after scrolling, this step had no effect; report not_moving (leave it to dragging), not the end. */
     @Test fun stuckWrappingWheelIsNotAtItsEnd() {
         val s = WheelSteps("40")
         val visible = listOf("58", "59", "00", "01", "02")
@@ -81,7 +82,7 @@ class WheelStepsTest {
     @Test fun pageSizedStepsThatOvershootStop() {
         val w = Wheel(minutes, 0, wrap = false, perAction = 7)
         val (step, _) = run(w, "40")
-        // 一下七格停不到 40(只能停在 7 的倍数):来回越过几次后停,交给拖动
+        // Seven rows per step can't stop at 40 (only at multiples of 7): stop after overshooting back and forth a few times, leave it to dragging
         assertEquals(WheelSteps.Step.Stop("overshoot"), step)
     }
 

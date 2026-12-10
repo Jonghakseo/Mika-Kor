@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.record
 
 import com.wangzan101.mika.core.run.record.RunEvent
@@ -112,7 +113,7 @@ class RunStoreTest {
         assertEquals(sum.startedAtMs + 5_000, sum.endedAtMs)
     }
 
-    // 跑起来过的运行关上时记一份小结;交出回答后判的结局补进去;记录清掉了小结还在
+    // A run that actually ran records a summary when closed; the outcome judged after the answer is delivered is added to it; the summary stays after the record is cleared
     @Test fun closingWritesMetricsThatOutliveTheRecord() {
         val s = store(keep = 1)
         val h = s.open("查天气")
@@ -147,11 +148,11 @@ class RunStoreTest {
         }
         val left = s.list().map { it.id }
         assertEquals(30, left.size)
-        assertEquals(ids.drop(5).reversed(), left) // 新的在前
+        assertEquals(ids.drop(5).reversed(), left) // Newest first
         ids.take(5).forEach { assertFalse(tmp.root.resolve("files/runs/$it").exists()) }
     }
 
-    // 7 天内的全部留着(超过 30 次也留),更早的只留最近 30 次
+    // Everything within 7 days is kept (even beyond 30 runs); older ones keep only the latest 30 runs
     @Test fun keepsEverythingWithinDaysAndAtLeastLatestCount() {
         val day = 24L * 60 * 60 * 1000
         val s = store(keep = 3, keepDays = 7)
@@ -165,7 +166,7 @@ class RunStoreTest {
         assertEquals(3, s.list().size)
     }
 
-    // 总字节超了从最旧的删起,正在写的那次不删
+    // When total bytes exceed the limit, delete from the oldest, but not the run being written
     @Test fun byteLimitEvictsOldestButNeverTheOpenRun() {
         val s = store(keep = 30, keepDays = 7, maxBytes = 3_000)
         val ids = (1..4).map {
@@ -218,20 +219,20 @@ class RunStoreTest {
         assertTrue(goal.contains("***"))
     }
 
-    /** 编码器一直卡着(不放行就不回来):调用方的这些调用都能返回,就证明没被它挡住,不量墙钟。 */
+    /** The encoder stays stuck (it doesn't return until released): the caller's calls all returning proves they were not blocked by it; no wall clock is measured. */
     @Test(timeout = 20_000) fun slowEncoderNeverBlocksCallerAndDropsOldestFrames() {
         val release = CountDownLatch(1)
         val entered = CountDownLatch(1)
         val s = store(encode = { png -> entered.countDown(); release.await(); png })
         val h = s.open("g")
         h.media(1, byteArrayOf(1))
-        assertTrue(entered.await(5, TimeUnit.SECONDS)) // 写线程卡在第 1 张上
+        assertTrue(entered.await(5, TimeUnit.SECONDS)) // The writer thread is stuck on frame 1
         for (id in 2..20) h.media(id, byteArrayOf(id.toByte()))
         repeat(50) { h.event(RunEvent.State(clock, "x", "$it")) }
         release.countDown()
         h.close()
         val saved = (1..20).filter { s.screen(h.runId, it) != null }
-        // 卡住的那张 + 积压里最新的几张
+        // The stuck frame + the newest few in the backlog
         assertEquals(listOf(1) + (21 - RunHandle.MAX_PENDING_FRAMES..20).toList(), saved)
         assertEquals(50, s.events(h.runId).size)
     }
@@ -290,7 +291,7 @@ class RunStoreTest {
         assertEquals(1, s.list().size)
     }
 
-    /** 生产代码每次任务都新建 RunStore:并发任务开第二个实例时,字节配额不能删掉第一个实例还在写的目录。 */
+    /** Production code creates a new RunStore for each task: when a concurrent task opens a second instance, the byte quota must not delete the directory the first instance is still writing. */
     @Test fun byteLimitAcrossStoreInstancesNeverEvictsAnOpenRun() {
         val s1 = store(keep = 30, keepDays = 7, maxBytes = 2_000)
         val s2 = store(keep = 30, keepDays = 7, maxBytes = 2_000)
@@ -310,7 +311,7 @@ class RunStoreTest {
         assertTrue(open.runId in s2.list().map { it.id })
     }
 
-    /** 正在写的运行即使落到 keep/keepDays 窗口之外,过期分支也不能把它删掉。 */
+    /** A run being written must not be deleted by the expiry branch, even if it falls outside the keep/keepDays window. */
     @Test fun expiredRetentionNeverEvictsAnOpenRun() {
         val s = store(keep = 1, keepDays = 0)
         val open = s.open("还没结束")
@@ -321,7 +322,7 @@ class RunStoreTest {
         open.close()
     }
 
-    /** 另一处代码新建 RunStore 清掉截图后,共享大小缓存随之失效,原实例不再按旧体积误删旧记录。 */
+    /** After code elsewhere creates a new RunStore and clears screenshots, the shared size cache is invalidated, so the original instance no longer wrongly deletes old records based on stale sizes. */
     @Test fun clearScreensFromAnotherStoreInvalidatesCachedSizes() {
         val s1 = store(keep = 30, keepDays = 7, maxBytes = 2_000)
         val s2 = store(keep = 30, keepDays = 7, maxBytes = 2_000)

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import com.wangzan101.mika.core.cap.sandbox.SANDBOX_WORKSPACE_MAX_BYTES
@@ -58,16 +59,16 @@ class TaskAttachmentImportTest {
     @Test fun injectedLimitsRaiseAndLowerBothCaps() = runBlocking {
         val ws = temp.newFolder()
         val twoMiB = 2L shl 20
-        // 单文件上限收到 1 MiB 档:2 MiB 的文件被拒
+        // Per-file limit lowered to the 1 MiB level: a 2 MiB file is refused
         val lowered = AttachmentLimits(maxFileBytes = 1L shl 20, workspaceMaxBytes = SANDBOX_WORKSPACE_MAX_BYTES)
         val refused = Attachments.importOne(ws, JVM_GATE, "a", { Attachments.MIN_FREE }, { 0 }, { bytes(twoMiB) }, limits = lowered)
         assertEquals(listOf(AttachmentFailure("a", AttachmentFailureReason.TOO_LARGE)), refused.failures)
-        // 放宽到 4 MiB 档后同一个文件放行
+        // After raising it to the 4 MiB level the same file is let through
         val raised = AttachmentLimits(maxFileBytes = 4L shl 20, workspaceMaxBytes = SANDBOX_WORKSPACE_MAX_BYTES)
         val accepted = Attachments.importOne(ws, JVM_GATE, "a", { Attachments.MIN_FREE }, { 0 }, { bytes(twoMiB) }, limits = raised)
         assertEquals(listOf("/workspace/inbox/a" to twoMiB), accepted.added)
         assertTrue(accepted.failures.isEmpty())
-        // 工作区占用 5 GB:默认 4 GB 档拒绝,调到 8 GB 档放行
+        // Workspace uses 5 GB: refused at the default 4 GB level, let through at the 8 GB level
         val overDefaultWorkspace = 5L shl 30
         val workspaceRefused = Attachments.importOne(ws, JVM_GATE, "b", { Attachments.MIN_FREE }, { overDefaultWorkspace }, { bytes(1) })
         assertEquals(AttachmentFailureReason.WORKSPACE_LIMIT, workspaceRefused.failures.single().reason)

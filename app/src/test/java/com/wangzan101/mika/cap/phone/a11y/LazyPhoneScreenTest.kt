@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import com.wangzan101.mika.core.screen.uistate.ActionResult
@@ -11,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.lang.reflect.Proxy
 
-/** 没有内置助手/无障碍时:不用手机的步骤照常,用到手机才报 phone_unavailable(带怎么弄好),之后还能再试。 */
+/** Without the built-in helper / accessibility service: steps that do not use the phone go on as usual; only using the phone reports phone_unavailable (with how to fix it), and it can be retried later. */
 class LazyPhoneScreenTest {
     private var attempts = 0
     private var available = false

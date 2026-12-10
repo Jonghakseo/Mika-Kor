@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import com.wangzan101.mika.core.workspace.SandboxError
@@ -54,7 +55,7 @@ class BridgeProtocolTest {
         val big = req("progress", buildJsonObject { put("text", "x".repeat(70_000)) })
         val r = handle(big)
         assertEquals("too_large", r.s("error")); assertTrue(r.close)
-        // 读的时候就截住:超过 64 KB 不再往下读
+        // Cut off while reading: stop reading past 64 KB
         val line = BridgeProtocol.readLine(ByteArrayInputStream(ByteArray(70_000) { 'a'.code.toByte() } + "\n".toByteArray()))
         assertEquals(BridgeProtocol.Line.TooLarge, line)
         val ok = BridgeProtocol.readLine(ByteArrayInputStream("ab\ncd\n".toByteArray()))
@@ -121,7 +122,7 @@ class BridgeProtocolTest {
         assertEquals(listOf("/workspace/out/a.png" to "图.png"), shared)
         shareResult = { throw SandboxError("share_unavailable", "not yet") }
         assertEquals("share_unavailable", handle(req("share", buildJsonObject { put("path", "/workspace/a") })).s("error"))
-        // 意外的失败只回错误码,不把内部信息交给沙箱
+        // Unexpected failures return only an error code, without handing internal details to the sandbox
         shareResult = { throw IllegalStateException("/data/user/0/secret path") }
         val failed = handle(req("share", buildJsonObject { put("path", "/workspace/a") }))
         assertEquals("share_failed", failed.s("error"))

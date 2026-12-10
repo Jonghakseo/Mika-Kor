@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.calls.CallAudioConflicts.Vendor
@@ -24,11 +25,11 @@ class CallAudioConflictsTest {
 
     @Test
     fun oneWayCallsAreFlaggedWhicheverDirectionIsMissing() {
-        // 音频桥中途断了
+        // The audio bridge broke midway
         assertTrue(CallAudioConflicts.oneWay(record(failed = true)))
-        // Mika 说了话,却一次没听到对方说话
+        // Mika spoke but never once heard the other party speak
         assertTrue(CallAudioConflicts.oneWay(record(report(speech = 0L, received = 4_000L, pipe = 4_000L, device = 4_000L))))
-        // Mika 的声音写出去了,电话一个字节没收
+        // Mika's voice was written out, but the call received not a single byte
         assertTrue(CallAudioConflicts.oneWay(record(report(speech = 2L, received = 4_000L, pipe = 4_000L, device = 0L))))
     }
 

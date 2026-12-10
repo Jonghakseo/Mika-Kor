@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.selfcheck
 
 import com.wangzan101.mika.core.selfcheck.Advice
@@ -5,7 +6,7 @@ import com.wangzan101.mika.core.selfcheck.CheckStatus
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 主屏不受打扰:虚拟屏没有自己的焦点时,主屏被动到是已知的系统限制,报部分支持而不是失败(#393、#80)。 */
+/** Main screen undisturbed: when the virtual display has no focus of its own, the main screen being affected is a known system limitation, reported as partial support rather than failure (#393, #80). */
 class MainScreenOutcomeTest {
     @Test fun unchangedMainScreenPasses() {
         val outcome = MainScreenOutcome.of(emptyList(), focusShared = true, who = "Mika")

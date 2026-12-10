@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice
 
 import android.speech.SpeechRecognizer
@@ -9,7 +10,7 @@ class RestartsTest {
     fun normalRestartIsImmediate() {
         val r = Restarts()
         assertEquals(Restarts.Decision.Restart(0), r.onEmpty(0))
-        // 隔得够久的空段(没开口超时)不算连着
+        // Empty segments far enough apart (no-speech timeout) do not count as consecutive
         assertEquals(Restarts.Decision.Restart(0), r.onEmpty(6_000))
         assertEquals(Restarts.Decision.Restart(0), r.onEmpty(12_000))
         assertEquals(Restarts.Decision.Restart(0), r.onEmpty(18_000))
@@ -44,7 +45,7 @@ class RestartsTest {
         val client = SpeechRecognizer.ERROR_CLIENT
         assertEquals(SystemSpeech.Outcome.Retry, SystemSpeech.afterError(no, holding = true, heard = false))
         assertEquals(SystemSpeech.Outcome.Finish, SystemSpeech.afterError(no, holding = false, heard = false))
-        // 松开后有的服务报 CLIENT:什么都没听到就是没听清,不是麦克风坏了
+        // After release some services report CLIENT: hearing nothing means not caught, not a broken microphone
         assertEquals(SystemSpeech.Outcome.Finish, SystemSpeech.afterError(client, holding = false, heard = false))
         assertEquals(SystemSpeech.Outcome.Fail(SpeechFailure.Unavailable(SpeechEngineSpec.Why.SystemFailed)), SystemSpeech.afterError(client, holding = true, heard = false))
         assertEquals(SystemSpeech.Outcome.Finish, SystemSpeech.afterError(SpeechRecognizer.ERROR_NETWORK, holding = true, heard = true))

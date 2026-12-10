@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.workspace
 
 import kotlinx.coroutines.Dispatchers
@@ -11,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.atomic.AtomicInteger
 
-/** 长驻进程的租约:平时和 shared 一样挡住独占的,独占的一来就收回,不会被挡住。 */
+/** Lease for long-running processes: normally blocks exclusive access just like shared, but is revoked as soon as an exclusive one arrives, so it never blocks it. */
 class SandboxTreeLeaseTest {
     @Test fun exclusiveRevokesLeaseInsteadOfWaiting() = runBlocking {
         val tree = SandboxTree()
@@ -21,7 +22,7 @@ class SandboxTreeLeaseTest {
         assertEquals(42, r)
         assertEquals(1, stopped.get())
         assertTrue(lease.revoked)
-        lease.close() // 收回后持有者照常关,不出错
+        lease.close() // After revocation the holder closes it as usual, without errors
         assertEquals(1, stopped.get())
     }
 
@@ -35,7 +36,7 @@ class SandboxTreeLeaseTest {
         assertFalse(lease.revoked)
     }
 
-    /** 独占期间要的租约排在它后面,拿到时没被收回过。 */
+    /** A lease requested during exclusive access queues behind it and has not been revoked when obtained. */
     @Test fun leaseRequestedDuringExclusiveWaitsAndIsFresh() = runBlocking {
         val tree = SandboxTree()
         val stopped = AtomicInteger()
@@ -54,7 +55,7 @@ class SandboxTreeLeaseTest {
         lease.close()
     }
 
-    /** 普通的 shared 仍然挡住独占的;租约不改它。 */
+    /** Plain shared still blocks exclusive; leases do not change that. */
     @Test fun plainSharedStillBlocksExclusive() = runBlocking {
         val tree = SandboxTree()
         val inside = kotlinx.coroutines.CompletableDeferred<Unit>()

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.proactive
 
 import org.junit.Assert.assertEquals
@@ -20,7 +21,7 @@ class NoticeDedupTest {
     @Test fun messagingUpdatesCountOnlyNewerMessages() {
         val d = NoticeDedup()
         assertTrue(d.accept(rec("chat", 10, 5, 8)))
-        // 重新发出(发出时间变了)但没有新消息:不算新
+        // Posted again (the post time changed) but with no new message: not new
         assertFalse(d.accept(rec("chat", 11, 5, 8)))
         assertTrue(d.accept(rec("chat", 12, 5, 8, 9)))
         assertFalse(d.accept(rec("chat", 13, 8, 9)))
@@ -29,8 +30,8 @@ class NoticeDedupTest {
     @Test fun boundedLeastRecentlyUsed() {
         val d = NoticeDedup(capacity = 3)
         d.accept(rec("a", 1)); d.accept(rec("b", 1)); d.accept(rec("c", 1))
-        assertFalse(d.accept(rec("a", 1))) // 用过一次,a 变成最近的
-        d.accept(rec("d", 1)) // 挤掉最久没用的 b
+        assertFalse(d.accept(rec("a", 1))) // Used once, a becomes the most recent
+        d.accept(rec("d", 1)) // Pushes out b, the least recently used
         assertEquals(3, d.size())
         assertTrue(d.accept(rec("b", 1)))
     }
@@ -50,13 +51,13 @@ class NoticeDedupTest {
     @Test fun garbageDecodesToEmpty() {
         for (s in listOf(
             null, "", "not json", "[[1]]", "{\"a\":1}", "[[\"k\",\"x\",1]]",
-            "{\"v\":2,\"seen\":[[\"k\",1,1]]}", // id 不像 id
-            "{\"v\":2,\"seen\":[[1234567890123456,1,1]]}", // id 不是字符串
+            "{\"v\":2,\"seen\":[[\"k\",1,1]]}", // The id doesn't look like an id
+            "{\"v\":2,\"seen\":[[1234567890123456,1,1]]}", // The id is not a string
             "{\"v\":3,\"seen\":[]}",
         )) assertEquals(s, 0, NoticeDedup.decode(s).size())
     }
 
-    // 存下来的东西里没有原始的键,连一小段都没有
+    // What is saved contains no raw key, not even a short piece of one
     @Test fun encodedFormHasNoRawKey() {
         val keys = listOf("0|com.tencent.mm|1|wxid_abcdefg12345@chatroom|10123", "0|p|7|secret-tag|0")
         val d = NoticeDedup()
@@ -67,11 +68,11 @@ class NoticeDedupTest {
         assertTrue(NoticeDedup.idOf(keys[0]).all { it in "0123456789abcdef" })
         assertEquals(NoticeDedup.idOf(keys[0]), NoticeDedup.idOf(keys[0]))
         assertFalse(NoticeDedup.idOf(keys[0]) == NoticeDedup.idOf(keys[1]))
-        // SHA-256("abc") 的前 16 位
+        // The first 16 hex digits of SHA-256("abc")
         assertEquals("ba7816bf8f01cfea", NoticeDedup.idOf("abc"))
     }
 
-    // 旧格式(直接记原始键,v1)读到就当空的,不会被当成新格式再原样写回去
+    // The old format (raw keys recorded directly, v1) reads as empty, and is not taken for the new format and written back as is
     @Test fun oldFormatDecodesToEmpty() {
         val v1 = "[[\"0|com.tencent.mm|1|wxid_abc@chatroom|10\",1700000000000,-9223372036854775808],[\"0123456789abcdef\",1,1]]"
         val back = NoticeDedup.decode(v1)
@@ -88,22 +89,22 @@ class NoticeDedupTest {
         assertTrue(back.accept(rec("k1", 1)))
     }
 
-    // ---- 消息的时间是 App 填的,不能全信 ----
+    // ---- Message times are filled in by the app and can't be fully trusted ----
 
     private fun chat(at: Long, vararg messages: Pair<String, Long>) = NoticeRecord("chat", "com.chat", at, "t", "x",
         messages = messages.map { (text, time) -> NoticeMessage("a", text, time) }, conversation = true)
 
-    // 填到将来的时间:不能记成水位,不然之后真的新消息永远比它旧
+    // A time set in the future: must not be recorded as the watermark, or later genuinely new messages would always be older than it
     @Test fun aFutureMessageTimeDoesNotHideLaterMessages() {
         val d = NoticeDedup()
         assertTrue(d.accept(chat(100, "first" to 9_999_999)))
         assertTrue(d.accept(chat(200, "first" to 9_999_999, "second" to 150)))
         assertFalse(d.accept(chat(300, "first" to 9_999_999, "second" to 150)))
-        // 水位里没有那个将来的时间
+        // The watermark doesn't contain that future time
         assertFalse("9999999" in d.encode())
     }
 
-    // 都填 0、几条挤在同一毫秒:新消息照样算新;原样重发的(发出时间变了)不算
+    // All set to 0, or several crammed into the same millisecond: new messages still count as new; a verbatim repost (the post time changed) doesn't
     @Test fun zeroAndSameMillisecondTimesStillShowNewMessages() {
         val zero = NoticeDedup()
         assertTrue(zero.accept(chat(100, "one" to 0)))
@@ -114,11 +115,11 @@ class NoticeDedupTest {
         assertTrue(same.accept(chat(100, "one" to 50)))
         assertTrue(same.accept(chat(110, "one" to 50, "two" to 50)))
         assertFalse(same.accept(chat(120, "one" to 50, "two" to 50)))
-        // App 把最旧的一条挤出了列表:没有新消息,不算新
+        // The app pushed the oldest message out of the list: no new message, not new
         assertFalse(same.accept(chat(130, "two" to 50)))
     }
 
-    // 哪几条是这回才见到的(给归纳用):第一次是全部,之后只有新的;不是会话样式的没有
+    // Which messages are seen for the first time this time (for the digest): all of them the first time, afterwards only new ones; none for non-conversation-style notifications
     @Test fun admitSaysWhichMessagesAreNew() {
         val d = NoticeDedup()
         assertEquals(listOf("one", "two"), d.admit(chat(100, "one" to 10, "two" to 20))!!.newMessages.map { it.text })
@@ -127,28 +128,28 @@ class NoticeDedupTest {
         assertEquals(emptyList<NoticeMessage>(), d.admit(rec("plain", 1))!!.newMessages)
     }
 
-    // 进程重启后(指纹没了)头一回只能看时间:时间信得过的照常;原样重发的不算新
+    // After a process restart (fingerprints gone) the first sighting can only go by time: messages with trustworthy times are handled as usual; a verbatim repost doesn't count as new
     @Test fun afterARestartTimesDecideTheFirstSighting() {
         val before = NoticeDedup()
         before.accept(chat(100, "one" to 10, "two" to 20))
         val saved = before.encode()
         val repost = NoticeDedup.decode(saved)
         assertFalse(repost.accept(chat(300, "one" to 10, "two" to 20)))
-        // 那一回之后又有得比了
+        // After that time there is something to compare again
         assertTrue(repost.accept(chat(310, "one" to 10, "two" to 20, "three" to 0)))
         val newer = NoticeDedup.decode(saved)
         assertEquals(listOf("three"), newer.admit(chat(300, "two" to 20, "three" to 250))!!.newMessages.map { it.text })
-        // 发消息的服务器的钟比手机快一点(消息的时间比通知的发出时间晚一秒):照样信,照样算新
+        // The sending server's clock is a bit ahead of the phone (the message time is a second later than the notification's post time): still trusted, still counts as new
         val skewed = NoticeDedup.decode(saved)
         assertEquals(listOf("three"), skewed.admit(chat(300, "two" to 20, "three" to 1_300))!!.newMessages.map { it.text })
         assertFalse(skewed.accept(chat(310, "two" to 20, "three" to 1_300)))
-        // 头一回时间又信不过的:算见过(没法知道),下一回起照常
+        // When the times can't be trusted on the first time either: counted as seen (no way to know), as usual from the next time on
         val blind = NoticeDedup.decode(saved)
         assertFalse(blind.accept(chat(300, "two" to 20, "three" to 0)))
         assertTrue(blind.accept(chat(310, "two" to 20, "three" to 0, "four" to 0)))
     }
 
-    // 存着的水位比通知的发出时间还晚(被 App 填的将来时间弄坏的):不可能是真的,当没有
+    // The saved watermark is later than the notification's post time (corrupted by a future time the app filled in): can't be real, treated as absent
     @Test fun aSavedWatermarkFromTheFutureIsIgnored() {
         val id = NoticeDedup.idOf("chat")
         val poisoned = NoticeDedup.decode("""{"v":2,"seen":[["$id",100,9999999]]}""")
@@ -158,7 +159,7 @@ class NoticeDedupTest {
         assertFalse("9999999" in poisoned.encode())
     }
 
-    // 中间来了一回不带消息的(都是空的):上回消息的指纹还留着,下回带了照样比内容
+    // A sighting in between without messages (all empty): the fingerprints of the previous messages are kept, and the next time with messages still compares content
     @Test fun aSightingWithoutMessagesKeepsWhatWasSeen() {
         val d = NoticeDedup()
         assertTrue(d.accept(chat(100, "one" to 0)))
@@ -167,7 +168,7 @@ class NoticeDedupTest {
         assertTrue(d.accept(chat(130, "one" to 0, "two" to 0)))
     }
 
-    // 存下来的还是原来的样子:键的 id、发出时间、最新消息时间;没有内容的指纹
+    // What is saved looks as before: key id, post time, latest message time; no content fingerprints
     @Test fun encodedFormIsUnchanged() {
         val d = NoticeDedup()
         d.accept(chat(100, "one" to 10, "two" to 20))

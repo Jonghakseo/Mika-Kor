@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.miniapp.PageValues
@@ -5,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
-/** 前台派活时附的补充说明随开始任务的请求交给服务;不附就不带这一项。 */
+/** The extra notes the front desk attaches when dispatching go to the service with the start-task request; without them this field is left out. */
 class TaskServiceBriefTest {
     @Test fun startCarriesBrief() {
         val extras = TaskService.startExtras("订明早的票", conversationId = "c1", messageId = null, brief = "x").toMap()
@@ -18,7 +19,7 @@ class TaskServiceBriefTest {
         assertFalse(TaskService.EXTRA_CONVERSATION in plain)
     }
 
-    /** 只有小应用页面派的活带着页面值的标记进任务;别处进来的字(粘贴、分享、前台转来的)碰巧带着也去掉,不会被当成页面值。 */
+    /** Only work dispatched from a mini app page brings page value marks into the task; text from elsewhere (pasted, shared, forwarded by the front desk) that happens to carry them has them removed and is not treated as page values. */
     @Test fun onlyPageAsksCarryPageValueMarks() {
         val asked = "查 " + PageValues.mark("牛奶")
         assertEquals("查 牛奶", TaskService.startExtras(asked, "c1", null, brief = asked).toMap()[TaskService.EXTRA_GOAL])

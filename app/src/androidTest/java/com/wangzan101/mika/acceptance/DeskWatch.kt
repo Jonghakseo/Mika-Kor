@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.acceptance
 
 import com.wangzan101.mika.chat.ui.ChatUi
@@ -11,12 +12,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * 真机验收时在旁边看聊天页的前台(只读,不改动):每一轮前台(用户发的一句,或前台说的一句汇报)什么时候出现、
- * 第一个字什么时候出来、什么时候派出第一件任务、什么时候说完,说了什么、派了哪些、顶上的工具小标签;
- * 任务板(卡片和「在办」条看的那份)每变一次记一行。时刻都是 [clock] 的毫秒。
+ * During device acceptance, watches the front desk on the chat page from the side (read-only, changes nothing): for each front-desk turn (a line the user sent, or a report the front desk spoke), when it appears,
+ * when the first word comes out, when the first task is dispatched, when it finishes, what was said, what was dispatched, the small tool labels at the top;
+ * each change of the task board (the one the cards and the "On it" bar show) is logged as one line. Times are [clock] milliseconds.
  */
 internal class DeskWatch(private val ui: StateFlow<ChatUi>, private val note: (String) -> Unit, private val clock: () -> Long) {
-    /** 前台的一轮:[goal] 为空的是前台说的汇报。 */
+    /** One front-desk turn: one with an empty [goal] is a report spoken by the front desk. */
     class Turn(val runId: String, val goal: String, val seenAt: Long) {
         @Volatile var firstWordAt: Long? = null
         @Volatile var firstTaskAt: Long? = null
@@ -47,13 +48,13 @@ internal class DeskWatch(private val ui: StateFlow<ChatUi>, private val note: (S
         job?.cancel()
     }
 
-    /** 此刻记下的各轮,按出现先后。 */
+    /** The turns recorded so far, in order of appearance. */
     fun turns(): List<Turn> = synchronized(turns) { turns.values.toList() }
 
-    /** 此刻的任务板。 */
+    /** The task board at this moment. */
     fun board(): List<DeskTaskView> = synchronized(turns) { board }
 
-    /** 在 [after] 之后出现的、用户说 [text] 的那一轮。 */
+    /** The turn, appearing after [after], in which the user says [text]. */
     fun turnFor(text: String, after: Set<String>): Turn? = turns().firstOrNull { it.runId !in after && it.goal == text }
 
     private fun observe(state: ChatUi) = synchronized(turns) {

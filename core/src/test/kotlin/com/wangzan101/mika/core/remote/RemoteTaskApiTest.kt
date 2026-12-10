@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.remote
 
 import com.wangzan101.mika.core.agent.TaskState
@@ -199,7 +200,7 @@ class RemoteTaskApiTest {
         try {
             assertEquals(200, export("t1").status)
             assertEquals(200, export(runId).status)
-            // 换了网络令牌:旧令牌进不来,新令牌照样看得到原来的任务
+            // Network token changed: the old token can't get in, the new token still sees the earlier tasks
             token = "two"
             assertEquals(200, export("t1").status)
             assertEquals(200, export(runId).status)

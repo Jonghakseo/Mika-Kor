@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.R
@@ -63,7 +64,7 @@ class CallMsgTest {
             assertEquals("Line busy · call ended", known.resultDisplay())
             assertEquals("一句没有码的旧原话", unknown.resultDisplay())
         }
-        // 每个不带参数的码,它的中文原文都能认回这个码(旧记录只存了中文)
+        // For every code without parameters, its original Chinese text maps back to that code (old records stored only the Chinese)
         CallMsg.entries.filter { '%' !in it.zh }.forEach {
             assertEquals(it.zh, CallText.legacy(it.zh).code?.zh)
         }

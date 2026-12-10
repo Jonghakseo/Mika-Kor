@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import com.wangzan101.mika.core.miniapp.MiniAppSamples.LEDGER_JSON
@@ -13,7 +14,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.time.ZoneOffset
 
-/** 表结构差异：哪些变化自动迁移、哪些要先问用户（带行数），迁移在一个事务里、失败不留半截。 */
+/** Schema diff: which changes migrate automatically, which ask the user first (with row counts); the migration runs in one transaction and leaves nothing half-done on failure. */
 class SchemaDiffTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -22,7 +23,7 @@ class SchemaDiffTest {
 
     private fun open(): SqlDb = JdbcOpener.open(tmp.root.resolve("app.db"), false).also { SchemaSql.init(it, ledger) }
 
-    /** 账本的 entries 表改成 [f] 改过的列。 */
+    /** The ledger's entries table with its columns changed by [f]. */
     private fun ledgerWith(f: (MutableMap<String, ColumnDecl>) -> Unit): MiniAppManifest {
         val cols = LinkedHashMap(entries.columns).also(f)
         return ledger.copy(tables = ledger.tables + ("entries" to TableDecl(cols)))
@@ -58,7 +59,7 @@ class SchemaDiffTest {
         assertEquals("2", db.schemaVersion())
     }
 
-    /** 新加的列给旧行补上声明的常量缺省值；"now"、"today" 这种随时间变的不补（不编造旧行的时间）。 */
+    /** New columns backfill old rows with the declared constant default; time-dependent ones such as "now" and "today" are not backfilled (no inventing times for old rows). */
     @Test fun addedColumnsBackfillConstantDefaults() = open().use { db ->
         db.add(3500, "吃饭", null)
         val next = ledgerWith {
@@ -70,7 +71,7 @@ class SchemaDiffTest {
         assertEquals(listOf(listOf<Any?>(0L, null, null)), db.query("SELECT paid, seen, day FROM entries").rows)
     }
 
-    /** 时间列也认 "today"（今天 0 点）：旧行同样不补，不能按 0 毫秒算成 1970 年那天。加列和重建两条路一样。 */
+    /** Time columns accept "today" too (midnight today): old rows aren't backfilled either, and must not become that day in 1970 by counting as 0 ms. Same on the add-column and rebuild paths. */
     @Test fun timeTodayDefaultIsNotBackfilled() = open().use { db ->
         db.add(3500, "吃饭", "午饭")
         val start = ColumnDecl(ColType.time, default = JsonPrimitive("today"))
@@ -107,7 +108,7 @@ class SchemaDiffTest {
         assertEquals(listOf<SchemaStep>(Rebuild("entries", next.tables.getValue("entries"), mapOf("note" to "memo"), emptyList())), plan.steps)
 
         SchemaDiff.apply(db, plan)
-        // 内部列原样保留：变化记录靠 _id 撤销
+        // Internal columns kept as is: change records undo by _id
         assertEquals(
             listOf(
                 listOf<Any?>(1L, 5_000L, 5_001L, 5_002L, "user", 3500L, "午饭"),
@@ -117,7 +118,7 @@ class SchemaDiffTest {
         )
     }
 
-    /** 两列互换名字也按 renames 拷，不会因为旧名在新表里还在就当成同一列。 */
+    /** Two columns swapping names are also copied by renames, not treated as the same column just because the old name still exists in the new table. */
     @Test fun swappedNamesFollowRenames() = open().use { db ->
         db.add(3500, "吃饭", "午饭")
         val next = ledgerWith { it["category"] = ColumnDecl(ColType.text); it["note"] = entries.columns.getValue("category") }
@@ -148,7 +149,7 @@ class SchemaDiffTest {
         assertEquals(listOf(Destructive("entries.category values -购物", 2)), plan.destructive)
     }
 
-    /** 放宽约束、加枚举值、改缺省值：库里什么都不用动。 */
+    /** Loosening constraints, adding enum values, changing defaults: nothing in the database needs to change. */
     @Test fun looseningNeedsNoSteps() = open().use { db ->
         val strict = ledgerWith { it["note"] = ColumnDecl(ColType.text, required = true) }
         val next = ledgerWith {
@@ -182,7 +183,7 @@ class SchemaDiffTest {
         assertEquals(listOf("_mika_log", "_mika_meta", "budgets"), db.tables())
     }
 
-    /** 重建后新行的 _id 接着旧的序号走，不会用回删掉的行的 id（撤销删除时要按原 id 插回去）。 */
+    /** After a rebuild, new rows' _id continue the old sequence and never reuse ids of deleted rows (undoing a delete inserts rows back with their original ids). */
     @Test fun rebuildKeepsIdSequence() = open().use { db ->
         repeat(3) { db.add(100, "其他", null) }
         db.exec("DELETE FROM entries WHERE _id = 3")
@@ -191,7 +192,7 @@ class SchemaDiffTest {
         assertEquals(listOf(1L, 2L, 4L), db.query("SELECT _id FROM entries ORDER BY _id").rows.map { it.single() })
     }
 
-    /** 回退到子集结构后多出的列还留在库里；再加回同名列时改为重建，旧数据回来，不会因列已存在而失败。 */
+    /** After rolling back to a subset schema, the extra columns remain in the database; adding a same-name column back switches to a rebuild, the old data returns, and it doesn't fail because the column already exists. */
     @Test fun readdingLeftoverColumnKeepsItsData() = open().use { db ->
         db.add(3500, "吃饭", "午饭")
         val withoutNote = ledgerWith { it.remove("note") }
@@ -201,7 +202,7 @@ class SchemaDiffTest {
         assertEquals(listOf(listOf<Any?>("午饭")), db.query("SELECT note FROM entries").rows)
     }
 
-    /** 回退后留在库里的隐藏列，之后因为别的原因重建这张表时也照样留着（设计稿 §11.4：多出的列保留不显示）。 */
+    /** Hidden columns left in the database after a rollback are also kept when the table is later rebuilt for another reason (design doc §11.4: extra columns are kept but not shown). */
     @Test fun rebuildKeepsLeftoverColumns() = open().use { db ->
         db.add(3500, "吃饭", "午饭")
         val withoutNote = ledgerWith { it.remove("note") }
@@ -216,7 +217,7 @@ class SchemaDiffTest {
         assertEquals(listOf(listOf<Any?>(3500L, "午饭")), db.query("SELECT amount, note FROM entries").rows)
     }
 
-    /** 改名改到一个原本就有的列上，那一列原来的值会被盖掉：记成删列，要先问用户。 */
+    /** Renaming onto a column that already exists overwrites that column's values: recorded as a column drop, and the user must be asked first. */
     @Test fun renameOntoExistingColumnIsDestructive() = open().use { db ->
         val withMemo = ledgerWith { it["memo"] = ColumnDecl(ColType.text) }
         SchemaDiff.apply(db, SchemaDiff.plan(ledger, withMemo, emptyList(), db))
@@ -231,12 +232,12 @@ class SchemaDiffTest {
         assertEquals(listOf(listOf<Any?>("笔记"), listOf<Any?>(null)), db.query("SELECT memo FROM entries ORDER BY _id").rows)
     }
 
-    /** 隐藏列被改名占了名字也会丢，同样要记下来。 */
+    /** A hidden column whose name is taken by a rename is also lost, and is recorded the same way. */
     @Test fun renameOntoLeftoverColumnIsDestructive() = open().use { db ->
         val withMemo = ledgerWith { it["memo"] = ColumnDecl(ColType.text) }
         SchemaDiff.apply(db, SchemaDiff.plan(ledger, withMemo, emptyList(), db))
         db.exec("INSERT INTO entries (amount, note, memo) VALUES (100, '笔记', '备忘')")
-        // 回退到没有 memo 的账本：库里 memo 列还在
+        // Roll back to a ledger without memo: the memo column is still in the database
         val next = ledgerWith { it.remove("note"); it["memo"] = ColumnDecl(ColType.text) }
         val plan = SchemaDiff.plan(ledger, next, listOf(Rename("entries", "note", "memo")), db)
         assertEquals(listOf(Destructive("entries.memo", 1)), plan.destructive)
@@ -263,7 +264,7 @@ class SchemaDiffTest {
         assertEquals("1", real.schemaVersion())
     }
 
-    /** 一次迁移里前面的步骤已经做了、后面的缺省值不合法：整次回滚，前面加的列和表也不留。 */
+    /** Earlier steps of one migration already done, a later default invalid: the whole thing rolls back, and the columns and tables added earlier don't remain either. */
     @Test fun invalidDefaultRollsBackWholePlan() = open().use { db ->
         db.add(3500, "吃饭", "午饭")
         val before = db.tableInfo("entries")

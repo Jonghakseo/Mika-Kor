@@ -1,9 +1,10 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 「问这一页」继续聊时顶上那句里的对话名([pageAskTitle])。 */
+/** The conversation name ([pageAskTitle]) in the line at the top when continuing an "Ask about this page" chat. */
 class PageAskTitleTest {
     @Test fun shortTitlesStayAsTheyAre() {
         assertEquals("这一页讲了什么", pageAskTitle("这一页讲了什么"))
@@ -15,10 +16,10 @@ class PageAskTitleTest {
         assertEquals("字".repeat(16), pageAskTitle("字".repeat(20)))
     }
 
-    // emoji 占两个单元:切点落在它中间时不留半个(界面上是半个字符),退一格
+    // An emoji takes two units: when the cut falls in its middle, do not keep half of it (half a character in the UI); step back one
     @Test fun aTitleIsNotCutInsideAnEmoji() {
         assertEquals("字".repeat(15), pageAskTitle("字".repeat(15) + "🎉后面还有"))
-        // emoji 完整落在上限里时照常留着
+        // When the emoji falls entirely within the limit it is kept as usual
         assertEquals("字".repeat(14) + "🎉", pageAskTitle("字".repeat(14) + "🎉后面还有"))
     }
 }

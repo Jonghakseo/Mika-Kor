@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import java.lang.reflect.InvocationTargetException
@@ -8,10 +9,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 按键注入的路由：解析到虚拟屏顶部任务的 uid 时走定向注入(直接投给那个窗口，不受全局输入焦点影响，
- * 否则返回键会被投到主屏焦点、虚拟屏上的 App 收不到)；解析不到时退回非定向注入。
+ * Key injection routing: when the uid of the top task on the virtual display resolves, use targeted injection (delivered straight to that window, unaffected by global input focus;
+ * otherwise the back key goes to the main screen's focus and the app on the virtual display never gets it); when it does not resolve, fall back to untargeted injection.
  *
- * 修的是「back 在虚拟屏上不生效」：injectKey 之前从不解析目标 uid，一直走非定向注入。
+ * This fixes "back does not work on the virtual display": injectKey never resolved the target uid before and always used untargeted injection.
  */
 class KeyInjectionRouteTest {
     @Test fun resolvesUidOnAndroid13Plus() {
@@ -30,7 +31,7 @@ class KeyInjectionRouteTest {
         assertNull(ShellService.resolveTargetUid(sdkInt = 33, packageName = "com.foo", userId = 0) { _, _ -> -1 })
     }
 
-    /** 缺 INJECT_EVENTS 时系统抛 SecurityException,反射调用会包一层(#1107);别的失败不算被拒。 */
+    /** Without INJECT_EVENTS the system throws SecurityException, which the reflective call wraps (#1107); other failures do not count as a denial. */
     @Test fun permissionDenialIsRecognisedThroughReflectionWrapping() {
         val denied = SecurityException("Injecting input events requires the caller to have the INJECT_EVENTS permission.")
         assertTrue(ShellService.deniedByPermission(InvocationTargetException(denied)))

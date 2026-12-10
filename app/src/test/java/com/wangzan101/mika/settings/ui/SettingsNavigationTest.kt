@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import org.junit.Assert.assertEquals
@@ -5,8 +6,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 设置子页的上一层:顶栏返回按钮和系统返回键共用 [parent] 这一张表。
- * 以前两处各写一套,插件、清单和工作流在返回时跳过了上一层,直接回到设置首页。
+ * The parent of each settings subpage: the top bar back button and the system back key share the single [parent] table.
+ * Each used to have its own version, and plugins, checklists and workflows skipped the parent on back, going straight to the settings home.
  */
 class SettingsNavigationTest {
     @Test
@@ -39,7 +40,7 @@ class SettingsNavigationTest {
         assertEquals(SettingsPage.Developer, SettingsPage.RunStats.parent())
     }
 
-    /** 每一页都能顺着上一层回到设置首页,没有环,也不会卡在中间。 */
+    /** Every page reaches the settings home by following parents, with no cycles and no getting stuck midway. */
     @Test
     fun everyPageReachesHomeWithoutCycles() {
         for (page in SettingsPage.entries) {

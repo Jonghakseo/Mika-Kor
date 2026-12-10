@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.skills
 
 import com.wangzan101.mika.core.agent.GuideRecommender
@@ -11,7 +12,7 @@ import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** 市面上几种常见的技能仓库和写法都能找到、原样读出来;开局索引守预算。 */
+/** Several common skill repositories and writing styles out there can all be found and read as is; the index at the start of a run stays within budget. */
 class SkillCompatTest {
     private fun tree(vararg files: Pair<String, String>) = files.associate { (k, v) -> k to v.toByteArray() }
 
@@ -80,30 +81,30 @@ class SkillCompatTest {
     }
 
     @Test fun focusedFolderWithoutNameUsesFolderName() {
-        // 链接指到技能目录、头部没写 name:名字取这个目录的名字
+        // The link points to a skill directory and the header has no name: the name is taken from that directory's name
         val c = SkillDiscovery.discover(tree("skills/pdf/SKILL.md" to "---\ndescription: d\n---\nbody"), "skills/pdf").single()
         assertEquals(Triple("pdf", "skills/pdf", true), Triple(c.name, c.path, "name_from_path" in c.fixes))
     }
 
     @Test fun nonStandardWritingsAreAdaptedNotRejected() {
-        // 描述里带冒号、名字带大写和空格:宽松读,名字规范化
+        // Description with a colon, name with capitals and spaces: read leniently, name normalized
         val loose = SkillDiscovery.discover(tree("SKILL.md" to "---\nname: My Cool Skill\ndescription: Use when: the user asks for X\n---\nDo it.")).single()
         assertEquals("my-cool-skill", loose.name)
         assertTrue(loose.meta.description.startsWith("Use when"))
         assertTrue("name_normalized" in loose.fixes)
 
-        // 没有头部:名字取文件名,描述从正文来
+        // No header: the name is taken from the file name, the description comes from the body
         val bare = SkillDiscovery.discover(tree("notes/deploy-checklist.md" to "# Deploy\n\nCheck the build first.")).single()
         assertEquals("deploy-checklist", bare.name)
         assertTrue("no_header" in bare.fixes)
         assertTrue(bare.meta.description.isNotBlank())
 
-        // Cursor 规则
+        // Cursor rules
         val rule = SkillDiscovery.discover(tree(".cursor/rules/style.mdc" to "---\ndescription: Code style\nglobs: \"*.kt\"\n---\nUse 4 spaces.")).single()
         assertTrue("cursor_rule" in rule.fixes)
         assertEquals("Code style", rule.meta.description)
 
-        // CRLF、BOM
+        // CRLF, BOM
         val crlf = SkillDiscovery.discover(tree("x/SKILL.md" to "﻿---\r\nname: x\r\ndescription: d\r\n---\r\nbody\r\n")).single()
         assertEquals("x", crlf.name)
         assertTrue("line_endings" in crlf.fixes)
@@ -123,7 +124,7 @@ class SkillCompatTest {
         assertEquals(SkillFetch.GitHubRef("o", "r", "main", "a/SKILL.md"), SkillFetch.github("https://raw.githubusercontent.com/o/r/main/a/SKILL.md"))
         assertEquals(SkillFetch.GitHubRef("o", "r", null, ""), SkillFetch.github("https://github.com/o/r.git"))
         assertEquals(SkillFetch.GitHubRef("o", "r", null, ""), SkillFetch.github("https://github.com/o/r/?tab=readme-ov-file"))
-        // 发布附件按普通链接下载;打包下载按仓库认,带上标签或分支;其他页面、不带 https:// 的照旧按仓库认
+        // Release assets are downloaded as plain links; archive downloads are recognized as the repository, with the tag or branch; other pages, and ones without https://, are recognized as the repository as before
         val downloads = listOf("releases/download/v1/pdf.skill", "releases/latest/download/pdf.skill", "archive/refs/tags/v1.zip", "archive/refs/heads/main.tar.gz", "archive/v2.zip")
         assertEquals(listOf(null, null) + listOf("v1", "main", "v2").map { SkillFetch.GitHubRef("o", "r", it, "") },
             downloads.map { SkillFetch.github("https://github.com/o/r/$it") })
@@ -162,19 +163,19 @@ class SkillCompatTest {
     }
 
     @Test fun dependencyGuessSkipsCodeAndStdlib() {
-        // 行内代码各占一行:「`npm install`」后面紧跟的「`require('docx')`」不能被当成包名;posixpath 是标准库
+        // Each inline code span is on its own line: the "`require('docx')`" right after "`npm install`" must not be taken as a package name; posixpath is in the standard library
         val md = "---\nname: docx\ndescription: d\n---\nDo not run `npm install` first; write the script and `require('docx')` directly. Only if that fails: `npm install docx`.\n"
         val needs = SkillDeps.needs(md, mapOf("scripts/h.py" to "import posixpath\nimport lxml\n".toByteArray()), setOf("/usr/bin/python3"))
         assertTrue("npm:docx" in needs)
         assertFalse(needs.any { "require" in it || "posixpath" in it })
         assertTrue(needs.any { it.startsWith("py:lxml") })
-        // 同一个库从 import 和 pip install 两处来只留一条
+        // The same library coming from both import and pip install keeps only one entry
         val twice = SkillDeps.needs("Run `pip install pdf2image`.", mapOf("a.py" to "import pdf2image\n".toByteArray()), emptySet())
         assertEquals(1, twice.count { it.startsWith("py:pdf2image") })
     }
 
     @Test fun installCommandSkipsOptionArgumentsAndComments() {
-        // -r、-c 的参数和 # 后的注释不算包名;-U 不带参数,后面的包照收
+        // The arguments of -r and -c and comments after # are not package names; -U takes no argument, so the packages after it are kept
         val md = "```\npip install -r requirements.txt\npip install pypdf  # for PDFs\npip install -U -c constraints.txt lxml\nnpm install docx # for Word\n```\n"
         assertEquals(listOf("py:pypdf", "py:lxml", "npm:docx"), SkillDeps.needs(md, emptyMap(), emptySet()))
         val opts = "```\npip install --upgrade-strategy eager --root-user-action ignore -C key=value pypdf\nnpm install --omit dev -w app --tag latest docx\n```\n"
@@ -207,7 +208,7 @@ class SkillCompatTest {
         val text = GuideRecommender.skillLines(skills, 4000)
         assertTrue(text.length <= 4000 + 200)
         assertTrue(text.lines().last().contains("skill_search"))
-        // 预算够时一份不落,描述截到上限
+        // When the budget is enough, none are left out, and descriptions are cut to the limit
         val few = GuideRecommender.skillLines(skills.take(3), 8000)
         assertEquals(3, few.lines().size)
         assertTrue(few.lines().all { it.length < 300 })

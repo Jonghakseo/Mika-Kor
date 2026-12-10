@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import androidx.compose.foundation.layout.Row
@@ -18,7 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 输入框里「＋」旁的模型小标签和换模型面板。 */
+/** The small model label next to "+" in the composer, and the model switch panel. */
 @RunWith(AndroidJUnit4::class)
 class MainModelChipTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()

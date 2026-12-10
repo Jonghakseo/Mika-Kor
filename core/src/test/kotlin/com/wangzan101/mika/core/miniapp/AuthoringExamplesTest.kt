@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import com.wangzan101.mika.core.assembly.toolDispatcher
@@ -28,8 +29,8 @@ import java.time.ZoneOffset
 import kotlin.random.Random
 
 /**
- * 内置技能 miniapp-authoring 的三个例子：每份都是一次新建用的 miniapp_save 完整参数，清单过检查、
- * 界面只用组件库认得的标签、照原样交给 miniapp_save 能建成；技能正文讲到了每个组件和每个例子。
+ * The three examples of the built-in skill miniapp-authoring: each is a complete set of miniapp_save args for one creation; the manifest passes the check,
+ * the UI only uses tags the component library knows, and handed as is to miniapp_save it builds; the skill body covers every component and every example.
  */
 class AuthoringExamplesTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -76,7 +77,7 @@ class AuthoringExamplesTest {
         assertTrue("$name: $urls", urls.all { it.startsWith(lib) })
     }
 
-    /** 查外链的办法本身要认得出各种写法：协议相对的 `//cdn`、别的协议、属性和 CSS 里的地址；相对路径、页内锚点不算。 */
+    /** The way of finding external links must itself recognize every form: protocol-relative `//cdn`, other protocols, addresses in attributes and CSS; relative paths and in-page anchors don't count. */
     @Test fun outsideRefsCatchesEveryForm() {
         val page = """
             <script src="//cdn.jsdelivr.net/npm/chart.js"></script>
@@ -92,7 +93,7 @@ class AuthoringExamplesTest {
         assertTrue(found.toString(), found.none { it == "#top" || it == "img/logo.png" })
     }
 
-    /** 文本里指向别处的地址：带协议的、`//` 开头协议相对的（属性值、CSS url()、脚本里的字符串都算）。 */
+    /** Addresses in the text pointing elsewhere: with a protocol, or protocol-relative starting with `//` (attribute values, CSS url(), strings in scripts all count). */
     private fun outsideRefs(text: String): List<String> {
         val attrs = Regex("""(?:src|href|action)\s*=\s*["']([^"']*)["']""").findAll(text).map { it.groupValues[1].trim() }
         val css = Regex("""url\(\s*["']?([^"')\s]+)""").findAll(text).map { it.groupValues[1] }
@@ -102,8 +103,8 @@ class AuthoringExamplesTest {
     }
 
     /**
-     * 例子原样当作模型发来的 miniapp_save 参数：真的存储和库，只假宿主和试跑。
-     * 建好后界面里每个组件的 query 都当桥上的只读 SQL 跑一遍，不能被拒。
+     * The examples are used as is as miniapp_save args sent by the model: real storage and database, only the host and the probe run are fake.
+     * After building, every component's query in the UI is run as read-only SQL over the bridge, and none may be rejected.
      */
     @Test fun examplesSaveAsNewAppsAndTheirQueriesRun() = runTest {
         val saver = MiniAppSaver(store, { _, _ -> emptyList() }, ZoneOffset.UTC)
@@ -125,8 +126,8 @@ class AuthoringExamplesTest {
     }
 
     /**
-     * 价格盯梢的商品列表按组件库的填法（空值填空串）拼出来每一行都读得通：还没看过价格、没填目标价的商品，
-     * 不能露出「现价  元」「想等到  元」这种空档（模拟器验收时看到过）。
+     * Every row of the price watch's item list, assembled the way the component library fills it (empty values as empty strings), reads well: items whose price hasn't been checked yet or without a target price
+     * must not show gaps like "现价  元" (current price  yuan) or "想等到  元" (waiting for  yuan) (seen during emulator acceptance).
      */
     @Test fun priceWatchListReadsWellBeforeAnyPrice() = runTest {
         val saver = MiniAppSaver(store, { _, _ -> emptyList() }, ZoneOffset.UTC)
@@ -161,7 +162,7 @@ class AuthoringExamplesTest {
     }
 
     @Test fun samplesAreTheExamples() {
-        // 三个样板的清单和界面都照抄技能里的例子，哪个都不能走样
+        // The manifests and UIs of all three samples are taken verbatim from the examples in the skill, and none may drift
         listOf(
             "ledger" to (MiniAppSamples.LEDGER_JSON to MiniAppSamples.LEDGER_HTML),
             "price-watch" to (MiniAppSamples.PRICE_WATCH_JSON to MiniAppSamples.PRICE_WATCH_HTML),

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.channel
 
 import com.wangzan101.mika.core.capability.PromptEnv
@@ -21,7 +22,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** channel_send_owner 工具:供给随端口有无,参数上限拒超,端口结局如实进结果。 */
+/** channel_send_owner tool: offered depending on whether the port exists, arguments over the limit are rejected, the port's outcome goes into the result truthfully. */
 class ChannelOwnerToolTest {
     private class FakePort(var result: ChannelOwnerResult) : ChannelOwnerPort {
         val sent = mutableListOf<String>()
@@ -61,7 +62,7 @@ class ChannelOwnerToolTest {
         assertTrue(tool.logged)
         assertTrue(tool.available(ctx(capability)))
         assertFalse(capability.sections(PromptEnv(offered = setOf("channel_send_owner"), inlineScreen = false)).isEmpty())
-        // 工具不在本任务供给里时守则也不出现
+        // When the tool isn't offered for this task, its rules don't appear either
         assertTrue(capability.sections(PromptEnv(offered = emptySet(), inlineScreen = false)).isEmpty())
     }
 

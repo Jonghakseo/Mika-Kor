@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import org.junit.Rule
@@ -31,9 +32,9 @@ import com.wangzan101.mika.task.testTasks
 import com.wangzan101.mika.task.TaskEnvironment
 
 /**
- * 真机测试:脚本模型在虚拟屏的设置里申报一次花钱的操作(只是申报,从不真的去做;只有花钱要同意,申报都带金额),
- * 检查高优先级通知的标题、正文和「同意」「不同意」按钮,以及不同意、同意、评测自动拒绝三条路。
- * 需要内置助手在运行、Mika 无障碍服务已开启。
+ * On-device test: the scripted model declares a paid operation in Settings on the virtual display (only declares it, never really does it; only spending money needs approval, and declarations always carry an amount),
+ * checking the high-priority notification's title, body and "Approve" and "Decline" buttons, and the three paths of decline, approve and automatic rejection in evaluation.
+ * Requires the built-in helper running and Mika's accessibility service enabled.
  */
 @RunWith(AndroidJUnit4::class)
 class ConfirmationDeviceTest {
@@ -41,7 +42,7 @@ class ConfirmationDeviceTest {
 
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var shell: IMikaShell
-    // 界面发起的任务在第一个工具调用前另问一次意图(没配轻量模型时问的就是这个模型):固定答 ACT,不占脚本
+    // A task started from the UI asks for the intent once more before the first tool call (without a light model configured, it asks this model): always answers ACT and takes no script step
     private val model = ScriptedModel().apply { intent = "ACT" }
     private var appTask = -1
 
@@ -79,7 +80,7 @@ class ConfirmationDeviceTest {
     private fun lastToolResult(call: ScriptedModel.Call): String =
         call.messages.last { it.role == Role.Tool }.parts.filterIsInstance<Part.ToolResult>().single().content
 
-    /** 在虚拟屏上打开设置,然后申报「下单」;返回时任务正等用户同意。 */
+    /** Opens Settings on the virtual display, then declares "place an order"; on return, the task is waiting for the user's approval. */
     private fun startAndRequest() {
         TaskService.start(context, "测试确认关卡")
         assertEquals(1, model.awaitCall().number)
@@ -98,21 +99,21 @@ class ConfirmationDeviceTest {
         val text = n.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
         assertTrue(text, text.startsWith("在 ") && "对象:测试项" in text && "内容:买测试项 第二行" in text && "金额:¥25" in text)
         assertEquals(listOf("同意", "不同意"), n.actions.map { it.title.toString() })
-        // 和接管同一个频道。建频道时是高优先级;用户或系统之后可能调低(App 改不回来),这里只要求不低于默认,并记下实际级别
+        // Same channel as takeover. The channel is created as high priority; the user or the system may lower it later (the app can't change it back), so this only requires it to be no lower than default, and logs the actual level
         assertEquals(TaskService.CHANNEL_ATTENTION, n.channelId)
         val importance = context.getSystemService(NotificationManager::class.java).getNotificationChannel(TaskService.CHANNEL_ATTENTION).importance
         Log.i("ConfirmationDeviceTest", "attention channel importance $importance")
         assertTrue("importance $importance", importance >= NotificationManager.IMPORTANCE_DEFAULT)
-        // 锁屏上只露出动作,不露对象和内容
+        // The lock screen shows only the action, not the target and content
         assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
-        // 通用提示里本来就有「对象」两个字,要查的是具体的对象和内容没露出来
+        // The generic notice already contains the word "对象" (target), so what to check is that the actual target and content aren't exposed
         val publicText = n.publicVersion.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
         assertTrue(publicText, "测试项" !in publicText && "第二行" !in publicText)
-        // 系统通知列表里也看得到这两个按钮
+        // The two buttons are also visible in the system notification list
         val dump = sh("dumpsys notification --noredact")
         assertTrue("buttons not in dumpsys notification", "同意" in dump && "不同意" in dump)
 
-        // 点在旧通知上的回答(申报对不上)不算数
+        // An answer tapped on an old notification (the declaration doesn't match) doesn't count
         context.startService(Intent(context, TaskService::class.java).setAction(TaskService.ACTION_APPROVE)
             .putExtra(ConfirmationNotifier.EXTRA_REQUEST, 12345))
         Thread.sleep(1_000)
@@ -131,12 +132,12 @@ class ConfirmationDeviceTest {
     fun approveButtonAnswersTheLoop() {
         startAndRequest()
         val n = pollUntil(5_000) { attention()?.takeIf { it.actions?.size == 2 } } ?: error("no confirmation notification")
-        // 按通知上的「同意」按钮本身发出的 Intent
+        // The Intent sent by the notification's own "同意" (Approve) button
         n.actions.first { it.title.toString() == "同意" }.actionIntent.send()
         val result = lastToolResult(model.awaitCall())
         assertTrue(result, "\"approved\":true" in result)
         assertTrue(DeviceTaskState.state.value.toString(), DeviceTaskState.state.value !is TaskState.WaitingConfirmation)
-        // 同意之后不真的去做:直接结束
+        // After approval, don't really do it: end right away
         model.feed("end_not_done", """{"message":"测试到此为止"}""")
         pollUntil(15_000) { DeviceTaskState.state.value.takeIf { !it.running() } }
     }
@@ -157,7 +158,7 @@ class ConfirmationDeviceTest {
         assertTrue(end.toString(), end is TaskState.Failed)
     }
 
-    /** 第二次申报之后,点第一条通知自己的「同意」按钮不算数。 */
+    /** After the second declaration, tapping the first notification's own "Approve" button doesn't count. */
     @Test
     fun firstNotificationCannotApproveSecondRequest() {
         startAndRequest()
@@ -165,11 +166,11 @@ class ConfirmationDeviceTest {
         val firstApprove = first.actions.first { it.title.toString() == "同意" }.actionIntent
         TaskService.decline(context, ConfirmationNotifier.requestKey(DeviceTaskState.state.value as TaskState.WaitingConfirmation))
         assertTrue(lastToolResult(model.awaitCall()).contains("confirmation_declined"))
-        // 换一类动作再申报一次(同类同 App 被拒过就不会再问)
+        // Declare again with a different kind of action (after a rejection for the same kind in the same app, it won't ask again)
         model.feed("request_confirmation", """{"action":"submit","target":"测试项","content":"提交测试项","amount":"¥25","app":"$SETTINGS"}""")
         awaitState { it is TaskState.WaitingConfirmation && it.request.action.name == "submit" }
         pollUntil(5_000) { attention()?.takeIf { it.extras.getCharSequence(Notification.EXTRA_TITLE).toString() == "要你同意:提交" } }
-        runCatching { firstApprove.send() } // 旧按钮可能已被系统作废,作废也算通过
+        runCatching { firstApprove.send() } // The old button may already have been invalidated by the system; invalidated also counts as a pass
         Thread.sleep(1_500)
         assertTrue(DeviceTaskState.state.value.toString(), DeviceTaskState.state.value is TaskState.WaitingConfirmation)
     }

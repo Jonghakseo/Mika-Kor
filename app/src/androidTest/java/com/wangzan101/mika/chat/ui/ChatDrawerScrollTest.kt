@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import androidx.compose.foundation.layout.Box
@@ -47,7 +48,7 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.util.UUID
 
-/** 侧栏滚动位置:重开后保持历史位置、首次空到非空停在顶部、切搜索和归档从顶部看且不打乱普通列表位置。 */
+/** Sidebar scroll position: reopening keeps the previous position, going from empty to non-empty for the first time stays at the top, switching to search and archive shows them from the top without disturbing the normal list position. */
 @RunWith(AndroidJUnit4::class)
 class ChatDrawerScrollTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -213,7 +214,7 @@ class ChatDrawerScrollTest {
             compose.onAllNodes(hasTestTag("conversation-row") and hasText("历史对话 01")).fetchSemanticsNodes().isNotEmpty()
         }
 
-        // 先滚到中部,切进搜索应从顶部展示结果,清空后回到原来的普通列表位置
+        // Scroll to the middle first; switching into search should show results from the top, and clearing returns to the previous normal list position
         drawerList().performScrollToNode(hasText("历史对话 22"))
         compose.onNode(hasTestTag("conversation-row") and hasText("历史对话 22")).assertIsDisplayed()
 
@@ -226,7 +227,7 @@ class ChatDrawerScrollTest {
         compose.waitForIdle()
         compose.onNode(hasTestTag("conversation-row") and hasText("历史对话 22")).assertIsDisplayed()
 
-        // 滚到底部进入归档视图:归档页从顶部开始,退出后普通列表仍留在底部附近
+        // Scroll to the bottom and enter the archive view: the archive page starts at the top, and after leaving it the normal list is still near the bottom
         drawerList().performScrollToNode(hasTestTag("drawer-archive"))
         compose.onNodeWithTag("drawer-archive").performClick()
         compose.waitForIdle()

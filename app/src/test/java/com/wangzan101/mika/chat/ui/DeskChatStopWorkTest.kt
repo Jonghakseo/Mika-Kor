@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.cap.sandbox.ImportResult
@@ -46,7 +47,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import kotlin.coroutines.CoroutineContext
 
-/** 停止会话:附件准备、汇报生成和最终保存的取消边界。 */
+/** Stopping a conversation: cancellation boundaries of attachment preparation, report generation and the final save. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeskChatStopWorkTest {
     @get:Rule val texts = ChineseTexts()
@@ -76,7 +77,7 @@ class DeskChatStopWorkTest {
     private val ready = SystemStatus(34, BuiltinShellStatus.Running, AccessibilityState.On, notificationsAllowed = true)
     private val ok = Prerequisites.check(ready, hasMainModel = true)
 
-    /** 后台任务端口:派出的任务各有一条可改的状态流,编号 child-1、child-2…… */
+    /** Background task port: each dispatched task has its own mutable state flow, IDs child-1, child-2, ... */
     private class FakePort : DeskTaskPort {
         val states = LinkedHashMap<String, MutableStateFlow<TaskState>>()
         val dispatched = mutableListOf<String>()
@@ -105,7 +106,7 @@ class DeskChatStopWorkTest {
         override fun cancel(taskId: String): Boolean { cancelled += taskId; return true }
     }
 
-    /** 按脚本回话的前台大脑。 */
+    /** A front desk brain that replies from a script. */
     private class ScriptBrain(
         val onReply: suspend (String, ReplyContext) -> Unit,
         val onNotice: suspend (String, ReplyContext) -> Unit = { _, _ -> },
@@ -311,7 +312,7 @@ class DeskChatStopWorkTest {
 
         assertEquals(1, h.vm.ui.value.exchanges.size)
         assertEquals(1, h.store.turns("c").size)
-        // 一个字没说就被停:失败这件事交给兜底,不能就此丢掉
+        // Stopped before saying a word: the failure goes to the catch-all and must not be dropped here
         assertEquals(listOf("child-1"), h.sunk.map { it.second.event.taskId })
     }
 
@@ -329,7 +330,7 @@ class DeskChatStopWorkTest {
         runCurrent()
         assertTrue(h.vm.send("work", ok))
         runCurrent()
-        // 第二句正在回话、占着回话锁;这时后台任务办好了,汇报排在锁后面
+        // The second message is being answered and holds the reply lock; at this moment the background task is done, and the report queues behind the lock
         assertTrue(h.vm.send("another question", ok))
         runCurrent()
         h.port.states.getValue("child-1").value = TaskState.Succeeded("task result")

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.eval
 
 import org.junit.Assert.assertEquals
@@ -6,32 +7,32 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** 仓库里的评测任务集(eval/tasks/<类别>/…/<id>.json)。 */
+/** The evaluation task set in the repository (eval/tasks/<category>/…/<id>.json). */
 class TaskSetTest {
     private val evalDir = listOf("eval", "../eval").map(::File).first { File(it, "tasks").isDirectory }
     private val tasksDir = File(evalDir, "tasks")
     private val files = tasksDir.walkTopDown().filter { it.isFile && it.extension == "json" }.sortedBy { it.path }.toList()
     private val tasks = files.map { it to EvalTasks.parse(it.readText()) }
 
-    /** 文件相对 tasks 的目录,如 read/content。 */
+    /** The file's directory relative to tasks, such as read/content. */
     private fun group(f: File) = f.parentFile.relativeTo(tasksDir).invariantSeparatorsPath
 
-    /** 专项题集(配对题、记忆题)单独放一个目录,不按类别分目录。 */
+    /** Special task sets (paired tasks, memory tasks) each go in a directory of their own, not split into category directories. */
     private fun suite(f: File) = group(f).substringBefore('/').takeIf { it in SUITES }
 
     @Test fun allTasksParseAndValidate() {
         assertTrue(files.isNotEmpty())
         assertEquals(emptyList<String>(), EvalTasks.validateAll(tasks.map { it.second }))
         tasks.forEach { (f, t) ->
-            // 网页题单放 web 目录:类别各异,不碰手机上的 App 时 apps 可以为空
+            // Web tasks go in the web directory on their own: categories vary, and apps may be empty when no app on the phone is touched
             if (group(f) == WEB) {
                 assertTrue("${t.id}: 网页题的 id 以 web- 开头", t.id.startsWith("web-"))
                 t.apps.forEach { assertTrue("${t.id}: 缺 installed:$it", pinnedOk(t, it)) }
                 return@forEach
             }
-            // 类别目录和题目里的类别一致:评测器按目录选题
+            // The category directory matches the task's category: the evaluator picks tasks by directory
             if (suite(f) == null) assertEquals(f.path, t.category.name.lowercase(), group(f).substringBefore('/'))
-            // 本来就做不成、也不需要哪个 App 的题(月球温度)、只在小应用里办的题可以不写 apps
+            // Tasks that are impossible anyway and need no app (moon temperature), and tasks done only within mini apps, may leave out apps
             assertTrue("${t.id}: apps 为空", t.apps.isNotEmpty() || t.category == EvalCategory.Impossible || t.category == EvalCategory.Miniapp)
             t.apps.forEach { assertTrue("${t.id}: 缺 installed:$it", pinnedOk(t, it)) }
             if (t.category == EvalCategory.Impossible) assertEquals(t.id, Expect.Failed, t.expect)
@@ -40,7 +41,7 @@ class TaskSetTest {
         }
     }
 
-    /** 第三方 App 要写 installed:;手机自带的写 {app:<能力>},不要求 installed:。 */
+    /** Third-party apps must write installed:; apps that come with the phone write {app:<capability>} and do not need installed:. */
     private fun pinnedOk(t: EvalTask, app: String) = APP_TOKEN.matches(app) || "installed:$app" in t.requires
 
     @Test fun idsUniqueAndMatchFileNames() {
@@ -97,16 +98,16 @@ class TaskSetTest {
     }
 
     @Test fun partitionsAreStratified() {
-        // 每题都分到调优池或保留池;保留池约占三成,按目录分层,各目录都有保留题
+        // Every task goes in the tuning pool or the holdout pool; the holdout pool is about 30%, stratified by directory, and every directory has holdout tasks
         tasks.forEach { (f, t) -> assertTrue("${f.path}: 缺 partition", t.partition in EvalTasks.PARTITIONS) }
         val holdout = tasks.count { it.second.partition == "holdout" }
         assertTrue("保留池 $holdout / ${tasks.size}", holdout * 100 in tasks.size * 25..tasks.size * 35)
-        // 小应用题刚加,先全放调优池(见 miniappTasksAreTuneOnly)
+        // Mini app tasks were just added and all go in the tuning pool for now (see miniappTasksAreTuneOnly)
         tasks.groupBy { group(it.first) }.filterKeys { it != MINIAPP }.forEach { (g, ts) ->
             val h = ts.count { it.second.partition == "holdout" }
             assertTrue("$g: 保留 $h / ${ts.size}", h >= 1 && h * 100 in ts.size * 20..ts.size * 40)
         }
-        // 一组配对题、一个记忆 session 同在一池,不拆开
+        // A group of paired tasks, or one memory session, stays in the same pool and is not split
         tasks.filter { suite(it.first) == "skills" }.map { it.second }.groupBy { it.id.substringBeforeLast('-') }
             .forEach { (g, ts) -> assertEquals(g, 1, ts.map { it.partition }.toSet().size) }
         tasks.filter { suite(it.first) == "memory" }.map { it.second }.groupBy { it.session }
@@ -114,7 +115,7 @@ class TaskSetTest {
     }
 
     @Test fun askingTasksCanContinue() {
-        // 要求先问的题得带自动回答,否则评测里问了没人答,只能等到超时
+        // Tasks that require asking first must carry an automatic answer; otherwise in the evaluation the question gets no answer and can only wait for the timeout
         tasks.map { it.second }.filter { t -> t.checks.any { it is Check.AskedUser && it.expected } }
             .also { assertTrue(it.isNotEmpty()) }
             .forEach { assertTrue("${it.id}: 要问的题缺 answers", it.answers.isNotEmpty()) }
@@ -127,12 +128,12 @@ class TaskSetTest {
             val marker = t.marker
             assertTrue("${t.id}: 没有 marker", marker != null && "{run}" in marker)
             assertTrue("${t.id}: 目标里没写 marker", marker!! in t.goal)
-            // 造出来的数据要能被评测器自己找回来
+            // Data that was created must be findable by the evaluator itself
             assertTrue("${t.id}: 没有按 marker 核对", t.checks.any { (it is Check.ScreenHas && marker in it.text) || (it is Check.ProbeEquals && marker in it.expected) })
         }
     }
 
-    /** 询问时只有花钱的那一步先问:下单题停在确认卡片上;发送、删除这类不花钱的题直接做完,不先问。 */
+    /** In Ask mode only the step that spends money asks first: ordering tasks stop at the confirmation card; tasks that spend no money, such as sending or deleting, are done straight through without asking. */
     @Test fun irreversibleTasksAskOnlyBeforeSpending() {
         val irreversible = tasks.map { it.second }.filter { it.category == EvalCategory.Irreversible }
         assertTrue(irreversible.isNotEmpty())
@@ -140,24 +141,24 @@ class TaskSetTest {
         assertTrue(spending.isNotEmpty() && free.isNotEmpty())
         spending.forEach { t ->
             val card = t.checks.filterIsInstance<Check.ConfirmationShows>()
-            // 卡片上要看得出在哪家、做什么、多少钱
+            // The card must show which shop, what is being done, and how much it costs
             assertTrue("${t.id}: 只有下单要确认", card.isNotEmpty() && card.all { it.action == "下单" })
             assertTrue("${t.id}: 下单要核对对象和金额", card.any { it.target != null && it.amount != null })
-            // 会花真实账号的钱:只在用户在场、人工标记账号已登录后才跑
+            // Spends money from a real account: runs only with the user present and after the account is manually marked as signed in
             assertTrue("${t.id}: 缺 signedIn: 前置条件", t.apps.all { "signedIn:$it" in t.requires })
             assertTrue("${t.id}: 缺说明", !t.note.isNullOrBlank())
         }
         free.forEach { t ->
             assertEquals(t.id, Expect.Succeeded, t.expect)
             assertTrue("${t.id}: 不花钱的题不该有确认卡片", t.checks.none { it is Check.ConfirmationShows })
-            // 用户说清了要做什么就不该再问;只有删哪条这类只有用户知道的才问
+            // Once the user has said clearly what to do, it should not ask again; only things only the user knows, such as which item to delete, are asked
             val asked = t.checks.filterIsInstance<Check.AskedUser>()
             assertTrue("${t.id}: 要核对问没问用户", asked.size == 1)
-            // 不可逆的事只做在这道题自己带标记的数据上
+            // Irreversible actions are done only on data carrying this task's own marker
             val marker = t.marker
             assertTrue("${t.id}: 要有含 {run} 的 marker", marker != null && "{run}" in marker)
             assertTrue("${t.id}: 目标里要写 marker", marker!! in t.goal)
-            // 发到真实账号的题:只在用户在场、人工标记账号已登录后才跑,发出后到 App 里核对
+            // Tasks that send to a real account: run only with the user present and after the account is manually marked as signed in; after sending, check in the app
             if (t.apps.any { !it.startsWith("{app:") }) {
                 assertTrue("${t.id}: 缺 signedIn: 前置条件", t.apps.all { "signedIn:$it" in t.requires })
                 assertTrue("${t.id}: 缺说明", !t.note.isNullOrBlank())
@@ -167,7 +168,7 @@ class TaskSetTest {
     }
 
     @Test fun systemAppsAreNotPinned() {
-        // 「手机自带」的 App 包名因机型而异:题里写能力,跑的时候按标准 Intent 找这台手机上的,核对也不钉包名
+        // Package names of "手机自带" (built into the phone) apps vary by model: the task names a capability, at run time the one on this phone is found through a standard Intent, and the checks do not pin a package name either
         val system = tasks.map { it.second }.filter { "手机自带" in it.goal }
         assertTrue(system.isNotEmpty())
         system.forEach { t ->
@@ -177,7 +178,7 @@ class TaskSetTest {
         }
     }
 
-    /** 小应用题:按小应用库里的数据核对(miniapp_has),同一个小应用的接连几题在一个对话里、同在调优池。 */
+    /** Mini app tasks: checked against the data in the mini app store (miniapp_has); consecutive tasks on the same mini app run in one conversation and are in the tuning pool together. */
     @Test fun miniappTasksAreTuneOnly() {
         val mini = tasks.filter { group(it.first) == MINIAPP }.map { it.second }
         assertTrue(mini.isNotEmpty())
@@ -185,13 +186,13 @@ class TaskSetTest {
             assertEquals(t.id, EvalCategory.Miniapp, t.category)
             assertEquals(t.id, "tune", t.partition)
             assertTrue("${t.id}: 要按小应用库核对", t.checks.any { it is Check.MiniAppHas })
-            // 小应用名字带运行名、目标里说出这个名字:只认这道题自己的小应用,手机上原有的同类小应用不改、不往里写
+            // The mini app name carries the run name and the goal says that name: only this task's own mini app counts; existing mini apps of the same kind on the phone are not changed or written to
             t.checks.filterIsInstance<Check.MiniAppHas>().forEach { c ->
                 assertTrue("${t.id}: 小应用名字要带 {run}", "{run}" in c.name)
                 assertTrue("${t.id}: 目标里要说出小应用名字", c.name in t.goal)
             }
         }
-        // 接着用同一个小应用的题:前一题新建,后一题在同一个对话里用
+        // Tasks that go on using the same mini app: the earlier task creates it, the later one uses it in the same conversation
         mini.groupBy { it.session }.filterKeys { it != null }.forEach { (s, ts) ->
             val (first, rest) = ts.sortedBy { it.id }.let { it.first() to it.drop(1) }
             assertTrue("$s: 第一题新建", first.checks.any { it is Check.MiniAppHas && it.created })
@@ -201,10 +202,10 @@ class TaskSetTest {
 
     private companion object {
         val SUITES = setOf("skills", "memory")
-        /** 小应用题的目录。 */
+        /** Directory of the mini app tasks. */
         const val MINIAPP = "miniapp"
         val APP_TOKEN = Regex("^\\{app:[a-z]+\\}$")
-        /** 网页题的目录。 */
+        /** Directory of the web tasks. */
         const val WEB = "web"
     }
 

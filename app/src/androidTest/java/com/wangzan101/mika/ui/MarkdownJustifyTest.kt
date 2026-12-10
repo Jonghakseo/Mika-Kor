@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import androidx.activity.ComponentActivity
@@ -14,8 +15,8 @@ import org.junit.runner.RunWith
 import com.wangzan101.mika.memory.ui.Row
 
 /**
- * 回答正文的两端对齐:排版要在真机上正常渲染,尤其是引用块——它外面是按内容量高的 Row,
- * 取宽度不能走子组合(BoxWithConstraints),否则会拿不到 intrinsic 而崩。
+ * Justified alignment of the answer body: the layout must render correctly on a real device, especially quote blocks; their outer Row is sized by intrinsic height,
+ * so the width can't be taken through subcomposition (BoxWithConstraints), or it can't get the intrinsic and crashes.
  */
 @RunWith(AndroidJUnit4::class)
 class MarkdownJustifyTest {

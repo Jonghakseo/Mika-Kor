@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.setup
 
 import com.wangzan101.mika.R
@@ -5,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ShellGrantHintsTest {
-    /** 按厂商或品牌(大小写不论)取到点名开关的提示;认不出、读不到的走通用提示。 */
+    /** Pick the hint that names the switch by manufacturer or brand (case-insensitive); unrecognized or unreadable values get the generic hint. */
     @Test
     fun picksTheVendorHintByManufacturerOrBrandAndFallsBackToGeneric() {
         assertEquals(R.string.rec_hint_oplus, ShellGrantHints.hintFor("OnePlus", "OnePlus"))

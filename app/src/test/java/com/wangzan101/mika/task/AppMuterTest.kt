@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.cap.phone.shell.AppAudioKey
@@ -7,9 +8,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 静音规则:启动前静、中途冒出的新 App 静一次、另一份单独静、收尾全还原、没静成照实记下。 */
+/** Mute rules: mute before launch, mute a new app that pops up mid-task once, mute another copy separately, restore everything at the end, and record truthfully when muting failed. */
 class AppMuterTest {
-    /** 记下每一次写 PLAY_AUDIO 的假外壳;键是 [AppAudioKey]。 */
+    /** A fake shell that records every write of PLAY_AUDIO; keys are [AppAudioKey]. */
     private class FakeAudio : AudioPort {
         val modes = mutableMapOf<String, String>()
         val mutes = mutableListOf<String>()
@@ -48,12 +49,12 @@ class AppMuterTest {
         failed = { failed += it },
         audible = { _, _ -> heard },
     )
-    /** 系统此刻报告在出声的键;null 为分不清。 */
+    /** Keys the system reports as making sound at this moment; null means it can't tell. */
     private var heard: Set<String>? = emptySet()
 
     @Test fun mutesBeforeLaunchAndDoesNotMuteAgainOnceOpened() {
         muter.beforeOpen("video.app", null)
-        // 启动还没发出,已经静上了
+        // The launch hasn't been sent yet, and it is already muted
         assertEquals(listOf("video.app"), audio.mutes)
         muter.opened("video.app", null)
         assertEquals(listOf("video.app"), audio.mutes)
@@ -66,7 +67,7 @@ class AppMuterTest {
         muter.notOpened("video.app", null)
         assertEquals("allow", audio.modes["video.app"])
         assertNull(store.saved)
-        // 已经开出来过的,启动被拒不还原(它还在屏上)
+        // One that has already opened is not restored when the launch is refused (it is still on screen)
         muter.beforeOpen("music.app", null)
         muter.opened("music.app", null)
         muter.notOpened("music.app", null)
@@ -84,7 +85,7 @@ class AppMuterTest {
     @Test fun newPackageMidTaskIsMutedOnce() {
         muter.beforeOpen("feed.app", null)
         muter.opened("feed.app", null)
-        // 从目标 App 里点开的另一个 App:第一次看到就静,之后再看到不重复
+        // Another app opened from inside the target app: mute it the first time it is seen, don't repeat on later sightings
         muter.opened("player.app", null)
         muter.opened("player.app", null)
         muter.opened("feed.app", null)
@@ -96,7 +97,7 @@ class AppMuterTest {
         muter.opened("chat.app", 10)
         assertEquals(listOf("chat.app@10"), audio.mutes)
         assertFalse("chat.app" in audio.modes)
-        // 本来那份冒出来时另静一次
+        // When the original copy pops up, mute it once more separately
         muter.opened("chat.app", null)
         assertEquals(listOf("chat.app@10", "chat.app"), audio.mutes)
     }
@@ -121,7 +122,7 @@ class AppMuterTest {
         onMain += "maps.app"
         muter.beforeOpen("maps.app", null)
         assertTrue(audio.mutes.isEmpty())
-        // 用户在主屏上看得见的:不静,照实记下可能出声
+        // Visible to the user on the main screen: don't mute, and record truthfully that it may make sound
         muter.opened("maps.app", null)
         assertTrue(audio.mutes.isEmpty())
         assertEquals(listOf("maps.app"), failed)
@@ -157,12 +158,12 @@ class AppMuterTest {
         muter.opened("video.app", null)
         assertTrue(muter.unmute("video.app", null))
         assertEquals("allow", audio.modes["video.app"])
-        // 用户明确要有声:再次打开、重新冒出和提前静音都不能改回去
+        // The user explicitly wants sound: reopening, popping up again and early muting must not change it back
         muter.opened("video.app", null)
         muter.beforeOpen("video.app", null)
         assertEquals(listOf("video.app"), audio.mutes)
         assertNull(store.saved)
-        // 已经没有待恢复的静音,任务收尾也不会把用户的选择撤销
+        // With no mute left to restore, finishing the task does not undo the user's choice either
         assertTrue(record.restoreAll())
         assertEquals("allow", audio.modes["video.app"])
     }
@@ -173,10 +174,10 @@ class AppMuterTest {
         assertTrue(muter.unmute("video.app", null))
         assertTrue(muter.muteAgain("video.app", null))
         assertEquals("ignore", audio.modes["video.app"])
-        // 回到自动管理:再冒出来不重复静
+        // Back to automatic management: popping up again does not mute it a second time
         muter.opened("video.app", null)
         assertEquals(listOf("video.app", "video.app"), audio.mutes)
-        // 再静上仍走台账,收尾把原模式还回去
+        // Muting again still goes through the ledger, and finishing puts the original mode back
         assertTrue(record.restoreAll())
         assertEquals("allow", audio.modes["video.app"])
         assertNull(store.saved)
@@ -188,7 +189,7 @@ class AppMuterTest {
         muter.opened("maps.app", null)
         assertTrue(failed.isNotEmpty())
         assertTrue(muter.unmute("maps.app", null))
-        // 用户显式再静:不受主屏可见性判定拦,与 unmute 的显式优先对称
+        // An explicit mute-again by the user is not blocked by the main-screen visibility judgment, symmetric with unmute's explicit priority
         assertTrue(muter.muteAgain("maps.app", null))
         assertEquals("ignore", audio.modes["maps.app"])
     }
@@ -219,7 +220,7 @@ class AppMuterTest {
         audio.modes["video.app"] = "allow"
         muter.opened("video.app", null)
         assertTrue(muter.unmute("video.app", null))
-        // 后续接管交回仍会调用 opened;用户这次任务里的选择继续有效
+        // A later takeover hand-back still calls opened; the user's choice for this task stays in effect
         assertTrue(muter.release("video.app", null))
         muter.opened("video.app", null)
         assertTrue(muter.release("video.app", null))
@@ -243,7 +244,7 @@ class AppMuterTest {
         assertFalse(muter.unmute("video.app", null))
         assertEquals("ignore", audio.modes["video.app"])
         assertEquals(mapOf("video.app" to "allow"), store.saved)
-        // 启动被拒仍可按 early 记录重试;用户再点一次也同样能恢复
+        // A refused launch can still be retried from the early record; a second tap by the user restores it just the same
         audio.failing -= "video.app"
         assertTrue(muter.unmute("video.app", null))
         assertEquals("allow", audio.modes["video.app"])
@@ -261,7 +262,7 @@ class AppMuterTest {
         assertNull(store.saved)
     }
 
-    // #1049:已静的 App 不论怎么到了用户主屏上(自己打开、挪过去、任务暂停中),都还它声音;回到 Mika 屏上再静
+    // #1049: a muted app gets its sound back however it ends up on the user's main screen (opened by the user, moved there, task paused); it is muted again once back on Mika's display
     @Test fun mutedAppsShownOnMainGetSoundBackAndAreMutedAgainWhenBack() {
         audio.modes["qq.app"] = "allow"
         audio.modes["video.app@10"] = "allow"
@@ -278,7 +279,7 @@ class AppMuterTest {
         assertEquals("ignore", audio.modes["qq.app"])
     }
 
-    // 用户在小窗明确再静上的,主屏上看得见也不还原
+    // One the user explicitly muted again in the small view is not restored even when visible on the main screen
     @Test fun explicitMuteAgainStaysMutedOnMain() {
         audio.modes["qq.app"] = "allow"
         muter.opened("qq.app", null)
@@ -297,26 +298,26 @@ class AppMuterTest {
         assertNull(AppAudioKey.parse("a app; rm"))
     }
 
-    // #1211:静音命令成功不等于没声。静上了却连着两次核对都在出声:先走第二条路,还在出声才提示,小窗按真实情况显示
+    // #1211: a successful mute command does not mean there is no sound. Muted, yet two checks in a row hear sound: try the second path first, warn only if there is still sound, and the small view shows the real state
     @Test fun mutedButStillAudibleTriesSecondPathThenWarns() {
         muter.opened("shop.app", null)
         assertEquals(setOf("shop.app"), muter.silenced.value)
         heard = setOf("shop.app")
-        // 第一次听到不算数(系统可能还没记上静音原因)
+        // Hearing it the first time doesn't count (the system may not have recorded the mute reason yet)
         muter.check(1)
         assertEquals(setOf("shop.app"), muter.silenced.value)
         assertTrue(audio.silenced.isEmpty())
-        // 连着第二次:PLAY_AUDIO 没拦住,套静音曲线,小窗改成有声,先不提示
+        // Second time in a row: PLAY_AUDIO didn't stop it, so apply the mute curve, switch the small view to sound on, and don't warn yet
         muter.check(1)
         assertEquals(listOf("shop.app"), audio.silenced)
         assertTrue(muter.silenced.value.isEmpty())
         assertTrue(failed.isEmpty())
-        // 套上后还在出声:照实提示一次
+        // Still making sound after applying it: warn truthfully, once
         muter.check(1)
         muter.check(1)
         assertEquals(listOf("shop.app"), failed)
         assertTrue(muter.silenced.value.isEmpty())
-        // 不出声了:回到静着
+        // Silent now: back to muted
         heard = emptySet()
         muter.check(1)
         assertEquals(setOf("shop.app"), muter.silenced.value)
@@ -331,7 +332,7 @@ class AppMuterTest {
         muter.check(1)
         assertTrue(failed.isEmpty())
         assertEquals(setOf("shop.app"), muter.silenced.value)
-        // 之后新开的播放器出声:马上也套上,一次听到不提示
+        // A player opened later makes sound: apply it right away too; hearing it once doesn't warn
         heard = setOf("shop.app")
         muter.check(1)
         assertEquals(listOf("shop.app", "shop.app"), audio.silenced)
@@ -361,14 +362,14 @@ class AppMuterTest {
         heard = setOf("player.app")
         muter.check(1)
         assertEquals(listOf("player.app"), audio.mutes)
-        // 系统界面一类不碰
+        // System UI and the like are left alone
         heard = setOf("system.ui")
         muter.check(1)
         assertEquals(listOf("player.app"), audio.mutes)
     }
 
     @Test fun pipShowsSoundUnlessReallyMuted() {
-        // 没静成、用户恢复过、交给用户的都不算静着
+        // Not muted successfully, restored by the user, handed to the user: none of these count as muted
         audio.failing += "a.app"
         muter.opened("a.app", null)
         muter.opened("b.app", null)

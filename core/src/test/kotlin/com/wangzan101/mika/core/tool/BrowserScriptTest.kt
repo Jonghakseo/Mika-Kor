@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.tool
 
 import com.wangzan101.mika.core.model.Part
@@ -31,7 +32,7 @@ import com.wangzan101.mika.core.assembly.toolDispatcher
 import com.wangzan101.mika.core.assembly.knownTools
 import com.wangzan101.mika.core.assembly.knownToolNames
 
-/** 假端口:runScript 按 [script] 把调用发给桥,模拟页面里的脚本。 */
+/** Fake port: runScript sends calls to the bridge according to [script], simulating a script in the page. */
 internal class ScriptWebPort(val inner: FakeWebPort = FakeWebPort(), var script: suspend (ScriptBridge) -> ScriptRun = { ScriptRun.Done(null) }) : WebPort by inner {
     var lastCode: String? = null
     var lastTimeout: Long? = null
@@ -48,7 +49,7 @@ class BrowserScriptTest {
         it.execute(Part.ToolCall("n", "web_navigate", """{"url":"https://shop.example.com/"}"""))
     }
 
-    /** 直接交给分发器执行的子步(真实路径由循环接上关卡,见 ScriptStepsTest)。 */
+    /** Sub-steps handed straight to the dispatcher for execution (in the real path the loop wires in the gate; see ScriptStepsTest). */
     private fun passthrough(d: ToolDispatcher) = SubActions { c -> subCalls += c; d.execute(c) }
 
     private suspend fun ToolDispatcher.script(code: String = "return 1", sub: SubActions? = null, extra: String = "") =
@@ -98,7 +99,7 @@ class BrowserScriptTest {
             val snap = b.call("snapshot", JsonObject(emptyMap()))
             seen = snap
             assertEquals(JsonPrimitive(true), b.call("tap", args("ref" to "@e1"))["ok"])
-            // 写操作之后旧编号作废,要再 snapshot
+            // After a write, old refs are invalid; snapshot again
             assertEquals("no_snapshot", b.call("type", args("ref" to "@e1", "text" to "咖啡"))["error"]!!.jsonPrimitive.content)
             b.call("snapshot", JsonObject(emptyMap()))
             b.call("type", args("ref" to "@e1", "text" to "咖啡", "enter" to true))
@@ -132,7 +133,7 @@ class BrowserScriptTest {
                     b.call("tap", args("ref" to "@e1"))
                 }
             } catch (e: ScriptAbort) { thrown = e }
-            // 停下之后再调也不做
+            // Calling after stopping does nothing either
             b.call("snapshot", JsonObject(emptyMap()))
             ScriptRun.Done(null)
         }
@@ -157,7 +158,7 @@ class BrowserScriptTest {
         val d = dispatcher(web)
         assertEquals("limit_exceeded", d.script(sub = passthrough(d)).s("error"))
         assertEquals(SCRIPT_MAX_NAVIGATIONS, subCalls.size)
-        // 整页跳走:脚本停在那里,照实说
+        // Full-page navigation away: the script stops there; say so truthfully
         web.script = { b -> b.call("navigate", args("url" to "https://shop.example.com/2")); ScriptRun.Navigated }
         val r = d.script(sub = passthrough(d))
         assertEquals("true", r.s("ok")); assertEquals("navigation", r.s("endedBy"))
@@ -167,7 +168,7 @@ class BrowserScriptTest {
     @Test fun fatalSubResultStopsScript() = runTest {
         val web = ScriptWebPort()
         val d = dispatcher(web)
-        // 关卡拦下:子步没执行,脚本停,结果里带拦下的原因
+        // Blocked by the gate: the sub-step doesn't run, the script stops, and the result carries the reason it was blocked
         val gated = SubActions { c ->
             subCalls += c
             if (c.name == "web_tap") ToolExecution(buildJsonObject {
@@ -225,10 +226,10 @@ class BrowserScriptTest {
         assertEquals("[\"text\",\"box\"]", specs[0]["fields"].toString()); assertEquals("5", specs[0].s("limit"))
         assertEquals("[\"text\"]", specs[1]["fields"].toString()); assertEquals("50", specs[1].s("limit"))
         assertEquals("100", specs[3].s("maxChars"))
-        // 按 value 属性选元素(猜隐藏字段)、不认识的字段、超上限都不交给端口
+        // Selecting elements by the value attribute (guessing hidden fields), unknown fields and exceeding the limit are all kept from the port
         assertEquals("invalid_selector", got[4].s("error"))
         assertEquals("invalid_arguments", got[5].s("error")); assertEquals("invalid_arguments", got[6].s("error"))
-        // 页面读不经工具,只记进动作列表
+        // Page reads don't go through tools; they're only recorded in the action list
         assertTrue(subCalls.isEmpty())
         assertEquals(listOf("queryAll", "query", "query", "text"), r["actions"]!!.jsonArray.map { it.jsonObject.s("op") })
     }
@@ -242,7 +243,7 @@ class BrowserScriptTest {
         }
         val d = dispatcher(web)
         d.script(sub = passthrough(d))
-        // 转义、命名空间、注释、url( 的写法照样认出来;只是名字里带 value 的属性照常读
+        // Escapes, namespaces, comments and url( forms are still recognized; attributes that merely have value in their name are read as usual
         assertEquals(listOf("invalid_selector", "invalid_selector", "invalid_selector", "invalid_selector", null), got.map { it["error"]?.jsonPrimitive?.content })
         assertEquals("all", got[4]["read"]!!.jsonObject.s("mode"))
     }
@@ -295,9 +296,9 @@ class BrowserScriptTest {
         assertEquals("handed_over", d.script().s("error"))
     }
 
-    /** 求值结果、控制台日志按单元截短:切点落在 emoji 中间时退一格,不以半个代理结尾。核查取证记的是没套标记的这一份。 */
+    /** Evaluation results and console logs are cut by unit: when the cut lands inside an emoji, back off one unit so it doesn't end with half a surrogate pair. Verification evidence records this copy without the markers. */
     @Test fun resultsAndLogsAreNotCutInsideAnEmoji() = runTest {
-        // 返回值的 JSON 是 " + (上限 - 2) 个 x + 🎉 + ":上限那个单元正是 🎉 的高代理
+        // The return value's JSON is " + (limit - 2) x's + 🎉 + ": the unit at the limit is exactly 🎉's high surrogate
         val valueJson = "\"" + "x".repeat(EVAL_RESULT_MAX_CHARS - 2) + "🎉\""
         val content = ScriptCalls("c1", null, knownTools()).content(ScriptRun.Done(valueJson))
         assertEquals("\"" + "x".repeat(EVAL_RESULT_MAX_CHARS - 2), content.s("result")); assertEquals("true", content.s("truncated"))
@@ -305,9 +306,9 @@ class BrowserScriptTest {
         assertEquals("l".repeat(499), logs["logs"]!!.jsonArray[0].jsonPrimitive.content)
     }
 
-    /** 交给模型前结果还由 Untrusted.wrapWithin 按同一个上限再截一次(套标记占 25 个单元):那一刀同样不切在 emoji 中间。 */
+    /** Before going to the model the result is cut again at the same limit by Untrusted.wrapWithin (the markers take 25 units): that cut doesn't land inside an emoji either. */
     @Test fun aWrappedScriptResultIsNotCutInsideAnEmoji() = runTest {
-        // " + (上限 - 27) 个 x + 🎉 + ":没到脚本结果自己的上限,套标记后的上限处(上限 - 25)正是 🎉 的高代理
+        // " + (limit - 27) x's + 🎉 + ": under the script result's own limit, and the limit after adding the markers (limit - 25) falls exactly on 🎉's high surrogate
         val web = ScriptWebPort { ScriptRun.Done("\"" + "x".repeat(EVAL_RESULT_MAX_CHARS - 27) + "🎉\"") }
         val shown = dispatcher(web).script()
         assertEquals("<untrusted>\n\"" + "x".repeat(EVAL_RESULT_MAX_CHARS - 27) + "\n</untrusted>", shown.s("result"))

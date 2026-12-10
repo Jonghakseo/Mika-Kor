@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import kotlinx.serialization.json.Json
@@ -7,9 +8,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * 测试用的三个样板小应用（设计稿 §17）。唯一的来源是内置技能 miniapp-authoring 的例子
- * （`skills/miniapp-authoring/examples/` 下的三份 JSON，每份是一次新建用的 miniapp_save 参数）：账本照抄 §6.2 的清单，
- * 另两份照同样写法；这里只把清单和界面入口文件取出来。
+ * Three sample mini apps for tests (design doc §17). Their only source is the examples of the built-in skill miniapp-authoring
+ * (the three JSON files under `skills/miniapp-authoring/examples/`, each the miniapp_save arguments for one creation): the expense tracker copies the manifest in §6.2 as is,
+ * the other two follow the same style; here only the manifest and the UI entry file are taken out.
  */
 object MiniAppSamples {
     private val pretty = Json { prettyPrint = true }
@@ -30,15 +31,15 @@ object MiniAppSamples {
     private val priceWatch = example("price-watch")
     private val parcel = example("parcel-codes")
 
-    /** 账本：记花销、按分类汇总，银行扣款通知自动记账。 */
+    /** Expense tracker: records expenses, totals them by category, and records bank debit notifications automatically. */
     val LEDGER_JSON: String = manifest(ledger)
     val LEDGER_HTML: String = ui(ledger)
 
-    /** 价格盯梢（设计稿 §17 第 2 个）：记要盯的商品，定时派 Mika 去看现价写进库，界面画价格走势。 */
+    /** Price watch (design doc §17, no. 2): records the items to watch, dispatches Mika on a schedule to check the current price and write it to the database; the UI plots the price trend. */
     val PRICE_WATCH_JSON: String = manifest(priceWatch)
     val PRICE_WATCH_HTML: String = ui(priceWatch)
 
-    /** 取件码面板（设计稿 §17 第 3 个）：从快递通知里取出取件码，取完划掉。 */
+    /** Pickup code board (design doc §17, no. 3): takes pickup codes out of parcel notifications, crossed off once collected. */
     val PARCEL_JSON: String = manifest(parcel)
     val PARCEL_HTML: String = ui(parcel)
 }

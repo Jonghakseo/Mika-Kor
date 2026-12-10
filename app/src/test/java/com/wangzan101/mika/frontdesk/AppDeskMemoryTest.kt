@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.frontdesk
 
 import com.wangzan101.mika.core.learn.memory.MemoryItem
@@ -32,7 +33,7 @@ class AppDeskMemoryTest {
         assertTrue(text.isNotEmpty())
     }
 
-    // 读记忆卡住时只少这一段,不能把前台拖住。
+    // When reading memory hangs, only this section is missing; it must not hold up the front desk.
     @Test fun hungLookupTimesOut() = runBlocking {
         val never = CountDownLatch(1)
         val memory = AppDeskMemory({ true }, { never.await(); emptyList() }, timeoutMs = 200)

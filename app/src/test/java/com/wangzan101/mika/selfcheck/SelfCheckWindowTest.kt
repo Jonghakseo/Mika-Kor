@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.selfcheck
 
 import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
@@ -10,7 +11,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 自检读屏按窗口归属认控件,不把合并节点和最上层窗口的包名混为一谈。 */
+/** Self-check screen reading identifies controls by the window they belong to, and does not confuse a merged node with the topmost window's package name. */
 class SelfCheckWindowTest {
     @Test
     fun systemWindowAboveCompleteMikaContentIsReady() {

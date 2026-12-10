@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.i18n.ResFileTexts
@@ -47,7 +48,7 @@ class CallFarewellPolicyTest {
     }
 
     @Test fun traditionalChineseReportedOrSuggestedClosingsAreNotAssistantClosings() {
-        // 转述别人的话、教对方怎么说,繁体写法和简体一样不算收尾
+        // Relaying what someone else said or teaching the other party what to say does not count as closing in Traditional Chinese, just as in Simplified
         val reported = listOf(
             "對方說，謝謝，我們先這樣吧。", "遇到推銷電話，您可以說：謝謝，我們就聊到這裡。",
             "舉例來說，謝謝您，那就先這樣。", "請跟對方說，我們先這樣吧。",
@@ -59,7 +60,7 @@ class CallFarewellPolicyTest {
     }
 
     @Test fun talkingUpToHereIsAClosingNotReportedSpeech() {
-        // 「就说到这里」是收尾,不能被「就说」当成教对方怎么说;简繁都认
+        // "就说到这里" (let's leave it here) is a closing and must not be taken by "就说" as teaching the other party what to say; both Simplified and Traditional are recognised
         listOf("那我们就说到这里吧。", "好，那就说到这里。", "那我們就說到這裡吧。", "謝謝，我們先說到這裡。").forEach {
             assertTrue(it, CallFarewellPolicy.isAssistantClosing(it))
         }
@@ -111,7 +112,7 @@ class CallFarewellPolicyTest {
             assistant.filterNot(CallFarewellPolicy::isAssistantClosing).map { "assistant: $it" } +
                 caller.filterNot(CallFarewellPolicy::isExplicitCallerFarewell).map { "caller: $it" },
         )
-        // 「¡」后面跟着道别,前面有「等一下」、问句或同一句里别的话时照旧不算
+        // A farewell after "¡" still does not count when it is preceded by "wait", a question, or other words in the same sentence
         listOf(
             "¡Espera, adiós!", "¿Ya puedo colgar? ¡Adiós!", "¡No cuelgues!",
             "En español se dice ¡adiós!", "Él dijo: ¡adiós!",
@@ -132,7 +133,7 @@ class CallFarewellPolicyTest {
     }
 
     @Test fun ambiguousForeignWordsAloneAreNotCallerFarewells() {
-        // 打招呼也说的(buen día、ciao、пока、失礼します),光一个挂断动词(可能在问或转述),都不当成要挂
+        // Things also said as greetings (buen día, ciao, пока, "失礼します") and a bare hang-up verb (may be a question or relayed speech) are not taken as wanting to hang up
         listOf("Buen día", "Ciao!", "はい、失礼します", "Colgar", "Desligar", "Hang up", "Пока", "End the call").forEach {
             assertFalse(it, CallFarewellPolicy.isExplicitCallerFarewell(it))
         }

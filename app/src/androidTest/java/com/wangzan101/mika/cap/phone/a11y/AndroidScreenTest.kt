@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -19,7 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 真机测试:在 Agent 虚拟屏上用系统设置验证读屏、操作和各项核实机制。 */
+/** On-device test: verifies screen reading, actions and the verification mechanisms on the Agent virtual display using the system Settings. */
 @RunWith(AndroidJUnit4::class)
 class AndroidScreenTest {
     private val agent = DeviceSupport.newAgent()
@@ -88,7 +89,7 @@ class AndroidScreenTest {
     @Test
     fun tapReportsChangedAndUnchanged() = runBlocking<Unit> {
         val s = openSettings()
-        // 标题文字不可点,点上去页面不变
+        // The title text is not clickable; tapping it leaves the page unchanged
         val title = s.elements.first { !it.clickable && !it.editable && !it.scrollable && it.name == "设置" }
         val miss = ok(screen.tapXY(title.centerX, title.centerY))
         assertEquals(false, miss.changed)
@@ -103,11 +104,11 @@ class AndroidScreenTest {
     @Test
     fun staleRefRelocatesAfterMinorChange() = runBlocking<Unit> {
         val old = openSettings()
-        // 屏幕中部一个有名字、名字唯一的可点条目
+        // A clickable item in the middle of the screen that has a name, and a unique one
         val target = old.elements.first { e ->
             e.clickable && e.name.isNotBlank() && e.centerY in 800..1300 && old.elements.count { it.clickable && it.name == e.name } == 1
         }
-        // 慢慢往上拖一小段,界面轻微挪动;再读一次屏,旧快照就过期了
+        // Drag up slowly a short way so the UI moves slightly; after reading the screen again, the old snapshot has expired
         ok(screen.swipe(360, 1000, 360, 960))
         val now = screen.snapshot()
         val moved = now.elements.first { it.clickable && it.name == target.name }
@@ -143,11 +144,11 @@ class AndroidScreenTest {
         val s = openSettings()
         val p = screen.peek()
         val wlan = p.elements.first { it.clickable && it.name.startsWith("WLAN") }
-        // peek 的读屏不进编号登记表
+        // peek screen reads don't go into the ref registry
         assertEquals(ActionResult.Failed("ref_expired"), screen.tapRef(wlan.ref, p.snapshotId))
         val search = s.elements.first { it.editable || it.name.contains("搜索") }
         ok(screen.tapRef(search.ref, s.snapshotId))
-        // 搜索框拿到输入焦点后,读屏标出 focused
+        // Once the search box has input focus, the screen read marks it focused
         assertNotNull("no focused field", pollUntil(5_000) { runBlocking { screen.peek() }.elements.firstOrNull { it.editable && it.focused } })
     }
 
@@ -156,7 +157,7 @@ class AndroidScreenTest {
         val s = openSettings()
         val search = s.elements.first { it.editable || it.name.contains("搜索") }
         ok(screen.tapRef(search.ref, s.snapshotId))
-        // 搜索页的输入框拿到焦点后直接往焦点框里打字
+        // Once the search page's input field has focus, type straight into the focused field
         val typed = pollUntil(5_000) {
             runBlocking { screen.typeText(null, null, "WLAN") }.takeIf { it is ActionResult.Ok }
         }
@@ -182,8 +183,8 @@ class AndroidScreenTest {
 
         DeviceSupport.startTestActivity(agent.display.displayId, SecureTestActivity::class.java)
         snapUntil { s -> s.packageName == TEST_PACKAGE && s.elements.any { it.name == "secure page" } }
-        // 虚拟屏上安全窗口合成出来是黑的,但黑像素区分不了「防截屏」和「没合成出内容」:
-        // 只报画面不可用;树读得到(secure page)就走控件,不用人接管
+        // A secure window on a virtual display composites as black, but black pixels can't tell "screenshot-protected" from "nothing composited":
+        // only report the frame as unavailable; if the tree is readable (secure page), work through controls, no need for a person to take over
         val check = pollUntil(5_000) {
             runBlocking { screen.checkScreen() }.takeIf { it.state == ScreenState.CAPTURE_UNAVAILABLE }
         }
@@ -226,7 +227,7 @@ class AndroidScreenTest {
         val s = openSettings()
         ok(screen.tapRef(s.clickable("WLAN").ref, s.snapshotId))
         snapUntil { snap -> snap.elements.any { it.role == "Switch" } }
-        // 普通启动回到上次的页面,冷启动回到首页
+        // A normal launch returns to the last page; a cold start returns to the home page
         ok(screen.openApp(SETTINGS, cold = true))
         snapUntil { snap -> snap.elements.any { it.clickable && it.name.startsWith("WLAN") } }
     }

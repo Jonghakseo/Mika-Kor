@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.calls
 
 import com.wangzan101.mika.core.action.ActionRisk
@@ -8,7 +9,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 计划里预授权的号码:只有完全相同的号码跳过确认,别的号码(含尾号相同的)照常问。 */
+/** Numbers preauthorized in a plan: only the exact same number skips confirmation; other numbers (including ones with the same last digits) are asked about as usual. */
 class PreauthorizedCallTest {
     private val port = object : PhoneCallPort {
         override suspend fun state() = JsonObject(emptyMap())

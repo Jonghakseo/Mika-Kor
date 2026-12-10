@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.i18n
 
 import org.junit.After
@@ -22,7 +23,7 @@ class ClockFormatTest {
         assertEquals("9:30:05 PM", plain(ClockFormat.formatTime(t, use24Hour = false, Locale.US, withSeconds = true)))
     }
 
-    /** 界面上的钟点跟系统小时制和界面语言走,不再写死 24 小时制。 */
+    /** Clock times in the UI follow the system hour cycle and the UI language, no longer hard-coded to 24-hour. */
     @Test
     fun clockUsesSystemHourCycleAndUiLanguage() {
         val at = 21L * 3_600_000 + 30 * 60_000 // 1970-01-01 21:30 UTC

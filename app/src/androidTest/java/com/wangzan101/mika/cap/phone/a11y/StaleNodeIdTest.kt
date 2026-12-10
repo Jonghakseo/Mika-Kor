@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -10,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 真机测试:编号只在所属快照有效,页面换了以后旧编号找不回就是 ref_expired。 */
+/** Real-device test: a ref is only valid in its own snapshot; after the page changes, an old ref that cannot be found again is ref_expired. */
 @RunWith(AndroidJUnit4::class)
 class StaleNodeIdTest {
     private val agent = DeviceSupport.newAgent()
@@ -32,7 +33,7 @@ class StaleNodeIdTest {
         assertTrue("$went", went is ActionResult.Ok && went.changed == true)
         val page = screen.snapshot()
 
-        // 首页的「蓝牙」在 WLAN 页里没有对应元素
+        // "蓝牙" (Bluetooth) on the home page has no matching element on the WLAN page
         assertEquals(ActionResult.Failed("ref_expired"), screen.tapRef(bluetooth.ref, home.snapshotId))
         assertEquals(ActionResult.Failed("ref_expired"), screen.tapRef("@e1", "no-such-snapshot"))
         assertEquals(ActionResult.Failed("ref_expired"), screen.tapRef("@e${page.elements.size + 1}", page.snapshotId))

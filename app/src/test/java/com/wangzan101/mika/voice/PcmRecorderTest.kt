@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice
 
 import android.media.MediaRecorder
@@ -10,7 +11,7 @@ class PcmRecorderTest {
     fun defaultsMatchLegacyBehavior() {
         val r = PcmRecorder()
         assertEquals(MediaRecorder.AudioSource.MIC, r.inputSource)
-        assertEquals(800, r.chunkSamples) // 50ms × 16kHz,与旧的 Wav.RATE / 20 一致
+        assertEquals(800, r.chunkSamples) // 50ms × 16kHz, same as the old Wav.RATE / 20
         assertFalse(r.silenced.value)
     }
 

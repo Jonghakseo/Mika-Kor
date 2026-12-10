@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import android.graphics.Bitmap
@@ -61,7 +62,7 @@ class SavedTasksDeviceTest {
 
     @After fun cleanUp() { scope.cancel(); directory.deleteRecursively() }
 
-    /** 同一用例里聊天屏与常用任务页来回切:Compose 测试规则只允许 setContent 一次,所以只挂一个宿主、换页靠状态。 */
+    /** The same case switches back and forth between the chat screen and the saved tasks page: the Compose test rule allows setContent only once, so only one host is mounted and pages switch through state. */
     private var page by mutableStateOf<(@Composable () -> Unit)?>(null)
     private var hosted = false
 
@@ -86,7 +87,7 @@ class SavedTasksDeviceTest {
         return vm
     }
 
-    /** 推荐任务页现在只经设置页进入;管理类用例直接组合这个屏,不再走输入栏星标。 */
+    /** The recommended tasks page is now entered only through the settings page; management cases compose this screen directly instead of going through the star in the input bar. */
     private fun showSavedTasks() = host { RecommendedTasksScreen(tasks, onBack = {}, onPick = {}) }
 
     @Test fun saveHistoryEditAndReuseWithoutSendingOrLosingDraft() {

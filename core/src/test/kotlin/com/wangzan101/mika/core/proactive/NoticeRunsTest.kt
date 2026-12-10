@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.proactive
 
 import com.wangzan101.mika.core.general.NOTICES_READ
@@ -30,7 +31,7 @@ class NoticeRunsTest {
         val m = NoticeRuns.summary(before, events, noticeTurnInContext = false)
         assertEquals("完成", m.conclusion)
         assertFalse(everyWord(m).any { it.contains(private) })
-        // 别的照留:目标是用户自己的话,步骤只有工具的名字
+        // Everything else stays: the goal is the user's own words, and steps hold only tool names
         assertEquals(before.goal, m.goal)
         assertEquals(before.steps, m.steps)
         assertEquals(before.id, m.id)
@@ -48,7 +49,7 @@ class NoticeRunsTest {
     }
 
     @Test fun aRunInAReminderConversationCountsAsHavingReadThem() {
-        // 没调读通知的工具,但提醒那一轮(通知原文)就在上文里
+        // No tool reading notifications was called, but the hint turn (notification text) is right there in the context above
         val events: List<RunEvent> = listOf(
             act(1, "act", "launch_app", target = "com.example.chat"), act(2, "act", "tap", target = "com.example.chat"),
             RunEvent.TaskEnded(500L, "failed", "没找到「$private」那条"),
@@ -58,7 +59,7 @@ class NoticeRunsTest {
     }
 
     @Test fun carryingTheDigestBlockAloneDoesNotCount() {
-        // 开工时带着「来自通知」的那一段归纳、但没读通知原文:照常记。不然非保守档下几乎每个任务的摘要都没了回答
+        // Started with the digest segment "from notifications" but never read the notification text: recorded as usual. Otherwise, at levels other than the conservative one, almost every task's summary would lose its answer
         val events: List<RunEvent> = listOf(
             RunEvent.State(10L, ObservedContext.RUN_STATE, "420"),
             act(1, "act", "launch_app", target = "com.example.shop"), act(2, "act", "tap", target = "com.example.shop"),

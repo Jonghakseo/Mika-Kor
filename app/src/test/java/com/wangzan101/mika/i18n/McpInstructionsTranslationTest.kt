@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.i18n
 
 import org.junit.Assert.assertEquals
@@ -6,9 +7,9 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * 「连接电脑」页两个「复制」按钮复制出去的整段说明(`mcp_cli_install_prompt` 安装引导、`mcp_usb_client_instructions`
- * MCP 客户端配置说明)是给电脑上的 Agent 看的,按界面语言出;在每种非英语语言里都要有译文。条目数和占位符都对得上、
- * 内容却是英文原句的时候,[StringResourcesTest] 查不出来,4 个语言目录曾留着英文。
+ * The full instructions copied by the two "Copy" buttons on the "Connect a computer" page (`mcp_cli_install_prompt` install guide, `mcp_usb_client_instructions`
+ * MCP client setup instructions) are meant for the agent on the computer and follow the UI language; they must be translated in every non-English language. When the entry count and placeholders match
+ * but the content is the English original sentence, [StringResourcesTest] cannot catch it, and 4 language folders once kept English.
  */
 class McpInstructionsTranslationTest {
     private val names = listOf("mcp_cli_install_prompt", "mcp_usb_client_instructions")
@@ -24,7 +25,7 @@ class McpInstructionsTranslationTest {
         "values-tr" to Locale.forLanguageTag("tr"),
         "values-ar" to Locale.forLanguageTag("ar"),
         "values-fa" to Locale.forLanguageTag("fa"),
-        // 印尼语的资源文件夹沿用安卓的旧语言代码 in
+        // The Indonesian resource folder keeps Android's old language code in
         "values-in" to Locale.forLanguageTag("id"),
         "values-vi" to Locale.forLanguageTag("vi"),
     )

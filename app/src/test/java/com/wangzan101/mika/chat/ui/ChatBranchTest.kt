@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.core.agent.AttachedPage
@@ -8,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.wangzan101.mika.settings.ui.models.Page
 
-/** 长按哪一条消息能分支:只有已答完的回答,且这个对话没有任务在跑。 */
+/** Which message can be branched with a long press: only finished answers, and only while no task is running in this conversation. */
 class ChatBranchTest {
     private fun exchange(status: ExchangeStatus) = Exchange("问", emptyList(), status, live = false)
 
@@ -56,7 +57,7 @@ class ChatBranchTest {
         assertNull(retryableTurn(listOf(exchange(ExchangeStatus.Done("答", null)).copy(goal = " ")), "u0", blocked = false))
     }
 
-    /** 这一轮还没结束时用户的话也不能重新问:菜单不显示,和点了之后的判断一致。 */
+    /** While this turn has not ended, the user's message cannot be re-asked either: the menu does not show it, consistent with the check after tapping. */
     @Test fun unfinishedTurnsCannotRetry() {
         listOf(
             ExchangeStatus.Working, ExchangeStatus.WaitingUnlock, ExchangeStatus.Queued("排队"),
@@ -70,7 +71,7 @@ class ChatBranchTest {
         assertEquals(0, retryableTurn(listOf(exchange(ExchangeStatus.Cancelled())), "u0", blocked = false))
     }
 
-    /** 菜单用的键判断和动作用的轮次判断是同一个:能显示就能做,不能做就不显示。 */
+    /** The key check used by the menu and the turn check used by the action are the same one: if it shows, it can be done; if it cannot be done, it does not show. */
     @Test fun menuAndActionAgree() {
         val statuses = listOf(ExchangeStatus.Done("答", null), ExchangeStatus.Working, ExchangeStatus.Queued("排队"), ExchangeStatus.Cancelled())
         for (status in statuses) for (blocked in listOf(true, false)) for (goal in listOf("问", " ")) {
@@ -90,7 +91,7 @@ class ChatBranchTest {
         assertEquals("", retryText("[[screen:s1]]"))
         val page = AttachedPage.compose(AttachedPage.Page("https://a.example/", "页", "选中的字"), "帮我改一下")
         assertEquals("帮我改一下", retryText(page))
-        // 小应用页面派的活：重新问时输入框里是原字，值前后那对看不见的标记不带进去（不然删字时要多按一下）
+        // Dispatched from a mini app page: when re-asking, the composer gets the original text, without the pair of invisible markers around the value (otherwise deleting text takes an extra keypress)
         assertEquals("查 牛奶", retryText("查 " + com.wangzan101.mika.core.miniapp.PageValues.mark("牛奶")))
         assertFalse(needsReattach(page))
         assertTrue(needsReattach("[[screen:s1]]\n帮我看看"))
@@ -126,7 +127,7 @@ class ChatBranchTest {
         assertEquals(listOf("s1"), reparsed.screens)
         assertEquals("updated question", reparsed.words)
 
-        // 不带附件行的这句话:网页、引用、屏幕都在,文件行另由带附件发送接回去
+        // This message without its attachment lines: page, quote and screen are all there; the file lines are reattached separately by sending with attachments
         val bare = EditableMessageParts.parse(parts.withoutFiles())
         assertEquals(page, bare.page)
         assertEquals(quote, bare.quote)

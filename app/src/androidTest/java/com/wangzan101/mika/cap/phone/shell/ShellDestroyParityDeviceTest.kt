@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import android.content.Context
@@ -17,8 +18,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * destroy 单独一个类:它会结束外壳进程。只验收它自己能留下的痕迹——剪贴板还原、静音解除、虚拟屏释放、binder 失效;
- * 收尾时等连接重新拿到一个活的新外壳(进程死后的自动恢复),后面的测试类才不受影响。
+ * destroy gets a class of its own: it ends the shell process. It only checks the traces it can leave by itself: clipboard restored, mute lifted, virtual display released, binder dead;
+ * at the end it waits for the connection to get a new live shell again (automatic recovery after the process dies), so later test classes are not affected.
  */
 @RunWith(AndroidJUnit4::class)
 class ShellDestroyParityDeviceTest {
@@ -40,7 +41,7 @@ class ShellDestroyParityDeviceTest {
     @After
     fun tearDown() {
         runCatching { probe.close() }
-        // 外壳已死时 releaseDisplay 会抛异常,这里只为关掉本地的 ImageReader
+        // When the shell is dead, releaseDisplay throws; this is only to close the local ImageReader
         runCatching { screen?.close() }
         ParityAudio.set(SETTINGS, audioBefore)
         ParityClip.put(context, clipBefore)
@@ -65,7 +66,7 @@ class ShellDestroyParityDeviceTest {
         assertEquals(ShellService.CLIP_SET, shell.setClipText("parity-ours"))
 
         val binder = shell.asBinder().also { dead = it }
-        // 进程在回复前就退出,调用方多半收到 DeadObjectException;正常返回也算
+        // The process exits before replying, so the caller most likely gets a DeadObjectException; a normal return also counts
         runCatching { shell.destroy() }
 
         assertNotNull("binder still alive", pollUntil(5_000) { true.takeIf { !binder.isBinderAlive } })
@@ -76,7 +77,7 @@ class ShellDestroyParityDeviceTest {
     }
 
     private companion object {
-        // 新后端由看门狗拉起,间隔比旧后端的立即重绑长
+        // The new backend is started by the watchdog, with a longer interval than the old backend's immediate rebind
         const val RECOVER_MS = 60_000L
     }
 }

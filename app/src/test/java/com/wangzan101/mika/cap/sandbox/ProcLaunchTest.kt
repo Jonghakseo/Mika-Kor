@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import kotlinx.coroutines.Dispatchers
@@ -12,7 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** 起进程、收输出、兜底时限:用宿主的 /bin/sh 跑(不经启动器与 PRoot)。 */
+/** Start processes, collect output, catch-all time limit: run with the host's /bin/sh (not through the launcher or PRoot). */
 class ProcLaunchTest {
     private val env = mapOf("PATH" to "/usr/bin:/bin")
 
@@ -67,7 +68,7 @@ class ProcLaunchTest {
     }
 
     @Test fun cancelDuringStartLeavesNoOrphan() = runBlocking {
-        // 取消恰好落在 start() 返回之前:进程已经起来了,也必须被杀掉
+        // Cancellation lands just before start() returns: the process has already started and must be killed too
         val pidFile = File.createTempFile("pid", ".txt").apply { delete() }
         lateinit var job: Job
         job = launch(Dispatchers.Default) {

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import com.wangzan101.mika.settings.AppAccessStore
@@ -6,7 +7,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** 主动分享浮层的三个选择只按约定动权限:取消不动、只分享不解除禁用、允许此应用清掉分享许可。 */
+/** The three choices of the proactive share overlay touch permissions only as agreed: Cancel changes nothing, Allow screen sharing only does not lift the block, Remove from blocked clears the share permission. */
 class ShareChoiceTest {
     @get:Rule val temp = TemporaryFolder()
     private fun store() = AppAccessStore(java.io.File(temp.root, "access.json"))
@@ -25,7 +26,7 @@ class ShareChoiceTest {
         store.setShareAllowed("app", true)
         assertTrue(applyShareChoice(2, "app", store))
         assertNull(store.current().denial("app"))
-        // 独立分享许可被清掉:以后它是普通应用,不再需要单独授权
+        // The separate share permission is cleared: from now on it is an ordinary app and no longer needs separate permission
         assertTrue(store.current().shareAllowed.isEmpty())
         assertTrue(store.current().canShare("app"))
     }

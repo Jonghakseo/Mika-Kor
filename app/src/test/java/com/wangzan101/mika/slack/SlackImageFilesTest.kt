@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.slack
 
 import com.wangzan101.mika.cap.sandbox.JVM_GATE
@@ -63,7 +64,7 @@ class SlackImageFilesTest {
         val first = bytes(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) + ByteArray(128) { 1.toByte() }
         val second = bytes(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) + ByteArray(128) { 2.toByte() }
         val downloads = mapOf("https://files.test/one" to first, "https://files.test/two" to second)
-        // 清洗后 84 字符、后 64 字符相同;截断整串会丢掉 f.id 前缀,两张图落到同一暂存文件名。
+        // After sanitizing it is 84 characters and the last 64 characters are identical; truncating the whole string would drop the f.id prefix, and both images would land on the same staging file name.
         val longName = "a".repeat(80) + ".png"
         val images = StoredSlackImages(
             staging, { workspace }, JVM_GATE, SandboxTree(), { _, url, _ -> downloads.getValue(url) }, { limit }, { true }, { null },

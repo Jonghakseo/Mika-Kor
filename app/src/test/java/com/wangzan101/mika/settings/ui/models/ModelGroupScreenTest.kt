@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui.models
 
 import com.wangzan101.mika.core.model.Capabilities
@@ -13,7 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-/** 添加成员弹窗的可选模型:去掉已在组里的,按模型名或服务商名筛选。 */
+/** Selectable models in the add-member dialog: those already in the group are removed, filtered by model name or provider name. */
 class ModelGroupScreenTest {
     @get:Rule val texts = ChineseTexts()
 

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.search
 
 import kotlinx.coroutines.test.runTest
@@ -13,7 +14,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Ollama 的搜索、抓取的请求形状和解析;直接取一页读成文字;取不到时说清楚原因。 */
+/** Ollama search and fetch request shapes and parsing; fetching a page directly and reading it as text; stating the reason clearly when it can't be fetched. */
 class OllamaAndDirectFetchTest {
     private val client = OkHttpClient()
 
@@ -29,7 +30,7 @@ class OllamaAndDirectFetchTest {
 
     private val article = "<p>" + "Mika reads pages without opening the browser. ".repeat(10) + "</p>"
 
-    // ---------- Ollama 搜索 ----------
+    // ---------- Ollama search ----------
 
     @Test fun ollamaSearchIsABearerPostWithQueryAndMaxResults() = withServer(json("""{"results":[
         {"title":"Ollama","url":"https://ollama.com/","content":"Cloud models are now available"},
@@ -65,7 +66,7 @@ class OllamaAndDirectFetchTest {
         assertEquals(WebSearchProvider.Ollama, WebSearchProvider.of("ollama"))
     }
 
-    // ---------- Ollama 抓取 ----------
+    // ---------- Ollama fetch ----------
 
     @Test fun ollamaFetchPostsTheUrlAndReadsTitleContentLinks() = withServer(json("""{"title":"Ollama",
         "content":"[Cloud models](https://ollama.com/blog/cloud-models) are now available",
@@ -81,7 +82,7 @@ class OllamaAndDirectFetchTest {
         assertEquals(listOf("http://ollama.com/", "http://ollama.com/models"), page.links)
     }
 
-    // ---------- 直接取 ----------
+    // ---------- Direct fetch ----------
 
     @Test fun directFetchReadsTheMainTextOfAnHtmlPage() = withServer(html("""<html><head><title>Example</title>
         <script>var x = "do not show";</script><style>p{}</style></head><body>
@@ -131,7 +132,7 @@ class OllamaAndDirectFetchTest {
         assertEquals("just text", (DirectFetch(client).fetch(server.url("/t.txt").toString()) as WebFetchResult.Success).page.text)
     }
 
-    /** 超过读取上限的响应照常给前面那部分,并标明没读完;正好等于上限的不算。没有 Content-Length 的分块响应也一样。 */
+    /** A response over the read limit still gives the first part, marked as not fully read; one exactly at the limit doesn't count. The same goes for chunked responses without Content-Length. */
     @Test fun directFetchKeepsTheBeginningOfOversizedBodiesAndSaysSo() = runTest {
         val atLimit = "x".repeat(3 * 1024 * 1024)
         MockWebServer().use { server ->
@@ -167,13 +168,13 @@ class OllamaAndDirectFetchTest {
     }
 
     @Test fun directFetchGivesShortStaticPagesAndRefusesScriptShells() = withServer(
-        // 本来就短的静态页:字少,但没有要靠脚本的迹象(外链脚本不算)
+        // A static page that is simply short: little text, but no sign of depending on scripts (external scripts don't count)
         html("""<html><head><title>Example Domain</title></head><body><p>This domain is for use in documentation examples.</p>
             <script src="/s.js"></script></body></html>"""),
-        // 人机验证页:字少,内联脚本比正文长
+        // Human-verification page: little text, inline scripts longer than the body
         html("""<html><head><title>Just a moment...</title></head><body><p>Checking your browser.</p>
             <script>${"window._cf_chl_opt={cvId:'3',cType:'managed'};".repeat(10)}</script></body></html>"""),
-        // 单页应用的壳:一个字没有
+        // Single-page app shell: not a single character
         html("""<html><body><div id="root"></div><script src="/bundle.js"></script></body></html>"""),
     ) { server ->
         val fetch = DirectFetch(client)
@@ -184,7 +185,7 @@ class OllamaAndDirectFetchTest {
         assertEquals("no_text", (fetch.fetch(server.url("/shell").toString()) as WebFetchResult.Failure).code)
     }
 
-    // ---------- 先经服务、没取到再直接取 ----------
+    // ---------- Through the service first, fetch directly if that gets nothing ----------
 
     private class Fixed(val result: WebFetchResult) : WebFetch {
         val calls = mutableListOf<String>()
@@ -198,7 +199,7 @@ class OllamaAndDirectFetchTest {
         assertTrue(direct.calls.isEmpty())
         val failed = Fixed(WebFetchResult.Failure("rate_limited", "slow down"))
         assertEquals("direct", (FallbackFetch(failed, direct).fetch("https://example.com/") as WebFetchResult.Success).page.text)
-        // 局域网的地址外部服务够不着:直接取
+        // An external service can't reach a local network address: fetch directly
         val service = Fixed(page)
         FallbackFetch(service, direct).fetch("http://192.168.1.10/status")
         assertTrue(service.calls.isEmpty())

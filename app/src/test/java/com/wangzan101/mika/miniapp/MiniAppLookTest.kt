@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import com.wangzan101.mika.R
@@ -10,8 +11,8 @@ import java.io.File
 import java.util.Locale
 
 /**
- * 小应用页面拿到的主题与文字、以及页面的内容安全策略。
- * 组件库 mika-ui.js 的 FALLBACK 是英文兜底：App 给的 `window.mikaStrings` 少一个键，那处就在外语界面里露英文。
+ * The theme and text the mini app page gets, and the page's content security policy.
+ * The FALLBACK of the component library mika-ui.js is the English default: if `window.mikaStrings` from the app lacks a key, English shows there in a foreign-language UI.
  */
 class MiniAppLookTest {
     private val names: Map<Int, String> = R.string::class.java.fields.associate { it.getInt(null) to it.name }
@@ -24,7 +25,7 @@ class MiniAppLookTest {
         assertEquals(keys, MiniAppActivity.STRINGS.keys)
     }
 
-    /** 组件库注册的标签和契约 [ComponentLib.TAGS]（技能的例子按它检查）是同一套：库里加了组件，契约也要加。 */
+    /** The tags the component library registers are the same set as the contract [ComponentLib.TAGS] (which skill examples are checked against): add a component to the library and the contract must add it too. */
     @Test fun libraryRegistersExactlyTheContractTags() {
         val js = File("src/main/assets/miniapp-lib/1/mika-ui.js").readText()
         val block = Regex("""var defs = \{(.*?)\n  \};""", RegexOption.DOT_MATCHES_ALL).find(js)!!.groupValues[1]
@@ -38,7 +39,7 @@ class MiniAppLookTest {
             "miniapp_ask_mika", "miniapp_edit", "miniapp_ask_about", "miniapp_suggestion", "miniapp_suggestion_yes",
             "miniapp_suggestion_no", "miniapp_paused", "miniapp_unavailable",
             "dev_miniapp_samples", "dev_miniapp_samples_sub", "dev_miniapp_samples_failed",
-            // 入口:设置、列表页、对话卡片、桌面快捷方式、胶囊
+            // Entry points: settings, list page, conversation card, home screen shortcut, capsule
             "miniapp_flag_title", "miniapp_new", "miniapp_list_empty", "miniapp_new_draft",
             "miniapp_add_to_home", "miniapp_shortcut_failed", "miniapp_pin_capsule", "miniapp_capsule_pick",
             "miniapp_capsule_pinned", "miniapp_capsule_already", "miniapp_capsule_deleted", "miniapp_chat_wrote",

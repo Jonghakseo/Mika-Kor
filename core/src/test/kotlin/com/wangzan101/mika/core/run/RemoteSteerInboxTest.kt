@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.run
 
 import kotlinx.coroutines.runBlocking
@@ -21,7 +22,7 @@ class RemoteSteerInboxTest {
         assertTrue(inbox.closeUnlessSteered())
         assertEquals(InputReceipt.Closed, inbox.steerCurrent("late", "more"))
         assertTrue(inbox.handoffUnconsumed().isEmpty())
-        // 手机原有的续聊行为不变。
+        // The phone's existing continue-the-chat behaviour is unchanged.
         assertEquals(InputReceipt.NextTask, inbox.send(RunInput.Steer("next", "next task")))
     }
 

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.model.ImageCapabilities
@@ -25,15 +26,15 @@ import java.util.concurrent.TimeUnit
 import javax.crypto.KeyGenerator
 
 /**
- * 服务商存着多把 Key(逗号/换行连起来)时,借它密钥的每条路都只发池里的一把,
- * 绝不把整串当成一把放进请求头;被拒的那把记账,下次请求换下一把。
+ * When a provider stores several keys (joined by commas/newlines), every path that borrows its key sends only one key from the pool,
+ * never putting the whole string into a request header as one key; the rejected key is recorded, and the next request switches to the next one.
  */
 class KeyPoolSingleKeyTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private val aes = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
 
-    /** 一段最短的 RIFF/WAVE(44 字节头 + 4 字节采样),朗读适配器按文件头认音频。 */
+    /** A minimal RIFF/WAVE (44-byte header + 4 bytes of samples); the read-aloud adapter recognizes audio by its file header. */
     private val WAV = buildString {
         append("RIFF")
         append(0x2C.toChar()); append(0x00.toChar()); append(0x00.toChar()); append(0x00.toChar())
@@ -51,7 +52,7 @@ class KeyPoolSingleKeyTest {
         toolCalls = false, vision = false, contextTokens = 64_000, reasoning = false,
     )
 
-    /** 每个用例一个独立的目录:ProviderStore 会把服务商和用途写进文件,共用目录会让上一个用例的选择漏到下一个。 */
+    /** One separate directory per test case: ProviderStore writes providers and roles into files, and a shared directory would leak one case's choices into the next. */
     private fun store() = ProviderStore(tmp.newFolder(), AesGcmKeyCipher { aes }, userAgent = "Mika/1.2.3")
 
     private fun connected(
@@ -63,7 +64,7 @@ class KeyPoolSingleKeyTest {
         return p
     }
 
-    /** 每次请求前现取的那把密钥:只可能是池里的一把,不是连起来的整串。 */
+    /** The key fetched fresh before each request: it can only be one key from the pool, not the joined string. */
     @Test fun keyRotationHandsOutOnePooledKeyAtATime() {
         val s = store()
         val p = connected(s, "P", ProviderConfig.Kind.OpenAiCompat, "https://p.test/v1", "k1, k2\nk3")
@@ -73,7 +74,7 @@ class KeyPoolSingleKeyTest {
         assertEquals(setOf("k1", "k2", "k3"), handed.toSet())
         assertFalse(handed.any { ',' in it!! || '\n' in it })
 
-        // 被拒的密钥记进池里,后面不会再轮到它
+        // Rejected keys are recorded in the pool and won't come up again
         pool.onKeyRejected("k1", null, 401)
         pool.onKeyRejected("k2", 60_000L, 429)
         assertEquals("k3", pool.nextKey())
@@ -86,7 +87,7 @@ class KeyPoolSingleKeyTest {
         assertNull(s.keyRotation(p.id))
     }
 
-    /** 图片、朗读建出来的模型真发一次请求:请求头里只放池里的一把,不是逗号连起来的整串。 */
+    /** Models built for images and read-aloud really send a request: the request header carries only one key from the pool, not the comma-joined string. */
     @Test fun providerBackedModelsNeverPutTheJoinedKeyListOnTheWire() = runTest {
         val server = MockWebServer().also { it.start() }
         try {
@@ -111,7 +112,7 @@ class KeyPoolSingleKeyTest {
         } finally { server.shutdown() }
     }
 
-    /** 额度查询、列模型、试调用、决策模型借用的 Key 都只取一把。 */
+    /** Keys borrowed for allowance queries, model listing, probe calls and the decision model all take just one key. */
     @Test fun singleKeySitesNeverReturnTheJoinedKeyList() {
         val s = store()
         val p = connected(s, "Gemini", ProviderConfig.Kind.Gemini, "https://generativelanguage.googleapis.com",
@@ -124,7 +125,7 @@ class KeyPoolSingleKeyTest {
         assertEquals(listOf("AIza-1", "AIza-2"), s.providerKeys(p.id))
     }
 
-    /** 搜索接地的请求头里只放池里的一把,被拒的那把记账后换下一把。 */
+    /** The search grounding request header carries only one key from the pool; the rejected one is recorded and the next one is used. */
     @Test fun groundingSearchSendsOneKeyAndRotatesOnRejection() = runTest {
         val server = MockWebServer().also { it.start() }
         try {
@@ -143,16 +144,16 @@ class KeyPoolSingleKeyTest {
             val result = search!!.search("tokyo weather", 3)
 
             assertTrue("期望成功,实际 $result", result is com.wangzan101.mika.core.search.WebSearchResult.Success)
-            // 先取到哪一把看池里的轮询,不在本用例里钉死顺序:要的是两次请求各用池里不同的一把,而不是整串
+            // Which key comes first depends on the pool's rotation, and this case doesn't pin the order: what matters is that the two requests each use a different key from the pool, not the whole string
             val sent = (1..2).map { server.takeRequest(2, TimeUnit.SECONDS)!!.getHeader("x-goog-api-key") }
             assertTrue("请求头里出现了连起来的整串:$sent", sent.all { it == "gk1" || it == "gk2" })
             assertEquals("两次请求用了同一把:$sent", 2, sent.distinct().size)
-            // 429 是限流:被拒的那把进冷却,池里只剩另一把
+            // 429 is rate limiting: the rejected key goes into cooldown, and only the other one is left in the pool
             assertEquals(1, KeyPoolManager.shared.activeKeyCount(p.id))
         } finally { server.shutdown() }
     }
 
-    /** 决策模型没自己填 Key 时借用 Gemini 服务商的密钥池:每次现取一把,不会把整串发出去。 */
+    /** When the decision model has no key of its own, it borrows the Gemini provider's key pool: one key fetched fresh each time, never sending the whole string. */
     @Test fun decisionModelBorrowsOneKeyFromTheGeminiPool() {
         val s = store()
         val p = connected(s, "Gemini", ProviderConfig.Kind.Gemini, "https://generativelanguage.googleapis.com",
@@ -163,7 +164,7 @@ class KeyPoolSingleKeyTest {
         assertEquals(setOf("AIza-1", "AIza-2"), (1..4).map { pool.nextKey() }.toSet())
     }
 
-    /** 决策模型自己填的 Key 也可能是逗号连起来的几把:每次只发一把,被拒的那把记账后换下一把。 */
+    /** A key filled in for the decision model itself may also be several joined with commas: only one is sent each time, and the rejected one is recorded and the next one used. */
     @Test fun decisionModelSendsOneExplicitKeyAndRotatesOnRejection() = runBlocking {
         val server = MockWebServer().also { it.start() }
         try {

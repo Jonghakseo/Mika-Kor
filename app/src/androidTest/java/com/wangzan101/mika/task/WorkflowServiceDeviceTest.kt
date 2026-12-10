@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -31,7 +32,7 @@ class WorkflowServiceDeviceTest {
             override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 64_000, reasoning = false)
             override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
                 fun reply(text: String) = ModelReply(listOf(Part.Text(text)), StopReason.EndTurn, null)
-                // 后台另问的一次按结构认,见 SideCalls;这里只数结局判分、给标题换个名字
+                // Separate background requests are recognized by structure, see SideCalls; here it only counts outcome scoring and gives the title a different name
                 if (!SideCalls.isMain(system)) return when {
                     SideCalls.isRole(system, "outcome_judge") -> { judgeCount.incrementAndGet(); reply("""{"outcome":"done","reason":"verified fixture"}""") }
                     SideCalls.isRole(system, "conversation_title") -> reply("多步骤真机测试")

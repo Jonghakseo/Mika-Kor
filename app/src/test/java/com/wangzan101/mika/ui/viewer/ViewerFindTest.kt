@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui.viewer
 
 import com.wangzan101.mika.ui.MarkdownModel
@@ -33,13 +34,13 @@ class ViewerFindTest {
         val paragraph = finds.hits.first().text
         assertTrue(paragraph.toString().contains("正文里的"))
         assertEquals(listOf(0, 1, 0), finds.hits.map { it.occurrence })
-        // 同一段文字里两处命中认的是同一段;代码块是另一段
+        // Two hits in the same paragraph refer to the same paragraph; the code block is a different one
         assertEquals(finds.hits[0].text, finds.hits[1].text)
         assertTrue(finds.hits[2].text !== finds.hits[0].text)
     }
 
     @Test fun equalPiecesInOneBlockAreDifferentHits() {
-        // 表格同一行里两格文字相同:两处命中不能相等,否则「下一处」换了计数,深色还停在第一格
+        // Two cells in the same table row have the same text: the two hits must not be equal, otherwise "Next match" changes the count while the dark highlight stays on the first cell
         val finds = findInBlocks(MarkdownModel.parse("| a | b |\n|---|---|\n| 是 | 是 |"), "是")
         assertEquals(2, finds.hits.size)
         assertNotEquals(finds.hits[0], finds.hits[1])

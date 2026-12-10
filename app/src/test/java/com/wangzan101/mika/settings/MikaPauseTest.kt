@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
@@ -10,9 +11,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 「暂停 Mika」:持久标记是唯一的真相来源,写盘成功才算数;恢复步骤按真实状态算。
- * 暂停/恢复本身要读系统(无障碍列表、无线调试开关),不在 JVM 单测里跑;助手的投影由 core 的
- * BuiltinShellEnginePauseTest 覆盖。
+ * "Pause Mika": the persisted flag is the single source of truth, and only a successful write to disk counts; resume steps are computed from the real state.
+ * Pausing/resuming itself has to read the system (accessibility list, wireless debugging switch) and doesn't run in JVM unit tests; the helper's projection is covered by core's
+ * BuiltinShellEnginePauseTest.
  */
 class MikaPauseTest {
     @Test
@@ -23,7 +24,7 @@ class MikaPauseTest {
         assertTrue(pause.paused())
         assertTrue(pause.state.value)
         assertEquals(listOf(true), disk)
-        // 同一个值不再写盘。
+        // The same value is not written to disk again.
         assertTrue(pause.set(true))
         assertEquals(listOf(true), disk)
     }
@@ -66,7 +67,7 @@ class MikaPauseTest {
     @Test
     fun accessibilityOffNeedsTheSettingsStep() {
         assertEquals(listOf(ResumeStep.OpenAccessibilitySettings), planResumeSteps(state(accessibility = AccessibilityState.Off)))
-        // 服务在列表里却没在跑也一样:用户得去系统设置里亲手打开。
+        // Same when the service is in the list but not running: the user has to turn it on by hand in system settings.
         assertEquals(
             listOf(ResumeStep.OpenAccessibilitySettings),
             planResumeSteps(state(accessibility = AccessibilityState.EnabledNotRunning)),
@@ -76,7 +77,7 @@ class MikaPauseTest {
     @Test
     fun wirelessOffNeedsTheDeveloperOptionsStepOnlyForAPairedHelper() {
         assertEquals(listOf(ResumeStep.OpenWirelessDebuggingPage), planResumeSteps(state(wirelessDebugging = false)))
-        // 经 Shizuku 或 root 起助手、从没配对过无线调试:不要求打开它。
+        // Helper started via Shizuku or root, wireless debugging never paired: don't require turning it on.
         assertTrue(planResumeSteps(state(wirelessDebugging = false, helperPaired = false)).isEmpty())
     }
 
@@ -90,7 +91,7 @@ class MikaPauseTest {
 
     @Test
     fun pausedHelperWithSavedPairingNeedsNoRePairing() {
-        // 暂停后恢复:助手还是 Paused、配对还在,不用重新配对。
+        // Resuming after a pause: the helper is still Paused and the pairing is still there, so no re-pairing is needed.
         assertTrue(planResumeSteps(state(helper = BuiltinShellStatus.Paused)).isEmpty())
     }
 }

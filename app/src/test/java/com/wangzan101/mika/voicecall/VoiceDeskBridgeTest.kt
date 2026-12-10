@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voicecall
 
 import com.wangzan101.mika.frontdesk.AnyWords
@@ -58,7 +59,7 @@ class VoiceDeskBridgeTest {
     @Test fun dispatchReturnsImmediately() = runTest {
         val r = rig()
         r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("帮我订明晚的日料"))
-        // 工具结果在派单返回后马上回给会话,任务还在跑。
+        // The tool result goes back to the session right after the dispatch returns, while the task is still running.
         val (callId, result) = r.realtime.toolResults.single()
         assertEquals("c1", callId)
         assertEquals("started", result.status())
@@ -105,7 +106,7 @@ class VoiceDeskBridgeTest {
         r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("帮我订明晚的日料"))
         runCurrent()
         val spoken = r.realtime.notices.size
-        r.live = null // 挂断了:会话已经不在
+        r.live = null // Hung up: the session is gone
         r.port.states.getValue("t1").value = TaskState.Failed("没位子了", FailKind.Model)
         runCurrent()
         assertEquals(spoken, r.realtime.notices.size)
@@ -148,11 +149,11 @@ class VoiceDeskBridgeTest {
         runCurrent()
         r.port.states.getValue("t1").value = TaskState.Succeeded("订好了七点")
         runCurrent()
-        // 同一时刻只说一条:要问的那条没说完,办好了那条不交出去
+        // Only one at a time: the one asking a question isn't finished, so the done one is not handed over
         assertEquals(before + 1, r.realtime.notices.size)
         r.realtime.endNotice(spoken = false)
         runCurrent()
-        // 被打断的那条写回会话,不再念;下一条照常交给通话
+        // The interrupted one is written back to the conversation and not read out again; the next one is handed to the call as usual
         assertTrue(r.sink.recorded.single().second.event is DeskEvent.NeedsAnswer)
         assertEquals(before + 2, r.realtime.notices.size)
         r.realtime.endNotice(spoken = true)
@@ -160,8 +161,8 @@ class VoiceDeskBridgeTest {
         assertEquals(1, r.sink.recorded.size)
     }
 
-    // 通话结束(页面藏着也一样):通话松开前台,聊天页接回来,之后的汇报给聊天页说,不落到兜底。
-    // 失败时也松开;用户重试连上后再接回通话。
+    // When the call ends (the same with the page hidden): the call releases the front desk, the chat screen takes it back, and later reports are told to the chat screen rather than falling to the catch-all.
+    // It is also released on failure; after the user retries and connects, the call takes it back.
     @Test fun anEndedCallReleasesTheDeskForTheChat() = runTest {
         val r = rig()
         r.attachment.close()

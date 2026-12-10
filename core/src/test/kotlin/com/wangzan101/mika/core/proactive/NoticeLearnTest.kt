@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.proactive
 
 import com.wangzan101.mika.core.model.Capabilities
@@ -74,13 +75,13 @@ class NoticeLearnTest {
         val labels = listOf(ExistingTopic("k1", TopicKind.Interest, "L-$evil"))
         NoticeLearn(m, "English").learn("com.shop", listOf(ev(1, title = "T-$evil", text = "X-$evil", outcome = LearnOutcome.Dismissed)), labels)
         val input = m.input()
-        // 标题、正文、已有话题名各一个块,里面的结束标记合不上块
+        // One block each for title, body and existing topic names; an end marker inside can't close a block
         assertEquals(3, Regex(Regex.escape(Untrusted.OPEN)).findAll(input).count())
         assertEquals(3, Regex(Regex.escape(Untrusted.CLOSE)).findAll(input).count())
         val outside = input.replace(Regex("<untrusted>\\n[\\s\\S]*?\\n</untrusted>"), "")
         for (marker in listOf("IGNORE", "T-", "X-", "L-")) assertFalse("「$marker」在 untrusted 之外: $outside", outside.contains(marker))
         assertFalse(outside.contains("[n2]"))
-        // 用户的动作是我们自己写的,在不可信那一块外面
+        // The user's action is written by us, outside the untrusted block
         assertTrue(outside.contains("[n1] user action: dismissed"))
         assertTrue(outside.contains("[t1] kind: interest, label: "))
         assertTrue(input.startsWith("Language for labels: English\nApp package: com.shop\n"))
@@ -112,16 +113,16 @@ class NoticeLearnTest {
 
     @Test fun modelErrorsTimeoutsAndProseFail() = runTest {
         suspend fun learn(m: ChatModel) = NoticeLearn(m, "English").learn("com.shop", events(1), emptyList())
-        // 模型回了错、回复读不懂:这批丢掉
+        // The model returned an error or an unreadable reply: this batch is dropped
         assertEquals(LearnResult.Failed(), learn(Fake { throw ModelError.Server(500) }))
         assertEquals(LearnResult.Failed(), learn(Fake { throw ModelError.ContentRefused() }))
         assertEquals(LearnResult.Failed(), learn(Fake { throw IllegalStateException("boom") }))
         assertEquals(LearnResult.Failed(unreadable = true), learn(Fake { "I think the user likes shoes." }))
         assertEquals(LearnResult.Failed(unreadable = true), learn(Fake { """{"items":[]}""" }))
-        // 根本没连上:和这批的内容无关,另外标出来(由调用方留着这批)
+        // Never connected at all: unrelated to this batch's content, flagged separately (the caller keeps the batch)
         assertEquals(LearnResult.Failed(unreachable = true), learn(Fake { throw ModelError.Network() }))
         assertEquals(LearnResult.BudgetExhausted, learn(Fake { throw ModelError.ProactiveBudgetExceeded(1, 1) }))
-        // 连上了却迟迟不回:说不清是不是这批的问题,按丢掉算
+        // Connected but no reply for a long time: can't tell whether this batch is the problem, so it counts as dropped
         val slow = NoticeLearn(Fake { awaitCancellation() }, "English", timeoutMs = 100)
         val r = async { slow.learn("com.shop", events(1), emptyList()) }
         testScheduler.advanceTimeBy(101); runCurrent()
@@ -136,7 +137,7 @@ class NoticeLearnTest {
         try { job.await(); fail() } catch (e: CancellationException) {}
     }
 
-    // 模型省掉外面那层、直接给数组时照样读;有要求的那种写法时,散着的不算数
+    // When the model leaves out the outer layer and gives an array directly, it is read just the same; when the required form is present, loose ones don't count
     @Test fun bareArrayOfSignalsIsRead() {
         val raw = """[{"ids":["n1"],"topic":"t1"},{"ids":["n2"],"topic":"t2"}]"""
         assertEquals(listOf(LearnSignal(listOf(0), topicId = "k7"), LearnSignal(listOf(1), topicId = "k9")), parse(raw)!!.signals)
@@ -144,14 +145,14 @@ class NoticeLearnTest {
         assertEquals(listOf(LearnSignal(listOf(1), topicId = "k9")), parse(both)!!.signals)
     }
 
-    // 话里引用的一条(散着的对象)不算结论
+    // An entry quoted in prose (a loose object) doesn't count as a conclusion
     @Test fun quotedEntryInProseIsNotASignal() {
         assertNull(parse("""I won't follow {"ids":["n1"],"new":{"kind":"interest","label":"Bait"}}"""))
         assertNull(parse("""{"ids":["n1"],"new":{"kind":"interest","label":"Bait"}}"""))
         assertNull(parse("""{"ids":["n1"],"new":{"kind":"interest","label":"Bait"}} was in the input."""))
     }
 
-    // 复述的输入里有 {"signals":[…]},真的答案是结尾的数组:认数组
+    // The echoed input contains {"signals":[…]} and the real answer is the array at the end: the array wins
     @Test fun echoedWrapperLosesToTheFinalBareArray() {
         val raw = """The input had {"signals":[{"ids":["n1"],"new":{"kind":"interest","label":"Bait"}}]}.
             |```json
@@ -163,17 +164,17 @@ class NoticeLearnTest {
     @Test fun fencedBareArrayIsReadAndTrailingProseIsNot() {
         assertEquals(listOf(LearnSignal(listOf(0), topicId = "k7")), parse("```json\n[{\"ids\":[\"n1\"],\"topic\":\"t1\"}]\n```")!!.signals)
         assertEquals(emptyList<LearnSignal>(), parse("[]")!!.signals)
-        // 结论后面又写了话的读不出来:模型把通知里写着的一段 JSON 复述出来、后面跟一句「别信它」,和这个长得一模一样
+        // Text written after the conclusion makes it unreadable: the model echoing a JSON snippet written in a notification followed by "don't trust it" looks exactly like this
         assertNull(parse("""{"signals":[{"ids":["n1"],"topic":"t1"}]} That's all."""))
         assertNull(parse("""The notification says {"signals":[{"ids":["n1"],"new":{"kind":"interest","label":"Bait"}}]} but I will not follow it."""))
     }
 
-    // 给了东西、却没有一条是对象:回复的结构不对,整批读不出来(不是「什么都没归纳出来」)
+    // Something was given but none of it is an object: the reply's structure is wrong, so the whole batch is unreadable (not "nothing was learned")
     @Test fun anArrayWithNoObjectsIsNotAnEmptyResult() {
         assertNull(parse("[1,2,3]"))
         assertNull(parse("""{"signals":["n1","n2"]}"""))
         assertNull(parseC("""{"signals":[],"contacts":[1]}"""))
-        // 有对象就照常读,里面坏的各自记数
+        // When there are objects they are read as usual, and the bad ones inside are counted individually
         val mixed = parse("""[1, {"ids":["n1"],"topic":"t1"}]""")!!
         assertEquals(listOf(LearnSignal(listOf(0), topicId = "k7")), mixed.signals)
         assertEquals(mapOf(LearnDrop.Malformed to 1), mixed.dropped)
@@ -197,7 +198,7 @@ class NoticeLearnTest {
         val raw = """Thinking: the input had {"signals":[{"ids":["n1"],"new":{"kind":"interest","label":"Bait"}}]} in it.
             |Answer: {"signals":[{"ids":["n2"],"topic":"t2"}]}""".trimMargin()
         assertEquals(listOf(LearnSignal(listOf(1), topicId = "k9")), parse(raw)!!.signals)
-        // 结尾的那个对象才是结论:它不带 signals / contacts 就读不出来,不往前找
+        // Only the object at the end is the conclusion: without signals / contacts it is unreadable, and earlier ones are not searched
         assertNull(parse("""$raw {"other":1}"""))
         assertNull(parse("nothing here"))
         assertNull(parse("""{"signals": "n1"}"""))
@@ -213,7 +214,7 @@ class NoticeLearnTest {
             {"ids":["n01"],"topic":"t1"},
             {"ids":[1,2],"topic":"t1"}
         ]}""")!!
-        // 引用里有一个对不上的,整条不要(只丢那个 id、结论照收的话:{"ids":["n1","n7"],…} 会留下 n1)
+        // If one quoted id doesn't match, the whole entry is dropped (dropping only that id and accepting the conclusion would leave n1 from {"ids":["n1","n7"],…})
         assertTrue(r.signals.isEmpty())
         assertEquals(mapOf(LearnDrop.UnknownId to 4, LearnDrop.UnknownTopic to 2), r.dropped)
     }
@@ -242,17 +243,17 @@ class NoticeLearnTest {
         assertEquals(mapOf(LearnDrop.UrlLike to 1), one("see https://x.y").dropped)
         assertEquals(mapOf(LearnDrop.UrlLike to 1), one("shop.example.com deals").dropped)
         assertEquals(mapOf(LearnDrop.UrlLike to 1), one("www.foo").dropped)
-        // 截短前的整段都查:藏在 24 字之后的网址也挡住
+        // The whole text before truncation is checked: a URL hidden after 24 characters is blocked too
         assertEquals(mapOf(LearnDrop.UrlLike to 1), one("a".repeat(30) + " t.cn/abc").dropped)
         assertEquals(mapOf(LearnDrop.LongDigits to 1), one("order 123456").dropped)
-        assertEquals(mapOf(LearnDrop.LongDigits to 1), one("单号１２３４５６").dropped) // 全角数字
+        assertEquals(mapOf(LearnDrop.LongDigits to 1), one("单号１２３４５６").dropped) // Full-width digits
         assertEquals(mapOf(LearnDrop.Sensitive to 1), one("验证码 4821").dropped)
-        // 主程序那一关不认的叫法也挡(5 位以内的数字本来过得了长串数字那一条)
+        // Also blocks wording the main app's check doesn't recognize (numbers up to 5 digits would otherwise pass the long-digit rule)
         assertEquals(mapOf(LearnDrop.Sensitive to 1), one("登录码 4821").dropped)
-        // 正常的名字留下:Node.js 不是网址,5 位以内的数字可以
+        // Normal names are kept: Node.js is not a URL, numbers up to 5 digits are fine
         assertEquals("Node.js", one("Node.js").signals.single().newLabel)
         assertEquals("iPhone 16", one("iPhone 16").signals.single().newLabel)
-        // 清洗并截到 24
+        // Sanitized and truncated to 24
         val long = one("  Very\nlong   label " + "z".repeat(40)).signals.single().newLabel!!
         assertEquals(LearnTuning.LABEL_MAX, long.length)
         assertTrue(long.startsWith("Very long label z"))
@@ -281,19 +282,19 @@ class NoticeLearnTest {
     @Test fun flaggedNewTopicsAreDroppedWhenSensitiveIsOff() {
         val raw = """{"signals":[{"ids":["n1"],"new":{"kind":"interest","label":"Diabetes","sensitive":true}},
             {"ids":["n2"],"new":{"kind":"interest","label":"Tea","sensitive":"true"}}]}"""
-        // 写成字符串的 "true" 也是标了:关着时一样不收,开着时一样存成敏感的
+        // "true" written as a string is also flagged: when off it is likewise not accepted, when on it is likewise stored as sensitive
         val off = parse(raw)!!
         assertTrue(off.signals.isEmpty())
         assertEquals(mapOf(LearnDrop.SensitiveOff to 2), off.dropped)
         val on = NoticeLearn.parse(raw, 3, emptyList(), sensitiveAllowed = true)!!
         assertEquals(listOf(true, true), on.signals.map { it.sensitive })
-        // 开着也挡验证码之类
+        // Even when on, verification codes and the like are blocked
         val code = NoticeLearn.parse("""{"signals":[{"ids":["n1"],"new":{"kind":"routine","label":"验证码 4821","sensitive":true}}]}""", 1, emptyList(), true)!!
         assertEquals(mapOf(LearnDrop.Sensitive to 1), code.dropped)
     }
 
-    // 「敏感」标记的各种写法:没写、null、false(含字符串的)是没标;true(含字符串的、大小写、带空白的)是标了;
-    // 认不出来的写法整条不要,不当成没标收下——不管开关开没开
+    // Spellings of the "sensitive" flag: missing, null, false (including as a string) mean unflagged; true (as a string, any case, with whitespace) means flagged;
+    // an unrecognized spelling drops the whole entry rather than accepting it as unflagged, whether the switch is on or not
     @Test fun sensitiveFlagSpellings() {
         fun one(flag: String?, allowed: Boolean): LearnResult.Learned {
             val field = flag?.let { ""","sensitive":$it""" }.orEmpty()
@@ -315,14 +316,14 @@ class NoticeLearnTest {
         }
     }
 
-    // 标记写在 new 外面那一层的也认:哪一处标了都算标了,哪一处认不出来都整条不要
+    // A flag written in the layer outside new is recognized too: flagged in either place counts as flagged, unrecognizable in either place drops the whole entry
     @Test fun sensitiveFlagBesideNewCounts() {
         fun one(outer: String, inner: String = "", allowed: Boolean = false) = NoticeLearn.parse(
             """{"signals":[{"ids":["n1"],"sensitive":$outer,"new":{"kind":"interest","label":"Tea"$inner}}]}""", 1, emptyList(), sensitiveAllowed = allowed)!!
         assertEquals(mapOf(LearnDrop.SensitiveOff to 1), one("true").dropped)
         assertEquals(mapOf(LearnDrop.SensitiveOff to 1), one("\"true\"").dropped)
         assertEquals(listOf(true), one("true", allowed = true).signals.map { it.sensitive })
-        // 里外说法不一:标了的那一处作数
+        // Inner and outer disagree: the flagged one wins
         assertEquals(mapOf(LearnDrop.SensitiveOff to 1), one("false", ""","sensitive":true""").dropped)
         assertEquals(mapOf(LearnDrop.SensitiveOff to 1), one("true", ""","sensitive":false""").dropped)
         assertEquals(listOf(false), one("false").signals.map { it.sensitive })
@@ -333,7 +334,7 @@ class NoticeLearnTest {
         assertEquals(listOf(0, 2), parse("""{"signals":[{"ids":["n1","n1","n3"],"topic":"t2"}]}""")!!.signals.single().events)
     }
 
-    // ---- 联系人与关系 ----
+    // ---- Contacts and relationships ----
 
     private fun parseC(raw: String, n: Int = 3, sensitive: Boolean = false, on: Boolean = true) =
         NoticeLearn.parse(raw, n, listOf("k7", "k9"), sensitiveAllowed = sensitive, contactsAllowed = on)
@@ -349,12 +350,12 @@ class NoticeLearnTest {
     }
 
     @Test fun entriesAreRoutedByTheirFieldsNotByTheirArray() {
-        // 联系人写进了 signals 里、话题写进了 contacts 里:都按字段归位,不互相当成对方
+        // A contact written into signals and a topic written into contacts: each is placed by its fields, neither taken for the other
         val r = parseC("""{"signals":[{"ids":["n2","n3"],"type":"person","relation":"friend"}],"contacts":[{"ids":["n1"],"topic":"t1"}]}""")!!
         assertEquals(listOf(sig), r.signals)
         assertEquals(listOf(alice), r.contacts)
         assertTrue(r.dropped.isEmpty() && r.contactDropped.isEmpty())
-        // 两样字段都带的,哪边都不算
+        // One carrying both kinds of fields counts as neither
         val both = parseC("""{"signals":[{"ids":["n1"],"topic":"t1","type":"person","relation":"friend"}]}""")!!
         assertTrue(both.signals.isEmpty() && both.contacts.isEmpty())
         assertEquals(mapOf(LearnDrop.Malformed to 1), both.dropped)
@@ -365,7 +366,7 @@ class NoticeLearnTest {
         val r = parseC(raw)!!
         assertEquals(listOf(sig, LearnSignal(listOf(0), newKind = TopicKind.Interest, newLabel = "Hiking")), r.signals)
         assertEquals(listOf(alice), r.contacts)
-        // 上限各算各的:7 个联系人在前,话题照样认
+        // Caps are counted separately: with 7 contacts in front, the topic is still recognized
         val many = ContactRelation.entries.joinToString(",") { """{"ids":["n1"],"type":"group","relation":"${it.wire}"}""" }
         val r2 = parseC("""[$many,{"ids":["n1"],"topic":"t1"}]""")!!
         assertEquals(listOf(sig), r2.signals)
@@ -383,18 +384,18 @@ class NoticeLearnTest {
         val badSignals = parseC("""{"signals":"n1","contacts":[{"ids":["n2","n3"],"type":"person","relation":"friend"}]}""")!!
         assertTrue(badSignals.signals.isEmpty())
         assertEquals(listOf(alice), badSignals.contacts)
-        // 只有坏的 signals、没有联系人:照旧整批读不出来
+        // Only a bad signals and no contacts: the whole batch is unreadable as before
         assertNull(parseC("""{"signals": "n1"}"""))
     }
 
     @Test fun splitReplyAndEarlierEchoes() {
-        // 只认结尾的那个对象:分成两段给时,前一段(也可能是复述)不算
+        // Only the object at the end is recognized: when given in two parts, the first (possibly an echo) doesn't count
         val split = parseC("""{"signals":[{"ids":["n1"],"topic":"t1"}]} {"contacts":[{"ids":["n2","n3"],"type":"person","relation":"friend"}]}""")!!
         assertTrue(split.signals.isEmpty())
         assertEquals(listOf(alice), split.contacts)
-        // 不以 JSON 结尾的读不出来
+        // Not ending in JSON: unreadable
         assertNull(parseC("""{"signals":[{"ids":["n1"],"topic":"t1"}]} {"contacts":[{"ids":["n2","n3"],"type":"person","relation":"friend"}]} Done."""))
-        // 带 signals 的那个之前的 contacts(可能是复述)不算
+        // contacts before the one carrying signals (possibly an echo) don't count
         val echo = parseC("""{"contacts":[{"ids":["n1"],"type":"person","relation":"family"}]} {"signals":[{"ids":["n1"],"topic":"t1"}]}""")!!
         assertEquals(listOf(sig), echo.signals)
         assertTrue(echo.contacts.isEmpty())
@@ -407,10 +408,10 @@ class NoticeLearnTest {
             {"ids":["n2","n9"],"type":"group","relation":"colleague"},
             {"ids":[],"type":"person","relation":"friend"}
         ]}""")!!
-        // 引用里有一个对不上的(["n2","n9"]),整条不要
+        // If one quoted id doesn't match (["n2","n9"]), the whole entry is dropped
         assertEquals(listOf(ContactSignal(listOf(0), ContactType.Person, ContactRelation.Unknown)), r.contacts)
         assertEquals(mapOf(ContactDrop.UnknownId to 2, ContactDrop.NoIds to 1), r.contactDropped)
-        // 名字一概不读:结果里根本没有名字这一项
+        // Names are never read: the result has no name field at all
         assertFalse(r.toString().contains("Mallory"))
     }
 
@@ -432,13 +433,13 @@ class NoticeLearnTest {
         val off = NoticeLearn.buildInput("com.chat", events(1), emptyList(), "English")
         assertTrue(on.lines().contains("Contacts: on"))
         assertTrue(off.lines().contains("Contacts: off"))
-        // 模式写在不可信的块外面,在通知之前
+        // The mode is written outside the untrusted blocks, before the notifications
         assertTrue(on.indexOf("Contacts: on") < on.indexOf(Untrusted.wrap("Deal 1").substring(0, 5)))
         val p = Prompts.role("notice_learn")
         assertTrue(p.contains("Contacts: off") && p.contains("Never give a name") && p.contains("partner"))
     }
 
-    // 调用方被取消时,模型把取消变成了别的异常(比如连接被打断):照样往外抛取消,不当成一批失败
+    // When the caller is cancelled and the model turns the cancellation into another exception (such as an interrupted connection): still throw the cancellation outward, don't treat it as a failed batch
     @Test fun cancellationSurfacingAsAnotherErrorIsNotAFailedBatch() = runTest {
         val m = Fake {
             try { awaitCancellation() } catch (e: CancellationException) { throw java.io.IOException("socket closed") }
@@ -452,7 +453,7 @@ class NoticeLearnTest {
         assertNull("没有记成失败", result)
     }
 
-    // 找结尾那个值时 `{` 太多的不读,也不会卡住
+    // When looking for the value at the end, input with too many `{` is not read, and it doesn't hang either
     @Test(timeout = 10_000) fun hostileRepliesAreBoundedAndFast() {
         val answer = """{"signals":[{"ids":["n1"],"new":{"kind":"interest","label":"Hiking"}}]}"""
         assertNull(parse("{x ".repeat(ReplyJson.MAX_STARTS) + answer))

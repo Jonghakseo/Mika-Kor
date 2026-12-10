@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.assembly.toolDispatcher
@@ -35,7 +36,7 @@ class AgentLoopHistoryHintTest {
         assertTrue(text.startsWith(Conversation.HEADER))
         assertTrue(text.endsWith(hint))
         assertFalse(firstMessage(prior, withRecords = false).contains(hint))
-        // 之前的轮次都没记过运行:不提
+        // No earlier turn recorded a run: not mentioned
         assertFalse(firstMessage(listOf(Turn("你好", "你好!", "succeeded")), withRecords = true).contains(hint))
     }
 }

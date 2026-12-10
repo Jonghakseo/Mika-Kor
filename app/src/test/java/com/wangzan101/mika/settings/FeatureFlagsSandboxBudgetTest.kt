@@ -1,9 +1,10 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 每任务沙箱命令累计时长:默认 30 分钟,只认那几档,别的值按默认算。 */
+/** Total sandbox command time per task: 30 minutes by default, only those levels are accepted, other values count as the default. */
 class FeatureFlagsSandboxBudgetTest {
     @Test fun defaultsToThirtyMinutesAndKeepsOnlyKnownTiers() {
         val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
@@ -13,7 +14,7 @@ class FeatureFlagsSandboxBudgetTest {
         assertEquals(120, flags.sandboxBudgetMinutes())
         flags.setSandboxBudgetMinutes(30)
         assertEquals(30, flags.sandboxBudgetMinutes())
-        // 不在几档里的(手改的、以后去掉的一档)按默认算
+        // Values not among the levels (edited by hand, or a level removed later) count as the default
         flags.setSandboxBudgetMinutes(45)
         assertEquals(30, flags.sandboxBudgetMinutes())
         prefs.edit().putInt("sandbox_budget_limit_minutes", 7).commit()

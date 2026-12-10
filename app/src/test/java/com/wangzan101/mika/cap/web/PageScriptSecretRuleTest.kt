@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web
 
 import com.wangzan101.mika.core.cap.web.PageScriptProtocol
@@ -5,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
 
-/** web_script 的「不读值的输入框」和读屏脚本 page.js 是同一条规则:两边的 autocomplete 清单要一致。 */
+/** web_script's "input fields whose value is not read" is the same rule as in the screen-reading script page.js: the autocomplete lists on both sides must match. */
 class PageScriptSecretRuleTest {
     private val pageJs = File("src/main/assets/web/page.js").readText()
 

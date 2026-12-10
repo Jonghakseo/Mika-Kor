@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import org.junit.Rule
@@ -22,7 +23,7 @@ class AttachmentMessageTest {
         assertTrue(p.hasAttachments)
     }
 
-    /** 旧对话里存下的写法:名字里带括号、只有附件没有话、大小是字节。 */
+    /** The format saved in old conversations: names with parentheses, only attachments with no words, sizes in bytes. */
     @Test fun oldMessagesParseTheSameWay() {
         val p = AttachmentMessage.parse("附件:/workspace/inbox/报表 (1).csv(2 KB)\n附件:/workspace/inbox/x(512 B)")
         assertEquals("", p.words)
@@ -48,7 +49,7 @@ class AttachmentMessageTest {
         assertEquals(1, p.photos.size)
         assertEquals(1, p.files.size)
         assertEquals("附件:/workspace/inbox/a.png(3 KB)", AttachmentLines.compose("", listOf("/workspace/inbox/a.png" to "3 KB")))
-        // 交给任务的写法和以前一样
+        // The format handed to the task is the same as before
         assertEquals(text, ChatViewModel.withAttachments("查一下", listOf("/workspace/inbox/a.png" to 3072L, "/workspace/inbox/b.docx" to 1024L * 1024)))
     }
 
@@ -96,7 +97,7 @@ class AttachmentMessageTest {
         val full = AttachTray.toggle(items, photo(99))
         assertTrue(full.full)
         assertEquals(items, full.items)
-        // 取消一张后又能选
+        // After deselecting one, picking is possible again
         items = AttachTray.toggle(items, photo(3)).items
         assertEquals(AttachTray.LIMIT - 1, items.size)
         assertNull(AttachTray.order(items, "content://m/3"))
@@ -109,7 +110,7 @@ class AttachmentMessageTest {
         assertEquals(AttachTray.LIMIT, items.size)
         assertEquals(listOf("content://m/0", "content://f/1"), items.take(2).map { it.uri })
         assertEquals(2, dropped)
-        // 照片的序号只数照片
+        // Photo numbering only counts photos
         assertEquals(2, AttachTray.order(items, "content://m/1"))
         assertNull(AttachTray.order(items, "content://f/1"))
         assertFalse(file.photo)

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser.ui
 
 import com.wangzan101.mika.ChineseUi
@@ -15,7 +16,7 @@ import org.junit.runner.RunWith
 import com.wangzan101.mika.ui.awaitOne
 import com.wangzan101.mika.ui.clickInDialog
 
-/** 设置页「网站登录」:列表、单站退出(带「可能仍在」提示)、全部退出要二次确认。 */
+/** Settings page "Website sign-ins": the list, signing out of a single site (with the "may remain" notice), and "Sign out of all" requiring a second confirmation. */
 @RunWith(AndroidJUnit4::class)
 class WebSitesSectionTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()

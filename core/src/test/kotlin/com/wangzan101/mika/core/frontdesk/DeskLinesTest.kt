@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.frontdesk
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class DeskLinesTest {
-    // 单词里的撇号不是引号:「don't」「it's」之间那段不能被当成引号段剥掉
+    // Apostrophes inside words are not quotes: the text between "don't" and "it's" must not be stripped as a quoted segment
     @Test
     fun apostrophesInsideWordsAreNotQuotes() {
         assertEquals("I don't think it's ready", stripDetails("I don't think it's ready"))

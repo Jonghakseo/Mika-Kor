@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice
 
 import com.wangzan101.mika.core.model.ModelError
@@ -25,7 +26,7 @@ class TranscriberTest {
 
     private val wav = Wav.silence(100)
 
-    /** 转写不再按 ttsModels 标记或模型名拒绝:旧标记只作为序列化遗留数据保留,不影响运行时。 */
+    /** Transcription no longer refuses based on ttsModels marks or model names: the old marks are kept only as legacy serialized data and do not affect runtime. */
     @Test fun transcriptionHonorsNoTtsMarkingOrNameFilter() = runBlocking {
         val p = provider(ProviderConfig.Kind.OpenAiCompat, "/v1").copy(ttsModels = setOf("custom"))
         server.enqueue(MockResponse().setBody("""{"text":"识别成功"}"""))

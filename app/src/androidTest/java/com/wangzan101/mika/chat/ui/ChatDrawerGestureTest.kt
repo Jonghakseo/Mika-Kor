@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import androidx.activity.ComponentActivity
@@ -62,7 +63,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import com.wangzan101.mika.settings.ui.models.use
 
-/** 通过真实触摸验证推开聊天页、半程取消、横向滚动优先、窄窗口/RTL 和返回层级。 */
+/** Verifies with real touches: pushing the chat screen aside, cancelling halfway, horizontal scrolling taking priority, narrow window/RTL, and the back hierarchy. */
 @RunWith(AndroidJUnit4::class)
 class ChatDrawerGestureTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -198,7 +199,7 @@ class ChatDrawerGestureTest {
         assertClosed()
     }
 
-    /** 停住后再松手以排除惯性,按实际拖出位置验证 40% 分界,并覆盖越过中点的情况。 */
+    /** Hold still before releasing to rule out momentum; verify the 40% threshold by the actual drag position, and cover going past the midpoint. */
     @Test fun slowReleaseOpensAtFortyPercentAndRemainsMonotonic() {
         show()
         val drawerWidth = compose.onNodeWithTag("drawer").fetchSemanticsNode().size.width

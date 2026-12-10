@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.root
 
 import com.wangzan101.mika.core.cap.root.RootRun
@@ -6,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class RootCommandsTest {
-    /** 任务已经拿到端口后再关掉设置,旧端口也不能再启动 su,更不能把它记成授权被拒绝。 */
+    /** After a task has got its port and the setting is then turned off, the old port can no longer start su either, let alone record it as authorization denied. */
     @Test
     fun turningTheSettingOffStopsAnExistingPort() = runBlocking {
         var suCalls = 0

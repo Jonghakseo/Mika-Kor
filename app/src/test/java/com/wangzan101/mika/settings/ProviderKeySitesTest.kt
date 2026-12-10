@@ -18,7 +18,7 @@ class ProviderKeySitesTest {
 
     @Test
     fun `同一主机路径不同也认`() {
-        // 自定义表单里手填了官方地址、路径和预设不一样,也按主机认出来
+        // When the custom form has the official address typed in with a path different from the preset, it is still recognized by host
         assertEquals("https://console.mistral.ai/api-keys", ProviderKeySites.forBaseUrl("https://api.mistral.ai"))
         assertEquals("https://console.groq.com/keys", ProviderKeySites.forBaseUrl("https://api.groq.com/"))
     }
@@ -42,9 +42,9 @@ class ProviderKeySitesTest {
 
     @Test
     fun `每个云服务商预设都能认出申请页`() {
-        // 官方 Key 申请页暂未确认的预设:显式豁免,确认了就把映射补上、从这里去掉
+        // Presets whose official key page isn't confirmed yet: explicitly exempt; once confirmed, add the mapping and remove them from here
         val unmapped = setOf("OpenDesign Go", "OpenCode Go")
-        // 自建(本机地址)和自定义(空地址)不在内;映射表跟着预设清单走,漏了就失败
+        // Self-hosted (local address) and custom (empty address) are excluded; the mapping follows the preset list, and a missing one fails
         val missing = ProviderPresets.all
             .filter { !it.selfHosted && it.baseUrl.isNotEmpty() }
             .filter { it.label !in unmapped }

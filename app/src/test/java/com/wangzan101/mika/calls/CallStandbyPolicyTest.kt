@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import org.junit.Assert.assertEquals
@@ -59,7 +60,7 @@ class CallStandbyPolicyTest {
     @Test fun activeCallWakeLockIsBoundedByConfiguredDurationAndCleanupAllowance() {
         assertEquals(130_000L, CallStandbyPolicy.activeWakeBudgetMs(120))
         assertEquals(610_000L, CallStandbyPolicy.activeWakeBudgetMs(Int.MAX_VALUE))
-        // 不限时长(0)按最大档给预算,运行中的看门狗会在锁自然到期后重新拿
+        // Unlimited duration (0) gets the budget of the top level; the running watchdog acquires the lock again after it expires naturally
         assertEquals(610_000L, CallStandbyPolicy.activeWakeBudgetMs(0))
     }
 

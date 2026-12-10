@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import org.junit.Rule
@@ -35,10 +36,10 @@ class CapsuleThreadTest {
         }
     }
 
-    // ---------- 一轮怎么排 ----------
+    // ---------- How a turn is laid out ----------
 
     @Test fun chatTurnIsBubbleAndFullAnswer() {
-        // 回答原样留着 Markdown,卡片里排版
+        // The answer keeps its Markdown as is; the card renders it
         val t = CapsuleThreads.build(listOf(PastTurn(turn("在吗", "# 在\n\n**有事**请说\n\n| 项 | 值 |\n|---|---|\n| a | 1 |\n"))), 10, emptyList())
         assertEquals(listOf("你:在吗", "答:# 在\n\n**有事**请说\n\n| 项 | 值 |\n|---|---|\n| a | 1 |"), texts(t))
         assertEquals("在吗", t.title)
@@ -65,9 +66,9 @@ class CapsuleThreadTest {
         assertEquals(listOf("你:算一下", "注:没办成", "答:模型没回", "你:写首诗", "你:短一点", "注:已停止"), texts(CapsuleThreads.build(past, 10, emptyList())))
     }
 
-    // 停了的那一轮:「已停止」那一行下面是交代;交代还在写时是「正在整理已做的事…」
+    // A stopped turn: the wrap-up note goes under the "Stopped" row; while the note is still being written it shows "Wrapping up what was done…"
     @Test fun deskRepliesAndReportsReadAsRepliesNotFailures() {
-        // 前台回的话、前台的汇报都是正常的回话;汇报那一轮没有用户的话,不画用户气泡;只派了单没回话的一轮不留空的回答
+        // Front desk replies and front desk reports are both normal replies; a report turn has no user words, so no user bubble is drawn; a turn that only dispatched without replying leaves no empty answer
         val past = listOf(
             PastTurn(turn("帮我查下天气", "好,我让后台去查", status = DeskTurn.STATUS, runId = "desk:1")),
             PastTurn(turn("", "天气查好了:晴", status = DeskTurn.REPORT_STATUS, runId = "desk:2")),
@@ -92,9 +93,9 @@ class CapsuleThreadTest {
             "你:看设置", "注:设置 · 已停止", "答:停止前看完了网络、蓝牙;显示、声音还没看。",
             "你:写首诗", "注:已停止", "注:正在整理已做的事…",
         ), texts(CapsuleThreads.build(past, 10, emptyList(), summarizing = setOf("r2"))))
-        // 写不成:只留那一行
+        // Note could not be written: only that row stays
         assertEquals(listOf("你:写首诗", "注:已停止"), texts(CapsuleThreads.build(past.drop(1), 10, emptyList())))
-        // 还没记进对话的那一件也一样
+        // Same for the one not yet recorded in the conversation
         val r = live("a", TaskState.Cancelled, CapsuleKind.Cancelled, runId = "r3")
         assertEquals(listOf("你:问题a", "注:已停止", "注:正在整理已做的事…"),
             texts(CapsuleThreads.build(emptyList(), 10, listOf(r), summarizing = setOf("r3"))))
@@ -111,14 +112,14 @@ class CapsuleThreadTest {
         assertEquals(listOf("购物", "example.com"), CapsuleThreads.places(acts) { if (it == "com.shop.app") "购物" else it })
     }
 
-    // ---------- 进行中的那一件 ----------
+    // ---------- The one in progress ----------
 
     @Test fun streamingAnswerGrowsAfterTheQuestion() {
         val r = live("a", TaskState.Running(1, "n"), CapsuleKind.Running, runId = "ra", draft = "**今天**晴")
         val t = CapsuleThreads.build(listOf(PastTurn(turn("早", "早上好", runId = "r0"))), 10, listOf(r))
         assertEquals(listOf("你:早", "答:早上好", "你:问题a", "答:**今天**晴"), texts(t))
         assertTrue((t.items.last() as ThreadItem.Answer).streaming)
-        // 还没写出字:说此刻在做什么
+        // No text written yet: say what it is doing at this moment
         val thinking = live("a", TaskState.Running(1, "n"), CapsuleKind.Running, line = "在想下一步")
         assertEquals(listOf("你:问题a", "注:在想下一步"), texts(CapsuleThreads.build(emptyList(), 10, listOf(thinking))))
     }
@@ -140,7 +141,7 @@ class CapsuleThreadTest {
         val queuedCancel = live("c", TaskState.Cancelled, CapsuleKind.Cancelled)
         val going = live("d", TaskState.Running(1, "n"), CapsuleKind.Running)
         val other = live("e", TaskState.Running(1, "n"), CapsuleKind.Running).let { it.copy(run = it.run.copy(conversationId = "c2")) }
-        // 卡片里结束的按最近在前排;来回里先结束的在上,进行中的最后
+        // In the card, ended ones are ordered most recent first; in the back-and-forth the one that ended first is on top, and in-progress ones come last
         val tail = CapsuleThreads.liveTail(listOf(going, other, notYet, recorded, queuedCancel), "c1", setOf("r1"))
         assertEquals(listOf("b", "d"), tail.map { it.run.key })
     }
@@ -152,7 +153,7 @@ class CapsuleThreadTest {
         assertEquals(before, after)
     }
 
-    // ---------- 分页与打开时停在哪 ----------
+    // ---------- Paging and where it stops on open ----------
 
     @Test fun latestTenTurnsFirstThenEarlier() {
         val past = (1..25).map { PastTurn(turn("问$it", "答$it", runId = "r$it")) }
@@ -162,7 +163,7 @@ class CapsuleThreadTest {
         assertEquals("问1", first.title)
         val more = CapsuleThreads.build(past, CapsuleThreads.PAGE * 2, emptyList())
         assertEquals("你:问6", texts(more).first())
-        // 往前加的几轮都在前面:原来那几条的 key 不变,列表据此停在原处
+        // Earlier turns that are added all go in front: the keys of the original items stay the same, so the list stays where it was
         assertEquals(first.items.map { it.key }, more.items.takeLast(first.items.size).map { it.key })
         val all = CapsuleThreads.build(past, CapsuleThreads.PAGE * 3, emptyList())
         assertTrue(!all.hasEarlier)
@@ -174,13 +175,13 @@ class CapsuleThreadTest {
         val t = CapsuleThreads.build(past, 10, emptyList())
         assertEquals(2, t.anchor)
         assertEquals(ThreadItem.User("p1-u0", "二"), t.items[t.anchor])
-        // 进行中的那一问在最后:从它读起
+        // The question in progress is last: reading starts from it
         val going = CapsuleThreads.build(past, 10, listOf(live("a", TaskState.Running(1, "n"), CapsuleKind.Running, draft = "在写")))
         assertEquals("你:问题a", texts(going)[going.anchor])
         assertEquals(0, ChatThread(emptyList()).anchor)
     }
 
-    // 进行中插的话接在原话后面,下面写着去向(和对话页同一套说法);最新那句是打开时的落点
+    // Steers added while running follow the original words, with where they went written below (same wording as the chat screen); the newest one is where it lands on open
     @Test fun liveSteersFollowTheGoalWithWhereTheyWent() {
         val base = live("a", TaskState.Running(1, "n"), CapsuleKind.Running, draft = "在写")
         val run = base.copy(run = base.run.copy(steers = listOf(
@@ -205,7 +206,7 @@ class CapsuleThreadTest {
         assertEquals(listOf("问题a", "留下的话"), t.items.filterIsInstance<ThreadItem.User>().map { it.text })
     }
 
-    // 插话打断的那段回复排在那句插话前面(和对话页一样);记下的一轮和进行中的一件同样排,key 不重复
+    // The reply cut off by a steer is placed before that steer (as on the chat screen); a recorded turn and a live task are laid out the same way, with no duplicate keys
     @Test fun interruptedReplySitsAboveItsSteer() {
         val past = listOf(PastTurn(Turn("查天气", "明天多云", "succeeded", runId = "r1",
             steers = listOf("改成查明天", "顺便看看后天"), interruptedReplies = listOf("今天晴,最高", ""))))
@@ -220,7 +221,7 @@ class CapsuleThreadTest {
         assertEquals("你:改成查明天", texts(t)[t.anchor])
     }
 
-    // 插话之前已经说完的回复排在那句插话前面,照回答的样子;还没交给模型的插话排在正在写的回答后面
+    // A reply already finished before the steer is placed before that steer, shown like an answer; a steer not yet handed to the model goes after the answer being written
     @Test fun finishedReplyAndWaitingSteerOrder() {
         val past = listOf(PastTurn(Turn("查天气", "明天多云", "succeeded", runId = "r1",
             steers = listOf("改成查明天"), finishedReplies = listOf("今天晴,最高 25 度。"))))

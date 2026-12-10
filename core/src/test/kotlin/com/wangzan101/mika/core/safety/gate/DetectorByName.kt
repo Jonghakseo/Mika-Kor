@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.safety.gate
 
 import com.wangzan101.mika.core.safety.gate.GateTarget
@@ -6,7 +7,7 @@ import com.wangzan101.mika.core.tool.FakeScreen
 import kotlinx.serialization.json.JsonObject
 import com.wangzan101.mika.core.assembly.toolDispatcher
 
-/** 测试里按工具名判:目标取工具声明的那个(和执行入口传给判定的一样)。 */
+/** In tests, judged by tool name: the target is the one the tool declares (the same as what the execution entry point passes to the judgment). */
 private val declarations by lazy { toolDispatcher(FakeScreen()) }
 
 internal fun gateTargetOf(tool: String): GateTarget? = declarations.gateTarget(tool)

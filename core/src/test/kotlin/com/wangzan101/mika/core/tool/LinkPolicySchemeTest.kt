@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.tool
 
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** open_link 的注释说拒绝文件与脚本类协议;浏览器内部协议同样不该交给系统去打开。 */
+/** The open_link comment says file and script schemes are refused; browser-internal schemes shouldn't be handed to the system to open either. */
 class LinkPolicySchemeTest {
     @Test fun browserInternalSchemesAreRefused() {
         for (u in listOf("data:text/html,hello", "about:blank", "blob:https://example.com/abc")) {

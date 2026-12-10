@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.export
 
 import android.print.PrintManager
@@ -9,7 +10,7 @@ import org.junit.Test
 import java.io.File
 
 class ExportPdfTest {
-    /** HTML 导出排好版后交给系统打印:系统里出现这次的打印任务(用户在打印界面另存为 PDF)。 */
+    /** After laying out the HTML export, hand it to system printing: this print job shows up in the system (the user saves it as PDF in the print UI). */
     @Test fun stagedHtmlBecomesASystemPrintJob() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val dir = File(context.cacheDir, "exports/test-pdf").apply { deleteRecursively(); mkdirs() }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.wechat
 
 import com.wangzan101.mika.settings.ChatGptSignInService
@@ -5,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class WechatNotificationIdTest {
-    /** 同一编号的通知后发的顶掉先发的:能同时开着的前台服务各用各的编号。 */
+    /** A notification posted later with the same ID replaces the earlier one: foreground services that can be running at the same time each use their own ID. */
     @Test fun foregroundServicesUseTheirOwnIds() {
         val ids = mapOf(
             "WechatService" to WechatService.NOTIFICATION_ID,

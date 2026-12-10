@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.core.agent.GateReason
@@ -7,7 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 主聊天的问题卡按正在办的那件事此刻的状态画按钮:接管、要你先办好一件事画出来,排队、锁屏、在跑不画。 */
+/** The problem card of the main chat draws buttons from the current state of the task in progress: takeover and needs-you-to-do-something-first are drawn; queued, locked screen and running are not. */
 class DeskNeedStatusTest {
     @Test fun takeoverKeepsReasonMessageAndPaymentLines() {
         val status = ChatReduce.needStatus(TaskState.WaitingTakeover("payment", "确认付款", "电影票", "¥45", "万达影城"), { it })

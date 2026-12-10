@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.model.ModelReply
@@ -41,7 +42,7 @@ class AgentLoopInputTest {
     private fun loop(m: FakeModel, timeoutMs: Long = 15 * 60_000L, sink: RunSink = RunSink.NONE) =
         AgentLoop(m, toolDispatcher(FakeScreen()), "BASE", sink = sink, inputTimeoutMs = timeoutMs)
 
-    /** 第 [i] 次请求里配对 [c] 的工具结果,并断言后面没有另起的用户消息。 */
+    /** The tool result pairing [c] in request number [i], asserting that no separate user message follows. */
     private fun FakeModel.resultFor(c: Part.ToolCall, i: Int = 1): JsonObject {
         val h = requests[i].withoutRuntime()
         val at = h.indexOfFirst { m -> m.parts.any { it is Part.ToolCall && it.id == c.id } }
@@ -58,11 +59,11 @@ class AgentLoopInputTest {
         val m = FakeModel(tools(c), finish(), finish())
         val l = loop(m)
         val run = async { l.run("t") }
-        runCurrent() // advanceUntilIdle 会把虚拟时间推过追问时限
+        runCurrent() // advanceUntilIdle would push virtual time past the follow-up question time limit
         assertEquals(TaskState.WaitingInput("发给哪个张伟?", listOf("同事张伟", "同学张伟")), l.state.value)
         assertTrue(l.answerInput("就第一个吧"))
         com.wangzan101.mika.core.testing.assertAnswered(DONE, run.await())
-        // 用户答了、模型什么也没做就要交回答:提醒一次照做(或说明为什么不做),第二次照常收下
+        // The user answered and the model wants to hand in an answer without doing anything: remind it once to carry it out (or explain why not); the second time it is accepted as usual
         val nudge = com.wangzan101.mika.core.agent.ContextBuilder.bodyOf(m.requests[2].last()).orEmpty()
         assertTrue(nudge, "发给哪个张伟?" in nudge && "Carry it out" in nudge)
         assertEquals(3, m.requests.size)
@@ -76,7 +77,7 @@ class AgentLoopInputTest {
         val m = FakeModel(tools(c), finish())
         val l = loop(m)
         val run = async { l.run("t") }
-        runCurrent() // advanceUntilIdle 会把虚拟时间推过追问时限
+        runCurrent() // advanceUntilIdle would push virtual time past the follow-up question time limit
         l.answerInput("同学张伟")
         run.await()
         assertEquals("同学张伟", m.resultFor(c).s("answer"))
@@ -97,7 +98,7 @@ class AgentLoopInputTest {
         assertEquals("No answer came within the time limit.", r.s("message")); assertEquals("true", r.s("recoverable"))
         assertEquals("false", r.s("counts_as_failure"))
         assertNull(r["answer"])
-        // 超时后才到的回答不算数,界面据此告诉用户来晚了
+        // An answer that arrives after the timeout doesn't count; the UI uses this to tell the user it came too late
         assertFalse(l.answerInput("晚了"))
     }
 
@@ -131,7 +132,7 @@ class AgentLoopInputTest {
         val m = FakeModel(tools(ask(options = "")), finish())
         val l = loop(m, sink = sink)
         val run = async { l.run("t") }
-        runCurrent() // advanceUntilIdle 会把虚拟时间推过追问时限
+        runCurrent() // advanceUntilIdle would push virtual time past the follow-up question time limit
         l.answerInput("验证码 834921")
         run.await()
         assertFalse(sink.events.toString(), "834921" in sink.events.toString())

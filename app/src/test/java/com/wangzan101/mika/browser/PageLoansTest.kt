@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser
 
 import org.junit.Assert.assertEquals
@@ -8,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PageLoansTest {
-    /** 任务一侧:记下做了什么;[accept]/[adopts] 决定借不借得进、收不收下。 */
+    /** The task side: records what it did; [accept]/[adopts] decide whether it can borrow and whether it takes it. */
     private class Task(var accept: Boolean = true, var adopts: Boolean = true) : PageLoans.Borrower<String> {
         val log = mutableListOf<String>()
         override fun take(tab: String) = accept.also { log += "take $tab" }
@@ -27,7 +28,7 @@ class PageLoansTest {
         val l = loans.claim("c1", "r1", "tab")!!
         assertEquals("c1", loans.lentTo.value)
         assertNull(loans.offeredTo)
-        // 已经借出:别的任务、同一对话再来都借不到(答应的已用掉)
+        // Already lent out: neither another task nor the same conversation can borrow it again (the offer is used up)
         loans.offer("c1")
         assertNull(loans.claim("c1", "r3", "tab"))
         val t = Task()
@@ -47,7 +48,7 @@ class PageLoansTest {
         assertNull(loans.current)
         assertNull(loans.lentTo.value)
         assertEquals(listOf("take tab", "give tab"), t.log)
-        // 还回来之后摸页面、关页面都和任务无关
+        // After it is returned, touching or closing the page has nothing to do with the task
         loans.touched("tab")
         assertFalse(loans.closing("tab"))
         assertEquals(2, t.log.size)
@@ -89,12 +90,12 @@ class PageLoansTest {
         val loans = PageLoans<String>()
         loans.offer("c1")
         val l = loans.claim("c1", "r1", "tab")!!
-        // 任务还没接上,页面就关了:浏览器页自己关掉它
+        // The page was closed before the task picked it up: the browser page closes it itself
         assertFalse(loans.closing("tab"))
         val t = Task()
         assertFalse(loans.bind(l, t))
         assertEquals(emptyList<String>(), t.log)
-        // 答应了还没取走时关页面:答应的作废
+        // Page closed after the offer but before it was taken: the offer is void
         loans.offer("c2")
         loans.closing("other")
         assertNull(loans.claim("c2", "r2", "tab"))

@@ -17,8 +17,8 @@ class SkillRedactorTest {
         )
         assertEquals(setOf("老妈", "明天回家吃饭", "5元", "2024", "家人群"), lits)
         assertTrue(SkillRedactor.literals("打开微信看看", emptyList()).isEmpty())
-        assertFalse("5" in SkillRedactor.literals("买 5 个", emptyList())) // 单个数字不算
-        assertEquals(setOf("老妈"), SkillRedactor.literals("给「妈」和「老妈」各发一条", emptyList())) // 一个字的不换
+        assertFalse("5" in SkillRedactor.literals("买 5 个", emptyList())) // A single digit doesn't count
+        assertEquals(setOf("老妈"), SkillRedactor.literals("给「妈」和「老妈」各发一条", emptyList())) // Single-character ones are not replaced
         assertEquals("给<参数>发", SkillRedactor.redact("给老妈发", setOf("老妈", "妈")))
     }
 
@@ -104,7 +104,7 @@ class SkillValidateTest {
         assertEquals("too_long", SkillDrafter.validate(ok + "很".repeat(4000), setOf("phone_tap"), TOOLS.nameOf(Verb.RunBundledScript)))
     }
 
-    /** 引号里是小应用页面填进来的值(带着一对看不见的标记):按原字认,模型抄进草稿的那份照样换掉。 */
+    /** The value in quotes was filled in by a mini app page (carrying a pair of invisible markers): recognized by raw characters, and still replaced in the copy the model writes into the draft. */
     @Test fun quotedPageValueIsRedactedInTheModelsCopy() {
         val lits = SkillRedactor.literals("给「" + PageValues.mark("王小明") + "」发消息", emptyList())
         assertEquals(setOf("王小明"), lits)

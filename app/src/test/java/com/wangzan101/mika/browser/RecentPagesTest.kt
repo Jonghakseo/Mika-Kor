@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser
 
 import org.junit.Assert.assertEquals
@@ -72,7 +73,7 @@ class RecentPagesTest {
         r.add("https://b.example.com/", "B")
         r.retitle("https://a.example.com/", "A 页面")
         assertEquals(listOf("B", "A 页面"), r.entries.value.map { it.title })
-        // 没有这一条时不加
+        // Not added when the entry does not exist
         r.retitle("https://z.example.com/", "Z")
         assertEquals(2, r.entries.value.size)
     }

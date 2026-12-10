@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.model.ImageAspect
@@ -107,7 +108,7 @@ class ImageModelSettingsTest {
         val caps = settings.capabilities()!!
         assertEquals("image-model", store.imageModel(choice, caps)?.name)
         assertEquals("fishaudio/drama-3-int4", store.imageModel(choice.copy(model = "fishaudio/drama-3-int4"), caps)?.name)
-        // 手填的、不在列表里的模型不再因标记或名字被排除
+        // Hand-typed models not in the list are no longer excluded because of flags or names
         assertEquals("custom", store.imageModel(choice.copy(model = "custom"), caps)?.name)
     }
 }

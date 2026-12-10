@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.files.ui
 
 import androidx.compose.ui.test.assertIsEnabled
@@ -33,7 +34,7 @@ import java.util.UUID
 import com.wangzan101.mika.chat.ui.ChatViewModel
 import com.wangzan101.mika.chat.ui.TaskActions
 
-/** 文件库多选:勾两行、底部计数、全选/取消、加入待发栏。复制用假实现,不碰真实工作区。 */
+/** File library multi-select: checking two rows, the bottom count, select all/deselect, add to draft. Copying uses a fake implementation and doesn't touch real workspaces. */
 @RunWith(AndroidJUnit4::class)
 class FileLibrarySelectTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()

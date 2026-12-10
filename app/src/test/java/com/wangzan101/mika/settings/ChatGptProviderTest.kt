@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.model.chatgpt.ChatGptAuth
@@ -68,10 +69,10 @@ class ChatGptProviderTest {
         tmp.root.walk().filter(File::isFile).forEach { f -> assertFalse(f.name, f.readText().contains("secret-")) }
         store().listModels(p)
         assertEquals(Triple(ProviderConfig.Kind.ChatGpt, ChatGptAuth.API_BASE, "secret-access"), listCalls.single())
-        // 客户端标识照带;ChatGPT 没声明会话头,不发会话号
+        // The client identifier is still sent; ChatGPT declares no session header, so no session ID is sent
         assertEquals(mapOf("User-Agent" to "Mika/1.2.3"), listHeaders.single())
         assertNull(p.sessionHeader)
-        // 再登录一次是更新同一家,不新添
+        // Signing in again updates the same provider instead of adding a new one
         s.connectChatGpt(session().copy(accessToken = "secret-2"), emptyList())
         assertEquals(1, s.providers.value.size)
         assertTrue(s.use(ModelRole.Main, p.id, "gpt-x", caps))

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.skills
 
 import com.wangzan101.mika.core.learn.knowledge.PERSONAL_KIND
@@ -23,7 +24,7 @@ class GuideCatalogMergeTest {
         assertEquals("## 入口\n我的闲鱼做法", v.content)
         assertTrue(c.view("personal:xianyu") is GuideView.Found)
         assertEquals("skill_not_found", (c.view("app:xianyu") as GuideView.Failed).error)
-        // 不影响别的内置技能
+        // Doesn't affect other built-in skills
         assertTrue(c.view("app:wechat") is GuideView.Found)
         assertEquals(bundled.items.size, c.items.size)
     }
@@ -33,7 +34,7 @@ class GuideCatalogMergeTest {
         val c = merged(broken)
         assertEquals("personal_skill_invalid", (c.view("xianyu") as GuideView.Failed).error)
         assertNull(c.fullText(c.items.first { it.name == "xianyu" }))
-        // 名字对不上、正文为空也算坏
+        // A mismatched name or an empty body also counts as broken
         assertEquals("personal_skill_invalid", (merged(personalSkill("xianyu").copy(name = "xianyu2")).view("xianyu2") as GuideView.Failed).error)
         assertEquals("personal_skill_invalid", (merged(personalSkill("my-x", body = "  ")).view("my-x") as GuideView.Failed).error)
     }
@@ -44,10 +45,10 @@ class GuideCatalogMergeTest {
         val c = GuideCatalog.withPersonal(bundled, store)
         assertTrue(c.find("my-draft").isEmpty())
         assertEquals("skill_not_found", (c.view("my-draft") as GuideView.Failed).error)
-        // 停用的个人技能不顶替内置
+        // A disabled personal skill doesn't replace the built-in one
         assertEquals(listOf("app"), c.items.filter { it.name == "xianyu" }.map { it.kind })
         assertEquals(listOf("my-trip"), c.find("my-trip").map { it.name })
-        // 收下后立即可见
+        // Visible immediately after accepting
         store.approve("d1")
         assertEquals(listOf("my-draft"), c.find("my-draft").map { it.name })
     }
@@ -56,7 +57,7 @@ class GuideCatalogMergeTest {
         val c = merged(personalSkill("family-msg", description = "给家人发消息"))
         assertEquals(listOf("family-msg"), c.find("家人", kind = PERSONAL_KIND).map { it.name })
         assertTrue(c.find("家人", kind = PERSONAL_KIND, minScore = RECOMMEND_MIN_SCORE).isEmpty())
-        // 整句目标里出现显示名/别名:算部分对上
+        // The display name/alias appears in a full-sentence goal: counts as a partial match
         assertTrue("xianyu" in c.find("帮我用闲鱼查去公司的路线", minScore = RECOMMEND_MIN_SCORE).map { it.name })
         assertFalse(bundled.find("帮我查一下明天的天气怎么样啊", minScore = RECOMMEND_MIN_SCORE).any { it.name == "xianyu" })
     }

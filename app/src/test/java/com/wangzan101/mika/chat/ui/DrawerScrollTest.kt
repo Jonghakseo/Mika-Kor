@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import org.junit.Assert.assertEquals
@@ -46,7 +47,7 @@ class DrawerScrollTest {
     fun prependedSectionResetsOnlyWhenAlreadyAtTop() {
         assertTrue(shouldResetDrawerScrollToTop("h-projects", "h-running", "h-projects", 0))
         assertTrue(shouldResetDrawerScrollToTop("h-recent", "h-pinned", "h-recent", 0))
-        // 用户已经往下翻(首项不是旧段头,或首项已有偏移):新段插在上面时不打断当前阅读位置
+        // The user has already scrolled down (the first item is not the old section header, or it has an offset): a new section inserted above does not disturb the current reading position
         assertFalse(shouldResetDrawerScrollToTop("h-projects", "h-running", "c-18", 0))
         assertFalse(shouldResetDrawerScrollToTop("h-projects", "h-running", "c-18", 24))
         assertFalse(shouldResetDrawerScrollToTop("h-projects", "h-running", "h-projects", 12))

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.uistate
 
 import kotlinx.serialization.json.jsonArray
@@ -38,7 +39,7 @@ class UiTreeJsonTest {
     }
 
     @Test fun longClickableIsMarkedOnTreeNode() {
-        // 只能长按的行(自己没字)带着编号,节点上标出来;不能长按的节点不带这个字段
+        // A row that can only be long-pressed (no text of its own) carries a ref and is flagged on the node; nodes that can't be long-pressed don't have this field
         val row = UiTreeNode("View", listOf(0, 0, 999, 200), ref = "@e9", longClickable = true, children = listOf(leaf("@e10", "第一行")))
         val window = UiWindowTree(2, "application", 0, null, "com.example", true, true, listOf(row))
         val snap = ScreenSnapshot("p", "com.example", emptyList(), 1080, 2400, windows = listOf(window))
@@ -52,7 +53,7 @@ class UiTreeJsonTest {
         val after = screen(second = "已查看", extra = true)
         val change = UiTreeJson.changes(before, after)
         val updated = change["updated"]!!.jsonArray
-        // 树只报结构变化:新增节点 @e3 在;@e2 只改了文字(结构没变),由 elements 差异报,这里不再重复
+        // The tree only reports structural changes: the new node @e3 is there; @e2 only changed its text (structure unchanged), which the elements diff reports, so it isn't repeated here
         assertEquals(listOf("w7/0/2"), updated.map { it.jsonObject["path"]!!.jsonPrimitive.content })
         assertEquals("@e3", updated[0].jsonObject["node"]!!.jsonObject["ref"]!!.jsonPrimitive.content)
         assertTrue(change["removed"]!!.jsonArray.isEmpty())

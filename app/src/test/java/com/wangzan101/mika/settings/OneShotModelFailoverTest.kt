@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.model.Author
@@ -21,7 +22,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import javax.crypto.KeyGenerator
 
-/** 一次性调用点(通话摘要、小应用、教 Mika、应用分类……)都从 [modelFor] 拿模型:它自带重试和这个用途的备援链。 */
+/** One-shot call sites (call summaries, mini apps, Teach Mika, app classification ...) all get their model from [modelFor]: it comes with retries and this role's fallback chain. */
 class OneShotModelFailoverTest {
     @get:Rule val tmp = TemporaryFolder()
     private val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()

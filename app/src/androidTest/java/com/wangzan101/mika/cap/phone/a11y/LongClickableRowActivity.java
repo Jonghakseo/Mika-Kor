@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y;
 
 import android.app.Activity;
@@ -6,7 +7,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** 两行只能长按的列表项:自己没有文字,文字在子节点上(按住才出菜单的列表行都是这样)。 */
+/** Two list rows that can only be long-pressed: they have no text of their own, the text is on child nodes (as with all list rows that show a menu only when held). */
 public class LongClickableRowActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {

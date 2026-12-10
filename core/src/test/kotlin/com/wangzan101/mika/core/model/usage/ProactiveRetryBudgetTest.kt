@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model.usage
 
 import com.wangzan101.mika.core.model.Author
@@ -19,8 +20,8 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 /**
- * 主动能力的请求次数上限按实际发出的 HTTP 请求算。适配器在一次调用里会自己再发(这里用的是不认 include 参数的服务:
- * 第一个请求 400,去掉参数再发一个),这些要等调用结束才记进账本——再发之前得把它们加上再查一次上限。
+ * Proactive's request count limit counts the HTTP requests actually sent. An adapter resends on its own within one call (here a service that doesn't accept the include parameter:
+ * the first request gets 400, and another is sent without the parameter), and these are recorded in the ledger only when the call ends, so before resending they must be added and the limit checked again.
  */
 class ProactiveRetryBudgetTest {
     private val limit = ProactiveBudget.DEFAULT_DAILY_LIMIT
@@ -47,7 +48,7 @@ class ProactiveRetryBudgetTest {
         suspend fun ask() = model.complete("s", listOf(Message(Role.User, listOf(Part.Text("hi")), Author.Mika)), emptyList())
     }
 
-    // 只剩最后一次额度:第一个请求发出去了,服务不认参数要再发一个——不发,次数停在上限上
+    // Only one request left in the allowance: the first request went out, the service rejects the parameter and another would be needed, which isn't sent; the count stops at the limit
     @Test fun aRetryInsideOneCallDoesNotGoPastTheLastRemainingRequest() = runTest {
         val server = MockWebServer().apply { start() }
         try {
@@ -69,7 +70,7 @@ class ProactiveRetryBudgetTest {
         }
     }
 
-    // 额度够的时候照常重发,两个请求都记账
+    // With enough allowance the resend goes out as usual, and both requests are recorded
     @Test fun aRetryStillGoesOutWhileThereIsRoom() = runTest {
         val server = MockWebServer().apply { start() }
         try {

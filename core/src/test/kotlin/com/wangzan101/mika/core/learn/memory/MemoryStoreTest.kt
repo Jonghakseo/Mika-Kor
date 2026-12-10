@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.memory
 
 import org.junit.Assert.assertEquals
@@ -36,7 +37,7 @@ class MemoryStoreTest {
     @Test fun limitEnforced() {
         val s = store(limit = 2)
         s.add(MemoryKind.fact, "一", emptyList(), said).getOrThrow()
-        s.add(MemoryKind.procedure, "二", emptyList(), said).getOrThrow() // pending 也算
+        s.add(MemoryKind.procedure, "二", emptyList(), said).getOrThrow() // pending counts too
         assertEquals("memory_full", rejectCode(s.add(MemoryKind.fact, "三", emptyList(), said)))
         assertEquals(2, s.items.value.size)
     }
@@ -69,7 +70,7 @@ class MemoryStoreTest {
         assertEquals(2_000L, upd.item.updatedAt)
         assertTrue(s.undo(upd.undoToken))
         assertEquals(listOf(added.item), s.items.value)
-        assertFalse(s.undo(upd.undoToken)) // 令牌用过即失效
+        assertFalse(s.undo(upd.undoToken)) // A token becomes invalid once used
         assertEquals("not_found", rejectCode(s.update("nope", "x", null, null)))
     }
 
@@ -104,13 +105,13 @@ class MemoryStoreTest {
         val p = s.add(MemoryKind.procedure, "点外卖先比价", emptyList(), said).getOrThrow()
         assertTrue(s.approve(p.item.id))
         assertEquals(MemoryStatus.active, s.items.value.single().status)
-        assertFalse(s.approve(p.item.id)) // 已生效
+        assertFalse(s.approve(p.item.id)) // Already in effect
         assertFalse(s.approve("nope"))
         s.setPinned(p.item.id, true)
         assertTrue(s.items.value.single().pinned)
     }
 
-    /** 拒绝模型对已有做法的修改:恢复原来那份并保持生效,而不是把整条删掉。 */
+    /** Rejecting the model's change to an existing how-to: restore the original and keep it in effect, instead of deleting the whole item. */
     @Test fun revertPendingRestoresTheApprovedProcedure() {
         val s = store()
         val added = s.add(MemoryKind.procedure, "点外卖先比价", emptyList(), said).getOrThrow()
@@ -126,10 +127,10 @@ class MemoryStoreTest {
         assertEquals("点外卖先比价", restored.content)
         assertEquals(MemoryStatus.active, restored.status)
         assertNull(restored.replaces)
-        assertFalse(s.revertPending(added.item.id)) // 已经生效
+        assertFalse(s.revertPending(added.item.id)) // Already in effect
     }
 
-    /** 新条目的待批准没有旧内容:不能“恢复”,调用方仍按删除处理。 */
+    /** A new item pending approval has no old content: it cannot be "restored", and the caller still treats it as a deletion. */
     @Test fun revertPendingRefusesANewPendingProcedure() {
         val s = store()
         val added = s.add(MemoryKind.procedure, "点外卖先比价", emptyList(), said).getOrThrow()
@@ -140,7 +141,7 @@ class MemoryStoreTest {
         assertTrue(s.items.value.isEmpty())
     }
 
-    /** 新做法待批准时又被模型改了一次:没有批准过的旧内容可回,「不要」仍是删除。 */
+    /** A new how-to was edited again by the model while pending approval: there is no approved old content to go back to, so "No" is still a deletion. */
     @Test fun newProcedureEditedWhilePendingHasNothingToRevertTo() {
         val s = store()
         val added = s.add(MemoryKind.procedure, "点外卖先比价", emptyList(), said).getOrThrow()
@@ -151,7 +152,7 @@ class MemoryStoreTest {
         assertFalse(s.revertPending(added.item.id))
     }
 
-    /** 改过的做法待批准时又改一次:「不要」回到批准过的那份,不是第一次改出来的那份。 */
+    /** An edited how-to is edited again while pending approval: "No" goes back to the approved version, not to the one produced by the first edit. */
     @Test fun secondEditWhilePendingStillRevertsToTheApprovedProcedure() {
         val s = store()
         val added = s.add(MemoryKind.procedure, "点外卖先比价", emptyList(), said).getOrThrow()
@@ -163,7 +164,7 @@ class MemoryStoreTest {
         assertEquals("点外卖先比价", s.items.value.single().content)
     }
 
-    /** 只改关键词不改变做法本身,不需要重新批准,也就不会出现“拒绝修改却删掉原条目”的路径。 */
+    /** Changing only the keywords doesn't change the how-to itself, so no re-approval is needed, and there is no path where "rejecting the change deletes the original item". */
     @Test fun keywordOnlyUpdateDoesNotRependAProcedure() {
         val s = store()
         val added = s.add(MemoryKind.procedure, "点外卖先比价", emptyList(), said).getOrThrow()
@@ -202,10 +203,10 @@ class MemoryStoreTest {
         s.undo(f.undoToken); assertEquals(7, p.saves)
         s.clearAll(); assertEquals(8, p.saves)
         assertEquals(s.items.value, p.stored)
-        // 被拒的写入不落盘
+        // A rejected write is not persisted to disk
         s.add(MemoryKind.fact, "", emptyList(), said)
         assertEquals(8, p.saves)
-        // 重开时从落盘内容读回
+        // On reopen, read back from what was persisted to disk
         val p2 = FakePersistence()
         val s1 = store(p2)
         s1.add(MemoryKind.fact, "甲", emptyList(), said)
@@ -217,7 +218,7 @@ class MemoryStoreTest {
         val a = s.add(MemoryKind.fact, "甲", emptyList(), said).getOrThrow()
         s.clearAll()
         assertTrue(s.items.value.isEmpty())
-        assertFalse(s.undo(a.undoToken)) // 清除后不能撤销回来
+        assertFalse(s.undo(a.undoToken)) // After clearing, it cannot be undone back
     }
 
     @Test fun updatedProcedureNeedsApprovalAgain() {
@@ -236,13 +237,13 @@ class MemoryStoreTest {
         val a = s.add(MemoryKind.fact, "甲", emptyList(), said).getOrThrow()
         val first = s.update(a.item.id, "乙", null, null).getOrThrow()
         val second = s.update(a.item.id, "丙", null, null).getOrThrow()
-        assertFalse(s.undo(first.undoToken)) // 之后又改过,不能把「丙」抹掉
+        assertFalse(s.undo(first.undoToken)) // It was changed again afterwards, so "丙" (C) must not be wiped out
         assertEquals("丙", s.items.value.single().content)
         assertTrue(s.undo(second.undoToken))
         assertEquals("乙", s.items.value.single().content)
         val third = s.update(a.item.id, "丁", null, null).getOrThrow()
         s.forget(a.item.id).getOrThrow()
-        assertFalse(s.undo(third.undoToken)) // 已忘掉的不会被更新撤销悄悄复活
+        assertFalse(s.undo(third.undoToken)) // A forgotten item is not quietly revived by undoing an update
         assertTrue(s.items.value.isEmpty())
     }
 
@@ -253,7 +254,7 @@ class MemoryStoreTest {
         now = 9_000L
         s.markUsed(listOf(a.item.id))
         s.setPinned(a.item.id, true)
-        assertTrue(s.undo(upd.undoToken)) // 用过、置顶不算又被改过
+        assertTrue(s.undo(upd.undoToken)) // Being used or pinned does not count as being changed again
         val cur = s.items.value.single()
         assertEquals("甲", cur.content)
         assertEquals(1, cur.useCount)
@@ -272,11 +273,11 @@ class MemoryStoreTest {
         val s = MemoryStore(p, clock = { now }, ids = { "id${++seq}" })
         assertFalse(s.available)
         assertTrue(s.items.value.isEmpty())
-        assertEquals("unavailable", rejectCode(s.add(MemoryKind.fact, "新的", emptyList(), said))) // 第二次读也失败
+        assertEquals("unavailable", rejectCode(s.add(MemoryKind.fact, "新的", emptyList(), said))) // The second read also fails
         assertEquals(0, p.saves)
         s.markUsed(listOf("old"))
         assertEquals(0, p.saves)
-        // 第三次读到了:原有的还在,新的加在后面
+        // The third read succeeds: the existing items are still there, and the new one is appended
         assertTrue(s.add(MemoryKind.fact, "新的", emptyList(), said).isSuccess)
         assertTrue(s.available)
         assertEquals(listOf("原有的记忆", "新的"), p.stored.map { it.content })
@@ -290,14 +291,14 @@ class MemoryStoreTest {
         assertEquals("用户住在 张江", s.update(a.item.id, "用户住在\t\t张江", null, null).getOrThrow().item.content)
     }
 
-    /** 输入框里显示的字数按存进去的样子算:多打的空白不算数,和能不能存得进去对得上。 */
+    /** The character count shown in the input field is computed as it would be saved: extra whitespace doesn't count, matching whether it can be saved. */
     @Test fun storedLengthCountsWhatGetsSaved() {
         assertEquals(0, MemoryStore.storedLength("   "))
-        // 换行和连续空白压成一个空格、首尾空白不算数
+        // Line breaks and runs of whitespace collapse into one space; leading and trailing whitespace doesn't count
         assertEquals(10, MemoryStore.storedLength("  用户住在\n浦东   张江 "))
-        // 200 个字加首尾多余的空白:显示 200,存得进去
+        // 200 characters plus extra leading and trailing whitespace: shows 200, can be saved
         assertEquals(200, MemoryStore.storedLength("  " + "字".repeat(200) + "  \n"))
-        // 真到 201 个字:显示 201,存不进去
+        // Really 201 characters: shows 201, cannot be saved
         assertEquals(201, MemoryStore.storedLength("字".repeat(201)))
         val s = store()
         assertTrue(s.add(MemoryKind.fact, "  " + "字".repeat(200) + "  \n", emptyList(), said).isSuccess)

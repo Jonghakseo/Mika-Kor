@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui.models
 
 import org.junit.Rule
@@ -17,7 +18,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 模型页的文字:用途卡、服务商一行、删除提示,以及列表排序。 */
+/** Text on the models screen: role cards, the provider line, the delete prompt, and list ordering. */
 class ModelsCopyTest {
     @get:Rule val texts = ChineseTexts()
 

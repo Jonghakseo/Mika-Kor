@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.phonedata
 
 import com.wangzan101.mika.core.assembly.toolDispatcher
@@ -10,7 +11,7 @@ import kotlinx.serialization.json.*
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 改系统设置时,工具说明里写的命名空间(type)要能交到 App 侧。 */
+/** When changing system settings, the namespace (type) written in the tool description must reach the app side. */
 class PhoneDataWriteTest {
     private val written = mutableListOf<Pair<String, JsonObject>>()
     private val port = object : PhoneDataPort {

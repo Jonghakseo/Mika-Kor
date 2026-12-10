@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.frontdesk
 
 import com.wangzan101.mika.cap.sandbox.JVM_GATE
@@ -82,7 +83,7 @@ class DeskRegistryTest {
         assertTrue(text.contains("喜欢靠窗"))
     }
 
-    // 前台的背景里有用户的小应用(E3),按用户这句话去要
+    // The front desk background includes the user's mini apps (E3), requested based on what the user just said
     @Test fun backgroundCarriesTheUsersMiniApps() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val said = mutableListOf<String>()
@@ -92,7 +93,7 @@ class DeskRegistryTest {
         assertEquals(listOf("午饭花了 32 块"), said)
     }
 
-    // 会话删掉后它的前台也收掉,同一个编号再来是新的前台。
+    // After a conversation is deleted its front desk is closed too; the same ID coming back gets a new front desk.
     @Test fun deletedConversationDropsItsDesk() {
         val store = ConversationStore(tmp.newFolder())
         val registry = DeskRegistry(store, FakePort(), NoSink, { null })
@@ -102,7 +103,7 @@ class DeskRegistryTest {
         assertNotSame(desk, registry.desk("p"))
     }
 
-    // 用户早先发过的文件复制进子会话后逐个列出来(沙箱路径和字节数),说明里才有这一行。
+    // Files the user sent earlier are listed one by one after being copied into the child conversation (sandbox path and byte count); only then does the description have this line.
     @Test fun carriedInboxFilesAreListedWithSizes() = runBlocking {
         assumeTrue("JVM gate requires Unix file attributes", tmp.root.toPath().fileSystem.supportedFileAttributeViews().contains("unix"))
         val dirs = SandboxDirs(tmp.newFolder("sandbox"), tmp.newFolder("tmp"), tmp.newFolder("lib"), JVM_GATE, SandboxTree())
@@ -120,7 +121,7 @@ class DeskRegistryTest {
         assertEquals("BB", File(child, "inbox/notes/b.txt").readText())
     }
 
-    // 源和目标解析到同一个工作区时:文件本来就在,不复制,照样列出来。
+    // When source and target resolve to the same workspace: the files are already there, not copied, still listed.
     @Test fun sharedWorkspaceListsExistingInboxFiles() = runBlocking {
         assumeTrue("JVM gate requires Unix file attributes", tmp.root.toPath().fileSystem.supportedFileAttributeViews().contains("unix"))
         val dirs = SandboxDirs(tmp.newFolder("sandbox"), tmp.newFolder("tmp"), tmp.newFolder("lib"), JVM_GATE, SandboxTree())

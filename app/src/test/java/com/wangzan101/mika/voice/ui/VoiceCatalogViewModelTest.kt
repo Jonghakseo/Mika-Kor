@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.ui
 
 import com.wangzan101.mika.core.model.TtsRequest
@@ -343,7 +344,7 @@ class VoiceCatalogViewModelTest {
         assertEquals("hello mika", vm.transcripts.value[fp])
     }
 
-    /** 非实时识别的录音会话:电平和结果由测试推送,记录被 release / cancel 了几次。 */
+    /** Recording session for non-realtime recognition: levels and results are pushed by the test; records how many times release / cancel were called. */
     private class RecordingSession : SpeechSession {
         val events_ = kotlinx.coroutines.flow.MutableSharedFlow<SpeechEvent>()
         override val events: Flow<SpeechEvent> = kotlinx.coroutines.flow.channelFlow {
@@ -430,8 +431,8 @@ class VoiceCatalogViewModelTest {
     }
 
     /**
-     * 「保存并测试」在点按里同步开始测试:配置解析不出来(这里是借用的对话账号已经不在)时,开始测试这一步不能抛
-     * (抛在点按里就是闪退),三种能力都照样开测,原因在后台报出来,显示成失败。
+     * "Save and test" starts the test synchronously in the tap handler: when the config can't be resolved (here the borrowed chat account is gone), the step that starts the test must not throw
+     * (throwing in the tap handler is a crash); all three capabilities still start testing, and the reason is reported in the background and shown as a failure.
      */
     @Test fun `a probe whose account cannot be resolved fails on screen instead of throwing`() = runTest {
         val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true)

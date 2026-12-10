@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.agent.FailKind
@@ -7,8 +8,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 循环自己报的终态不经发布写出去:终态只由 TaskRun.end 在记好本次运行编号之后写,
- * 否则界面先收到结束,拿到的运行编号是空的,卡片上没有「查看过程」。
+ * Terminal states the loop reports itself are not written out through publish: terminal states are written only by TaskRun.end after this run's ID is recorded,
+ * otherwise the UI would receive the end first with an empty run ID, and the card would have no "See how it went".
  */
 class TaskPublishTest {
     @Test fun loopTerminalStatesAreNotPublished() {

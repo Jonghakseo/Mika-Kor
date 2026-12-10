@@ -170,8 +170,8 @@ class PlanEditorDialogTest {
     }
 
     /**
-     * 新建(或复制出来)的一次性计划时间已过:不让保存,提示可改到明天同一时间,改完能保存。
-     * 只对新时间把关:编辑已有计划而时间没动时,核心特意放行(见下一条),所以这里用新建的草稿。
+     * The time of a newly created (or copied) one-shot plan has passed: saving is blocked with a hint that it can be moved to the same time tomorrow, and after that it can be saved.
+     * Only new times are checked: when editing an existing plan without changing the time, the core deliberately lets it through (see the next test), so this uses a new draft.
      */
     @Test fun pastOneShotTimeStaysInEditorUntilMovedToTomorrow() {
         val past = newPlanDraft(System.currentTimeMillis() - 3 * 3_600_000).copy(content = "测试")
@@ -192,7 +192,7 @@ class PlanEditorDialogTest {
         assertEquals("new-thread", plan.threadId)
     }
 
-    /** 编辑一条已过时的一次性计划、时间没改:照常能存(核心对「时间未改的编辑」不查是否在将来),线程不变。 */
+    /** Editing a past one-shot plan without changing the time: it saves as usual (the core doesn't check "edits with the time unchanged" for being in the future), and the thread stays the same. */
     @Test fun editingPastOneShotWithoutChangingTimeStillSaves() {
         val past = System.currentTimeMillis() - 3_600_000
         val original = TriggerDefinition("past-id", "past-thread", "测试", past)
@@ -205,7 +205,7 @@ class PlanEditorDialogTest {
         assertEquals("past-thread", plan.threadId)
     }
 
-    /** 快捷时间从点下去那一刻算:「15 分钟后」落在现在之后 14～16 分钟。 */
+    /** Quick times count from the moment of the tap: "In 15 minutes" lands 14 to 16 minutes from now. */
     @Test fun quickChipUsesTheTimeOfTheTap() {
         val saved = mutableListOf<TriggerDefinition>()
         show(saved = saved)
@@ -217,7 +217,7 @@ class PlanEditorDialogTest {
         assertTrue("$delta", delta in 14 * 60_000L..16 * 60_000L)
     }
 
-    /** 新增时刻不用打字:默认从最后一个时刻往后一小时,加完点叉还能删掉。 */
+    /** Adding a time needs no typing: by default it is one hour after the last time, and after adding it the x removes it again. */
     @Test fun clockChipsAddAndRemoveTimesWithoutTyping() {
         val saved = mutableListOf<TriggerDefinition>()
         show(saved = saved)
@@ -234,7 +234,7 @@ class PlanEditorDialogTest {
         assertEquals(listOf("09:00"), saved.single().calendarClocks())
     }
 
-    /** 系统是 12 小时制时:中文把「上午/下午」滚轮放在小时前面,选「下午 8:30」存成 20:30。 */
+    /** With the system on the 12-hour clock: Chinese puts the "上午/下午" (AM/PM) wheel before the hour, and picking "下午 8:30" (8:30 PM) saves 20:30. */
     @Test fun twelveHourPickerFollowsTheLanguageAndSavesTwentyFourHourClock() {
         use24Hour = false
         val saved = mutableListOf<TriggerDefinition>()
@@ -255,21 +255,21 @@ class PlanEditorDialogTest {
         assertEquals(listOf("20:30"), saved.single().calendarClocks())
     }
 
-    /** 时区可按偏移搜:「+9」只列 +9 的时区,选东京后计划存成东京时区。 */
+    /** Time zones can be searched by offset: "+9" lists only +9 zones, and after picking Tokyo the plan is saved in the Tokyo time zone. */
     @Test fun timezonePickerSearchesByOffsetAndSavesTheZone() {
         val saved = mutableListOf<TriggerDefinition>()
         show(saved = saved)
         compose.onNodeWithTag("plan-editor-content").performTextInput("测试")
         compose.onNodeWithTag("plan-editor-daily").performSemanticsAction(SemanticsActions.OnClick)
-        // 先在测试线程上把这门语言的时区索引建好(编辑器打开时也会在后台预热同一份),
-        // 选择器打开时直接拿到现成索引,不再靠超时去等后台线程;顺便把真机上的建索引耗时记进日志。
+        // Build this language's time zone index on the test thread first (opening the editor also warms up the same index in the background),
+        // so the picker gets a ready index when it opens instead of waiting on the background thread with a timeout; this also logs how long building the index takes on a real device.
         val buildMs = measureTimeMillis { PlanZoneIndex.get(uiLocale()) }
         Log.i("PlanEditorDialogTest", "zone index ready in $buildMs ms")
         compose.onNodeWithTag("plan-editor-zone").performScrollTo().performClick()
         compose.onNodeWithTag("plan-zone-list").assertExists()
         compose.onNodeWithTag("plan-zone-search").performTextInput("+9")
         compose.onNodeWithTag("plan-zone-Europe/London").assertDoesNotExist()
-        // 列表是懒加载的,东京不一定在首屏:按 key 滚过去再点。
+        // The list is lazy and Tokyo may not be on the first screen: scroll to it by key, then tap.
         compose.onNodeWithTag("plan-zone-list").performScrollToKey("Asia/Tokyo")
         compose.onNodeWithTag("plan-zone-Asia/Tokyo").performClick()
         compose.onNodeWithTag("plan-editor-save").performSemanticsAction(SemanticsActions.OnClick)
@@ -318,7 +318,7 @@ class PlanEditorDialogTest {
         assertEquals(1, saved.single().calendarDays.size)
     }
 
-    /** 首次执行走日期 + 时间两块点按区:选中的 23:59 要写回草稿并显示在时间块上。 */
+    /** The first run goes through two tap areas, date + time: the selected 23:59 must be written back to the draft and shown on the time block. */
     @Test fun dateAndTimePickersWriteTheFirstRunTime() {
         val saved = mutableListOf<TriggerDefinition>()
         show(saved = saved)
@@ -369,7 +369,7 @@ class PlanEditorDialogTest {
             id, "window-list-$id", goal, Instant.parse("2099-01-01T02:00:00Z").toEpochMilli(),
             executionWindowZone = "UTC", executionWindows = listOf(ExecutionWindow(10 * 60, 11 * 60)),
         )
-        // 和计划页同一个格式:界面语言的日期 + 系统的 12/24 小时制
+        // Same format as the plans page: date in the UI language + the system's 12/24-hour clock
         val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
         fun format(ms: Long) = formatPlanTime(ms, is24Hour)
         try {
@@ -397,7 +397,7 @@ class PlanEditorDialogTest {
             id, "due-window-list-$id", goal, before - 3_600_000,
             executionWindowZone = "UTC", executionWindows = listOf(ExecutionWindow(0, 24 * 60)),
         )
-        // 和计划页同一个格式:界面语言的日期 + 系统的 12/24 小时制
+        // Same format as the plans page: date in the UI language + the system's 12/24-hour clock
         val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
         fun format(ms: Long) = formatPlanTime(ms, is24Hour)
         try {

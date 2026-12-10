@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.assembly.toolDispatcher
@@ -23,7 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.TimeUnit
 
-/** 主模型的流只剩保活注释:按网络超时结束后换备援,这一步由备援回答。 */
+/** The main model's stream has only keep-alive comments left: after it ends on the network timeout, switch to the fallback, which answers this step. */
 class ModelCallerStallFallbackTest {
     private class Answerer(override val name: String) : ChatModel {
         override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 32_000, reasoning = false)

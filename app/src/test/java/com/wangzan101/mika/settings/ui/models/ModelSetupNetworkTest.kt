@@ -29,7 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** 对着本地服务核对目录请求与用户单独确认的模型试调用。 */
+/** Checks catalog requests, and probe calls of a model the user confirmed separately, against a local server. */
 class ModelSetupNetworkTest {
     @get:Rule val texts = ChineseTexts()
     @get:Rule val tmp = TemporaryFolder()
@@ -65,8 +65,8 @@ class ModelSetupNetworkTest {
     }
 
     /**
-     * 列不出模型(#1180):没填模型名时不发对话请求、请用户手填;手填了,「测试并保存」就只试调用填的那一个,通了存下并当主模型。
-     * 不再停在「没列出模型」上转圈。
+     * Models can't be listed (#1180): without a model name no chat request is sent and the user is asked to type one; once typed, "Test and save" probes only that one, and if it works saves it and makes it the main model.
+     * No more spinning on "no models listed".
      */
     @Test fun missingCatalogAsksForAModelThenProbesOnlyTheTypedOne() {
         server.enqueue(MockResponse().setResponseCode(404))
@@ -88,7 +88,7 @@ class ModelSetupNetworkTest {
         assertTrue(requests.last().body.readUtf8().contains("\"model\":\"manual-model\""))
     }
 
-    /** 列表接口报错(不只是「不提供」)时一样:手填的模型试调用通了就存下;没通过说原因,什么都不存。 */
+    /** Same when the list API errors (not just "not provided"): a typed model is saved if the probe works; if not, the reason is given and nothing is saved. */
     @Test fun anyCatalogFailureStillLetsATypedModelBeAdded() {
         server.enqueue(MockResponse().setResponseCode(500))
         server.enqueue(rejected())
@@ -108,7 +108,7 @@ class ModelSetupNetworkTest {
         assertEquals("plan-model", store.configFor(ModelRole.Main)?.model)
     }
 
-    /** 不测试直接保存:只存手填的模型名,不发请求。 */
+    /** Save without testing: only the typed model name is stored, no request is sent. */
     @Test fun savingUntestedKeepsTheTypedModelWithoutRequests() {
         val (store, vm) = setUp()
         vm.setManual(true)
@@ -138,8 +138,8 @@ class ModelSetupNetworkTest {
     }
 
     /**
-     * 已经有主模型时保存服务商只发一次 GET;之后每次换主模型只对那一个模型发一次请求,没通过原来的主模型不变;
-     * 核实过的模型不再发请求。
+     * With a main model already set, saving a provider sends only one GET; after that each main model change sends one request for just that model, and on failure the previous main model stays;
+     * verified models get no further requests.
      */
     @Test fun savingWithAMainSendsOnlyTheCatalogRequestAndEachMainChoiceProbesOnce() {
         server.enqueue(modelList("gpt-x", "gpt-y", "tts-z"))
@@ -168,7 +168,7 @@ class ModelSetupNetworkTest {
         assertTrue(requests[2].body.readUtf8().contains("\"model\":\"gpt-x\""))
     }
 
-    /** 手填的轻量模型对那一个模型发一次试调用;没通过,原来的轻量不动。 */
+    /** A typed light model gets one probe for that one model; on failure the previous light model is untouched. */
     @Test fun typedLightModelIsProbedOnceAndRejectedOnFailure() {
         server.enqueue(modelList("gpt-x"))
         server.enqueue(rejected())
@@ -188,7 +188,7 @@ class ModelSetupNetworkTest {
         assertTrue(requests.last().body.readUtf8().contains("\"model\":\"gpt-typo\""))
     }
 
-    /** 第一家、还没有主模型:推荐的模型没通过时服务商照样存下、不定主模型,只发了一次试调用。 */
+    /** First provider, no main model yet: when the recommended model fails, the provider is still saved, no main model is set, and only one probe was sent. */
     @Test fun failedFirstProbeKeepsTheProviderWithoutAMain() {
         server.enqueue(modelList("gpt-x", "gpt-y"))
         server.enqueue(rejected())
@@ -214,7 +214,7 @@ class ModelSetupNetworkTest {
         assertEquals(listOf("/models"), List(server.requestCount) { server.takeRequest().path })
     }
 
-    /** 第一家、还没有主模型:只对推荐的那一个模型发一次试调用(走它自己的接口),通了当主模型;再测试只测确认的那个。 */
+    /** First provider, no main model yet: one probe only for the recommended model (through its own API), made main if it works; testing again tests only the confirmed one. */
     @Test fun firstProviderProbesOnlyTheRecommendedResponsesModel() {
         server.enqueue(modelList("gpt-x", "gpt-y"))
         server.enqueue(toolCall())

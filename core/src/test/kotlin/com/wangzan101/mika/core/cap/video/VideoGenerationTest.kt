@@ -28,7 +28,7 @@ class VideoGenerationTest {
         override val capabilities: VideoCapabilities = VideoCapabilities(durations = 4..30, resolutions = setOf("480p", "720p", "1080p")),
         private val fail: Throwable? = null,
         private val failOnlyFirst: Boolean = false,
-        /** 失败前先报一次「已提交」:模拟服务商已收下任务之后才出错。 */
+        /** Reports "submitted" once before failing: simulates an error after the provider has accepted the task. */
         private val failAfterSubmit: Boolean = false,
     ) : VideoGenerationPort {
         var last: VideoGenerationRequest? = null
@@ -76,7 +76,7 @@ class VideoGenerationTest {
         val gen = FakeGeneration()
         val d = dispatcher(gen)
         d.execute(Part.ToolCall("c", "video_generate", """{"prompt":"a cat"}"""), ActionPass())
-        // VideoCapability 的默认值就是工具没给时的 5/16:9/720p
+        // VideoCapability's defaults are the 5/16:9/720p used when the tool gives none
         assertEquals(5, gen.last!!.durationSec)
         assertEquals("16:9", gen.last!!.aspect)
         assertEquals("720p", gen.last!!.resolution)
@@ -106,7 +106,7 @@ class VideoGenerationTest {
         val d = dispatcher(gen)
         val first = d.execute(Part.ToolCall("c", "video_generate", """{"prompt":"one"}"""), ActionPass()).content
         assertEquals("video_generation_failed", first.s("error"))
-        // 失败不占额度:同一个任务还能再试一次
+        // A failure doesn't use up the allowance: the same task can try once more
         assertEquals("true", d.execute(Part.ToolCall("c", "video_generate", """{"prompt":"two"}"""), ActionPass()).content.s("ok"))
     }
 
@@ -128,7 +128,7 @@ class VideoGenerationTest {
     // 위아래의 테스트는 어댑터와 무관하게 도구가 하는 일(인자 검사, 횟수 제한, 실패 처리)을 가짜 포트로 본다
 
     @Test fun aJobThatTimesOutAfterSubmissionKeepsItsAllowance() = runTest {
-        // 服务商已收下任务(可能在计费),之后超时:不退额度,模型不能接着再建一个
+        // The provider accepted the task (and may be billing), then a timeout: the allowance isn't given back, and the model can't go on to create another
         val gen = FakeGeneration(fail = VideoModelError.Timeout("slow"), failAfterSubmit = true)
         val d = dispatcher(gen)
         assertEquals("video_timeout", d.execute(Part.ToolCall("c", "video_generate", """{"prompt":"one"}"""), ActionPass()).content.s("error"))

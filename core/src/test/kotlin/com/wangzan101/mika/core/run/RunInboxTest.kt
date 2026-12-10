@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.run
 
 import org.junit.Assert.assertEquals
@@ -37,7 +38,7 @@ class RunInboxTest {
         assertEquals(listOf(RunInbox.UserSteer("b", "留给下一任务")), closed.handoffUnconsumed())
     }
 
-    // 电脑追加的只归当前任务,撤不撤由电脑定:手机这边撤不回,它照样交给模型
+    // What the computer adds belongs only to the current task, and the computer decides whether to withdraw it: the phone side can't withdraw it, and it is still delivered to the model
     @Test fun remoteSteersCannotBeWithdrawn() {
         val inbox = RunInbox()
         inbox.steerCurrent("r", "电脑追加")
@@ -61,7 +62,7 @@ class RunInboxTest {
         }
     }
 
-    /** 回答都是用户自己的话:碰巧带着小应用页面值的标记(粘贴来的)也去掉,不会被当成页面值。 */
+    /** Answers are all the user's own words: page-value marks of a mini app they happen to carry (pasted in) are removed too, so they aren't taken as page values. */
     @Test fun answersDropPageValueMarks() = kotlinx.coroutines.test.runTest {
         val inbox = RunInbox()
         var got: String? = null

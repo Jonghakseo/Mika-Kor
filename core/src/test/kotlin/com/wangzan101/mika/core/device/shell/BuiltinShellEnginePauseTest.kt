@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.device.shell
 
 import kotlinx.coroutines.CompletableDeferred
@@ -19,8 +20,8 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 /**
- * 暂停 Mika 时内置助手的投影:暂停标记(唯一真相来源)由测试持有,引擎每次都现读它;
- * [BuiltinShellEngine.pauseChanged] 只是通知它按标记重新投影。
+ * The built-in helper's projection while Mika is paused: the pause flag (the single source of truth) is held by the test, and the engine reads it fresh every time;
+ * [BuiltinShellEngine.pauseChanged] only tells it to project again from the flag.
  */
 class BuiltinShellEnginePauseTest {
     private class StubPlatform(
@@ -60,7 +61,7 @@ class BuiltinShellEnginePauseTest {
         override fun shizukuState(): ShizukuPlatformState = shizuku
     }
 
-    /** 暂停标记,像真机上的持久开关一样由引擎之外持有。 */
+    /** The pause flag, held outside the engine like the persistent switch on a real device. */
     private var pausedFlag = false
 
     private fun BuiltinShellEngine.pause() { pausedFlag = true; pauseChanged() }
@@ -229,7 +230,7 @@ class BuiltinShellEnginePauseTest {
 
     @Test
     fun lateHandoffAfterFlagFlipsIsStoppedEvenBeforeTheEngineIsNotified() = runTest {
-        // 标记已经写成「暂停」,通知引擎之前电脑那边恰好交接来一个助手:引擎现读标记,当场停掉它。
+        // The flag is already set to "paused", and just before the engine is notified, the computer side happens to hand over a helper: the engine reads the flag fresh and stops it right then.
         val (e, platform) = makeEngine(paired = true)
         platform.autoAttachOnLaunch = false
         e.start()
@@ -263,7 +264,7 @@ class BuiltinShellEnginePauseTest {
 
     private var switchOffWrites = 0
 
-    /** 替用户打开无线调试:写的是假平台的开关。 */
+    /** Turning on Wireless debugging for the user: writes the fake platform's switch. */
     private fun TestScope.autoOn(platform: StubPlatform) = WirelessDebuggingAutoOn(
         wants = { true }, canWrite = { true },
         read = { platform.wireless },
@@ -278,7 +279,7 @@ class BuiltinShellEnginePauseTest {
         platform.wireless = false
         e.start()
         runCurrent()
-        // 无线调试已写成打开,正等系统处理(还没去连)
+        // Wireless debugging has been written as on and is waiting for the system to process it (no connection attempt yet)
         assertTrue(platform.wireless)
         assertEquals(0, platform.calls.count { it == "launch" })
 
@@ -314,7 +315,7 @@ class BuiltinShellEnginePauseTest {
 
     @Test
     fun pauseWithoutTurningWirelessOnLeavesTheSwitchAlone() = runTest {
-        // 无线调试本来就开着:暂停中断连接时不去动它(关它是暂停页的事)。
+        // Wireless debugging was already on: pausing cuts the connection without touching it (turning it off is the pause page's job).
         val (e, platform) = makeEngine(paired = true, autoOn = { autoOn(it) })
         val gate = CompletableDeferred<Unit>()
         platform.launchGate = gate

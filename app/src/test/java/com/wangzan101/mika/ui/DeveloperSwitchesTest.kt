@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import org.junit.Rule
@@ -15,7 +16,7 @@ class DeveloperSwitchesTest {
     private val speed by lazy { DeveloperSwitches.speed(SpeedFlags.OFF) }
     private val experimental by lazy { DeveloperSwitches.experimental(SpeedFlags.OFF) }
 
-    /** 原「速度」下的开关,每个只在一组里出现一次,id 不重复。 */
+    /** The switches formerly under "Speed" each appear only once, in one group, with no duplicate ids. */
     @Test
     fun switchesInTwoGroups() {
         assertEquals(
@@ -26,7 +27,7 @@ class DeveloperSwitchesTest {
         assertEquals(7, (speed + experimental).map { it.id }.toSet().size)
     }
 
-    /** 拨动一个开关只改它自己那一项,其余保持原值。 */
+    /** Toggling one switch changes only its own flag; the rest keep their values. */
     @Test
     fun toggleChangesOnlyItsOwnFlag() {
         val base = SpeedFlags(replay = true, deepLinks = true)

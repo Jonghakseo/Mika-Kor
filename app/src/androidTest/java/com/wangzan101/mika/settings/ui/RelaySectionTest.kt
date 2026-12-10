@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import androidx.compose.runtime.mutableStateOf
@@ -92,7 +93,7 @@ class RelaySectionTest {
         compose.onNodeWithText("网关拒绝了该配对码：可能填错、已过期或已被使用。请在网关重新生成配对码后再试。").assertDoesNotExist()
     }
 
-    /** 网关限流:只提示等一分钟,不说配对码被拒,也不让人去查地址、网络和配对码。 */
+    /** Gateway rate limit: only ask to wait a minute; don't say the pairing code was rejected, and don't send people to check the address, network and pairing code. */
     @Test fun rateLimitedPairingAsksToWaitInstead() {
         page()
         compose.runOnIdle { failure.value = RelayFailure.PairingRateLimited }

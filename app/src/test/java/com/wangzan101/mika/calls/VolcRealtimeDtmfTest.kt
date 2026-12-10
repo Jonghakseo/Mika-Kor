@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import kotlinx.coroutines.CompletableDeferred
@@ -37,7 +38,7 @@ class VolcRealtimeDtmfTest {
             val update = nextMessage()
             assertEquals("session.update", update.type)
             val tools = update["session"]!!.jsonObject["tools"]!!.jsonArray.map { it.jsonObject }
-            // 电话里只多一个请示主人,用户前台那套工具不在
+            // Phone calls only add ask-the-owner; the user's front-desk tools are not there
             assertEquals(listOf("send_dtmf", "ask_owner"), tools.map { it["name"]!!.jsonPrimitive.content })
             val tool = tools.first()
             assertEquals("function", tool["type"]!!.jsonPrimitive.content)

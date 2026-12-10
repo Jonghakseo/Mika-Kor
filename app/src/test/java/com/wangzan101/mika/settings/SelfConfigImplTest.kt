@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.capsule.CapsuleMode
@@ -8,7 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** settings_list / settings_set 的白名单:只给能随手改回去的偏好;模型、Key、删数据一律不在其中。 */
+/** The allowlist of settings_list / settings_set: only preferences that can easily be changed back; models, keys and deleting data are never in it. */
 class SelfConfigImplTest {
     private fun flags() = FeatureFlags(FeatureFlagsCapsuleTest.MemoryPrefs())
 
@@ -20,7 +21,7 @@ class SelfConfigImplTest {
     @Test fun modelsKeysAndAnythingThatDeletesDataAreNotOffered() {
         val keys = SelfConfigImpl(flags()).options().map { it.key }
         assertTrue(keys.none { k -> listOf("model", "key", "delete", "reset", "clear").any { it in k } })
-        // 容器的联网与代理会让数据离开手机,也要用户自己在设置里决定
+        // The container's network access and proxy let data leave the phone, so these too are for the user to decide in settings
         assertTrue("container_network" !in keys)
     }
 

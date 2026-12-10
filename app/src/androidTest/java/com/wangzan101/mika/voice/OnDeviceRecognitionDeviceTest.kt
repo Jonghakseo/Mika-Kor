@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice
 
 import android.os.SystemClock
@@ -21,21 +22,21 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机:用真的 sherpa-onnx 和 SenseVoice 语音包识别一段自带的 3 秒多英文录音(`assets/ondevice/en-weather.wav`,
- * macOS `say` 合成的 "Hello, the weather is really nice today. Let's go for a walk.",16 kHz 单声道 16 位),
- * 记下加载和识别用时(logcat 标签 `OnDeviceSttTest`)。
+ * On-device: uses the real sherpa-onnx and the SenseVoice voice pack to recognize a bundled English recording of a little over 3 seconds (`assets/ondevice/en-weather.wav`,
+ * "Hello, the weather is really nice today. Let's go for a walk." synthesized with macOS `say`, 16 kHz mono 16-bit),
+ * and records the load and recognition times (logcat tag `OnDeviceSttTest`).
  *
- * 语音包不随测试安装,没装时跳过(assumeTrue)。装法:在 App 的语音包界面下载 SenseVoice Small,
- * 或者手动放进调试包的安装目录 `files/voice-models/sensevoice-small-int8/<清单里的版本>/`(由 [VoicePackStore] 定),
- * 文件名、大小都要和 catalog.json 一致,许可证文件 `LICENSE` 也要在,否则 [VoicePackStore.installed] 不认
- * (`-PdevInstall` 构建时包名是 `com.wangzan101.mika.dev`):
+ * The voice pack is not installed with the test; skips when it is missing (assumeTrue). To install it: download SenseVoice Small on the app's voice pack screen,
+ * or put it by hand into the debug build's install directory `files/voice-models/sensevoice-small-int8/<version in the manifest>/` (set by [VoicePackStore]);
+ * file names and sizes must match catalog.json and the license file `LICENSE` must be there too, otherwise [VoicePackStore.installed] does not accept it
+ * (with a `-PdevInstall` build the package name is `com.wangzan101.mika.dev`):
  * ```
  * adb push model.int8.onnx tokens.txt LICENSE /data/local/tmp/sv/
  * adb shell run-as com.wangzan101.mika mkdir -p files/voice-models/sensevoice-small-int8/1
  * adb shell run-as com.wangzan101.mika cp /data/local/tmp/sv/model.int8.onnx /data/local/tmp/sv/tokens.txt \
  *     /data/local/tmp/sv/LICENSE files/voice-models/sensevoice-small-int8/1/
  * ```
- * 非 arm64 设备也跳过(这个后端只带 arm64-v8a 的库)。
+ * Also skips on non-arm64 devices (this backend only ships the arm64-v8a libraries).
  */
 @RunWith(AndroidJUnit4::class)
 class OnDeviceRecognitionDeviceTest {

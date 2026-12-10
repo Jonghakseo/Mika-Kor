@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.safety.guard.GuardVerdict
@@ -8,8 +9,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 自绘/反自动化界面（微信、GitHub 客户端等）注入无效时的结局文案：要告诉用户「该应用不响应自动化」，
- * 而不是只说「读不到控件」这种症状。
+ * Outcome text when injection doesn't work on self-drawn/anti-automation UIs (WeChat, GitHub client, etc.): tell the user "the app doesn't respond to automation",
+ * rather than only a symptom like "can't read controls".
  */
 class StopRulesTest {
     @Test fun treeBlindNoProgressSaysAppUnresponsive() {

@@ -16,7 +16,7 @@ class ProviderPresetsTest {
 
     private fun preset(label: String) = ProviderPresets.all.single { it.label == label }
 
-    /** 地址、名字不重复(按地址认预设);云端的都走 https,明文 http 只给自己机器上跑的。 */
+    /** Addresses and names are unique (presets are recognized by address); cloud ones all use https, plain http only for ones running on your own machine. */
     @Test fun urlsAreUniqueAndOnlySelfHostedUsePlainHttp() {
         val withUrl = ProviderPresets.all.filter { it.baseUrl.isNotEmpty() }
         assertEquals(withUrl.size, withUrl.map { it.baseUrl }.distinct().size)
@@ -28,7 +28,7 @@ class ProviderPresetsTest {
         }
     }
 
-    /** 自己跑的服务:地址可改、Key 可不填,名字仍用预设名;云端预设地址不给改、Key 必填。 */
+    /** Self-run services: address editable, key optional, name still the preset's; cloud presets' address can't be edited and a key is required. */
     @Test fun selfHostedPresetsHaveEditableUrlAndOptionalKey() {
         val ollama = AddForm.of(preset("Ollama")).copy(baseUrl = "http://192.168.1.20:11434/v1")
         assertTrue(ollama.urlEditable)
@@ -42,7 +42,7 @@ class ProviderPresetsTest {
         assertTrue(openAi.copy(apiKey = "sk").canTest)
     }
 
-    /** 主机名对得上就认出是哪家(路径不论);自己跑的服务、认不出的地址不算。 */
+    /** A matching host name identifies the provider (path ignored); self-run services and unrecognized addresses don't count. */
     @Test fun presetByHost() {
         assertEquals("Gemini", ProviderPresets.forHost("https://generativelanguage.googleapis.com")?.label)
         assertEquals("Gemini", ProviderPresets.forHost(" https://generativelanguage.googleapis.com/v1beta/openai/ ")?.label)
@@ -53,7 +53,7 @@ class ProviderPresetsTest {
         assertNull(ProviderPresets.forHost("https://models.example.com/v1"))
         assertNull(ProviderPresets.forHost("http://127.0.0.1:11434/v1"))
         assertNull(ProviderPresets.forHost("not a url"))
-        // 每个有地址、不是自己跑的预设都认得出自己
+        // Every preset that has an address and isn't self-run recognizes itself
         ProviderPresets.all.filter { it.baseUrl.isNotEmpty() && !it.selfHosted }.forEach {
             assertEquals(it.label, ProviderPresets.forHost(it.baseUrl)?.label)
         }
@@ -97,7 +97,7 @@ class ProviderPresetsTest {
         assertTrue(form.copy(apiKey = "test-key").canTest)
     }
 
-    /** Cloudflare Workers AI 预设要求用户替换 {account_id}，地址可编辑，且能按模板匹配实际端点。 */
+    /** The Cloudflare Workers AI preset requires the user to replace {account_id}, the address is editable, and the actual endpoint can be matched by the template. */
     @Test fun cloudflarePresetRequiresAccountIdAndHasEditableUrl() {
         val cf = preset("Cloudflare Workers AI")
         assertEquals(ProviderConfig.Kind.OpenAiCompat, cf.kind)

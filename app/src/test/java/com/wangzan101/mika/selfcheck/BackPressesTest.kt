@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.selfcheck
 
 import kotlinx.coroutines.runBlocking
@@ -6,9 +7,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 自检按返回:输入法弹着时按的那几下是收起输入法,不算在次数里;总下数有上限。 */
+/** Self-check pressing back: presses made while the IME is up close the IME and don't count; the total number of presses has a cap. */
 class BackPressesTest {
-    /** 一块屏:输入法要按 [imePresses] 下才收起(先清没上屏的字、再收起),之后再按 [pageLeavesAfter] 下页面离开。 */
+    /** One screen: the IME takes [imePresses] presses to close (first clearing uncommitted text, then hiding), then another [pageLeavesAfter] presses make the page leave. */
     private class Screen(var imePresses: Int, val pageLeavesAfter: Int = 1) {
         var presses = 0
         private var pageBacks = 0
@@ -24,7 +25,7 @@ class BackPressesTest {
     }
 
     @Test fun keyboardThatTakesTwoPressesNoLongerFailsTheCheck() {
-        // 原来两下都被输入法吃掉就判失败
+        // Before, both presses being eaten by the IME meant a failure
         val screen = Screen(imePresses = 2)
         assertTrue(run(screen))
         assertEquals(3, screen.presses)

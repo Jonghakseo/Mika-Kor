@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import kotlinx.coroutines.test.runTest
@@ -63,7 +64,7 @@ class GeminiModelTest {
         assertEquals("/google/v1beta/models/gemini-x:streamGenerateContent?alt=sse", server.takeRequest().path)
     }
 
-    /** 密钥被拒的回调要带上 HTTP 状态码(接线处据此区分 429 冷却与 401/403 耗尽),并就地换下一把 key 重试。 */
+    /** The key-rejection callback must carry the HTTP status (the wiring uses it to tell a 429 cooldown from 401/403 exhaustion), and the next key is switched in on the spot to retry. */
     @Test fun keyRejectionCallbackCarriesStatusAndRotates() = runTest {
         server.enqueue(MockResponse().setResponseCode(403).setBody("""{"error":{"message":"permission denied"}}"""))
         server.enqueue(ok(cand("""[{"text":"ok"}]""")))
@@ -201,7 +202,7 @@ class GeminiModelTest {
         val rl = errorOf(429, err(429, "RESOURCE_EXHAUSTED", "slow down"), "Retry-After" to "3")
         assertEquals(3000L, (rl as ModelError.RateLimited).retryAfterMs)
         assertTrue(errorOf(429, err(429, "RESOURCE_EXHAUSTED", "You exceeded your current quota")) is ModelError.RateLimited)
-        // 这个模型的免费额度为零:等也没用,认成这个账号用不了这个模型,试调用时接着试下一个
+        // This model's free quota is zero: waiting won't help; treated as this account being unable to use this model, and the trial call moves on to the next one
         val zero = errorOf(429, err(429, "RESOURCE_EXHAUSTED", "Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 0, model: gemini-x"))
         assertTrue(zero is ModelError.ModelNotAvailable)
         assertTrue(errorOf(404, err(404, "NOT_FOUND", "models/x is not found for API version v1beta, or is not supported for generateContent.")) is ModelError.ModelNotFound)
@@ -209,7 +210,7 @@ class GeminiModelTest {
         assertTrue(errorOf(404, err(404, "NOT_FOUND", "Gemini x is no longer available.")) is ModelError.ModelNotAvailable)
         assertEquals("models/x not found", (errorOf(404, err(404, "NOT_FOUND", "models/x not found")) as ModelError.ModelNotFound).detail)
         assertTrue(errorOf(403, err(403, "PERMISSION_DENIED", "Your project does not have access to model x")) is ModelError.ModelNotAvailable)
-        // 失效的 Key:400 + API_KEY_INVALID,按鉴权失败处理(坏 Key 才会被耗尽)
+        // Invalid key: 400 + API_KEY_INVALID, handled as an auth failure (only bad keys get exhausted)
         assertTrue(errorOf(400, err(400, "INVALID_ARGUMENT", "API key not valid. Please pass a valid API key.")) is ModelError.Auth)
         assertEquals(503, (errorOf(503, err(503, "UNAVAILABLE", "busy")) as ModelError.Server).status)
     }
@@ -218,7 +219,7 @@ class GeminiModelTest {
         val keyed = """{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"API_KEY_INVALID"}]}}"""
         assertTrue(ModelHttp.isGeminiInvalidKey(400, keyed))
         assertTrue(ModelHttp.isGeminiInvalidKey(400, """{"error":{"message":"API key not valid."}}"""))
-        // 别的 400、别的状态码都不算
+        // Other 400s and other status codes don't count
         assertFalse(ModelHttp.isGeminiInvalidKey(400, """{"error":{"code":400,"message":"Invalid value at 'contents'","status":"INVALID_ARGUMENT"}}"""))
         assertFalse(ModelHttp.isGeminiInvalidKey(400, "Bad Request"))
         assertFalse(ModelHttp.isGeminiInvalidKey(401, keyed))
@@ -254,7 +255,7 @@ class GeminiModelTest {
         assertFalse(mp[1].jsonObject.containsKey("thoughtSignature"))
     }
 
-    // 别的模型产生的调用(没有签名):一轮里第一个调用发跳过校验的占位签名,其余照旧不带
+    // Calls produced by another model (no signature): the first call in a turn gets a placeholder signature that skips validation, the rest still carry none
     @Test fun foreignCallGetsSkipSignature() = runTest {
         server.enqueue(ok(cand("""[]""")))
         val foreign = Message(Role.Assistant, listOf(Part.Text("看看"), Part.ToolCall("c1", "phone_tap", "{}"), Part.ToolCall("c2", "phone_back", "{}")), Author.Mika)
@@ -267,7 +268,7 @@ class GeminiModelTest {
 
     @Test fun outputTokensIncludeThoughts() = runTest {
         server.enqueue(ok("""{"candidates":[{"content":{"parts":[{"text":"x"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":10,"candidatesTokenCount":5,"thoughtsTokenCount":7}}"""))
-        // 思考另记一份:不算上下文增长(见 UsageMeter)
+        // Thinking is recorded separately: it doesn't count as context growth (see UsageMeter)
         assertEquals(Usage(10, 12, 0, reasoningTokens = 7), model().complete("s", user, emptyList()).usage)
     }
 
@@ -282,7 +283,7 @@ class GeminiModelTest {
         assertFalse(props.obj("additionalProperties").containsKey("additionalProperties"))
     }
 
-    // 插话打断后:半截回复是只有一段文字的 model 回合(没有 thought);插话和运行时状态并进下一个 user 回合,角色交替
+    // After a steer interrupts: the partial reply is a model turn with a single text part (no thought); the steer and runtime state merge into the next user turn, so roles alternate
     @Test fun interruptedReplyIsATextOnlyModelTurnBeforeTheSteer() = runTest {
         server.enqueue(ok(cand("""[{"text":"好"}]""")))
         model().complete("s", InterruptedHistory.messages, emptyList())
@@ -361,8 +362,8 @@ class GeminiModelTest {
         assertFalse(nested.containsKey("examples"))
     }
 
-    // do_steps 的 steps[].args、read_script 的 args 都是不写 properties 的「任意键值」object;
-    // 降成 string 后模型会传字符串,工具按「必须是对象」拒掉
+    // steps[].args of do_steps and args of read_script are both "free-form key/value" objects without properties;
+    // downgraded to string, the model would pass a string and the tool would reject it as "must be an object"
     @Test fun freeFormNestedObjectsStayObjects() = runTest {
         server.enqueue(ok(cand("""[]""")))
         val schema = """

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.replay
 
 import com.wangzan101.mika.core.miniapp.PageValues
@@ -44,13 +45,13 @@ class RouteSlotsTest {
         assertNull(RouteSlots.extract(route("写{1}然后{2}保存", 2), "写内容" + "然后".repeat(200)))
     }
 
-    /** 原话或模板带着小应用页面值的标记:都按原字比,两个方向都对得上。 */
+    /** The user's words or the template carry mini app page-value markers: both are compared by raw characters, and match in both directions. */
     @Test fun pageValueMarksDoNotBreakMatching() {
         val typed = route("搜{1}", 1)
         val asked = "搜" + PageValues.mark("香蕉")
         assertEquals(listOf("香蕉"), RouteSlots.extract(typed, asked))
         assertEquals(RouteChoice(typed, listOf("香蕉")), RouteMatcher.validated(typed, listOf("香蕉"), asked))
-        // 早先按带标记的原话记下的模板
+        // A template recorded earlier from user's words that carried markers
         val old = route("搜" + PageValues.OPEN + "{1}" + PageValues.CLOSE, 1)
         assertEquals(listOf("苹果"), RouteSlots.extract(old, "搜苹果"))
         assertEquals(RouteChoice(old, listOf("苹果")), RouteMatcher.validated(old, listOf("苹果"), "搜苹果"))

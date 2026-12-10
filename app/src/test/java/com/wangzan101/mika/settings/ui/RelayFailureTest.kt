@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import com.wangzan101.mika.core.remote.RelayGateway
@@ -6,8 +7,8 @@ import org.junit.Test
 import java.io.IOException
 
 /**
- * 配对失败时,只有网关明确拒绝配对码才提示「配对码无效或已过期」,其余一律是通用失败。
- * 开关、解除配对失败不会因为网关返回 401/403 而改说配对码有问题。
+ * On pairing failure, "the pairing code is invalid or expired" is shown only when the gateway explicitly rejects the pairing code; everything else is a generic failure.
+ * Failures of the switch and of unpairing don't start blaming the pairing code just because the gateway returns 401/403.
  */
 class RelayFailureTest {
     private val rejected = RelayGateway.Failure(unauthorized = true)
@@ -29,7 +30,7 @@ class RelayFailureTest {
         assertEquals(RelayFailure.Generic, relayFailure(pairing = false, other))
     }
 
-    /** 网关限流时该做的是等一分钟:单独一种原因,不落到让人去查地址、网络和配对码的通用提示上。 */
+    /** When the gateway rate-limits, the thing to do is wait a minute: a reason of its own, not falling into the generic hint that sends people to check the address, network and pairing code. */
     @Test fun rateLimitedPairingIsItsOwnReason() {
         assertEquals(RelayFailure.PairingRateLimited, relayFailure(pairing = true, RelayGateway.Failure(rateLimited = true)))
     }

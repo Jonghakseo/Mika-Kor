@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.teach
 
 import org.junit.Assert.assertEquals
@@ -117,7 +118,7 @@ class TeachRouteTest {
         assertTrue(route.apps.single().browser)
     }
 
-    /** 只有窗口、没有点按的示范(浏览器整段收不到点击)折完没有任何真实操作,也不能凭空造出 App 入口。 */
+    /** A demonstration with only windows and no taps (the browser receives no clicks at all) folds to no real actions, and must not make up an app entry point out of nothing. */
     @Test fun aWindowOnlyDemoFoldsToNoRealAction() {
         val steps = listOf(
             step(0, launcher, TeachKind.Window, title = "桌面"),

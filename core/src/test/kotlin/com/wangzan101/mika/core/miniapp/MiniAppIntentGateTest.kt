@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import com.wangzan101.mika.core.agent.AgentLoop
@@ -27,9 +28,9 @@ import java.io.File
 import java.time.ZoneOffset
 
 /**
- * 用户在场时第一个「要动手」的调用前有意图判断，判成讨论就只许直接回答（AgentLoop）。
- * 小应用是用户自己的本机数据：查、记、撤销和查记忆、存记忆一样不经过这一道，不然「午饭花了 32 块」被判成讨论，
- * 模型只回「我来记」、什么都没写，任务还算办成了（真机验收 E2）。
+ * When the user is present, there is an intent check before the first "act" call; if judged as discussion, only a direct answer is allowed (AgentLoop).
+ * Mini apps are the user's own local data: query, record and undo skip this step, like memory lookup and memory save; otherwise "午饭花了 32 块" (lunch cost 32) is judged as discussion,
+ * the model only replies "I'll record it", writes nothing, and the task still counts as done (device acceptance E2).
  */
 class MiniAppIntentGateTest {
     @get:Rule val tmp = TemporaryFolder()

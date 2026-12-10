@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import org.junit.Assert.assertEquals
@@ -6,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 桌面快捷方式的编号:同一个小应用每次都一样(再放一次是更新那一个、删了能按编号停用),不同小应用不撞。 */
+/** The ID of the home screen shortcut: always the same for the same mini app (adding it again updates that one, deleting can disable it by ID), and different mini apps do not collide. */
 class MiniAppShortcutsTest {
     @Test fun shortcutIdIsStable() {
         assertEquals("miniapp:ledger-3f9a", MiniAppShortcuts.shortcutId("ledger-3f9a"))
@@ -15,40 +16,40 @@ class MiniAppShortcutsTest {
     }
 
     @Test fun eachMiniAppIsItsOwnRecentsDocument() {
-        // 系统按 intent 的 data 找「已有的文档任务」（documentLaunchMode=intoExisting），不看 identifier：
-        // data 都为空时开第二个小应用会被并进第一个的任务、还显示第一个。每个小应用的 data 要不同、且每次一样
+        // The system finds the "existing document task" by the intent's data (documentLaunchMode=intoExisting), not by identifier:
+        // when data is empty for all, opening a second mini app gets merged into the first one's task and still shows the first. Each mini app's data must differ and be the same every time
         assertEquals("mika-miniapp://app/ledger-3f9a", MiniAppActivity.documentData("ledger-3f9a"))
         assertEquals(MiniAppActivity.documentData("ledger-3f9a"), MiniAppActivity.documentData("ledger-3f9a"))
         assertNotEquals(MiniAppActivity.documentData("ledger-3f9a"), MiniAppActivity.documentData("price-9c12"))
     }
 
     @Test fun fallbackIconUsesTheFirstLetter() {
-        // 没有 icon.png 时画名字的第一个字;空名字用「小」
+        // Without icon.png, draw the first character of the name; an empty name uses "小"
         assertEquals("记", MiniAppShortcuts.letter("记账本"))
         assertEquals("L", MiniAppShortcuts.letter(" ledger"))
         assertEquals("小", MiniAppShortcuts.letter("  "))
-        // 表情等两个 char 的字不拆开
+        // Characters of two chars such as emoji are not split
         assertEquals("📒", MiniAppShortcuts.letter("📒 账本"))
     }
 
     @Test fun iconDecodeRejectsAbsurdSizesAndSamplesDown() {
-        // 读不出尺寸、边长离谱(小 PNG 也能声明上万像素)的不解
+        // Do not decode when the size can't be read or the side length is absurd (even a small PNG can declare tens of thousands of pixels)
         assertNull(MiniAppShortcuts.sampleSize(0, 0))
         assertNull(MiniAppShortcuts.sampleSize(-1, 192))
         assertNull(MiniAppShortcuts.sampleSize(MiniAppShortcuts.MAX_ICON_SIDE + 1, 192))
         assertNull(MiniAppShortcuts.sampleSize(192, 50_000))
-        // 正常大小、比目标小的原样解
+        // Normal sizes and ones smaller than the target are decoded as is
         assertEquals(1, MiniAppShortcuts.sampleSize(192, 192))
         assertEquals(1, MiniAppShortcuts.sampleSize(64, 64))
         assertEquals(1, MiniAppShortcuts.sampleSize(383, 383))
-        // 大的缩到两边都不小于 192 的最小一档
+        // Large ones are scaled down to the smallest step where both sides are not below 192
         assertEquals(2, MiniAppShortcuts.sampleSize(384, 384))
         assertEquals(2, MiniAppShortcuts.sampleSize(512, 512))
         assertEquals(16, MiniAppShortcuts.sampleSize(4096, 4096))
-        // 细长的:按短边不用缩,但像素数要压到上限以内
+        // Long and thin: the short side needs no scaling, but the pixel count must be brought within the limit
         val s = MiniAppShortcuts.sampleSize(4096, 300)!!
         assertTrue((4096L / s) * (300 / s) <= MiniAppShortcuts.MAX_DECODED_PIXELS)
-        // 边界内任何尺寸解出来都不超过上限
+        // Any size within bounds decodes to no more than the limit
         for (w in listOf(1, 191, 192, 1000, 2049, 4096)) for (h in listOf(1, 192, 777, 4096)) {
             val k = MiniAppShortcuts.sampleSize(w, h)!!
             assertTrue("$w x $h / $k", (w / k).toLong() * (h / k) <= MiniAppShortcuts.MAX_DECODED_PIXELS)

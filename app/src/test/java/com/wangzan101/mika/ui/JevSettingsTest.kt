@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import com.wangzan101.mika.core.model.decision.DecisionChoice
@@ -52,46 +53,46 @@ class JevSettingsTest {
     }
 
     /**
-     * Google 预设下没存显式 Key:框里展示的是从 Gemini 服务商借来的 Key,但点保存/测试交出去的是空串,
-     * 这样存的才是「空显式 Key + 运行时按密钥池轮换」;用户一改输入框就变成显式 Key。
+     * No explicit key saved under the Google preset: the field shows the key borrowed from the Gemini provider, but Save/Test submits an empty string,
+     * so what gets stored is "empty explicit key + rotate through the key pool at runtime"; as soon as the user edits the field it becomes an explicit key.
      */
     @Test fun borrowedGeminiKeyIsShownButOnlyAnExplicitKeyIsSubmitted() {
-        // storedGeminiApiKey 给的是服务商存的那一把(和服务商池里现取的同一把)
+        // storedGeminiApiKey gives the key the provider has stored (the same one fetched live from the provider's pool)
         val s = DecisionSettings(tmp.root, AesGcmKeyCipher { aes }) { " AIza-1 " }
         val start = JevKeyInput.atStart(s)
         assertTrue(start.borrowed)
         assertEquals("AIza-1", start.text)
         assertEquals("", start.explicit)
 
-        // 借用态下 canTest / canSave 都允许(空显式 Key 由服务商的 Key 兜底)
+        // In the borrowed state both canTest / canSave are allowed (the provider's key covers an empty explicit key)
         val google = DecisionConfig(enabled = true)
         assertTrue(s.canTest(google, start.explicit))
         assertTrue(s.canSave(google, start.explicit))
 
-        // 用户手填就转成显式 Key
+        // Typed in by the user, it becomes an explicit key
         val typed = start.typed("AIza-explicit")
         assertFalse(typed.borrowed)
         assertEquals("AIza-explicit", typed.explicit)
 
-        // 切走再切回 Google:清空过就重新借用
+        // Switching away and back to Google: once cleared, it borrows again
         assertEquals("", start.endpointChanged().explicit)
         val back = JevKeyInput.onGooglePreset(start.endpointChanged(), "AIza-1", endpointChanged = true)
         assertTrue(back.borrowed)
         assertEquals("AIza-1", back.text)
 
-        // 换别的预设清空
+        // Switching to another preset clears it
         val other = JevKeyInput.onOtherPreset(start, endpointChanged = true)
         assertEquals("", other.text)
         assertFalse(other.borrowed)
 
-        // 存完后:存的是空显式 Key 的 Google 预设 → 仍借用
+        // After saving: a Google preset saved with an empty explicit key -> still borrowed
         assertTrue(JevKeyInput.afterSave("", savedIsGoogle = true, storedGemini = "AIza-1").borrowed)
         assertFalse(JevKeyInput.afterSave("AIza-explicit", savedIsGoogle = true, storedGemini = "x").borrowed)
     }
 
     /**
-     * 借用态下点保存存的是空显式 Key:重新载入后仍能从服务商的多个 Key 轮换,
-     * 建出来的模型按池里每次现取一把,不会把连起来的整串当成一把。
+     * Saving in the borrowed state stores an empty explicit key: after reloading it can still rotate through the provider's multiple keys,
+     * and the model built takes a fresh key from the pool each time, never treating the joined string as one key.
      */
     @Test fun borrowedGeminiSaveRoundTripsToARotatingKeyPool() = runBlocking {
         MockWebServer().use { server ->
@@ -107,12 +108,12 @@ class JevSettingsTest {
             )
             assertTrue(JevKeyInput.atStart(s).borrowed)
 
-            // 页面存的是空显式 Key
+            // The page stores an empty explicit key
             s.save(cfg, start.explicit)
             assertEquals("", s.apiKey())
             assertTrue(s.canSave(cfg.copy(enabled = false), ""))
 
-            // 运行时按池轮换:两个请求各用池里不同的一把
+            // Rotating through the pool at runtime: two requests each use a different key from the pool
             val keys = ArrayDeque(listOf("AIza-1", "AIza-2"))
             val rotation = ProviderKeyRotation(nextKey = { keys.removeFirstOrNull() }, onKeyRejected = { _, _, _ -> })
             val runtime = DecisionSettings(

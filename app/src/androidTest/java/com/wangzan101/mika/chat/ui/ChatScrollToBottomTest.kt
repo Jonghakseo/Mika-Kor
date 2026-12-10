@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
@@ -33,8 +34,8 @@ import java.io.File
 import java.util.UUID
 
 /**
- * 聊天页上滑离开末尾时在输入栏上方浮出「回到底部」玻璃圆按钮；
- * 点击后平滑滚回末尾（含最后一条超过一屏的情况）并隐藏按钮；右下角有小窗时避开它。
+ * When the chat page is scrolled up away from the end, a round glass "Scroll to bottom" button floats above the input bar;
+ * tapping it smoothly scrolls back to the end (including when the last message is taller than one screen) and hides the button; it avoids the small window in the bottom-right corner.
  */
 @RunWith(AndroidJUnit4::class)
 class ChatScrollToBottomTest {
@@ -182,7 +183,7 @@ class ChatScrollToBottomTest {
             vm.openConversation("pip")
             vm.send("正在执行的任务", Prerequisites.Check(emptyList()))
         }
-        // 和服务一样:任务登记进任务列表,带着它所在的对话报状态
+        // Like the service: the task is registered in the task list and reports status together with the conversation it belongs to
         compose.runOnUiThread {
             active.value = listOf("pip")
             shownTask.value = "pip" to TaskState.Running(step = 1, note = "正在操作手机")

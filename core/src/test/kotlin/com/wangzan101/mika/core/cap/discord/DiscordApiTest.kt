@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.discord
 
 import kotlinx.coroutines.test.runTest
@@ -107,7 +108,7 @@ class DiscordApiTest {
             assertEquals(1, msgs.size)
             assertEquals("m_dm", msgs.single().message.id)
             assertEquals("hello mika", msgs.single().message.content)
-            // 私信正文不需要 MESSAGE_CONTENT 特权 intent:只申请 DIRECT_MESSAGES,用户不用去后台开权限
+            // DM text doesn't need the privileged MESSAGE_CONTENT intent: only DIRECT_MESSAGES is requested, so the user doesn't have to turn on permissions in the developer console
             assertTrue(identify, identify.contains("\"intents\":4096"))
         } finally {
             server.shutdown()
@@ -115,8 +116,8 @@ class DiscordApiTest {
     }
 
     /**
-     * 订了服务器消息(群聊开关打开)时,服务器频道里的消息也要交给调用方:渠道那一层再去掉 @ 标记、按开关决定收不收。
-     * 网关自己只拦机器人账号发的。
+     * When server messages are subscribed (group chat switch on), messages in server channels must also be passed to the caller: the channel layer then strips the @ mention and decides by the switch whether to take them.
+     * The gateway itself only blocks those sent by bot accounts.
      */
     @Test fun gatewayPassesGuildMessagesWhenSubscribed() = runTest {
         val server = MockWebServer()
@@ -134,11 +135,11 @@ class DiscordApiTest {
                             if (text.contains("\"op\":2")) {
                                 identify = text
                                 webSocket.send("""{"op":0,"s":1,"t":"READY","d":{"session_id":"sess1","resume_gateway_url":"${server.url("/")}"}}""")
-                                // 服务器频道里 @ 机器人的消息
+                                // A message in a server channel that @-mentions the bot
                                 webSocket.send("""{"op":0,"s":2,"t":"MESSAGE_CREATE","d":{"id":"m_guild","channel_id":"c1","guild_id":"g1","author":{"id":"u1","username":"alice"},"content":"<@bot1> check battery"}}""")
-                                // 机器人自己在频道里发的,不交
+                                // Sent by the bot itself in the channel: not passed on
                                 webSocket.send("""{"op":0,"s":3,"t":"MESSAGE_CREATE","d":{"id":"m_bot","channel_id":"c1","guild_id":"g1","author":{"id":"bot1","username":"bot","bot":true},"content":"done"}}""")
-                                // 私信照旧
+                                // DMs as before
                                 webSocket.send("""{"op":0,"s":4,"t":"MESSAGE_CREATE","d":{"id":"m_dm","channel_id":"dm1","author":{"id":"u1","username":"alice"},"content":"hello mika"}}""")
                                 webSocket.close(1000, "done")
                             }
@@ -153,7 +154,7 @@ class DiscordApiTest {
 
             val msgs = events.filterIsInstance<DiscordGateway.Event.Message>()
             assertEquals(listOf("m_guild", "m_dm"), msgs.map { it.message.id })
-            // 服务器消息(1 shl 9)和私信(1 shl 12)一起申请
+            // Server messages (1 shl 9) and DMs (1 shl 12) are requested together
             assertTrue(identify, identify.contains("\"intents\":4608"))
         } finally {
             server.shutdown()

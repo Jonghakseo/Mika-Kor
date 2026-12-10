@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import org.junit.Assert.assertFalse
@@ -16,7 +17,7 @@ class MemorySettingsTest {
 
     @Test fun olderSettingsUpgradeOnceThenUserChoiceSticks() {
         val file = File(tmp.root, "memory.json")
-        // 旧版本存下的:当时默认关
+        // Saved by an old version: off by default back then
         file.writeText("""{"useMemory":true,"autoRemember":false,"learnSkills":false}""")
         val settings = MemorySettings(file)
         assertTrue(settings.switches.value.learnSkills)
@@ -25,7 +26,7 @@ class MemorySettingsTest {
         assertFalse(MemorySettings(file).switches.value.learnSkills)
     }
 
-    // 「让 Mika 自己归纳着记」默认关;旧文件里没有这一项也是关;打开后记得住
+    // "Let Mika write its own conclusions to memory" is off by default; an old file without this entry is off too; once turned on it is remembered
     @Test fun inferMemoriesOffByDefaultAndSticks() {
         val file = File(tmp.root, "memory.json")
         assertFalse(MemorySettings(file).switches.value.inferMemories)
@@ -34,16 +35,16 @@ class MemorySettingsTest {
         assertFalse(settings.switches.value.inferMemories)
         settings.update { it.copy(inferMemories = true) }
         assertTrue(MemorySettings(file).switches.value.inferMemories)
-        // 别的开关不受影响
+        // The other switches are unaffected
         assertTrue(MemorySettings(file).switches.value.autoRemember)
     }
 
     @Test fun rememberTasksOnByDefaultAndSticks() {
         val file = File(tmp.root, "memory.json")
-        // 没存过 rememberTasks 的旧文件:默认开
+        // An old file that never stored rememberTasks: on by default
         file.writeText("""{"useMemory":true,"autoRemember":true,"learnSkills":true}""")
         assertTrue(MemorySettings(file).switches.value.rememberTasks)
-        // 用户关掉后保持关
+        // Stays off after the user turns it off
         val settings = MemorySettings(file)
         settings.update { it.copy(rememberTasks = false) }
         assertFalse(MemorySettings(file).switches.value.rememberTasks)

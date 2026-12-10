@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.tool
 
 import kotlinx.coroutines.runBlocking
@@ -6,13 +7,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class StepTimerTest {
-    /** 手动推进的时钟:[pass] 走过多少毫秒。 */
+    /** A manually advanced clock: [pass] moves it forward by a number of milliseconds. */
     private class Clock {
         var nanos = 0L
         fun pass(ms: Long) { nanos += ms * 1_000_000 }
     }
 
-    /** 等待套等待只量外层;没装计时器时照常执行、什么也不记;子步装自己的,不记进外层。 */
+    /** A wait nested in a wait only measures the outer one; without a timer installed it runs as usual and records nothing; a sub-step installs its own, not counted in the outer one. */
     @Test fun nestedSettleCountedOnceAndInnerTimerShadowsOuter() = runBlocking {
         val clock = Clock()
         val outer = StepTimer { clock.nanos }
@@ -29,7 +30,7 @@ class StepTimerTest {
         assertEquals(0L, inner.typeMs)
     }
 
-    /** 各项互不重叠:等界面里的读屏只算等界面,单独的读屏、截图、认字、动作各记各的。 */
+    /** Parts don't overlap: a screen read while waiting for the UI counts only as waiting for the UI; separate screen reads, screenshots, text recognition and actions are each recorded on their own. */
     @Test fun partsDoNotOverlap() = runBlocking {
         val clock = Clock()
         val t = StepTimer { clock.nanos }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y;
 
 import android.app.Activity;
@@ -11,13 +12,13 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * 读屏与输入核实的测试页:
- * - 「结果」文字被标成对无障碍不重要(像计算器的显示区),按「7」只改它;
- * - 「空输入框」点一下只换输入焦点;
- * - 「热词示例」是只显示提示语的搜索框;
- * - 「会换的框」输入后被换成一个新的输入控件(有些 App 内容一变就重建输入视图);
- * - 「假搜索框」只是一段可点的文字,点了才出现真正的输入框并拿到焦点(很多首页的搜索条就是这样)。
- * 测试 APK 的页面运行在测试包自己的进程里、不带 Kotlin 标准库,所以用 Java 写。
+ * Test page for screen reading and input verification:
+ * - the "result" text is marked not important for accessibility (like a calculator's display), and pressing "7" changes only it;
+ * - tapping "空输入框" (empty input field) only moves the input focus;
+ * - "热词示例" (trending-term example) is a search box that only shows a hint;
+ * - "会换的框" (swapping box) is replaced by a new input control after input (some apps rebuild the input view whenever the content changes);
+ * - "假搜索框" (fake search box) is only a piece of clickable text; tapping it brings up the real input field, which takes focus (many home pages' search bars work like this).
+ * Pages of the test APK run in the test package's own process without the Kotlin standard library, so it is written in Java.
  */
 public class FieldsTestActivity extends Activity {
     private LinearLayout holder;

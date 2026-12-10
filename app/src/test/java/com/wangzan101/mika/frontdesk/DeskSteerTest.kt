@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.frontdesk
 
 import com.wangzan101.mika.task.SteerNote
@@ -8,9 +9,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 前台给子任务补话走本机插话([com.wangzan101.mika.task.TaskRun.steer]),不走远程追加:
- * 远程追加要求任务带 MCP 外部编号,前台派出的子任务没有,走那条永远补不进去。
- * 真的 TaskRun 要跑着的任务服务才能建,JVM 测试建不了,这里按 TaskRun.steer 记下的去向判断收没收下。
+ * The front desk adds to a subtask through a local steer ([com.wangzan101.mika.task.TaskRun.steer]), not through remote append:
+ * remote append requires the task to carry an MCP external ID, which subtasks dispatched by the front desk lack, so that path could never add anything.
+ * A real TaskRun can only be built with a running task service, which JVM tests cannot build, so here acceptance is judged from the fate TaskRun.steer records.
  */
 class DeskSteerTest {
     private class Steers(private val outcome: SteerState) {

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web
 
 import android.os.SystemClock
@@ -33,15 +34,15 @@ import kotlin.math.roundToInt
 import com.wangzan101.mika.cap.phone.PhoneServices
 
 /**
- * 真机测试:有 DevTools 会话时点击、悬停、拖动、下拉选择、组合键、插入文字都是可信的鼠标键盘事件;
- * 会话强制为空时退回原生输入,原有行为照旧(触摸带手指类型,悬停、拖动、下拉报 devtools_unavailable)。
- * 有会话的几项要等连接接入(devtools.provider)后才跑,没有会话时跳过。
+ * Real-device test: with a DevTools session, tap, hover, drag, dropdown select, key combinations and text insertion are all trusted mouse and keyboard events;
+ * with the session forced to null it falls back to native input and the old behaviour stays (touches have the finger tool type; hover, drag and dropdown report devtools_unavailable).
+ * The cases with a session run only after the connection is plugged in (devtools.provider), and are skipped when there is no session.
  */
 @RunWith(AndroidJUnit4::class)
 class CdpInputDeviceTest {
     private val instr = InstrumentationRegistry.getInstrumentation()
     private val ctx = instr.targetContext
-    /** 本测试自己的一份:换会话来源、连法都不影响别的测试。 */
+    /** This test's own instance: changing the session source or the way it connects does not affect other tests. */
     private val devtools = WebDevtools(PhoneServices.of(InstrumentationRegistry.getInstrumentation().targetContext).hub::openDevtoolsSocket)
     private lateinit var host: WebHost
     private lateinit var tab: WebTab
@@ -80,7 +81,7 @@ class CdpInputDeviceTest {
         return e!!.ref
     }
 
-    /** 连接是异步建的:等一会儿;等不到就跳过需要会话的测试。 */
+    /** The connection is built asynchronously: wait a while; if it does not come, skip the tests that need a session. */
     private suspend fun requireSession(): CdpSession {
         val s = withTimeoutOrNull(10_000) {
             var s: CdpSession? = null
@@ -93,7 +94,7 @@ class CdpInputDeviceTest {
 
     private fun noSession() { devtools.provider = { null } }
 
-    /** 元素中心的 view 像素(页面 CSS 像素 × view 宽 ÷ 视口宽),给按坐标的落点用。 */
+    /** View pixels of the element center (page CSS pixels × view width ÷ viewport width), for coordinate-based targets. */
     private suspend fun viewCenter(id: String, dx: Double = 0.0): WebPoint.Xy {
         val r = js("(function(){var b=document.getElementById('$id').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2,innerWidth].join(',')})()")
             .trim('"').split(',').map(String::toDouble)
@@ -101,11 +102,11 @@ class CdpInputDeviceTest {
         return WebPoint.Xy(((r[0] + dx) * k).roundToInt(), (r[1] * k).roundToInt())
     }
 
-    /** 页面脚本没把滑块列成元素时按坐标。 */
+    /** Use coordinates when the page script did not list the slider as an element. */
     private suspend fun knob(s: ScreenSnapshot): WebPoint =
         s.elements.firstOrNull { it.resourceId == "#knob" }?.let { WebPoint.Ref(it.ref, s.snapshotId) } ?: viewCenter("knob")
 
-    // ---------- 有会话 ----------
+    // ---------- With a session ----------
 
     @Test
     fun clickIsATrustedMouseClick() = runBlocking<Unit> {
@@ -116,7 +117,7 @@ class CdpInputDeviceTest {
         assertEquals("1", js("window.clicks"))
         assertEquals("true", js("window.lastTrusted"))
         assertEquals("\"mouse\"", js("window.lastPointer"))
-        // 按坐标点也一样
+        // Tapping by coordinates works the same
         assertTrue(screen.tapXY(viewCenter("btn").x, viewCenter("btn").y) is ActionResult.Ok)
         assertEquals("2", js("window.clicks"))
     }
@@ -175,7 +176,7 @@ class CdpInputDeviceTest {
         assertTrue(js("window.dragX"), js("window.dragX").toDouble() > 150)
     }
 
-    // ---------- 没有会话:老路 ----------
+    // ---------- Without a session: the old path ----------
 
     @Test
     fun withoutSessionTapsAreFingerTouches() = runBlocking<Unit> {

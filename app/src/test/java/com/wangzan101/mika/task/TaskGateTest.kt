@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import org.junit.Rule
@@ -46,7 +47,7 @@ class TaskGateTest {
         assertFalse(passed)
         assertEquals(TaskState.Held(TaskGate.LOCKED), reported.last())
 
-        locked.value = LockState.Reading(interactive = true, keyguardLocked = true, deviceLocked = true).locked // 亮屏但还在锁屏界面
+        locked.value = LockState.Reading(interactive = true, keyguardLocked = true, deviceLocked = true).locked // Screen on but still at the lock screen
         runCurrent()
         assertFalse(passed)
         locked.value = LockState.Reading(interactive = true, keyguardLocked = false, deviceLocked = false).locked
@@ -60,7 +61,7 @@ class TaskGateTest {
         var systemLocked = true
         var unlocks = 0
         val refreshed = TaskGate(locked, shellUp,
-            refreshLocked = { locked.value = systemLocked }, // 熄屏已发生，广播对应的状态流还没更新
+            refreshLocked = { locked.value = systemLocked }, // The screen has turned off, but the state flow fed by the broadcast hasn't updated yet
             unattendedUnlock = {
                 unlocks++
                 systemLocked = false
@@ -122,7 +123,7 @@ class TaskGateTest {
         assertEquals(listOf(TaskState.Held(TaskGate.LOCKED)), reported)
     }
 
-    /** 已开始、本地授权的任务解锁失败:不再杀任务、不再重复注入凭据,停在锁屏等用户手动解锁。 */
+    /** An unlock failure in a started, locally authorized task: don't kill the task and don't inject the credentials again; stay at the lock screen and wait for the user to unlock manually. */
     @Test
     fun midRunFailedUnlockWaitsForManualUnlockWithoutRetryingCredential() = runTest {
         var attempts = 0
@@ -148,7 +149,7 @@ class TaskGateTest {
         assertEquals(1, attempts)
     }
 
-    /** 已开始、本地授权的任务自动解锁成功:关卡告诉调用方锁屏周期发生过,准备好的动作要重读屏再做。 */
+    /** A started, locally authorized task auto-unlocks successfully: the gate tells the caller a lock-screen cycle happened, so prepared actions must re-read the screen before running. */
     @Test
     fun midRunSuccessfulAutoUnlockAlsoRequiresFreshScreen() = runTest {
         val recovering = TaskGate(locked, shellUp,
@@ -160,7 +161,7 @@ class TaskGateTest {
         assertFalse(locked.value)
     }
 
-    /** 解锁助手中途出错:按内部错误处理,转成等待用户解锁,不向外抛错丢进度。 */
+    /** The unlock helper errors midway: handle it as an internal error and switch to waiting for the user to unlock, instead of throwing it out and losing progress. */
     @Test
     fun midRunUnlockExceptionWaitsForUserInsteadOfLosingProgress() = runTest {
         var reportedStatus: String? = null
@@ -179,7 +180,7 @@ class TaskGateTest {
         assertTrue(resumed)
     }
 
-    /** 还没开始过的任务解锁失败照旧失败收尾:没有进度可保。 */
+    /** A task that hasn't started yet still ends as failed when unlocking fails, as before: there is no progress to keep. */
     @Test
     fun initialFailureStillEndsUnattendedRun() = runTest {
         locked.value = true
@@ -189,7 +190,7 @@ class TaskGateTest {
         assertTrue(outcome.exceptionOrNull() is UnattendedLockException)
     }
 
-    /** 没有解锁授权的任务(用户在场)解锁助手出错:照旧失败收尾,不装作能恢复。 */
+    /** A task without unlock authorization (user present) whose unlock helper errors: ends as failed as before, without pretending it can recover. */
     @Test
     fun unauthorizedRunStillFailsWhenUnlockErrors() = runTest {
         locked.value = true
@@ -200,7 +201,7 @@ class TaskGateTest {
         assertEquals("internal_error", (outcome.exceptionOrNull() as UnattendedLockException).status)
     }
 
-    /** 用户在场的任务中途锁屏、手动解锁回来:关卡同样报锁屏周期,准备好的动作先重读屏。 */
+    /** A user-present task gets locked mid-run and comes back after a manual unlock: the gate reports the lock-screen cycle too, and prepared actions re-read the screen first. */
     @Test
     fun attendedRunResumedFromManualUnlockRequiresFreshScreen() = runTest {
         assertFalse(gate.pass { reported += it })
@@ -220,7 +221,7 @@ class TaskGateTest {
     @Test
     fun unattendedTaskTrustsRefreshedSystemStateOverAttemptOutcome() = runTest {
         locked.value = true
-        // 流程因权限等原因返回时，用户可能刚好已经手动解锁；实际系统状态才是依据。
+        // When the flow returns for reasons such as permissions, the user may just have unlocked manually; the actual system state is what counts.
         val unattended = TaskGate(locked, shellUp, unattendedUnlock = {
             locked.value = false
             "disabled"
@@ -233,7 +234,7 @@ class TaskGateTest {
 
     @Test
     fun movedAwayPausesUntilUserContinuesThenMovesBack() = runTest {
-        gate.resume() // 暂停之前的「继续」不算数
+        gate.resume() // A "Continue" from before the pause doesn't count
         gate.onTaskMovedAway()
         var passed = false
         launch { gate.pass { reported += it }; passed = true }
@@ -247,13 +248,13 @@ class TaskGateTest {
         assertTrue(passed)
         assertEquals(1, moveBackCalls)
 
-        // 挪回来之后不再暂停
+        // No more pausing after it is moved back
         reported.clear()
         gate.pass { reported += it }
         assertEquals(listOf<TaskState?>(null), reported)
     }
 
-    /** 用户在借出的页面上动手:不论哪种屏都停下,点「继续」当场放行;之前的「继续」不算,也不挪任何东西。 */
+    /** The user acts on a lent page: stop on any kind of display; tapping "Continue" lets it through right then; an earlier "Continue" doesn't count, and nothing is moved. */
     @Test
     fun userOnPagePausesAnyStepUntilContinue() = runTest {
         gate.onUserOnPage()
@@ -268,7 +269,7 @@ class TaskGateTest {
         assertTrue(passed)
         assertFalse(gate.userOnPagePending)
         assertEquals(0, moveBackCalls)
-        // 还没走到关卡就点了继续:不再停
+        // Continue was tapped before it reached the gate: no stop anymore
         gate.onUserOnPage()
         gate.resume()
         reported.clear()
@@ -302,19 +303,19 @@ class TaskGateTest {
         runCurrent()
         assertEquals(TaskState.Held(TaskGate.paused(TaskGate.SHELL_DOWN)), reported.last())
 
-        gate.resume() // 助手还没恢复:继续无效
+        gate.resume() // The helper hasn't recovered yet: Continue has no effect
         runCurrent()
         assertFalse(passed)
 
         shellUp.value = true
         runCurrent()
-        assertFalse(passed) // 恢复了也要等用户点继续
+        assertFalse(passed) // Even after recovery it still waits for the user to tap Continue
         gate.resume()
         runCurrent()
         assertTrue(passed)
     }
 
-    /** 无人在场的运行被挪到主屏:等「继续」只等到上限,没人点就带着原因收尾,不停在暂停里。 */
+    /** An unattended run moved to the main screen: waits for "Continue" only up to the limit; if nobody taps it, it finishes with the reason instead of staying paused. */
     @Test
     fun unattendedMovedAwayGivesUpAtTheBoundWhenNobodyContinues() = runTest {
         var moveBacks = 0
@@ -348,7 +349,7 @@ class TaskGateTest {
         assertEquals(null, reported.last())
     }
 
-    /** 用户在场的运行不受影响:过了无人在场的上限那么久,仍在等「继续」。 */
+    /** User-present runs are unaffected: well past the unattended limit, they are still waiting for "Continue". */
     @Test
     fun attendedMovedAwayKeepsWaitingPastTheUnattendedBound() = runTest {
         gate.onTaskMovedAway()
@@ -364,7 +365,7 @@ class TaskGateTest {
         assertEquals(1, moveBackCalls)
     }
 
-    /** 点了继续却没能挪回去:再等「继续」同样只等到上限。 */
+    /** Continue was tapped but moving back failed: waiting for "Continue" again also lasts only up to the limit. */
     @Test
     fun unattendedFailedMoveBackAlsoGivesUpAtTheBound() = runTest {
         val unattended = TaskGate(locked, shellUp, resumeTimeoutMs = 60_000L) { false }
@@ -388,7 +389,7 @@ class TaskGateTest {
     fun movedAwayMeansOnMainAndNotOnAgentDisplay() {
         assertTrue(DeviceStateWatcher.isMovedAway(agentTop = 5, mainTop = 7, taskId = 7))
         assertFalse(DeviceStateWatcher.isMovedAway(agentTop = 7, mainTop = 3, taskId = 7))
-        // Agent 自己关掉了 App:不在任何屏最上面,不算被拿走
+        // The Agent closed the app itself: it is not on top of any display, so it doesn't count as taken away
         assertFalse(DeviceStateWatcher.isMovedAway(agentTop = -1, mainTop = 3, taskId = 7))
         assertFalse(DeviceStateWatcher.isMovedAway(agentTop = -1, mainTop = -1, taskId = -1))
     }
@@ -397,7 +398,7 @@ class TaskGateTest {
     fun continueTappedRightAsPauseIsShownIsNotLost() = runTest {
         gate.onTaskMovedAway()
         var passed = false
-        // 通知一显示「已暂停」用户就点了继续:点击发生在 setWaiting 回调期间
+        // The user tapped Continue as soon as the notification showed "Paused": the tap happens during the setWaiting callback
         launch {
             gate.pass { reported += it; if (it is TaskState.Held && moveBackCalls == 0) gate.resume() }
             passed = true
@@ -416,7 +417,7 @@ class TaskGateTest {
 
     @Test
     fun continueTappedAfterMoveDetectedButBeforeGateCounts() = runTest {
-        // 发现被挪走后通知立即显示暂停;用户在 Agent 走到 gate 之前就点了继续
+        // The notification shows paused right after the move-away is detected; the user tapped Continue before the Agent reached the gate
         gate.onTaskMovedAway()
         gate.resume()
         gate.pass { reported += it }
@@ -441,7 +442,7 @@ class TaskGateTest {
         coroutineContext.cancelChildren()
     }
 
-    /** 锁屏时网页、沙箱步骤照常走,不去解锁;轮到手机步骤才按解锁策略办(无人值守的先试解锁,解不开就失败收尾,不盲目操作)。 */
+    /** While the screen is locked, web and sandbox steps go ahead as usual without unlocking; only phone steps follow the unlock policy (unattended ones try to unlock first and end as failed if they can't, rather than operating blindly). */
     @Test
     fun lockedScreenBlocksOnlyPhoneStepsAndOnlyThoseTryToUnlock() = runTest {
         var unlocks = 0

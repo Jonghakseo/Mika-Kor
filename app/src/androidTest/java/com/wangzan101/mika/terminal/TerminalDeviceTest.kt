@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.terminal
 
 import android.util.Log
@@ -20,8 +21,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机 spike:确认 PRoot 里的 pty 能用(用户终端的 P0 门槛)。
- * 需要 arm64 设备、已装好运行环境;其他设备上自动跳过。
+ * On-device spike: confirms that a pty inside PRoot works (the P0 bar for the user terminal).
+ * Needs an arm64 device with the runtime environment installed; skipped automatically on other devices.
  */
 @RunWith(AndroidJUnit4::class)
 class TerminalDeviceTest {

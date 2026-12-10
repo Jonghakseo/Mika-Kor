@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.self
 
 import org.junit.Assert.assertEquals
@@ -6,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 代开地址的规则:只 http/https,不要账号密码,长度有限;与 web_navigate 同一条基础规则。 */
+/** Rules for URLs opened on the user's behalf: http/https only, no account or password, limited length; the same base rule as web_navigate. */
 class SelfUrlPolicyTest {
     @Test fun acceptsWebUrls() {
         assertNull(SelfUrlPolicy.check("https://example.com/a?q=1"))

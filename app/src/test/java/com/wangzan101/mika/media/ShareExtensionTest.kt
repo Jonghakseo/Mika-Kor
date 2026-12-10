@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.media
 
 import org.junit.Assert.assertEquals
@@ -18,7 +19,7 @@ class ShareExtensionTest {
         assertEquals("mov", shareExtension("video/quicktime"))
         assertEquals("mkv", shareExtension("video/x-matroska"))
         assertEquals("3gp", shareExtension("video/3gpp"))
-        // 认不出的视频不能被当成 png
+        // An unrecognized video must not be taken as png
         assertEquals("mp4", shareExtension("video/x-unknown"))
     }
 }

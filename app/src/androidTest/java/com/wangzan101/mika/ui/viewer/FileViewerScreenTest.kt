@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui.viewer
 
 import com.wangzan101.mika.ChineseUi
@@ -103,7 +104,7 @@ class FileViewerScreenTest {
         val text = "line one\nline two\n"
         show(file("notes.txt", text), "notes.txt")
         compose.onNodeWithContentDescription(context.getString(R.string.viewer_copy)).performClick()
-        // 测试窗口拿到焦点前,系统不让读剪贴板
+        // The system does not allow reading the clipboard until the test window has focus
         compose.waitUntil(5_000) { compose.activity.hasWindowFocus() }
         compose.runOnIdle {
             val clipboard = context.getSystemService(ClipboardManager::class.java)

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.cascade
 
 import org.junit.Assert.assertEquals
@@ -7,8 +8,8 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 /**
- * 按一通实测电话的下行电平复现:底噪约 3e-5,对方先大声说一句(约 0.018),停一下再轻声说一句(约 0.0015)。
- * 旧的电话开口门槛 0.004 只切出第一句,轻声的后半句整句漏掉。
+ * Reproduces the downlink levels from a measured phone call: noise floor about 3e-5, the other side first says a loud sentence (about 0.018), pauses, then says a quiet one (about 0.0015).
+ * The old phone speech-start threshold of 0.004 cut out only the first sentence, and the quiet second sentence was missed entirely.
  */
 class UtterancePhoneLevelsTest {
     private val rate = 16_000
@@ -50,7 +51,7 @@ class UtterancePhoneLevelsTest {
     @Test fun phoneLevelsHearBothHalves() {
         val cuts = run(phone(), call())
         assertEquals(2, cuts.size)
-        // 第二句从轻声开始算,且在说完后 0.7 秒左右结束,不是被底噪拖到 10 秒上限
+        // The second sentence counts from where the quiet speech starts and ends about 0.7 seconds after speaking stops, not dragged by the noise floor to the 10-second cap
         assertTrue(cuts[1].first in 4400..4700)
         assertTrue(cuts[1].second in 6100..6500)
     }

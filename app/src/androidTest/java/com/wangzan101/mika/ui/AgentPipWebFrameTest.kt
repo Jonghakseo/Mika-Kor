@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import android.graphics.Bitmap
@@ -21,7 +22,7 @@ import org.junit.runner.RunWith
 import com.wangzan101.mika.chat.ui.AgentPip
 import com.wangzan101.mika.chat.ui.PipUi
 
-/** 小窗按画面比例定大小:横向网页看得到左右两端,长屏手机的画面看得到最底下。 */
+/** The small window is sized by the frame's aspect ratio: both ends of a landscape web page are visible, and the very bottom of a tall phone's frame is visible. */
 @RunWith(AndroidJUnit4::class)
 class AgentPipWebFrameTest {
     @get:Rule val compose = createComposeRule()
@@ -56,7 +57,7 @@ class AgentPipWebFrameTest {
 
     @Test fun tallPhoneFrameShowsItsBottom() {
         compose.mainClock.autoAdvance = false
-        // 长屏手机的画面(高约为宽的 2.2 倍):最底下一截涂成绿色,小窗按画面比例定高,底部不能被裁掉
+        // A tall phone's frame (height about 2.2 times the width): the bottom strip is painted green; the small window's height follows the frame's aspect ratio, and the bottom must not be cropped
         val frame = Bitmap.createBitmap(360, 794, Bitmap.Config.ARGB_8888)
         Canvas(frame).apply {
             drawColor(Color.WHITE)

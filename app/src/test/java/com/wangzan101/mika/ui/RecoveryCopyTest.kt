@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import org.junit.Rule
@@ -25,31 +26,31 @@ class RecoveryCopyTest {
     fun pendingNoteOnlyForDefaultOnesNotYetApplied() {
         val a11y = RecoveryCapability.Accessibility
         val fresh = RecoveryConsent()
-        // 还没配好手机操作:开关显示打开,下面说要先完成设置
+        // Phone control not set up yet: the switch shows on, and the text below says to finish setup first
         assertNotNull(RecoveryCopy.pending(a11y, fresh, paired = false, autoFailed = emptyMap()))
-        // 配好了、正在补上:不多说;补上没成功:照实说
+        // Set up and being restored: say nothing more; restoring failed: say so plainly
         assertNull(RecoveryCopy.pending(a11y, fresh, paired = true, autoFailed = emptyMap()))
         assertNotNull(RecoveryCopy.pending(a11y, fresh, paired = true, autoFailed = mapOf(a11y to "x")))
-        // 已经生效,或用户亲手关掉:什么都不说
+        // Already in effect, or turned off by the user's own hand: say nothing
         assertNull(RecoveryCopy.pending(a11y, RecoveryConsent(applied = setOf(a11y)), paired = false, autoFailed = mapOf(a11y to "x")))
         assertNull(RecoveryCopy.pending(a11y, RecoveryConsent(declined = setOf(a11y)), paired = false, autoFailed = emptyMap()))
     }
 
-    /** 助手只用 USB 命令起过:靠无线调试重起助手的两项说清用不上;别的几项照旧。 */
+    /** The helper was only ever started by a USB command: the two items that restart the helper via Wireless debugging say plainly they can't be used; the other items are as before. */
     @Test
     fun wirelessOnlyCapabilitiesSayTheyNeedPairingWhenStartedOverUsb() {
         val usb = HelperRestart.UsbCommand
         listOf(RecoveryCapability.RestoreAfterReboot, RecoveryCapability.AutoWirelessDebugging).forEach { c ->
             val note = RecoveryCopy.pending(c, RecoveryConsent(applied = setOf(c)), paired = true, autoFailed = emptyMap(), restart = usb)
             assertNotNull(c.name, note)
-            // 用户关掉的不多说;配对过的照旧
+            // Ones the user turned off get no extra text; paired ones are as before
             assertNull(RecoveryCopy.pending(c, RecoveryConsent(declined = setOf(c)), paired = true, autoFailed = emptyMap(), restart = usb))
             assertNull(RecoveryCopy.pending(c, RecoveryConsent(applied = setOf(c)), paired = true, autoFailed = emptyMap(), restart = HelperRestart.Wireless))
         }
         assertNull(RecoveryCopy.pending(RecoveryCapability.Accessibility, RecoveryConsent(), paired = true, autoFailed = emptyMap(), restart = usb))
     }
 
-    /** 用 Shizuku 启动过:靠无线调试重启的两项说明无需无线调试配对;无障碍和电池白名单照旧。 */
+    /** Started with Shizuku: the two items that restart via Wireless debugging explain that no Wireless debugging pairing is needed; the accessibility service and battery allowlist are as before. */
     @Test
     fun shizukuRestartExplainsNoWirelessPairingNeeded() {
         val shizuku = HelperRestart.Shizuku
@@ -62,7 +63,7 @@ class RecoveryCopyTest {
         assertNull(RecoveryCopy.pending(RecoveryCapability.BatteryWhitelist, RecoveryConsent(applied = setOf(RecoveryCapability.BatteryWhitelist)), paired = false, autoFailed = emptyMap(), restart = shizuku))
     }
 
-    /** 每条失败的路都带上系统给的原因和按厂商取的提示:拨开关、自动补上、自动重启无障碍、替你打开无线调试被拒、开机恢复。 */
+    /** Every failed path carries the reason the system gave and the vendor-specific hint: flipping the switch, automatic restore, automatically restarting the accessibility service, turning on Wireless debugging for you being refused, restore at boot. */
     @Test
     fun failuresCarryTheSystemReasonAndTheVendorHint() {
         val hint = R.string.rec_hint_oplus
@@ -79,7 +80,7 @@ class RecoveryCopyTest {
         check(RecoveryCopy.restartFailed(RepairOutcome(restarted = false, atMillis = 0, attempts = 2, error = reason), hint))
         check(RecoveryCopy.autoOnBlocked(AutoOnBlock.Refused, reason, hint))
         check(RecoveryCopy.lastRestore(RestoreOutcome.PermissionMissing, hint), withReason = false)
-        // 成功了、或命令都成功只是没连上:不说失败
+        // Succeeded, or all commands succeeded and it just didn't connect: don't say it failed
         assertNull(RecoveryCopy.result(PermissionResult.Done, hint))
         assertNull(RecoveryCopy.restartFailed(RepairOutcome(restarted = false, atMillis = 0, attempts = 2), hint))
         assertNull(RecoveryCopy.restartFailed(RepairOutcome(restarted = true, atMillis = 0, attempts = 1, error = reason), hint))

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import com.wangzan101.mika.core.miniapp.MiniAppSamples.LEDGER_JSON
@@ -8,7 +9,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** 建表：内部列在前、列类型映射、内部表、重复 init 不出错也不丢数据。 */
+/** Table creation: internal columns first, column type mapping, internal tables, a repeated init neither errors nor loses data. */
 class SchemaSqlTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -46,7 +47,7 @@ class SchemaSqlTest {
             ),
             types,
         )
-        // required 只在动作里校验，库里不写 NOT NULL
+        // required is validated only in actions; the database doesn't get NOT NULL
         assertEquals(listOf(0L), db.columns("t").map { it.third }.distinct())
     }
 
@@ -70,7 +71,7 @@ class SchemaSqlTest {
         SchemaSql.init(db, ledger)
         db.exec("INSERT INTO entries (amount, _source) VALUES (3500, 'user')")
         SchemaSql.init(db, ledger)
-        // 清单里多了一张表时，再 init 只补新表，旧表和旧数据不动
+        // When the manifest gains a table, init again only adds the new table; old tables and old data are untouched
         SchemaSql.init(db, parseManifest(PARCEL_JSON).getOrThrow())
         assertEquals(listOf("_mika_log", "_mika_meta", "entries", "parcels"), db.tables())
         assertEquals(listOf(listOf<Any?>(3500L, "user")), db.query("SELECT amount, _source FROM entries").rows)

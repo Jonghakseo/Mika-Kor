@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import kotlinx.coroutines.CompletableDeferred
@@ -20,7 +21,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.TimeUnit
 
-/** 只截一直没动静的调用：每发一个请求、收到回复、流里来一行都算进展。 */
+/** Only calls that never move are cut: each request sent, reply received and line arriving in a stream counts as progress. */
 class ModelProgressTest {
     @Test fun aCallThatNeverMovesEndsAfterTheQuietTime() = runTest {
         val started = currentTime
@@ -41,7 +42,7 @@ class ModelProgressTest {
         assertEquals("好", untilQuiet(150_000L) { delay(149_000L); "好" })
     }
 
-    /** 适配器的请求经 HttpSupport：发请求、收到回复、正文来字节都记进展（不分流的和流式的一样）。 */
+    /** Adapter requests go through HttpSupport: sending the request, receiving the reply and body bytes arriving all record progress (non-streaming the same as streaming). */
     @Test fun httpRequestsCountAsProgress() = runBlocking {
         MockWebServer().use { server ->
             val body = buildJsonObject {
@@ -56,7 +57,7 @@ class ModelProgressTest {
             val user = listOf(Message(Role.User, listOf(Part.Text("hi")), Author.User))
             val progress = ModelProgress()
             withContext(progress) { model.complete("s", user, emptyList()) }
-            // 发请求、收到回复、正文至少一块
+            // Request sent, reply received, at least one body chunk
             val plain = progress.ticks
             assertTrue("$plain", plain >= 3L)
             withContext(progress) { model.completeStreaming("s", user, emptyList()) {} }
@@ -65,8 +66,8 @@ class ModelProgressTest {
     }
 
     /**
-     * 不分流的正文慢慢来(每 300 毫秒才来一小块,一共要 3 秒多),比静默窗口(1 秒)长得多:
-     * 每次读都在来字节(OkHttp 的读超时也不触发),算一直在动,调用照样等到、拿到完整回答。
+     * A non-streaming body arriving slowly (a small chunk only every 300 ms, over 3 s in total), much longer than the quiet window (1 s):
+     * every read gets bytes (OkHttp's read timeout doesn't fire either), so it counts as moving, and the call still waits for and gets the full answer.
      */
     @Test fun aSlowlyArrivingBodyIsNotCut() = runBlocking {
         MockWebServer().use { server ->

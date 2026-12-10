@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import org.junit.Assert.assertEquals
@@ -12,7 +13,7 @@ class TextCutTest {
         assertEquals("ab$emoji ", "ab$emoji tail".takeWhole(5))
     }
 
-    /** 退了会空(上限为 1、开头就是 emoji)时不退:这一处仍是半个字符,但调用方不会拿到空串。 */
+    /** When backing off would leave it empty (limit 1, starting with an emoji), don't back off: this spot is still half a character, but the caller never gets an empty string. */
     @Test fun aOneUnitCutIsLeftAlone() {
         assertEquals(loneHigh, emoji.takeWhole(1))
     }
@@ -24,7 +25,7 @@ class TextCutTest {
             assertEquals("max=$max", expected, s.takeWhole(max))
         }
         assertEquals("", "".takeWhole(5))
-        // 切点后面不是低代理(本来就畸形的文字):照旧,不多削
+        // What follows the cut isn't a low surrogate (text already malformed): unchanged, no extra trimming
         assertEquals("a$loneHigh", "a$loneHigh".takeWhole(5))
         assertEquals("a$loneHigh", "a${loneHigh}b".takeWhole(2))
     }

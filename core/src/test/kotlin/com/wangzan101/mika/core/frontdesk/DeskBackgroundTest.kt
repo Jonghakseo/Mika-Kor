@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.frontdesk
 
 import com.wangzan101.mika.core.agent.DeskTurn
@@ -12,7 +13,7 @@ class DeskBackgroundTest {
     private val asked = mutableListOf<String>()
     private val background = deskBackground({ emptyList() }) { q -> asked += q; "- 用户不吃辣" }
 
-    // 实时通话没有每轮的背景附注:开场画一次,任务板之外带上按这条会话最近一句用户原话检索的记忆
+    // A realtime call has no per-turn background note: it is drawn once at the opening, and besides the task board it carries memory retrieved by the latest user words in this conversation
     @Test fun theOpeningCarriesMemoryForTheLatestUserWords() = runBlocking {
         val prior = listOf(
             Turn("帮我订日料", "好", DeskTurn.STATUS),
@@ -25,7 +26,7 @@ class DeskBackgroundTest {
         assertTrue(opening.contains("- 用户不吃辣"))
     }
 
-    // 前台得知道用户有哪些小应用(E3):不然「午饭花了 32 块」只会反问记到哪,「关于账本：…」也认不出来
+    // The front desk has to know which mini apps the user has (E3): otherwise "午饭花了 32 块" (lunch cost 32) would only get a question back about where to record it, and "关于账本：…" (about the ledger: ...) would not be recognized either
     @Test fun miniAppsComeAfterMemoryUnderTheirOwnHeading() = runBlocking {
         val said = mutableListOf<String>()
         val withApps = deskBackground({ emptyList() }, { "- 用户不吃辣" }) { q -> said += q; "账本 · 记花销时用" }
@@ -36,7 +37,7 @@ class DeskBackgroundTest {
         assertTrue(text, text.endsWith("${DeskBackground.miniAppsHeading()}\n账本 · 记花销时用"))
     }
 
-    // 数据来源只有用户能在小应用页里打开(真机 27e:前台派子任务去开,子任务折腾十步后叫用户去系统设置):小应用那一段要写明、并说去哪点
+    // Only the user can turn on data sources, in the mini app page (on-device 27e: the front desk dispatched a subtask to turn one on, and after ten steps of struggling the subtask told the user to go to system settings): the mini apps section must say so and say where to tap
     @Test fun miniAppsSectionSaysOnlyTheUserSwitchesDataSourcesOnAndWhere() {
         val heading = DeskBackground.miniAppsHeading()
         assertTrue(heading, "only be switched on by the user" in heading && "menu → Data sources" in heading && "notification access" in heading)
@@ -45,7 +46,7 @@ class DeskBackgroundTest {
     @Test fun noMiniAppsNoSection() = runBlocking {
         val none = deskBackground({ emptyList() }, { null }) { null }
         assertNull(none.render("你好"))
-        // 原来的两参数写法照旧:没有小应用这一段
+        // The old two-argument form works as before: no mini apps section
         assertNull(deskBackground({ emptyList() }) { null }.render("你好"))
     }
 

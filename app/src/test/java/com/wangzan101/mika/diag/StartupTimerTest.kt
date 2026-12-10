@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.diag
 
 import org.junit.Assert.assertEquals
@@ -5,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StartupTimerTest {
-    /** 手动推进的时钟:各步耗时、总耗时都是精确值;最慢的几步按耗时排,出错的那步也记下。 */
+    /** A manually advanced clock: each step's time and the total time are exact; the slowest steps are sorted by time, and the failing step is recorded too. */
     @Test fun recordsEachStepAndPicksTheSlowest() {
         var nanos = 0L
         fun pass(ms: Long) { nanos += ms * 1_000_000 }

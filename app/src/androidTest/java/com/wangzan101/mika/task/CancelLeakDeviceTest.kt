@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.DeviceTaskState
@@ -18,8 +19,8 @@ import org.junit.runner.RunWith
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * 真机测试:任务刚开始建虚拟屏或网页显示就被取消,反复 20 次,收尾后系统里不留 Mika 的显示。
- * 取消的时机错开,落在建屏前后的不同位置。需要内置助手在运行、Mika 无障碍服务已开启。
+ * On-device test: a task is cancelled right as it starts creating a virtual display or web display, repeated 20 times; after the wrap-up, no Mika display is left in the system.
+ * The cancel timing is staggered to land at different points before and after the display is created. Requires the built-in helper running and Mika's accessibility service enabled.
  */
 @RunWith(AndroidJUnit4::class)
 class CancelLeakDeviceTest {
@@ -53,7 +54,7 @@ class CancelLeakDeviceTest {
             val model = models[i]
             TaskService.start(context, "测试任务 $i")
             assertEquals(1, model.awaitCall().number)
-            // 轮流建虚拟屏、网页显示
+            // Alternate between creating a virtual display and a web display
             if (i % 2 == 0) model.feed("phone_launch_app", """{"package":"$SETTINGS"}""")
             else model.feed("web_navigate", """{"url":"https://example.com/"}""")
             Thread.sleep((i / 2 % 5) * 40L)

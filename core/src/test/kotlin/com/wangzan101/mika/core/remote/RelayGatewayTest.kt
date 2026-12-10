@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.remote
 
 import kotlinx.coroutines.runBlocking
@@ -49,7 +50,7 @@ class RelayGatewayTest {
         }
     }
 
-    /** 配对码被网关拒绝(401/403)与连不上网关、网关返回别的错,失败的性质不同。 */
+    /** A pairing code rejected by the gateway (401/403) is a different kind of failure from not reaching the gateway or the gateway returning another error. */
     private suspend fun pairFailure(setup: (MockWebServer) -> Unit): RelayGateway.Failure {
         var failure: RelayGateway.Failure? = null
         MockWebServer().use { server ->
@@ -61,13 +62,13 @@ class RelayGatewayTest {
     }
 
     @Test fun rejectedPairingCodeIsToldApartFromOtherFailures() = runBlocking {
-        // 网关明确拒绝配对码:填错、过期或已用过。
+        // The gateway explicitly rejects the pairing code: mistyped, expired or already used.
         for (code in listOf(401, 403)) assertTrue("HTTP $code",
             pairFailure { it.enqueue(MockResponse().setResponseCode(code).setBody("""{"error":"invalid_pairing_code"}""")) }.unauthorized)
-        // 别的都算通用失败:网关已配对过别的手机、返回内容不对。
+        // Everything else is a generic failure: the gateway is already paired with another phone, or the response content is wrong.
         assertFalse(pairFailure { it.enqueue(MockResponse().setResponseCode(409).setBody("""{"error":"pairing_unavailable"}""")) }.unauthorized)
         assertFalse(pairFailure { it.enqueue(MockResponse().setResponseCode(200).setBody("""{"deviceToken":"short","mcpUrl":"https://elsewhere.example/mcp"}""")) }.unauthorized)
-        // 根本连不上网关。
+        // The gateway can't be reached at all.
         val port = ServerSocket(0).use { it.localPort }
         var unreachable: RelayGateway.Failure? = null
         try { RelayGateway("http://127.0.0.1:$port/".toHttpUrl(), RelayGateway.http()).pair("one-time-code") }
@@ -77,8 +78,8 @@ class RelayGatewayTest {
     }
 
     /**
-     * 网关对配对的限流(同一客户端一分钟内超过 5 次)和配对码填错都是 403,只差 body 里的错误码;
-     * 中间设备拦下来的 403 连网关的格式都不是。只有网关明说配对码无效才算配对码被拒。
+     * The gateway's pairing rate limit (more than 5 attempts from the same client within a minute) and a mistyped pairing code are both 403, differing only in the error code in the body;
+     * a 403 stopped by a device in between isn't even in the gateway's format. Only when the gateway says explicitly that the pairing code is invalid does it count as a rejected pairing code.
      */
     @Test fun onlyTheGatewaysInvalidCodeCountsAsARejectedPairingCode() = runBlocking {
         assertFalse("rate limited", pairFailure { it.enqueue(MockResponse().setResponseCode(403).setBody("""{"error":"access_denied"}""")) }.unauthorized)
@@ -89,8 +90,8 @@ class RelayGatewayTest {
     }
 
     /**
-     * 网关限流(同一客户端一分钟内超过 5 次)时该做的是等一分钟,不是查地址、网络和配对码,所以单独算一种。
-     * 只有网关明说的 access_denied 算限流:配对码被拒、中间设备拦下来的 403、别的网关错误、别的状态码都不算。
+     * When the gateway rate-limits (more than 5 attempts from the same client within a minute) the thing to do is wait a minute, not check the address, network and pairing code, so it is a kind of its own.
+     * Only access_denied stated by the gateway counts as rate limiting: a rejected pairing code, a 403 stopped by a device in between, other gateway errors and other status codes do not.
      */
     @Test fun onlyTheGatewaysAccessDeniedCountsAsRateLimitedPairing() = runBlocking {
         assertTrue("rate limited", pairFailure { it.enqueue(MockResponse().setResponseCode(403).setBody("""{"error":"access_denied"}""")) }.rateLimited)

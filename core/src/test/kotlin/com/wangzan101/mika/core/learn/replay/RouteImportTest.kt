@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.replay
 
 import com.wangzan101.mika.core.tool.ToolIndex
@@ -28,10 +29,10 @@ class RouteImportTest {
         override val label = null
     }))
 
-    /** 导出的文字导入回来:路径、App、模板原样;自己的使用记录不带出去,收下时换新编号、名字取标题。 */
+    /** Exported text imported back: path, apps and template unchanged; one's own usage records are not carried out, and on accepting it gets a new ID and its name is taken from the title. */
     @Test fun exportThenImportRoundtrips() {
         val text = RouteImport.export(mine).encode()
-        // 聊天软件转来常带前后的话
+        // Forwarded from a chat app it often has text before and after
         val share = RouteImport.parse("看看这条:\n$text\n好用", tools)
         assertEquals("去京东签到", share.title)
         val local = RouteImport.toLocal(share, "new", nowMs = 9L)
@@ -47,11 +48,11 @@ class RouteImportTest {
         assertEquals(false, local.disabled)
         assertEquals(9L, local.lastUsedMs)
         assertEquals(RouteFingerprint.of(mine), RouteFingerprint.of(local))
-        // 带了名字的再导出,名字跟着走
+        // When one with a name is exported again, the name goes with it
         assertEquals("京东签到 (2)", RouteImport.parse(RouteImport.export(local.copy(title = "京东签到 (2)")).encode(), tools).title)
     }
 
-    /** 不是路线、版本认不出、内容过不了校验:各自给出原因,不收。 */
+    /** Not a route, an unrecognized version, content that fails validation: each gives its reason and is not accepted. */
     @Test fun brokenContentFailsWithReason() {
         fun kind(text: String) = try {
             RouteImport.parse(text, tools); fail("should not parse: $text"); null
@@ -65,16 +66,16 @@ class RouteImportTest {
         assertEquals(RouteImportException.Kind.NotRoute, kind(good.take(good.length / 2) + "}")!!.kind)
         assertEquals(RouteImportException.Kind.NotRoute, kind(good.replace("\"fingerprint\"", "\"fp\""))!!.kind)
         assertEquals(RouteImportException.Kind.Unsupported, kind(good.replace("\"schema\":1", "\"schema\":2"))!!.kind)
-        // 内容被改过、指纹没跟着改
+        // Content was altered and the fingerprint wasn't updated with it
         val tampered = kind(good.replace("签到成功", "已签").replace("\"name\":\"签到\"", "\"name\":\"退出\""))!!
         assertEquals(RouteImportException.Kind.Invalid, tampered.kind)
         assertEquals(true, tampered.problems.any { it.startsWith("fingerprint") })
-        // 这一版不认识的工具
+        // A tool this version doesn't know
         val unknown = kind(RouteImport.export(mine.copy(steps = listOf(tap.copy(tool = "no_such")))).encode())!!
         assertEquals(RouteImportException.Kind.Invalid, unknown.kind)
     }
 
-    /** 同模板算重复;另存副本的名字取第一个空着的编号,已带编号的接着编。 */
+    /** The same template counts as a duplicate; a saved copy is named with the first free number, and one that already has a number continues from it. */
     @Test fun duplicatesAndCopyNames() {
         val imported = RouteImport.toLocal(RouteImport.parse(RouteImport.export(mine).encode(), tools), "x", 0L)
         assertEquals(listOf(mine), RouteImport.duplicates(imported, listOf(mine, mine.copy(id = "r2", template = "去淘宝签到"))))
@@ -84,7 +85,7 @@ class RouteImportTest {
         assertEquals("去京东签到 (3)", RouteImport.copyName("去京东签到 (2)", setOf("去京东签到", "去京东签到 (2)")))
     }
 
-    /** 收下后再学会同一模板(putReplacing):导入时取的名字沿用。 */
+    /** Learning the same template again after accepting (putReplacing): the name given on import is kept. */
     @Test fun relearningKeepsImportedTitle() {
         val relearned = mine.copy(id = "r9", title = null)
         assertEquals("京东签到", replacing(relearned, listOf(mine.copy(title = "京东签到"))).title)

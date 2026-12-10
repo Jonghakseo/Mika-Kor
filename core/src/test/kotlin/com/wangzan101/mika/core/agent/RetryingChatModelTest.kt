@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.model.Author
@@ -82,7 +83,7 @@ class RetryingChatModelTest {
         val chunks = mutableListOf<String>()
         val streamReply = model.completeStreaming("sys", emptyList(), emptyList()) { chunks += it }
         assertEquals("from-third", (streamReply.parts.first() as Part.Text).text)
-        // 每换一次模型先发一个 "" 清空已吐的字,最后才是备援的回答
+        // Each model switch first emits a "" to clear the text already streamed; the fallback's answer comes last
         assertEquals(listOf("", "", "from-third"), chunks)
         assertEquals(2, primary.calls)
         assertEquals(2, second.calls)
@@ -121,7 +122,7 @@ class RetryingChatModelTest {
         assertEquals(0, backup.calls)
     }
 
-    /** 换到备援时去掉别家的思考内容和工具调用私有字段,流式先清空已吐的字(和 GroupPool 的旁路转移一致)。 */
+    /** On switching to the fallback, strip other providers' thinking content and tool call private fields, and the stream first clears the text already emitted (consistent with GroupPool's side-path failover). */
     @Test
     fun backupSeesStrippedHistoryAndStreamIsReset() = runBlocking {
         val history = listOf(
@@ -160,7 +161,7 @@ class RetryingChatModelTest {
         assertEquals(listOf("half", "", "ok"), streamed)
     }
 
-    /** 一时的故障先在同一个模型上重试,单模型也一样;流式重试前先清空已吐的字。 */
+    /** A transient fault is first retried on the same model, even with a single model; before a streaming retry the text already emitted is cleared first. */
     @Test
     fun transientErrorRetriesSameModelEvenWhenAlone() = runTest {
         RateLimitGovernor.reset()
@@ -180,7 +181,7 @@ class RetryingChatModelTest {
         assertEquals(listOf("", "", "", "ok"), chunks)
     }
 
-    /** 重试耗尽才换备援;不是一时的故障(额度用完)不在同一个模型上重试,直接换。 */
+    /** Switch to the fallback only once the retries run out; a fault that isn't transient (quota used up) is not retried on the same model, it switches right away. */
     @Test
     fun retriesExhaustThenFailOver() = runTest {
         val flaky = FakeChatModel("flaky", onComplete = { throw ModelError.Network() })
@@ -192,7 +193,7 @@ class RetryingChatModelTest {
         assertEquals(1, broke.calls)
     }
 
-    /** 主模型还在限流冷却、后面有备援:下一次调用不等主模型的冷却,直接问备援;只剩最后一个模型时照旧等。 */
+    /** Main model still in rate-limit cooldown, with a fallback behind it: the next call doesn't wait for the main model's cooldown and asks the fallback directly; when only the last model is left, it waits as before. */
     @Test
     fun coolingModelIsSkippedWhileBackupRemains() = runTest {
         RateLimitGovernor.reset { testScheduler.currentTime }
@@ -207,7 +208,7 @@ class RetryingChatModelTest {
             assertEquals("waited ${testScheduler.currentTime - start} ms", start, testScheduler.currentTime)
             assertEquals(1, primary.calls)
 
-            // 只有这一个模型:等冷却过去再发
+            // Only this one model: wait for the cooldown to pass, then send
             var n = 0
             val alone = FakeChatModel("primary", onComplete = { if (++n == 1) throw ModelError.RateLimited(null) else textReply("ok") })
             val waitFrom = testScheduler.currentTime
@@ -218,7 +219,7 @@ class RetryingChatModelTest {
         }
     }
 
-    /** 后面的模型冷却得更久:不跳过主模型,照旧等主模型的冷却,不改去等更久的那个。 */
+    /** Later models cool down longer: don't skip the main model, wait for its cooldown as before rather than switching to wait for the longer one. */
     @Test
     fun coolingModelIsKeptWhenLaterModelsCoolLonger() = runTest {
         RateLimitGovernor.reset { testScheduler.currentTime }
@@ -236,7 +237,7 @@ class RetryingChatModelTest {
         }
     }
 
-    /** 跳过了冷却中的主模型,后面的都没答出来:回头等主模型的冷却再问它。 */
+    /** Skipped the main model in its cooldown, and none of the later ones answered: go back, wait for the main model's cooldown and ask it. */
     @Test
     fun skippedModelIsAskedAfterLaterModelsFail() = runTest {
         RateLimitGovernor.reset { testScheduler.currentTime }

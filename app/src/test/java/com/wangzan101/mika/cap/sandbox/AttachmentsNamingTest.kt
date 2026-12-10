@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import org.junit.Assert.assertEquals
@@ -11,12 +12,12 @@ class AttachmentsNamingTest {
         assertEquals("etcpasswd", Attachments.safeName("../etc/passwd"))
         assertEquals("ab.txt", Attachments.safeName("a\\b.txt"))
         assertEquals("ab.txt", Attachments.safeName("a\u0000\u0007\nb.txt"))
-        // 改写方向与零宽字符:显示的名字和实际的会对不上
+        // Direction overrides and zero-width characters: the displayed name would not match the real one
         assertEquals("invoicefdp.exe", Attachments.safeName("invoice‮fdp.exe"))
         assertEquals("ab", Attachments.safeName("a​ b"))
         assertEquals("attachment", Attachments.safeName("/../\u0001"))
         assertEquals("hidden", Attachments.safeName(".hidden"))
-        // 最多 120 字,且 UTF-8 不超过 240 字节(给系统加序号留余地),扩展名保留
+        // At most 120 characters and at most 240 bytes in UTF-8 (leaving room for a number the system appends); the extension is kept
         val long = Attachments.safeName("长".repeat(300) + ".txt")
         assertTrue(long.toByteArray().size <= 240)
         assertTrue(long.endsWith(".txt"))
@@ -33,17 +34,17 @@ class AttachmentsNamingTest {
     }
 
     @Test fun nameWithoutExtensionGetsOneFromItsType() {
-        // 提供方给的名字没有扩展名(「IMG_1234」)时按类型补上,照片才认得出、查看页才打得开
+        // When the name from the provider has no extension ("IMG_1234"), add one by type, so photos are recognized and the viewer can open it
         assertEquals("IMG_1234.jpg", Attachments.withExtension("IMG_1234", "jpg"))
         assertEquals("attachment.pdf", Attachments.withExtension(Attachments.safeName(""), "pdf"))
-        // 已有扩展名、类型给不出扩展名时不动
+        // Leave it alone when it already has an extension or the type gives no extension
         assertEquals("a.png", Attachments.withExtension("a.png", "jpg"))
         assertEquals("README", Attachments.withExtension("README", null))
         assertEquals("README", Attachments.withExtension("README", ""))
     }
 
     @Test fun onlyASpecificTypeGivesAnExtension() {
-        // 泛泛的类型说明不了是什么文件:不按它补扩展名
+        // A generic type says nothing about what the file is: do not add an extension from it
         assertEquals(null, Attachments.specificType("application/octet-stream"))
         assertEquals(null, Attachments.specificType("*/*"))
         assertEquals(null, Attachments.specificType("image/*"))
@@ -58,10 +59,10 @@ class AttachmentsNamingTest {
         q.reserve(10); q.reserve(20)
         val third = runCatching { q.reserve(1) }.exceptionOrNull() as com.wangzan101.mika.core.workspace.SandboxError
         assertEquals("share_limit", third.code)
-        // 失败的导出不占额度
+        // A failed export does not use quota
         q.release(20)
         q.reserve(60)
-        // 按实际复制的字节结算:比预留的少,省下的还能用
+        // Settle by the bytes actually copied: less than reserved, and the saving can still be used
         q.settle(60, 10)
         val bytes = ShareQuota(maxBytes = 100)
         bytes.reserve(90); bytes.settle(90, 50)

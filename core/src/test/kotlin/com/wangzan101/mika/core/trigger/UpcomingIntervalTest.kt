@@ -1,9 +1,10 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.trigger
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 编辑计划时预览「接下来几次」:恰好落在间隔整倍数上的那次也要算进去。 */
+/** Previewing "Next runs" while editing a plan: the run that falls exactly on a whole multiple of the interval counts too. */
 class UpcomingIntervalTest {
     private fun plan() = TriggerDefinition("p", "t", "goal", 1_000, intervalMs = 1_000)
 

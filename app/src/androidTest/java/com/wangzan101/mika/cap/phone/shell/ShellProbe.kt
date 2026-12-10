@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import android.content.BroadcastReceiver
@@ -10,7 +11,7 @@ import com.wangzan101.mika.shell.ShellProbeActivity
 import com.wangzan101.mika.cap.phone.a11y.DeviceSupport
 import com.wangzan101.mika.core.tool.LinkPolicy
 
-/** 探针页发来的一条记录。 */
+/** One record sent by the probe page. */
 data class ProbeEvent(
     val kind: String,
     val display: Int,
@@ -22,7 +23,7 @@ data class ProbeEvent(
     val keyCode: Int,
 )
 
-/** 在 Mika 进程里收 [ShellProbeActivity] 的广播。用完 close。 */
+/** Receives the broadcasts of [ShellProbeActivity] in the Mika process. Close it when done. */
 class ShellProbe(private val context: Context) : AutoCloseable {
     private val events = CopyOnWriteArrayList<ProbeEvent>()
     private val receiver = object : BroadcastReceiver() {
@@ -42,13 +43,13 @@ class ShellProbe(private val context: Context) : AutoCloseable {
 
     init {
         val filter = IntentFilter(BROADCAST)
-        // shell 进程发来的广播,要对外可收
+        // Broadcasts come from the shell process, so they must be receivable from outside
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
     }
 
     fun all(): List<ProbeEvent> = events.toList()
 
-    /** 等到最近一条满足条件的记录;超时返回 null。 */
+    /** Wait for the latest record that matches; return null on timeout. */
     fun await(timeoutMs: Long = 10_000, match: (ProbeEvent) -> Boolean): ProbeEvent? {
         val end = System.currentTimeMillis() + timeoutMs
         while (true) {
@@ -68,14 +69,14 @@ class ShellProbe(private val context: Context) : AutoCloseable {
         const val BROADCAST = ShellProbeActivity.BROADCAST
         val COMPONENT get() = "${DeviceSupport.TEST_PACKAGE}/com.wangzan101.mika.shell.ShellProbeActivity"
         /**
-         * 探针页接的链接(清单里只认协议)。并排装着的另一份测试包(`-PdevInstall` 的 .dev.test)也接,
-         * 不指定 App 时外壳拿到两个候选,系统弹出「用哪一个」,探针页起不来:要打开它就带上 [DeviceSupport.TEST_PACKAGE]。
+         * The link the probe page handles (the manifest only matches the scheme). Another copy of the test package installed side by side (.dev.test from `-PdevInstall`) handles it too,
+         * so without a specified app the shell gets two candidates, the system asks "Open with", and the probe page does not start: to open it, pass [DeviceSupport.TEST_PACKAGE].
          */
         const val LINK = "mika-parity://probe"
 
         /**
-         * 外壳该拒绝的链接:[LinkPolicy] 拦的每种协议各一条,加上没指定 App 的网页链接。
-         * 以 [LinkPolicy] 为准生成,不在测试里另写一份;电话、短信这类通信链接是放行的,不在其中。
+         * Links the shell should refuse: one for each scheme [LinkPolicy] blocks, plus a web link with no app specified.
+         * Generated from [LinkPolicy], not written out again in the test; communication links such as phone and SMS are allowed and are not included.
          */
         val REFUSED_LINKS: List<String> get() =
             LinkPolicy.BLOCKED_SCHEMES.sorted().map { "$it:mika-refused" } + "https://example.com/"

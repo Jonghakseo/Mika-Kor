@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.screen.observation.Place
@@ -42,7 +43,7 @@ class ModelRouterTest {
             ModelHealthRegistry(), StickyTable(), null,
         )
         val r = ModelRouter(main, pool)
-        // 只要有一个成员支持工具就启用 lightSteps;具体到需要工具的步再按成员过滤
+        // lightSteps is enabled as long as one member supports tools; steps that need tools then filter by member
         assertTrue(r.active)
         assertSame(pool, r.pick(clean(2)))
         assertTrue(r.isLight(pool))
@@ -53,7 +54,7 @@ class ModelRouterTest {
         val r = ModelRouter(main, light)
         assertSame(light, r.pick(clean(2)))
         assertSame(light, r.pick(clean(3)))
-        // 读屏一类不报画面变化,不算没变
+        // Screen reads and the like don't report frame changes, which doesn't count as unchanged
         assertSame(light, r.pick(clean(4).copy(lastChanged = null)))
     }
 
@@ -61,7 +62,7 @@ class ModelRouterTest {
         val r = ModelRouter(main, light)
         assertSame(main, r.pick(clean(5).copy(lastWasRecovery = true)))
         assertSame(main, r.pick(clean(5).copy(sameAppAsLast = false)))
-        // 不看图的轻量模型收不了截图
+        // A light model without vision can't take screenshots
         assertSame(main, r.pick(clean(5).copy(hasImages = true)))
         val seeing = NamedModel("seeing", vision = true)
         assertSame(seeing, ModelRouter(main, seeing).pick(clean(5).copy(hasImages = true)))
@@ -70,7 +71,7 @@ class ModelRouterTest {
     @Test fun userSteerKeepsThatStepOnMainOnly() {
         val r = ModelRouter(main, light)
         assertSame(main, r.pick(clean(5).copy(userSpoke = true)))
-        // 不算出状况:下一步照常给轻量模型
+        // Doesn't count as something going wrong: the next step goes to the light model as usual
         assertSame(light, r.pick(clean(6)))
     }
 
@@ -110,7 +111,7 @@ class ModelRouterTest {
         assertSame(main, ModelRouter(main, null).pick(clean(2)))
     }
 
-    // root 下跑的命令是模型写的,和 phone_system_command 一样只让主模型给
+    // Commands run under root are written by the model; like phone_system_command, only the main model may issue them
     @Test fun rootCommandIsMainOnly() {
         assertTrue(ModelRouter.mainOnly("root_run_command", com.wangzan101.mika.core.tool.Verb.RootCommand))
         assertTrue(ModelRouter.mainOnly("phone_system_command", com.wangzan101.mika.core.tool.Verb.PhoneCommand))
@@ -122,7 +123,7 @@ class ModelRouterTest {
     }
 }
 
-/** 「在哪」分手机 App 与网站:换到网页、打开网址都算换了地方。 */
+/** "Where" separates phone apps from websites: switching to a web page or opening a URL both count as changing place. */
 class PlaceTrackingTest {
     @Test fun placeOfSeparatesAppsAndSites() {
         fun o(s: String) = kotlinx.serialization.json.Json.parseToJsonElement(s) as kotlinx.serialization.json.JsonObject

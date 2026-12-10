@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.run.record
 
 import com.wangzan101.mika.core.agent.AgentLoop
@@ -14,8 +15,8 @@ import org.junit.Test
 import com.wangzan101.mika.core.assembly.toolDispatcher
 
 /**
- * 运行记录里记下本任务提示词的版本:每组都展开时发给模型的系统提示词加工具定义的摘要,
- * 和这次实际展开了哪几组无关(只有手机时,展开了手机一组后看到的就是它)。
+ * The run record notes this task's prompt version: a digest of the system prompt plus tool definitions sent to the model with every group open,
+ * regardless of which groups this run actually opened (with only the phone, it is what is seen after the phone group opens).
  */
 class PromptVersionRecordTest {
     private suspend fun run(tools: ToolDispatcher): Pair<String, String> {

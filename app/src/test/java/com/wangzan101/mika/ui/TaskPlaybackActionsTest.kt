@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import com.wangzan101.mika.core.run.record.PlaybackMark
@@ -23,7 +24,7 @@ class TaskPlaybackActionsTest {
         val h = store.open("查询帖子")
         images.forEach { (id, content) ->
             h.media(id, content.toByteArray())
-            // 此处测试已保存记录的回放，不以瞬间灌入截图触发有界写盘队列的丢帧策略。
+            // This tests playback of a saved record; screenshots are not poured in all at once, which would trigger the frame-dropping policy of the bounded write-to-disk queue.
             val deadline = System.nanoTime() + 2_000_000_000L
             while (store.screen(h.runId, id) == null && System.nanoTime() < deadline) Thread.sleep(1)
             assertNotNull("fixture frame $id was not persisted", store.screen(h.runId, id))
@@ -41,7 +42,7 @@ class TaskPlaybackActionsTest {
             RunEvent.Activity(3, 10, "act", "phone_tap", obsIds = listOf(9), callId = "open"),
             RunEvent.TaskPlayback(4, 11, "phone_back", "back", 25, 26),
         ), mapOf(22 to "list", 23 to "post detail", 25 to "post detail", 26 to "list"))
-        // 两个列表之间必须能停在帖子详情，不能只断言有点击标记。
+        // Between the two lists it must be able to stop on the post detail page; asserting only that there is a tap mark is not enough.
         assertEquals(listOf(22, 23, 25, 26), r.frames.map { it.frame.screenshotId })
         assertEquals("tap", r.frames.first().mark?.kind)
         assertTrue(r.frames.drop(1).all { it.mark == null })

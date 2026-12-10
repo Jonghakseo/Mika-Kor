@@ -22,13 +22,13 @@ class AppCandidatesTest {
         "com.example.longcat" to "长猫记账",
     )
 
-    /** 系统登记的各类默认 App(像手机上那样:相机一类有好几个)。 */
+    /** Default apps of each kind registered with the system (as on a phone: the camera kind has several). */
     private val system = AppKindLookup { kind ->
         when (kind) {
             AppKind.CALCULATOR -> listOf("com.hihonor.calculator")
             AppKind.CLOCK -> listOf("com.hihonor.deskclock")
             AppKind.CAMERA -> listOf("com.hihonor.camera", "com.gorgeous.lite", "com.tencent.zebra")
-            AppKind.NOTES -> emptyList() // 这台没登记笔记角色
+            AppKind.NOTES -> emptyList() // This phone has no notes role registered
             else -> emptyList()
         }
     }
@@ -40,13 +40,13 @@ class AppCandidatesTest {
         assertEquals(listOf("com.hihonor.calculator"), pkgs("用手机自带的计算器算 98765 除以 25"))
     }
 
-    /** 说「备忘录」,手机上叫「笔记」,系统也没登记:按显示名属于这一类找到。 */
+    /** Says "备忘录" (memo), the phone calls it "笔记" (notes), and the system has not registered one either: found by the display name belonging to this kind. */
     @Test fun kindWordDiffersFromLabel() = runTest {
         assertEquals(listOf("com.hihonor.notepad"), pkgs("在手机自带的备忘录里新建一条笔记"))
         assertEquals(listOf("com.hihonor.notepad"), pkgs("新建一条笔记"))
     }
 
-    /** 「设置一个闹钟」不是要开设置;过于泛的显示名不按名字算。 */
+    /** "设置一个闹钟" (set an alarm) does not mean opening Settings; display names that are too generic do not count as names. */
     @Test fun genericLabelIsNotAName() = runTest {
         assertEquals(listOf("com.hihonor.deskclock"), pkgs("帮我设置一个明早七点的闹钟"))
         assertEquals(listOf("com.hihonor.deskclock"), pkgs("设置闹钟"))
@@ -57,23 +57,23 @@ class AppCandidatesTest {
         assertEquals(listOf("com.tencent.mm"), pkgs("给妈妈发微信"))
     }
 
-    /** 「小红书笔记」说的是小红书里的东西,不是笔记 App。 */
+    /** "小红书笔记" (Xiaohongshu note) means something inside Xiaohongshu, not a notes app. */
     @Test fun wordRightAfterAnotherAppNameBelongsToIt() = runTest {
         assertEquals(listOf("com.xingin.xhs"), pkgs("发一条小红书笔记"))
-        // 别处认得的名字(知识条目)也算:没装也不把后面的说法当成种类
+        // Names known from elsewhere (knowledge entries) count too: even if not installed, the words after it are not taken as a kind
         assertEquals(emptyList<String>(), pkgs("看看豆瓣笔记", others = listOf("豆瓣")))
-        // 中间夹「里的」也是那个 App 里的东西
+        // With "里的" (in) in between, it is also something inside that app
         assertEquals(listOf("com.xingin.xhs"), pkgs("打开小红书里的笔记看看"))
-        // 中间夹的是别的字,种类说法照算
+        // With other words in between, the kind word still counts
         assertEquals(listOf("com.tencent.mm", "com.hihonor.calculator"), pkgs("打开微信和计算器"))
     }
 
-    /** 两个 App 名字挨着说,各算各的。 */
+    /** Two app names said right next to each other each count on their own. */
     @Test fun adjacentAppNamesBothCount() = runTest {
         assertEquals(listOf("com.xingin.xhs", "com.tencent.mm"), pkgs("小红书微信都看一下"))
     }
 
-    /** 一类有好几个(相机)全列出,交给模型挑;多于上限就不给。 */
+    /** When a kind has several (camera), all are listed for the model to choose from; more than the limit gives none. */
     @Test fun severalOfAKindAreAllListedUpToTheLimit() = runTest {
         assertEquals(listOf("com.hihonor.camera", "com.gorgeous.lite", "com.tencent.zebra"), pkgs("用相机拍张照"))
         val crowded = AppKindLookup { if (it == AppKind.CAMERA) phone.map { p -> p.first } else emptyList() }
@@ -90,7 +90,7 @@ class AppCandidatesTest {
         assertNull(AppCandidates.line(emptyList()))
     }
 
-    /** 系统查不了(没接、或出错)时只按显示名找,不报错。 */
+    /** When the system cannot be queried (not connected, or an error), search only by display name, without reporting an error. */
     @Test fun lookupFailureFallsBackToLabels() = runTest {
         val broken = AppKindLookup { error("no") }
         assertEquals(listOf("com.hihonor.calculator"), pkgs("用计算器算一下", broken))

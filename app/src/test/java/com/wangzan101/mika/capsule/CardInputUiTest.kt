@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import com.wangzan101.mika.core.screen.user.CapturedScreen
@@ -8,7 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
 
-/** 胶囊卡片的输入框:收起时没发出的字留着,说的话接在后面。 */
+/** The composer of the capsule card: unsent text stays when it closes, and what you say is appended after it. */
 class CardInputUiTest {
     private val screen = PendingScreen(CapturedScreen(null, UserScreen("", 0L, "com.android.settings", "设置")), null)
 

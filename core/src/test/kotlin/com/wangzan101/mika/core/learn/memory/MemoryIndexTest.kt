@@ -23,7 +23,7 @@ class MemoryIndexTest {
     }
 
     @Test fun singleRareTermWithoutKeywordNoHit() {
-        // 只此一条有「以后」,但它不是检索词:不算相关
+        // Only this one item has "以后" (later), but it is not a search term: does not count as relevant
         val index = MemoryIndex(distractors(20) + mem("用户以后都用支付宝付款", keywords = listOf("支付宝", "付款")))
         assertTrue(index.search("以后再说吧", 8).isEmpty())
         assertTrue(MemoryIndex(listOf(mem("外卖不要香菜"))).search("点外卖", 8).isEmpty())
@@ -72,10 +72,10 @@ class MemoryIndexTest {
 
     @Test fun tokenizeNonLatinWords() {
         assertEquals(listOf("не", "добавляй", "кинзу", "в", "суп"), Tokenize.terms("Не добавляй кинзу в суп"))
-        // 越南语 NFD 写法:组合附加符号要留在词里,不能被当成词边界
+        // Vietnamese written in NFD: combining diacritics must stay inside the word and must not be treated as word boundaries
         val nfd = Normalizer.normalize("rau mùi", Normalizer.Form.NFD)
         assertEquals(listOf("rau", nfd.substringAfter(' ')), Tokenize.terms(nfd))
-        // 汉字仍走两字切分,不会被并进相邻的拉丁词
+        // Chinese characters still go through two-character segmentation and are not merged into the adjacent Latin word
         assertEquals(listOf("用", "didi", "打车"), Tokenize.terms("用DiDi打车"))
     }
 

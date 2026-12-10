@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice
 
 import android.content.Context
@@ -281,7 +282,7 @@ class SystemTtsModelTest {
         val engine = FakeEngine().apply { voiceResult = SystemVoiceResult.NotOffered }
         val tts = model(engine)
 
-        // 旧设置里留下的云端音色名、换引擎前选的音色
+        // A cloud voice name left in old settings, or the voice chosen before switching engines
         val response = tts.synthesize(TtsRequest("test", voice = "alloy"))
 
         assertEquals("audio/wav", response.mime)

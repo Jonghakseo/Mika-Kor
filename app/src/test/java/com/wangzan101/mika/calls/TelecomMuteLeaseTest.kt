@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import org.junit.Assert.*
@@ -25,7 +26,7 @@ class TelecomMuteLeaseTest {
         assertTrue(lease.isConfirmed(false, false))
         assertEquals(TelecomMuteLease.Release.PRESERVE, lease.beginRelease(sameCall = true))
         assertFalse(lease.isConfirmed(false, false))
-        // 主人中途自己静音又取消:照旧算主人收回控制
+        // The owner muted and then unmuted themselves midway: as before, it counts as the owner taking back control
         val owner = requireNotNull(TelecomMuteLease.fromBaseline(false, false, keepMicOpen = true))
         assertFalse(owner.observeTelecomMute(true))
         assertTrue(owner.observeTelecomMute(false))
@@ -115,7 +116,7 @@ class TelecomMuteLeaseTest {
         assertNull(shellAudioStopDiagnostic("Call PCM pipe closed.")?.model) // May be caused by normal app-side release.
     }
 
-    /** 停止原因附带的路由只由数值字段拼成:后端、收发设备类型码、系统采集格式。 */
+    /** The route attached to the stop reason is built only from numeric fields: backend, rx/tx device type codes, system capture format. */
     @Test fun shellAudioRouteNamesBackendDevicesAndCaptureFormat() {
         assertEquals("(direct, rx type 18, tx type 2, capture 48000Hz/1ch)", shellAudioRoute(1, 18, 2, 48000, 1))
         assertEquals("(redirect, rx type -1, tx type -1)", shellAudioRoute(2, -1, -1, -1, -1))

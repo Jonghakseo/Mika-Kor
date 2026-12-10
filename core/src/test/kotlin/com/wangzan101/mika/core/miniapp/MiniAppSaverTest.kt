@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import com.wangzan101.mika.core.miniapp.MiniAppSamples.LEDGER_HTML
@@ -23,19 +24,19 @@ import org.junit.rules.TemporaryFolder
 import java.time.ZoneOffset
 import kotlin.random.Random
 
-/** 保存流程（设计稿 §11.1、§11.3）：检查 → 算迁移 → 会丢数据先问 → 试跑 → 建或存新版本。用真的存储，只假试跑。 */
+/** Save flow (design doc §11.1, §11.3): check → compute the migration → ask first if data would be lost → probe run → create or store a new version. Uses real storage; only the probe run is fake. */
 class MiniAppSaverTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private val store by lazy { MiniAppStore(tmp.root.resolve("miniapps"), JdbcOpener, { 1_800_000_000_000L }, Random(7)) }
 
-    /** 假试跑：记下每次收到的清单和文件，返回 [errors]。 */
+    /** Fake probe run: records the manifest and files received each time, returns [errors]. */
     private var errors = emptyList<String>()
     private val probed = mutableListOf<Pair<MiniAppManifest, Map<String, ByteArray>>>()
-    /** 不为 null 时试跑停在这里，等测试放行（模拟试跑的那几秒）。 */
+    /** When not null, the probe run waits here until the test lets it go (simulating the few seconds of a probe run). */
     private var gate: CompletableDeferred<Unit>? = null
 
-    /** 换了当前版本的小应用 id，按先后；[changeFails] 时回调记下后抛出。 */
+    /** IDs of mini apps whose current version changed, in order; with [changeFails], the callback records it and then throws. */
     private val changed = mutableListOf<String>()
     private var changeFails = false
     private val saver by lazy {
@@ -91,7 +92,7 @@ class MiniAppSaverTest {
         assertArrayEquals(LEDGER_HTML.toByteArray(), store.read(out.entry.id, "ui/index.html"))
         assertEquals(parseManifest(LEDGER_JSON).getOrThrow(), store.manifest(out.entry.id))
         assertEquals("first", store.versions(out.entry.id).single().note)
-        // 试跑在建之前、拿到的是整套新文件
+        // The probe run comes before creation and gets the full set of new files
         val (m, files) = probed.single()
         assertEquals("账本", m.name)
         assertEquals(setOf("ui/index.html"), files.keys)
@@ -143,7 +144,7 @@ class MiniAppSaverTest {
         val v2 = saver.save(editReq(e.id, 1, files = listOf(FileChange("ui/extra.js", content = "1")))) as SaveOutcome.Saved
         assertEquals(2, v2.entry.version)
         assertEquals(SaveOutcome.Conflict(2), saver.save(editReq(e.id, 1, files = listOf(FileChange("ui/extra.js", content = "2")))))
-        // 没给 baseVersion 也当对不上：让模型先 open 看当前版本
+        // A missing baseVersion also counts as a mismatch: makes the model open first to see the current version
         assertEquals(SaveOutcome.Conflict(2), saver.save(editReq(e.id, null, files = listOf(FileChange("ui/extra.js", content = "2")))))
         assertEquals(2, store.entry(e.id)!!.version)
         assertTrue(probed.size == 1)
@@ -155,7 +156,7 @@ class MiniAppSaverTest {
         val drop = ops("""[{ "op": "remove", "path": "/tables/entries/columns/note" }]""")
         val ask = saver.save(editReq(e.id, 1, patch = drop))
         assertEquals(SaveOutcome.NeedsConfirm(listOf(Destructive("entries.note", 1))), ask)
-        // 没问过用户之前不试跑、不动库
+        // Before the user has been asked: no probe run, no database change
         assertTrue(probed.isEmpty())
         assertEquals(1, store.entry(e.id)!!.version)
         assertTrue("note" in columns(e.id))
@@ -195,7 +196,7 @@ class MiniAppSaverTest {
         assertEquals(emptyList<String>(), saved.steps)
         assertEquals(store.manifest(e.id, 1), store.manifest(e.id, 2))
         assertTrue(store.read(e.id, "ui/index.html")!!.decodeToString().contains("<mika-stat>"))
-        // 试跑拿到的是改完的整套文件
+        // The probe run gets the full set of edited files
         assertTrue(probed.single().second.getValue("ui/index.html").decodeToString().contains("<mika-stat>"))
     }
 
@@ -215,7 +216,7 @@ class MiniAppSaverTest {
         assertEquals(1, store.entry(e.id)!!.version)
         assertEquals(listOf(1), store.versions(e.id).map { it.version })
         assertEquals(null, store.read(e.id, "ui/extra.js"))
-        // 新建时同样不生成
+        // Nothing is created for a new app either
         assertTrue(saver.save(createReq()) is SaveOutcome.ProbeFailed)
         assertEquals(listOf(e.id), store.list().map { it.id })
     }
@@ -224,10 +225,10 @@ class MiniAppSaverTest {
         val e = create()
         val badTable = ops("""[{ "op": "replace", "path": "/actions/add/table", "value": "entry" }]""")
         assertEquals(SaveOutcome.Invalid(listOf("actions.add.table: no table \"entry\"")), saver.save(editReq(e.id, 1, patch = badTable)))
-        // 删掉界面入口：ManifestCheck 的原话
+        // Deleting the UI entry point: ManifestCheck's own message
         val noUi = saver.save(editReq(e.id, 1, files = listOf(FileChange("ui/index.html", delete = true))))
         assertEquals(SaveOutcome.Invalid(listOf("ui: missing ui/index.html")), noUi)
-        // 补丁失败：PackagePatch 的原话
+        // Patch failure: PackagePatch's own message
         val miss = FileChange("ui/index.html", edits = listOf(FileEdit("<nope>", "x")))
         assertEquals(SaveOutcome.Invalid(listOf("ui/index.html edits[0]: found 0, expected 1")), saver.save(editReq(e.id, 1, files = listOf(miss))))
         val badOp = ops("""[{ "op": "remove", "path": "/tables/nope" }]""")
@@ -271,11 +272,11 @@ class MiniAppSaverTest {
 
     @Test fun newVersionsAndRollbacksAreReportedOnce() = runTest {
         val e = create()
-        // 新建不算换版本：还没有开着的数据来源
+        // Creating doesn't count as a version change: no data sources are on yet
         assertEquals(emptyList<String>(), changed)
         saver.save(editReq(e.id, 1, files = listOf(FileChange("ui/extra.js", content = "1")))) as SaveOutcome.Saved
         assertEquals(listOf("${e.id}@2"), changed)
-        // 没存成（对不上、试跑失败）不报
+        // Not saved (mismatch, probe run failed): not reported
         saver.save(editReq(e.id, 1, files = listOf(FileChange("ui/extra.js", content = "2"))))
         errors = listOf("boom")
         saver.save(editReq(e.id, 2, files = listOf(FileChange("ui/extra.js", content = "2"))))
@@ -301,7 +302,7 @@ class MiniAppSaverTest {
         gate = CompletableDeferred()
         val save = async { saver.save(editReq(e.id, 2, files = listOf(FileChange("ui/extra.js", content = "2")))) }
         runCurrent()
-        // 保存停在试跑里：回退要排在它后面，不能插进试跑和提交之间
+        // The save is paused in the probe run: the rollback must queue behind it and cannot slip in between the probe run and the commit
         val back = async { saver.rollback(e.id, 1, useSnapshot = false) }
         runCurrent()
         assertFalse(back.isCompleted)
@@ -313,7 +314,7 @@ class MiniAppSaverTest {
         assertEquals(listOf("${e.id}@2", "${e.id}@3", "${e.id}@1"), changed)
     }
 
-    // ---- 导入（设计稿 §12.2）----
+    // ---- Import (design doc §12.2) ----
 
     private val ledgerManifest = parseManifest(LEDGER_JSON).getOrThrow()
 
@@ -324,24 +325,24 @@ class MiniAppSaverTest {
         assertTrue(out.created)
         assertEquals(AppOrigin.Imported, out.entry.origin)
         assertEquals(null, out.entry.conversationId)
-        // 二进制文件按字节原样存下（FileChange 只收文字，走它会把图标弄坏）
+        // Binary files are stored byte for byte (FileChange only takes text; going through it would corrupt the icon)
         assertArrayEquals(icon, store.read(out.entry.id, "icon.png"))
         assertArrayEquals(icon, store.read(out.entry.id, "ui/logo.png"))
         assertEquals("from a friend", store.versions(out.entry.id).single().note)
-        // 和新建一样先试跑
+        // Probe run first, as with creation
         assertEquals(files.keys, probed.single().second.keys)
     }
 
     @Test fun installRunsTheSameChecksAsSave() = runTest {
-        // 清单检查：缺界面入口
+        // Manifest check: missing UI entry point
         assertEquals(
             SaveOutcome.Invalid(listOf("ui: missing ui/index.html")),
             saver.install(ledgerManifest, mapOf("ui/other.html" to "x".toByteArray()), AppOrigin.Imported, ""),
         )
-        // 路径检查
+        // Path check
         val bad = saver.install(ledgerManifest, mapOf("ui/index.html" to "x".toByteArray(), "../evil.js" to "x".toByteArray()), AppOrigin.Imported, "")
         assertEquals(SaveOutcome.Invalid(listOf("files: bad path \"../evil.js\": must not contain ..")), bad)
-        // 试跑出错不建
+        // Probe run error: not created
         errors = listOf("boom")
         assertEquals(SaveOutcome.ProbeFailed(listOf("boom")), saver.install(ledgerManifest, mapOf("ui/index.html" to "x".toByteArray()), AppOrigin.Directory, ""))
         assertTrue(store.list().isEmpty())

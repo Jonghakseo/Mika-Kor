@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.memory
 
 import com.wangzan101.mika.core.learn.memory.TaskMemory
@@ -31,7 +32,7 @@ class TaskMemoryFileTest {
     private fun brokenFiles() = memDir().listFiles { f -> f.name.startsWith("task_memory.bin.broken-") }.orEmpty().toList()
 
     @Test fun roundTrip() {
-        assertEquals(emptyList<TaskMemory>(), file().load()) // 没有文件 = 空,不算坏
+        assertEquals(emptyList<TaskMemory>(), file().load()) // No file = empty, not counted as corrupt
         file().save(items)
         assertEquals(items, file().load())
     }
@@ -54,7 +55,7 @@ class TaskMemoryFileTest {
         assertEquals("task_memory.bin.broken-$stamp", broken.name)
         assertArrayEquals(original, broken.readBytes())
         assertFalse(bin.exists())
-        // 之后的写入不碰另存的文件
+        // Later writes do not touch the file saved aside
         f.save(items.take(1))
         assertArrayEquals(original, broken.readBytes())
         assertEquals(items.take(1), file(other).load())
@@ -76,7 +77,7 @@ class TaskMemoryFileTest {
 
     @Test fun wipeRemovesFiles() {
         file().save(items)
-        file(KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()).load() // 产生一份另存
+        file(KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()).load() // Produces a copy saved aside
         file().save(items)
         val f = file()
         f.wipe()

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import org.junit.Assert.assertEquals
@@ -6,21 +7,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WebPreviewTest {
-    // 只在后台临时标签里读网页:网页显示上没有标签,不算在网页上,小窗不出来(以前会是一块白底)
+    // Reading web pages only in a background temporary tab: there is no tab on the web display, so it doesn't count as being on the web and the small view doesn't appear (it used to be a white block)
     @Test fun backgroundReadsAloneDoNotOpenThePreview() {
         val p = WebPreview.of(onWeb = true, hasTab = false, handedOver = false)
         assertEquals(WebPreview.NoPage, p)
         assertFalse(p.open)
     }
 
-    // 打开了看得见的页面:放画面
+    // A visible page is open: show the frames
     @Test fun aVisibleTabShowsItsFrames() {
         val p = WebPreview.of(onWeb = true, hasTab = true, handedOver = false)
         assertEquals(WebPreview.Frames, p)
         assertTrue(p.open)
     }
 
-    // 页面在用户手上:还算在网页上,不放画面
+    // The page is in the user's hands: it still counts as on the web, but no frames are shown
     @Test fun handedOverPageStaysOpenWithoutFrames() {
         val p = WebPreview.of(onWeb = true, hasTab = true, handedOver = true)
         assertEquals(WebPreview.Hidden, p)

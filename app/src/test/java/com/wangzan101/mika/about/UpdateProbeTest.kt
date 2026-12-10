@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.about
 
 import kotlinx.coroutines.Dispatchers
@@ -27,8 +28,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * 检查更新的三种来源:GitHub API;镜像把 `/releases/latest` 跳转(302);镜像自己跟到发布页(200)。
- * 发布页兜底时从附件页读 APK 文件名和 sha256。
+ * Three sources for checking updates: the GitHub API; a mirror that redirects `/releases/latest` (302); a mirror that follows to the release page itself (200).
+ * When falling back to the release page, the APK file name and sha256 are read from the assets page.
  */
 class UpdateProbeTest {
     private val server = MockWebServer()
@@ -105,7 +106,7 @@ class UpdateProbeTest {
         assertNull(UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, emptyList(), "Mika/test"))
     }
 
-    /** 镜像不代理 API(403)时退到发布页:302 的 Location 里取 tag,再从附件页取文件名和摘要。 */
+    /** When the mirror does not proxy the API (403), fall back to the release page: take the tag from the 302 Location, then the file name and digest from the assets page. */
     @Test fun mirrorApi403FallsBackToRedirectingReleasePage() = runTest {
         server.dispatcher = dispatcher { path ->
             when {
@@ -121,7 +122,7 @@ class UpdateProbeTest {
                 else -> MockResponse().setResponseCode(404)
             }
         }
-        // 镜像设置下 API 的 403 只说明它不代理 API,还要继续试发布页。
+        // With a mirror set, a 403 from the API only means it does not proxy the API; the release page still has to be tried.
         val found = UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, listOf("arm64-v8a"), "Mika/test")
         assertNotNull(found)
         assertEquals("0.3.0", found!!.version)
@@ -130,7 +131,7 @@ class UpdateProbeTest {
         assertTrue(found.pageUrl.endsWith("/tag/v0.3.0"))
     }
 
-    /** 有的镜像自己跟到底:`/releases/latest` 直接返回 200 的发布页。 */
+    /** Some mirrors follow all the way themselves: `/releases/latest` directly returns the release page with 200. */
     @Test fun mirrorServingLatestPageDirectlyIsRead() = runTest {
         server.dispatcher = dispatcher { path ->
             when {
@@ -147,7 +148,7 @@ class UpdateProbeTest {
         assertEquals("sha256:" + "c".repeat(64), found?.apkDigest)
     }
 
-    /** 附件页读不到时按固定命名拼出全架构包地址,至少下载时还能试。 */
+    /** When the assets page cannot be read, build the universal package URL from the fixed naming, so the download can at least try it. */
     @Test fun missingAssetPageStillProducesTheUniversalApkUrl() = runTest {
         server.dispatcher = dispatcher { path ->
             when {
@@ -180,7 +181,7 @@ class UpdateProbeTest {
         }
     }
 
-    /** 直连 GitHub 时 API 明确回了 HTTP 错误(限流等),就认这一次没查到,不再多打一个网页请求。 */
+    /** When connecting directly to GitHub and the API clearly returns an HTTP error (rate limit etc.), accept that this check found nothing and do not make an extra web page request. */
     @Test fun directGitHubApiFailureDoesNotFetchTheReleasePage() = runTest {
         var requests = 0
         server.dispatcher = dispatcher {
@@ -191,7 +192,7 @@ class UpdateProbeTest {
         assertEquals(1, requests)
     }
 
-    /** 网络错误(不是 HTTP 回应)时直连也退到发布页:GitHub 本身可能只是 API 不通。 */
+    /** On a network error (not an HTTP response), the direct connection also falls back to the release page: GitHub itself may just have the API unreachable. */
     @Test fun directNetworkFailureFallsBackToReleasePage() = runTest {
         server.dispatcher = dispatcher { path ->
             when {
@@ -220,7 +221,7 @@ class UpdateProbeTest {
             UpdateProbe.fetch(client, "", api, releases, emptyList(), "Mika/test")
         }
         assertTrue(withContext(Dispatchers.IO) { headersReceived.await(2, TimeUnit.SECONDS) })
-        delay(200) // 响应头已到,响应体仍在等待,让读取进入阻塞状态。
+        delay(200) // The response headers have arrived and the body is still pending, so the read blocks.
         withTimeout(1_000) { job.cancelAndJoin() }
         assertTrue(job.isCancelled)
     }
@@ -238,7 +239,7 @@ class UpdateProbeTest {
         }
         val result = UpdateProbe.test(mirror, OkHttpClient(), api, releases, timeoutMs = 500)
         assertTrue(latestStarted.await(1, TimeUnit.SECONDS))
-        // 那页要 2 秒才读完,读完就有结果;拿到 null 就说明整段被时限截住,不再拿墙钟和 1.5 秒比
+        // That page takes 2 seconds to finish reading, and once read there is a result; getting null means the whole thing was cut off by the time limit, so no more comparing wall-clock time with 1.5 seconds
         assertNull(result)
     }
 

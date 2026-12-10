@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.about.ui
 
 import org.junit.Rule
@@ -19,7 +20,7 @@ class AboutCopyTest {
     fun checkRowStates() {
         assertEquals(AboutCopy.CheckValue(null), AboutCopy.checkValue(UpdateState()))
         assertTrue(AboutCopy.checkValue(UpdateState(status = CheckStatus.Checking)).spinner)
-        // 连不上但早先查到过新版:照样提示有新版
+        // Cannot connect, but a new version was found earlier: still show that there is a new version
         assertTrue(AboutCopy.checkValue(UpdateState(latest = r020, update = r020, status = CheckStatus.Failed)).dot)
     }
 }

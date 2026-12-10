@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.action
 
 import com.wangzan101.mika.core.assembly.toolDispatcher
@@ -73,7 +74,7 @@ class ManualControlExecutionTest {
         }
     }
 
-    // 模型单步、批里的步、回放、MCP 低层调用都有总时限:卡死的动作到点按 action_timeout 交回,不把任务一直挂住
+    // Single model steps, steps in a batch, replay and MCP low-level calls all have an overall time limit: a stuck action is handed back as action_timeout when time is up, instead of hanging the task forever
     @Test fun aHungActionTimesOutForEveryOrigin() = runTest {
         for (origin in listOf(Origin.Model(1), Origin.Batch(1), Origin.Replay, Origin.McpTool(1))) {
             val screen = object : ScreenPort by FakeScreen() {
@@ -89,7 +90,7 @@ class ManualControlExecutionTest {
         }
     }
 
-    // 容器(do_each、phone_run 这类里面的动作各自有时限的)外层不套单步总时限,单步动作照套
+    // Containers (like do_each and phone_run, whose inner actions each have their own time limit) are not wrapped in the single-step overall time limit; single-step actions are
     @Test fun containersAreNotCappedButLeafActionsAre() {
         val tools = toolDispatcher(FakeScreen())
         assertTrue(tools.boundedInside("do_each"))

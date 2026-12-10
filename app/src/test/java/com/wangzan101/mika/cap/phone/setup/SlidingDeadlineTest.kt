@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.setup
 
 import kotlinx.coroutines.CompletableDeferred
@@ -28,7 +29,7 @@ class SlidingDeadlineTest {
         assertFalse(result.await())
     }
 
-    /** 引导页开着放了九分多钟才去系统设置:从这时起再看 10 分钟,不按第一次开始的时候收工。 */
+    /** The setup guide stayed open for over nine minutes before going to system Settings: watch for 10 more minutes from then, instead of wrapping up based on the first start. */
     @Test
     fun extendingWhileWaitingCountsFromThen() = runTest {
         val d = deadline()

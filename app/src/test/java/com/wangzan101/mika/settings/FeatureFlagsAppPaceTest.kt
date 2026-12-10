@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.cap.phone.OperatingPace
@@ -6,18 +7,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 按应用操作节奏:首次读取把内置 careful App 预置为「像人」,之后只看存下的列表;删光也不再重新预置。 */
+/** Per-app operating pace: the first read presets the built-in careful apps to "Human-like", after that only the stored list counts; deleting them all does not preset them again. */
 class FeatureFlagsAppPaceTest {
     private fun flags() = FeatureFlags(FeatureFlagsCapsuleTest.MemoryPrefs())
 
     @Test fun seedsBuiltInCarefulAppsOnFirstRead() {
         val f = flags()
         val overrides = f.appPaceOverrides()
-        // 内置 App 知识标 careful 的全部包名,预置为「像人」
+        // All package names marked careful in the built-in app knowledge, preset to "Human-like"
         val careful = GuideCatalog.loadBundled().carefulApps()
         assertTrue(careful.isNotEmpty())
         assertEquals(careful.associateWith { OperatingPace.HUMAN }, overrides)
-        // 已落盘:第二次读同一份,不再重新预置
+        // Persisted to disk: the second read reads the same copy and does not preset again
         assertEquals(overrides, f.appPaceOverrides())
     }
 
@@ -26,7 +27,7 @@ class FeatureFlagsAppPaceTest {
         f.appPaceOverrides()
         f.setAppPaceOverrides(mapOf("com.xing" to OperatingPace.FAST))
         assertEquals(mapOf("com.xing" to OperatingPace.FAST), f.appPaceOverrides())
-        // 删光 = 明确不再按应用区分,不重新预置
+        // Deleting all = explicitly no per-app distinction any more, no presetting again
         f.setAppPaceOverrides(emptyMap())
         assertEquals(emptyMap<String, OperatingPace>(), f.appPaceOverrides())
     }
@@ -35,7 +36,7 @@ class FeatureFlagsAppPaceTest {
         val f = flags()
         f.setAppPaceOverrides(mapOf("com.\"we\\ird\"" to OperatingPace.HUMAN))
         assertEquals(mapOf("com.\"we\\ird\"" to OperatingPace.HUMAN), f.appPaceOverrides())
-        // 手写进来的坏值:认不出的档名跳过(向前兼容,旧版存的档位新版改名不至于整表作废)
+        // Bad values written by hand: unrecognized level names are skipped (forward compatible, so a level saved by an old version and renamed in a new one doesn't invalidate the whole table)
         val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
         prefs.edit().putString("app_pace_overrides", """{"com.a":"FAST","com.b":"quick"}""").commit()
         assertEquals(mapOf("com.a" to OperatingPace.FAST), FeatureFlags(prefs).appPaceOverrides())

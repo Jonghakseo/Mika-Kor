@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import android.media.AudioDeviceInfo
@@ -185,14 +186,14 @@ class ShellCallAudioTest {
         }
     }
 
-    // #870 / #1237:选中的那种走不通时,同一次接通里接着试另一种;选中的总在前,给不出的不试
+    // #870 / #1237: when the selected one does not work, try the other one within the same call connection; the selected one always goes first, and one that cannot be provided is not tried
     @Test
     fun selectedBackendGoesFirstAndTheOtherFollows() {
         val (d, r) = ShellCallAudio.DIRECT to ShellCallAudio.REDIRECT
         assertEquals(listOf(d, r), ShellCallAudio.candidates(d, true, true))
         assertEquals(listOf(r, d), ShellCallAudio.candidates(r, true, true))
         assertEquals(listOf(d, r), ShellCallAudio.candidates(ShellCallAudio.AUTO, true, true))
-        // 选中的那种系统给不出:直接用另一种
+        // The system cannot provide the selected one: use the other one directly
         assertEquals(listOf(r), ShellCallAudio.candidates(d, false, true))
         assertEquals(listOf(d), ShellCallAudio.candidates(r, true, false))
         assertTrue(ShellCallAudio.candidates(d, false, false).isEmpty())
@@ -315,7 +316,7 @@ class ShellCallAudioTest {
         assertEquals(0L, stats.playbackHeadFrames)
     }
 
-    /** 失败原因里的设备摘要:类型码、设备名、支持的采样率;还没路由到设备时明说。 */
+    /** Device summary in the failure reason: type code, device name, supported sample rates; says so explicitly when not routed to a device yet. */
     @Test
     fun routeDeviceNamesTypeNameAndRates() {
         assertEquals("type ${AudioDeviceInfo.TYPE_TELEPHONY} 'Telephony Tx' 44100/48000Hz",

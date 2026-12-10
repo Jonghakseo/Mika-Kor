@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import org.junit.Assert.assertEquals
@@ -50,7 +51,7 @@ class CoalescedScanTest {
         val pending = scheduler.jobs.single().second
         scan.close()
         scan.request()
-        pending.run() // 即使已出队的回调晚到了,也不能继续扫描。
+        pending.run() // Even if a dequeued callback arrives late, scanning must not continue.
         scheduler.advance(500)
         assertEquals(0, calls)
         assertTrue(scheduler.jobs.isEmpty())

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.eval
 
 import org.junit.Assert.assertEquals
@@ -14,7 +15,7 @@ class EvalTaskVariantsTest {
          ]}
     """.trimIndent()
 
-    // 变体没写核对项就沿用原题的;写了就用自己的;编号接在原题后面
+    // A variant without checks inherits the original task's; one with checks uses its own; IDs continue after the original task's
     @Test fun parsesVariantsAndInheritsChecks() {
         val t = EvalTasks.parse(json)
         assertEquals(2, t.variants.size)
@@ -26,7 +27,7 @@ class EvalTaskVariantsTest {
         assertEquals(t.apps, vs[1].apps)
         assertTrue(vs.all { it.variants.isEmpty() })
         assertTrue(EvalTasks.validate(t).isEmpty())
-        // 没有变体的题照旧
+        // Tasks without variants work as before
         assertEquals(emptyList<EvalTask>(), EvalTasks.variantsOf(t.copy(variants = emptyList())))
     }
 

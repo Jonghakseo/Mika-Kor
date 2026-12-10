@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.self
 
 import com.wangzan101.mika.core.assembly.toolDispatcher
@@ -16,7 +17,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 自身工具:开关/来源的暴露矩阵、只读状态、文件路径、通知限流、剪贴板。 */
+/** Self tools: exposure matrix by switch/source, read-only status, file paths, notification rate limiting, clipboard. */
 class SelfToolsTest {
     private class FakeSelf : SelfPort {
         var status = SelfStatus(

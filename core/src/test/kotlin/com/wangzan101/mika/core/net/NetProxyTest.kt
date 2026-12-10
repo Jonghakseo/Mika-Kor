@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.net
 
 import com.wangzan101.mika.core.agent.RetryPolicy
@@ -28,14 +29,14 @@ import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.URI
 
-/** Mika 自己连接用的网络代理:按设置走代理、本机和局域网直连、HTTP 代理的账号密码、出错时说清是代理的问题。 */
+/** The network proxy Mika uses for its own connections: goes through the proxy per the setting, direct for local and local-network hosts, HTTP proxy username and password, and errors that say clearly it's a proxy problem. */
 class NetProxyTest {
     private lateinit var server: MockWebServer
 
     @Before fun setUp() { server = MockWebServer().also { it.start() } }
     @After fun tearDown() { server.shutdown() }
 
-    /** 一个肯定连不上的本机端口。 */
+    /** A local port that surely can't be connected to. */
     private fun closedPort(): Int = ServerSocket(0).use { it.localPort }
 
     @Test fun parsesAddressesAndNeverShowsCredentials() {
@@ -67,7 +68,7 @@ class NetProxyTest {
         for (h in listOf("api.openai.com", "8.8.8.8", "172.32.0.1", "100.128.0.1", "192.169.0.1", "2001:db8::1", "generativelanguage.googleapis.com")) {
             assertFalse(h, LocalHosts.bypassesProxy(h))
         }
-        // 判断明文 http 安不安全用的那一套仍然严格:机器名、.lan 不算本机
+        // The rules used to judge whether plaintext http is safe stay strict: machine names and .lan don't count as local
         assertFalse(LocalHosts.isLocal("nas"))
         assertFalse(LocalHosts.isLocal("box.lan"))
     }
@@ -80,12 +81,12 @@ class NetProxyTest {
         assertEquals(listOf(Proxy.NO_PROXY), net.selector.select(URI("http://192.168.1.20:11434/v1")))
         assertEquals(listOf(Proxy.NO_PROXY), net.selector.select(URI("http://localhost:1234/v1")))
 
-        // 改了设置马上按新的走
+        // A changed setting takes effect immediately
         setting = "http://10.0.0.2:8080"
         assertEquals(Proxy.Type.HTTP, net.selector.select(URI("https://api.example.com/v1")).single().type())
         setting = ""
         assertEquals(listOf(Proxy.NO_PROXY), net.selector.select(URI("https://api.example.com/v1")))
-        // https 代理 Mika 自己的连接用不上:直连
+        // An https proxy can't be used for Mika's own connections: direct
         setting = "https://proxy.example.com:443"
         assertEquals(listOf(Proxy.NO_PROXY), net.selector.select(URI("https://api.example.com/v1")))
     }
@@ -119,7 +120,7 @@ class NetProxyTest {
     }
 
     @Test fun lanHostsBypassTheProxy() = runTest {
-        // 代理指向连不上的端口;本机的服务照样连得上
+        // The proxy points to an unreachable port; local services still connect
         val net = NetProxy { "http://alice:pw@127.0.0.1:${closedPort()}" }
         server.enqueue(MockResponse().setBody("ok"))
         val raw = HttpSupport.execute(net.client(), Request.Builder().url(server.url("/v1/models")).build())
@@ -140,7 +141,7 @@ class NetProxyTest {
             assertFalse("账号密码不对不重试", RetryPolicy.transient(e))
             assertEquals("proxy_auth", RetryPolicy.label(e))
         }
-        // 带过一次账号密码还被拒就不再试
+        // Once rejected even with credentials, no more attempts
         assertEquals(2, server.requestCount)
     }
 
@@ -154,7 +155,7 @@ class NetProxyTest {
             assertEquals(ProxyFailure.Unreachable, e.failure)
             assertTrue(RetryPolicy.transient(e))
         }
-        // 没走代理的连接失败照旧是网络错误
+        // Connection failures not through the proxy remain network errors
         try {
             HttpSupport.execute(OkHttpClient(), Request.Builder().url("http://127.0.0.1:$port/v1").build())
             fail("expected a network error")

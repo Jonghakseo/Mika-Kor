@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.chat.ConversationStore
@@ -13,8 +14,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * 定时任务运行期间对话被删、随后中断恢复补写「结果不明」:补写带上运行创建时的对话代次,
- * 已删的对话不复活;同代次(没删过)的对话照常写入。
+ * The conversation is deleted while a scheduled task runs, then interruption recovery writes an "uncertain result" turn afterwards: the write carries the conversation epoch from when the run was created,
+ * so the deleted conversation doesn't come back to life; a conversation of the same epoch (never deleted) is written as usual.
  */
 class TriggerRuntimeTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -35,8 +36,8 @@ class TriggerRuntimeTest {
         val epoch = beforeRestart.epoch(thread)
         beforeRestart.delete(thread)
 
-        // 进程重启后恢复:新开的一份 ConversationStore,进程内没有 deleted 墓碑,只剩盘上的代次;
-        // 运行在删除前创建,账本里记的是删前的代次,这次补写作废
+        // Recovery after a process restart: a freshly opened ConversationStore with no in-process deleted tombstone, only the epoch on disk;
+        // the run was created before the deletion, so the ledger holds the pre-deletion epoch, and this late write is discarded
         val restarted = ConversationStore(dir)
         writeUncertainTurn(listOf(storedRun(thread, epoch)), restarted, thread, "看天气", message, key)
 
@@ -45,7 +46,7 @@ class TriggerRuntimeTest {
         assertTrue(restarted.list().isEmpty())
         assertEquals(epoch + 1, restarted.epoch(thread))
 
-        // 对照:没删过、代次一致时照常写入
+        // Control case: never deleted, same epoch, written as usual
         val liveThread = "thread-live"
         beforeRestart.append(liveThread, Turn("看天气", "晴", "succeeded"))
         val liveEpoch = beforeRestart.epoch(liveThread)

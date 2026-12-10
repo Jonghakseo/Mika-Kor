@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import com.wangzan101.mika.core.agent.RetryPolicy
@@ -187,7 +188,7 @@ class ResponsesModelTest {
         assertEquals(503, e.status)
     }
 
-    /** 用账号登录(如 xAI)时 403 是订阅档位不够:说清楚、不当成 Key 不对;不用账号登录的 403 照旧。 */
+    /** When signed in with an account (e.g. xAI), 403 means the subscription tier isn't enough: say so, not treated as a wrong key; a 403 without account sign-in is as before. */
     @Test fun accountLogin403MeansThePlanCannotUseThisApi() = runTest {
         server.enqueue(MockResponse().setResponseCode(403).setBody("""{"error":{"code":"permission_denied","message":"tier"}}"""))
         val account = ResponsesModel(server.url("/v1").toString().trimEnd('/'), BearerToken.fixed("k"), "grok-4", caps, OkHttpClient(), accountLogin = "xAI")
@@ -199,7 +200,7 @@ class ResponsesModelTest {
         expect<ModelError.Auth> { model().complete("s", user, emptyList()) }
     }
 
-    /** 找不到模型时带上服务端的原话:按错误代码认出的、只看状态码 404 的都带。 */
+    /** Model not found carries the server's wording: both when recognized by error code and when based only on status 404. */
     @Test fun modelNotFoundCarriesTheServerMessage() = runTest {
         server.enqueue(MockResponse().setResponseCode(404).setBody("""{"error":{"code":"model_not_found","message":"The model `x` does not exist\n"}}"""))
         assertEquals("The model `x` does not exist", expect<ModelError.ModelNotFound> { model().complete("s", user, emptyList()) }.detail)
@@ -207,7 +208,7 @@ class ResponsesModelTest {
         assertEquals("none of group/rpa's models is ready", expect<ModelError.ModelNotFound> { model().complete("s", user, emptyList()) }.detail)
     }
 
-    /** 超出上下文的 400 和 OpenAI 兼容接口同一条规则:本机跑的服务也开这个接口,原话说的是上下文的大小。 */
+    /** A context-exceeded 400 follows the same rule as the OpenAI-compatible API: locally run services serve this API too, and their wording talks about context size. */
     @Test fun contextTooLongIsRecognizedLikeTheCompatibleApi() = runTest {
         server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":{"code":400,"message":"request (25123 tokens) exceeds the available context size (16384 tokens), try increasing it","type":"exceed_context_size_error","n_prompt_tokens":25123,"n_ctx":16384}}"""))
         expect<ModelError.ContextTooLong> { model().complete("s", user, emptyList()) }
@@ -225,7 +226,7 @@ class ResponsesModelTest {
         server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":{"code":"subscription_sharing_unsupported_capability","param":"tools[0]"}}"""))
         val bad = expect<ModelError.BadResponse> { model(plan = true).complete("s", user, emptyList()) }
         assertTrue(bad.message!!.contains("tools[0]"))
-        // 不用套餐额度的 429 照常是限流(会重试)
+        // A 429 not about plan quota is still a rate limit as usual (retried)
         server.enqueue(MockResponse().setResponseCode(429).setHeader("retry-after", "2").setBody("{}"))
         assertEquals(2000L, expect<ModelError.RateLimited> { model().complete("s", user, emptyList()) }.retryAfterMs)
         assertEquals(4, server.requestCount)
@@ -244,7 +245,7 @@ class ResponsesModelTest {
         assertEquals(listOf(false, true), asked)
         assertEquals("Bearer old", server.takeRequest().getHeader("Authorization"))
         assertEquals("Bearer new", server.takeRequest().getHeader("Authorization"))
-        // 固定 Key 被拒不重试
+        // A rejected fixed key isn't retried
         server.enqueue(MockResponse().setResponseCode(401).setBody("{}"))
         expect<ModelError.Auth> { model().complete("s", user, emptyList()) }
         assertEquals(3, server.requestCount)
@@ -277,7 +278,7 @@ class ResponsesModelTest {
         throw AssertionError()
     }
 
-    // 插话打断后:半截回复是一条 assistant message(output_text),前面没有 reasoning 项;插话和运行时状态是后面的 user message
+    // After a steer interrupts: the partial reply is an assistant message (output_text) with no reasoning item before it; the steer and runtime state are the following user messages
     @Test fun interruptedReplyIsAnAssistantMessageWithoutReasoningBeforeTheSteer() = runTest {
         server.enqueue(stream(completed()))
         model().complete("s", InterruptedHistory.messages, emptyList())

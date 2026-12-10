@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import android.content.Context
@@ -25,7 +26,7 @@ class VoiceSettingsTest {
         settings.setChoice(choice)
 
         settings.reconcileTtsChoice(store)
-        // 旧标记不再写入;选择原样保留,只记下已迁移
+        // The old flag is no longer written; the choice is kept as is, only recording that it was migrated
         assertTrue(store.provider(p.id)!!.ttsModels.isEmpty())
         assertEquals(choice, settings.state.value.choice)
         assertTrue(prefs.getBoolean("voice_tts_role_migrated", false))

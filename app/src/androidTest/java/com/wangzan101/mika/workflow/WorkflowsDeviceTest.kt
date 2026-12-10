@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.workflow
 
 import android.graphics.Bitmap
@@ -148,7 +149,7 @@ class WorkflowsDeviceTest {
         compose.onNodeWithTag("workflow-delete-template").performScrollTo().performClick()
         compose.onNodeWithTag("workflow-delete-confirm").performClick()
         compose.waitUntil(5_000) { store.data.value.templates.isEmpty() }
-        // 删掉的是正在看的这条:回到列表后不该还停在它的详情页上
+        // The deleted one is the one being viewed: after going back to the list it should not still be on its detail page
         compose.onNodeWithTag("workflow-empty").assertIsDisplayed()
     }
 }

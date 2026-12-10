@@ -57,7 +57,7 @@ class ReasoningSettingsTest {
         assertEquals("low", setups.last().reasoningEffort)
         s.modelFor(ModelRole.Main)
         assertEquals("high", setups.last().reasoningEffort)
-        // 当前主模型不支持的档位不发出去
+        // Levels the current main model doesn't support are not sent
         s.modelFor(ModelRole.Main, mainEffort = "max")
         assertNull(setups.last().reasoningEffort)
         assertEquals("high", s.roles.value.reasoningEffort(ModelRole.Main))
@@ -117,12 +117,12 @@ class ReasoningSettingsTest {
         assertEquals(emptyList<String>(), ReasoningOptions.of(direct, ListedModel("m", reasoning = false))!!.levels)
         val xai = ProviderConfig("x", ProviderConfig.Kind.Xai, "https://example.test", "m", caps)
         assertFalse(ReasoningOptions.of(xai, null)!!.fromProvider)
-        // 订阅登录不跟列表里写的别的协议走,档位也按它实际走的 Responses 给(和建模型同一个判断)
+        // Subscription sign-in doesn't follow other protocols written in the list, and the levels also follow the Responses it actually uses (same check as model building)
         val viaMessages = ListedModel("m", endpoint = ModelEndpoint(ModelProtocol.Messages, "https://example.test"))
         assertFalse(ReasoningOptions.of(xai, viaMessages)!!.fromProvider)
         assertEquals(ProviderConfig.Kind.Xai, ProviderStore.adapterFor(xai, viaMessages.endpoint).first)
-        // 列表还没加载、或只说了能思考没给档位:OpenAI 兼容接口给通用档位并标来源不是服务商,
-        // Anthropic / Gemini 仍不猜(各模型写法不一样,猜错了每次都被拒)
+        // List not loaded yet, or it only says the model can think without giving levels: OpenAI-compatible APIs get the generic levels, marked as not from the provider;
+        // Anthropic / Gemini still don't guess (each model is written differently, and a wrong guess is rejected every time)
         val thinking = ListedModel("m", reasoning = true)
         val generic = listOf("none", "minimal", "low", "medium", "high", "xhigh", "max")
         for (kind in listOf(ProviderConfig.Kind.Anthropic, ProviderConfig.Kind.Gemini)) {
@@ -148,16 +148,16 @@ class ReasoningSettingsTest {
         val options = ReasoningOptions.of(s.configFor(ModelRole.Main)!!, p.models!!.first())!!
         assertEquals(listOf("none", "minimal", "low", "medium", "high", "xhigh", "max"), options.levels)
         assertFalse(options.fromProvider)
-        // 档位进得了 setReasoningEffort 的校验,也到得了请求
+        // The level passes setReasoningEffort validation and also reaches the request
         assertTrue(s.setReasoningEffort(ModelRole.Main, "none"))
         s.modelFor(ModelRole.Main)
         assertEquals("none", setups.last().reasoningEffort)
-        // 列表写明档位的以列表为准
+        // Where the list declares levels, the list wins
         val declared = ProviderConfig("c2", ProviderConfig.Kind.OpenAiCompat, "https://agg.example/v1", "m2", caps)
         val listed = ReasoningOptions.of(declared, ListedModel("m2", reasoningEfforts = listOf("low")))!!
         assertEquals(listOf("low"), listed.levels)
         assertTrue(listed.fromProvider)
-        // 对不上预设的地址(第三方网关):给通用档位,入口不再整行消失
+        // An address matching no preset (third-party gateway): generic levels are given, so the entry no longer disappears as a whole row
         val custom = ProviderConfig("c3", ProviderConfig.Kind.OpenAiCompat, "https://custom.example/v1", "m3", caps)
         assertFalse(ReasoningOptions.of(custom, ListedModel("m3"))!!.fromProvider)
         // 프리셋에서 뺀 서비스의 주소도 이제 사용자 지정 주소와 같이 다뤄진다
@@ -178,13 +178,13 @@ class ReasoningSettingsTest {
         }
     }
 
-    // Anthropic 列表写明的档位照给;只接受按预算思考的模型能思考但没有可选档位,也不接受档位
+    // Levels the Anthropic list declares are given as is; a model that only accepts budget-based thinking can think but has no selectable levels, and accepts no level either
     @Test fun anthropicOffersExactlyTheCatalogLevels() {
         val cfg = ProviderConfig("c", ProviderConfig.Kind.Anthropic, "https://api.anthropic.example", "m", caps)
         val adaptive = ListedModel("m", reasoning = true, reasoningEfforts = listOf("low", "medium", "high"),
             thinkingTypes = listOf("adaptive", "enabled"))
         assertEquals(listOf("low", "medium", "high"), ReasoningOptions.of(cfg, adaptive)!!.levels)
-        // 不接受 disabled 的,列表就没有 none
+        // If it doesn't accept disabled, the list has no none
         assertFalse("none" in ReasoningOptions.of(cfg, adaptive)!!.levels)
         val budgetOnly = ListedModel("m", reasoning = true, reasoningEfforts = emptyList(), thinkingTypes = listOf("enabled", "disabled"))
         assertEquals(emptyList<String>(), ReasoningOptions.of(cfg, budgetOnly)!!.levels)
@@ -196,7 +196,7 @@ class ReasoningSettingsTest {
         assertFalse(s.setReasoningEffort(ModelRole.Main, "none"))
     }
 
-    // 列表写明的思考方式随列表存下,建模型时交给适配器;旧版本存的列表没有这一项,不给档位、不出错
+    // Thinking types declared in the list are stored with it and handed to the adapter when building the model; lists saved by old versions don't have this entry: no levels, no error
     @Test fun thinkingTypesSurviveReloadAndOldListsGetNoOptions() {
         val s = store()
         val listed = ListedModel("m", reasoning = true, reasoningEfforts = listOf("none", "high"), thinkingTypes = listOf("adaptive", "disabled"))
@@ -209,7 +209,7 @@ class ReasoningSettingsTest {
         assertEquals(listOf("adaptive", "disabled"), setups.last().thinkingTypes)
         assertEquals("high", setups.last().reasoningEffort)
 
-        // 去掉新字段,模拟旧版本存下的列表
+        // Remove the new field to simulate a list saved by an old version
         val file = tmp.root.resolve("providers.json")
         file.writeText(file.readText().replace(Regex(""","reasoningEfforts":\[[^]]*]"""), "")
             .replace(Regex(""","thinkingTypes":\[[^]]*]"""), ""))
@@ -244,7 +244,7 @@ class ReasoningSettingsTest {
         assertEquals(listOf("low", "max"), ReasoningOptions.of(s.configFor(ModelRole.Main)!!, listed)!!.levels)
         assertFalse(s.setReasoningEffort(ModelRole.Main, "ultra"))
         assertTrue(s.setReasoningEffort(ModelRole.Main, "low"))
-        // 模拟旧版本已经落盘的 ultra:读入时清掉,不能继续发出去让每次调用都 HTTP 400。
+        // Simulate an ultra already persisted by an old version: cleared when read, so it isn't sent on and every call doesn't get HTTP 400.
         val file = tmp.root.resolve("providers.json")
         file.writeText(file.readText().replace("\"reasoningEffort\":\"low\"", "\"reasoningEffort\":\"ultra\""))
         val reloaded = store()

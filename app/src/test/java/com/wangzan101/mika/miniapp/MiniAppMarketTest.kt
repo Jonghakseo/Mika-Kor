@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import okhttp3.mockwebserver.MockResponse
@@ -10,7 +11,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.security.MessageDigest
 
-/** 小应用目录（设计稿 §12.3）：照技能市场，一个公开仓库里的 miniapps/index.json 和各个包；哈希不对的包不收。 */
+/** Mini app directory (design doc §12.3): like the skill market, miniapps/index.json and the packages in one public repository; packages with the wrong hash are rejected. */
 class MiniAppMarketTest {
     private val server = MockWebServer().apply { start() }
     private val market = MiniAppMarket(base = server.url("/"))
@@ -42,10 +43,10 @@ class MiniAppMarketTest {
     @Test fun hashMismatchIsRejected() {
         reply(index(entry()))
         val app = market.list("a/b").single()
-        // 内容被换过：大小一样、哈希不对
+        // The content was swapped: same size, wrong hash
         reply(pkg.copyOf().also { it[it.size - 1] = 'X'.code.toByte() })
         assertThrows(IllegalArgumentException::class.java) { market.download("a/b", app) }
-        // 比登记的大
+        // Larger than registered
         reply(pkg + pkg)
         assertThrows(IllegalArgumentException::class.java) { market.download("a/b", app) }
     }
@@ -70,7 +71,7 @@ class MiniAppMarketTest {
             reply(bad)
             assertThrows(bad, IllegalArgumentException::class.java) { market.list("a/b") }
         }
-        // 登记里写的名字不合规时连请求都不发
+        // When the name in the registry is invalid, no request is even sent
         assertThrows(IllegalArgumentException::class.java) { market.download("a/b", MarketApp("../x", "t", "d", 1, sha)) }
     }
 }

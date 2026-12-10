@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.mcp.ui
 
 import androidx.activity.ComponentActivity
@@ -18,7 +19,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
-/** MCP 服务器页的返回:页内逐级回上一层,到了服务列表才离开这一页(以前系统返回键直接退出整页)。 */
+/** Back on the MCP servers page: goes up one level at a time within the page and leaves the page only from the server list (previously the system Back key exited the whole page). */
 @RunWith(AndroidJUnit4::class)
 class McpServersBackTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.assembly.toolDispatcher
@@ -20,7 +21,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 项目 3 的链行为:主模型失败自动换备援、换过去就留在备援、不该换的原样失败。 */
+/** Chain behaviour of item 3: when the main model fails, switch to the fallback automatically; once switched, stay on the fallback; errors that shouldn't switch fail unchanged. */
 class ModelCallerChainTest {
     private class Scripted(override val name: String, var fail: ModelError?) : ChatModel {
         override val capabilities = Capabilities(toolCalls = true, vision = true, contextTokens = 32_000, reasoning = false)
@@ -46,7 +47,7 @@ class ModelCallerChainTest {
         assertSame(backup, caller.lastMainUsed)
         assertEquals(1, main.calls)
         assertEquals(1, backup.calls)
-        // 切过去之后下一步直接问备援,不再先撞一次坏掉的主模型
+        // After switching, the next step asks the fallback directly, without hitting the broken main model first
         caller.ask(history, emptyList(), step = 2)
         assertEquals(1, main.calls)
         assertEquals(2, backup.calls)
@@ -94,7 +95,7 @@ class ModelCallerChainTest {
     }
 
     @Test fun rateLimitWithoutFallbackRetriesUpToThePolicyLimit() = runTest {
-        // 单模型、没有备援:限流照策略的次数重试(1 次请求 + 3 次重试),用完原样交出。
+        // Single model, no fallback: rate limits are retried as many times as the policy says (1 request + 3 retries), then delivered unchanged once used up.
         RateLimitGovernor.reset()
         val err = ModelError.RateLimited(1L)
         val main = Scripted("main-rate-limit-single", err)
@@ -108,7 +109,7 @@ class ModelCallerChainTest {
         assertEquals(4, main.calls)
     }
 
-    /** 任务主循环和前台同一条规则:主模型在别处撞了限流还在冷却,新任务先问备援、不干等;备援答不出再回头等主模型。 */
+    /** Same rule for the task main loop and the front desk: if the main model hit a rate limit elsewhere and is still cooling down, a new task asks the fallback first instead of waiting idle; if the fallback can't answer, go back and wait for the main model. */
     @Test fun coolingPrimaryIsSkippedForBackupThenRevisited() = runTest {
         RateLimitGovernor.reset { testScheduler.currentTime }
         try {
@@ -121,7 +122,7 @@ class ModelCallerChainTest {
             assertEquals(0, main.calls)
             assertSame(backup, caller.lastMainUsed)
 
-            // 备援答不出:回头等主模型冷却完再问它
+            // The fallback can't answer: go back, wait for the main model's cooldown to end, then ask it
             caller.reset("")
             backup.fail = ModelError.QuotaExceeded()
             caller.ask(history, emptyList(), step = 1)
@@ -135,7 +136,7 @@ class ModelCallerChainTest {
     }
 
     @Test fun chainExhaustionSurfacesPrimaryError() = runTest {
-        // 整条链都失败:主消息是主模型最初的错误,备援的错误进记录(MK-1 第 2 批;第 1 批是直接交出主错误)。
+        // The whole chain fails: the main message is the main model's original error, the fallback's errors go into the record (MK-1 batch 2; batch 1 delivered the main error directly).
         val mainErr = ModelError.Server(500)
         val main = Scripted("main", mainErr)
         val backup = Scripted("backup", ModelError.Server(503))
@@ -149,7 +150,7 @@ class ModelCallerChainTest {
     }
 
     @Test fun mixedFailureSurfacesPrimaryWithTrail() = runTest {
-        // 主模型是可切换的错、备援是不可切换的错:照样以主模型的错领头,备援的错进记录(MK-1 第 2 批)。
+        // Main model has a switchable error, the fallback a non-switchable one: the main model's error still leads, the fallback's error goes into the record (MK-1 batch 2).
         val mainErr = ModelError.RateLimited(null)
         val main = Scripted("main", mainErr)
         val backup = Scripted("backup", ModelError.BadResponse("HTTP 400 wrapped"))
@@ -163,7 +164,7 @@ class ModelCallerChainTest {
     }
 
     @Test fun laterStepFailureStillSurfacesPrimary() = runTest {
-        // 第一步切到备援并成功,第二步备援自己失败:主模型的错靠任务级记录还在,仍由它领头(MK-1 第 2 批)。
+        // Step 1 switches to the fallback and succeeds, in step 2 the fallback itself fails: the main model's error is still kept by the task-level record and still leads (MK-1 batch 2).
         val mainErr = ModelError.QuotaExceeded()
         val main = Scripted("main", mainErr)
         val backup = Scripted("backup", null)
@@ -178,7 +179,7 @@ class ModelCallerChainTest {
     }
 
     @Test fun singleModelFailureIsNotWrapped() = runTest {
-        // 没有备援、只试过一个模型:原样交出,不包 ChainFailed。
+        // No fallback, only one model tried: delivered unchanged, not wrapped in ChainFailed.
         val err = ModelError.BadResponse("HTTP 400 wrapped")
         val main = Scripted("main", err)
         val caller = caller(main, emptyList())
@@ -209,7 +210,7 @@ class ModelCallerChainTest {
     }
 
     @Test fun fallbackBudgetErrorPropagatesAsItself() = runTest {
-        // 备援报的是任务级预算:说的是整个任务,照它自己交出,不被主模型的错盖掉。
+        // The fallback reports the task-level budget: it is about the whole task, so it is delivered as itself and not masked by the main model's error.
         val budgetErr = ModelError.TaskBudgetExceeded(100, 100)
         val main = Scripted("main", ModelError.QuotaExceeded())
         val backup = Scripted("backup", budgetErr)
@@ -220,7 +221,7 @@ class ModelCallerChainTest {
     }
 
     @Test fun server4xxSwitchesWithoutSameModelRetry() = runTest {
-        // 4xx 是这份请求本身被拒:同一家重试也没用,直接换下一家(MK-1 A-D1 第一点)。
+        // 4xx means this request itself was rejected: retrying with the same provider doesn't help, switch straight to the next one (MK-1 A-D1, first point).
         val main = Scripted("main", ModelError.Server(400))
         val backup = Scripted("backup", null)
         val caller = ModelCaller(main, toolDispatcher(FakeScreen()), null, SpeedFlags.OFF,
@@ -232,7 +233,7 @@ class ModelCallerChainTest {
     }
 
     @Test fun server5xxRetriesSameModelFirst() = runTest {
-        // 5xx 是一时的故障:先在同一家把重试用完,才换备援。
+        // 5xx is a transient fault: use up the retries on the same provider first, then switch to the fallback.
         val main = Scripted("main", ModelError.Server(500))
         val backup = Scripted("backup", null)
         val caller = ModelCaller(main, toolDispatcher(FakeScreen()), null, SpeedFlags.OFF,
@@ -276,7 +277,7 @@ class ModelCallerChainTest {
         assertSame(main, caller.lastMainUsed)
     }
 
-    /** 先给一条带私有字段的回复、之后按 [thenFail] 失败的假模型;顺手记下最后一次收到的历史。 */
+    /** Fake model that first gives a reply with private fields, then fails with [thenFail]; along the way it records the last history it received. */
     private class Recorder(override val name: String, val first: ModelReply?, val thenFail: ModelError?) : ChatModel {
         override val capabilities = Capabilities(toolCalls = true, vision = true, contextTokens = 32_000, reasoning = false)
         var calls = 0
@@ -325,8 +326,8 @@ class ModelCallerChainTest {
     }
 
     @Test fun firstFailoverStripsUnrecordedReplies() = runTest {
-        // 任务第一次调用就 fallover:history 里有一条未记录来源的 assistant 回复(视同主模型给的),
-        // 发给备援时必须剥除私有字段,不能因为 replyOrigin 为空就整份原样直送(审查 T-1112-b649d2 第 3 轮 D1)。
+        // Fails over on the task's very first call: history has an assistant reply with no recorded origin (treated as from the main model),
+        // whose private fields must be stripped when sent to the fallback; it must not be sent whole and unchanged just because replyOrigin is empty (review T-1112-b649d2 round 3 D1).
         val main = Recorder("main", null, ModelError.QuotaExceeded())
         val backup = Recorder("backup", null, null)
         val caller = caller(main, listOf(backup))
@@ -340,8 +341,8 @@ class ModelCallerChainTest {
     }
 
     @Test fun lightViewStripsUnrecordedReplies() = runTest {
-        // 一条来源未被记录的 assistant 回复(任务刚开始、replyOrigin 还是空的)发给轻量模型时,
-        // 仍须剥除私有字段,不能因为 map 为空就原样直送(审查 T-1112-b649d2 第 2 轮 D1)。
+        // An assistant reply with no recorded origin (the task just started, replyOrigin is still empty), when sent to the light model,
+        // must still have its private fields stripped; it must not be sent unchanged just because the map is empty (review T-1112-b649d2 round 2 D1).
         val main = Recorder("main", null, null)
         val light = Recorder("light", null, null)
         val caller = ModelCaller(main, toolDispatcher(FakeScreen()), ModelRouter(main, light),

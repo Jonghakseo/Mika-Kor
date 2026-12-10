@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice
 
 import java.nio.ByteBuffer
@@ -73,7 +74,7 @@ class WavTest {
         val junk = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN)
             .put("JUNK".toByteArray(Charsets.US_ASCII)).putInt(-8).array()
         val bad = wav.copyOfRange(0, 36) + junk + wav.copyOfRange(36, wav.size)
-        Wav.decode(bad)    // 不抛异常就行:找不到 data 块时按 44 字节头之后处理
+        Wav.decode(bad)    // Not throwing is enough: when no data chunk is found, treat what follows the 44-byte header as data
         assertArrayEquals(ShortArray(0), Wav.decode(ByteArray(10)))
     }
 }

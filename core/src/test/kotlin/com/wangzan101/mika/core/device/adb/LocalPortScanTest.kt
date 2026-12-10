@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.device.adb
 
 import kotlinx.coroutines.runBlocking
@@ -21,7 +22,7 @@ class LocalPortScanTest {
         }
     }
 
-    /** 每次扫描、核对都让假时钟往前走:用完预算就停,不扫下一个地址、不核对剩下的端口。 */
+    /** Every scan and check moves the fake clock forward: stop once the budget is used up, without scanning the next address or checking the remaining ports. */
     private class SlowScanner(val clock: LongArray, val sweepMs: Long, val probeMs: Long, val open: List<Int>) : LocalPortScanner {
         val swept = mutableListOf<String>()
         val probed = mutableListOf<Int>()
@@ -48,7 +49,7 @@ class LocalPortScanTest {
         val scan = LocalPortScan(scanner, { listOf("127.0.0.1", "192.0.2.10") }, range = { 40000..40005 }, budgetMs = 10_000, now = { clock[0] })
         val r = scan.scan(emptySet())
         assertEquals(listOf("127.0.0.1"), scanner.swept)
-        // 6 s 扫描 + 3 次 1.5 s 核对就到 10.5 s,剩下的不再核对
+        // 6 s scan + 3 checks of 1.5 s reaches 10.5 s; the rest are not checked
         assertEquals(listOf(40001, 40002, 40003), scanner.probed)
         assertEquals(ScanResult(emptyList(), open = 5, adb = 0), r)
         assertTrue(clock[0] <= 10_500)
@@ -70,20 +71,20 @@ class LocalPortScanTest {
         val scanner = SlowScanner(clock, sweepMs = 1, probeMs = 1, open = listOf(40001, 40002, 40003))
         val scan = LocalPortScan(scanner, { listOf("127.0.0.1") }, range = { 32768..60999 }, ownPorts = { setOf(40002) }, now = { clock[0] })
         scan.scan(setOf(40001))
-        // 分段扫,各段首尾相接、不重不漏,正好盖住给定的范围
+        // Scanned in batches; the batches join end to end, with no overlap or gap, and cover exactly the given range
         assertEquals((32768..60999).toList(), scanner.ranges.flatMap { it.toList() })
         assertTrue(scanner.ranges.all { it.count() <= LocalPortScan.PORT_BATCH_SIZE })
         assertEquals(setOf(40001, 40002), scanner.skip)
         assertEquals(listOf(40003), scanner.probed)
     }
 
-    /** 扫得慢时一口气扫完整段会把预算花光:早就开着的 adbd 要在扫完它那一段后马上核对,不等后面的段。 */
+    /** When scanning is slow, scanning the whole range in one go would use up the budget: an adbd that was open early must be checked right after its batch is scanned, without waiting for later batches. */
     @Test
     fun anEarlyAdbdIsVerifiedBeforeTheWholeRangeUsesTheBudget() = runTest {
         var now = 0L
         val verified = mutableListOf<Int>()
         val scanner = object : LocalPortScanner {
-            // 每扫一个端口花 1 ms,预算用完就停
+            // Each port scanned costs 1 ms; stop when the budget is used up
             override suspend fun openPorts(host: String, ports: IntRange, skip: Set<Int>, budgetMs: Long): List<Int> {
                 val scanned = minOf(ports.count().toLong(), budgetMs).toInt()
                 now += scanned
@@ -102,7 +103,7 @@ class LocalPortScanTest {
         assertTrue(now <= 10_000)
     }
 
-    /** 一段里核对出 adbd 就停:不扫后面的段,也不扫下一个地址。 */
+    /** Stop as soon as adbd is verified in a batch: no later batches, and no next address either. */
     @Test
     fun scanningStopsAfterTheBatchThatFindsAdbd() = runTest {
         val swept = mutableListOf<IntRange>()
@@ -119,7 +120,7 @@ class LocalPortScanTest {
         assertEquals(ScanResult(listOf(AdbEndpoint("127.0.0.1", 40500)), open = 1, adb = 1), r)
     }
 
-    /** 端口一直扫不完也有界:预算用完就停,不再开新的一段。 */
+    /** Even a port scan that never finishes is bounded: stop when the budget is used up and start no new batch. */
     @Test
     fun batchesStopWhenTheBudgetRunsOut() = runTest {
         val clock = longArrayOf(0)
@@ -149,7 +150,7 @@ class LocalPortScanTest {
         assertFalse(45678 in OwnListeningPorts.snapshot())
     }
 
-    /** 真 socket:在一小段端口里扫出假 adbd 和一个不说 adb 的服务,只有 adbd 回 STLS。 */
+    /** Real sockets: in a small port range, find a fake adbd and a service that does not speak adb; only adbd answers STLS. */
     @Test
     fun nioScannerFindsOpenPortsAndOnlyAdbdAnswersStls() = runBlocking {
         FakeAdbd(emptyList()).use { adbd ->
@@ -157,7 +158,7 @@ class LocalPortScanTest {
                 val scanner = NioPortScanner()
                 val lo = minOf(adbd.port, other.localPort)
                 val hi = maxOf(adbd.port, other.localPort)
-                // 范围太大时只扫两个端口附近
+                // When the range is too large, scan only near the two ports
                 val ports = if (hi - lo > 2_000) listOf(lo..lo, hi..hi) else listOf(lo..hi)
                 val open = ports.flatMap { scanner.openPorts("127.0.0.1", it, emptySet(), 5_000) }
                 assertTrue(open.toString(), adbd.port in open && other.localPort in open)

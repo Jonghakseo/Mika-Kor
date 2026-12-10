@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.terminal
 
 import com.wangzan101.mika.core.cap.sandbox.SandboxShell
@@ -82,7 +83,7 @@ class TerminalSessionTest {
         assertTrue(shell.closed)
     }
 
-    /** 界面一时跟不上(主线程卡一下)时不丢块:丢掉的块会让屏上缺一段,还可能切断转义序列或半个字。 */
+    /** No chunk is dropped when the UI falls behind for a moment (the main thread stalls): a dropped chunk leaves a gap on screen and may also cut an escape sequence or half a character. */
     @Test fun aViewerThatFallsBehindStillGetsEveryChunk() = runBlocking {
         val shell = FakeShell()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -100,13 +101,13 @@ class TerminalSessionTest {
                 }
             }
             withTimeout(2_000) { subscribed.await() }
-            // 前 66 行一行一块地写:界面手里 1 块、缓冲 64 块,第 66 块要么挤掉最旧的,要么让读输出的一侧等着。
-            // 每块都是先进环形缓冲再交给界面,所以两种写法下这 66 行都等得到;后面的一次写完
+            // Write the first 66 lines one chunk per line: the UI holds 1 chunk and the buffer 64, so chunk 66 either pushes out the oldest or makes the output reader wait.
+            // Each chunk goes into the ring buffer before it is handed to the UI, so all 66 lines arrive either way; the rest is written in one go
             for (i in 1..66) {
                 val line = "line-$i\n"
                 shell.writer.write(line.toByteArray()); shell.writer.flush()
                 withTimeout(2_000) { while (!String(session.snapshot()).endsWith(line)) delay(2) }
-                // 界面先拿到第 1 块再写后面的,缓冲才是从第 2 块开始装
+                // The UI gets chunk 1 before the rest is written, so the buffer starts filling from chunk 2
                 if (i == 1) withTimeout(2_000) { holding.await() }
             }
             shell.writer.write((67..100).joinToString("") { "line-$it\n" }.toByteArray()); shell.writer.flush()
@@ -122,7 +123,7 @@ class TerminalSessionTest {
         }
     }
 
-    /** 输入没人读(沙箱那头在等界面)时,写输入也不能卡住调用方:按键行是在主线程上写的。 */
+    /** When nobody reads input (the sandbox side is waiting for the UI), writing input must not block the caller either: the key row writes on the main thread. */
     @Test fun writingDoesNotBlockTheCallerWhenInputIsNotRead() = runBlocking {
         val shell = FakeShell()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

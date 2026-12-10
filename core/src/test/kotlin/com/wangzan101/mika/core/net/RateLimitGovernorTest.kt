@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.net
 
 import kotlinx.coroutines.test.advanceTimeBy
@@ -53,7 +54,7 @@ class RateLimitGovernorTest {
         val start = currentTime
         RateLimitGovernor.awaitClear("m")
         assertEquals(5_000L, currentTime - start)
-        // 消费掉了：第二次不再等
+        // Consumed: no wait the second time
         RateLimitGovernor.awaitClear("m")
         assertEquals(5_000L, currentTime - start)
     }

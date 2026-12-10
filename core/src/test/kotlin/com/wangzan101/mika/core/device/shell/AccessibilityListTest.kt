@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.device.shell
 
 import org.junit.Assert.assertEquals
@@ -30,7 +31,7 @@ class AccessibilityListTest {
     @Test
     fun alreadyPresentIsNotDuplicated() {
         assertEquals("$other:$mika", AccessibilityList.with("$other:$mika", mika))
-        // 系统里存的是完整类名写法,也算已经有了
+        // The system stores the fully qualified class name form; that also counts as already present
         assertEquals("$mikaLong:$other", AccessibilityList.with("$mikaLong:$other", mika))
         assertTrue(AccessibilityList.contains(mikaLong, mika))
     }

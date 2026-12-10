@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voicecall
 
 import org.junit.Assert.assertEquals
@@ -6,17 +7,17 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 执行安全闸:5 条规则各有正反例,另含跨轮重放、同轮多次 offer、回声按整句判定、回声窗环形边界。 */
+/** Execution safety gate: each of the 5 rules has positive and negative cases, plus cross-turn replay, several offers in the same turn, echo judged by whole sentence, and the ring boundary of the echo window. */
 class VoiceCallRequestTest {
 
-    // 规则①:无当轮转写 → Reject
+    // Rule ①: no transcript for the current turn → Reject
     @Test
     fun offerWithoutTranscriptRejects() {
         val gate = VoiceCallRequest(RingBuffer(10))
         assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "打开微信"))
     }
 
-    // 规则⑤正例:匹配 → Accept(用户整句原文,非归一化结果)
+    // Rule ⑤ positive: match → Accept (the user's whole original sentence, not the normalized result)
     @Test
     fun matchingUtteranceAcceptsWithOriginalTranscript() {
         val gate = VoiceCallRequest(RingBuffer(10))
@@ -27,7 +28,7 @@ class VoiceCallRequestTest {
         )
     }
 
-    // 规则③正例:标点/空白/大小写归一化后互为子串即可过(CJK 标点也算)
+    // Rule ③ positive: passes if one is a substring of the other after normalizing punctuation/whitespace/case (CJK punctuation counts too)
     @Test
     fun punctuationWhitespaceAndCaseAreNormalized() {
         val gate = VoiceCallRequest(RingBuffer(10))
@@ -35,7 +36,7 @@ class VoiceCallRequestTest {
         assertEquals(VoiceCallDecision.Accept("你好,世界!"), gate.offer("c1", "你好 世界"))
     }
 
-    // 规则③正例:单向包含,不要求等长——utterance 是转写的片段也过,执行的是用户完整的原话
+    // Rule ③ positive: one-way containment, equal length not required - an utterance that is a fragment of the transcript also passes; what gets executed is the user's complete own words
     @Test
     fun partialOverlapAccepts() {
         val gate = VoiceCallRequest(RingBuffer(10))
@@ -43,7 +44,7 @@ class VoiceCallRequestTest {
         assertEquals(VoiceCallDecision.Accept("帮我打开微信好吗"), gate.offer("c1", "打开微信"))
     }
 
-    // 规则⑤:模型只摘片段也改不了用户的意思——否定词不会被摘掉,交给后台的永远是整句
+    // Rule ⑤: the model picking only a fragment can't change what the user meant - a negation can't be cut off; what is handed to the background is always the whole sentence
     @Test
     fun aFragmentCannotDropANegation() {
         val gate = VoiceCallRequest(RingBuffer(10))
@@ -53,7 +54,7 @@ class VoiceCallRequestTest {
         assertNull(gate.said("帮我给他转账"))
     }
 
-    // 规则③反例:utterance 比当轮转写还长——模型往里添了用户没说的话 → Reject 且不消费转写
+    // Rule ③ negative: utterance longer than the current turn's transcript - the model added words the user didn't say → Reject, and the transcript is not consumed
     @Test
     fun utteranceLongerThanTranscriptRejectsAndKeepsTranscript() {
         val gate = VoiceCallRequest(RingBuffer(10))
@@ -62,7 +63,7 @@ class VoiceCallRequestTest {
         assertEquals(VoiceCallDecision.Accept("打开微信"), gate.offer("c2", "打开微信"))
     }
 
-    // 规则③反例:不匹配 → Reject 且不消费转写,后续匹配的 offer 仍可用这条转写
+    // Rule ③ negative: no match → Reject and the transcript is not consumed; a later matching offer can still use this transcript
     @Test
     fun mismatchedUtteranceRejectsAndKeepsTranscript() {
         val gate = VoiceCallRequest(RingBuffer(10))
@@ -71,18 +72,18 @@ class VoiceCallRequestTest {
         assertEquals(VoiceCallDecision.Accept("打开微信"), gate.offer("c2", "打开微信"))
     }
 
-    // 规则②:offer 过的 callId 即作废——即使上次被拒、这次转写匹配,重放仍 Reject
+    // Rule ②: a callId that has been offered is void - even if it was rejected last time and the transcript matches this time, a replay is still Reject
     @Test
     fun seenCallIdRejectsEvenWithMatchingTranscript() {
         val gate = VoiceCallRequest(RingBuffer(10))
         gate.onUserTranscript("打开微信")
         assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "打开支付宝"))
         assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "打开微信"))
-        // 被拒的重放不消费转写,新 callId 仍可正常通过
+        // A rejected replay does not consume the transcript; a new callId can still pass normally
         assertEquals(VoiceCallDecision.Accept("打开微信"), gate.offer("c2", "打开微信"))
     }
 
-    // 规则②跨轮:上一轮回合已接受的 callId,新一轮转写登记后重放仍 Reject
+    // Rule ② across turns: a callId accepted in the previous turn is still Reject when replayed after the new turn's transcript is registered
     @Test
     fun replayedCallIdAcrossTurnsRejects() {
         val gate = VoiceCallRequest(RingBuffer(10))
@@ -93,20 +94,20 @@ class VoiceCallRequestTest {
         assertEquals(VoiceCallDecision.Accept("打开支付宝"), gate.offer("c2", "打开支付宝"))
     }
 
-    // 规则⑤:一句话可以办几件事——同轮转写不随放行消费,各次调用各带自己那段原话
+    // Rule ⑤: one sentence can get several things done - the same turn's transcript is not consumed on acceptance, and each call carries its own part of the user's words
     @Test
     fun oneUtteranceAuthorizesSeveralCalls() {
         val gate = VoiceCallRequest(RingBuffer(10))
         gate.onUserTranscript("帮我订晚饭,再叫个车")
-        // 各件都带整句(用户原话),哪件办哪部分由前台的标题、备注说明
+        // Each one carries the whole sentence (the user's own words); which part each one handles is explained by the front desk's title and note
         assertEquals(VoiceCallDecision.Accept("帮我订晚饭,再叫个车"), gate.offer("c1", "帮我订晚饭"))
         assertEquals(VoiceCallDecision.Accept("帮我订晚饭,再叫个车"), gate.offer("c2", "再叫个车"))
         assertEquals("帮我订晚饭,再叫个车", gate.said("帮我订晚饭,再叫个车"))
-        // 用户没说过的话,同轮里照样拒
+        // Words the user never said are still rejected within the same turn
         assertEquals(VoiceCallDecision.Reject, gate.offer("c3", "顺便转账"))
     }
 
-    // 规则⑤:下一轮用户开口,上一轮转写作废
+    // Rule ⑤: when the user speaks in the next turn, the previous turn's transcript is void
     @Test
     fun nextUserTurnExpiresTheTranscript() {
         val gate = VoiceCallRequest(RingBuffer(10))
@@ -116,7 +117,7 @@ class VoiceCallRequestTest {
         assertEquals(VoiceCallDecision.Reject, gate.offer("c2", "打开微信"))
     }
 
-    // onUserTranscript 每轮覆盖,只留最新:旧转写不能再用来通过校验
+    // onUserTranscript overwrites each turn, keeping only the latest: an old transcript can no longer be used to pass the check
     @Test
     fun newerTranscriptOverwritesOlder() {
         val gate = VoiceCallRequest(RingBuffer(10))
@@ -126,18 +127,18 @@ class VoiceCallRequestTest {
         assertEquals(VoiceCallDecision.Accept("打开微信"), gate.offer("c2", "打开微信"))
     }
 
-    // 规则④反例:utterance 是回声窗内助手内容的子串 → Reject(标点差异归一化后仍算回声)
+    // Rule ④ negative: utterance is a substring of assistant content within the echo window → Reject (still counts as echo after punctuation differences are normalized)
     @Test
     fun utteranceInsideEchoWindowRejects() {
         val window = RingBuffer<String>(20)
         val gate = VoiceCallRequest(window)
         window.append("好的,马上帮你打开微信")
-        // 助手播音被服务端 VAD 当成用户转写回流,模型原样调 mika_request
+        // The assistant's playback is taken by the server VAD as a user transcript and flows back, and the model calls mika_request with it verbatim
         gate.onUserTranscript("马上帮你打开微信")
         assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "马上帮你打开微信"))
     }
 
-    // 规则④正例:回声只盖住这句的一小部分 → 不算回声(用户自己接着说了别的)
+    // Rule ④ positive: the echo covers only a small part of this sentence → not echo (the user went on to say something else)
     @Test
     fun echoCoveringOnlyPartOfTheTurnDoesNotBlock() {
         val window = RingBuffer<String>(10)
@@ -147,7 +148,7 @@ class VoiceCallRequestTest {
         assertEquals(VoiceCallDecision.Accept("你好世界"), gate.offer("c1", "你好世界"))
     }
 
-    // 规则④正例:刚念过的问题里有选项,用户挑一个回答 → 不算回声
+    // Rule ④ positive: the question just read out contains options and the user answers by picking one → not echo
     @Test
     fun answeringWithAnOptionFromTheSpokenQuestionPasses() {
         val window = RingBuffer<String>(ECHO_WINDOW_CAPACITY_CHARS)
@@ -159,7 +160,7 @@ class VoiceCallRequestTest {
         assertEquals(VoiceCallDecision.Accept("七点"), gate.offer("c2", "七点"))
     }
 
-    // 规则④反例:整句几乎都是刚念过的话(播音回流成了用户转写)→ Reject,哪怕只摘一段
+    // Rule ④ negative: the whole sentence is almost entirely what was just read out (playback flowed back as a user transcript) → Reject, even if only a part is picked
     @Test
     fun aTurnMostlyMadeOfEchoRejectsEvenForAFragment() {
         val window = RingBuffer<String>(ECHO_WINDOW_CAPACITY_CHARS)
@@ -169,7 +170,7 @@ class VoiceCallRequestTest {
         assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "打开微信"))
     }
 
-    // 规则④正例:回声窗有无关内容,utterance 与转写匹配且不在窗内 → Accept
+    // Rule ④ positive: the echo window has unrelated content, and the utterance matches the transcript and is not in the window → Accept
     @Test
     fun unrelatedEchoWindowContentDoesNotBlock() {
         val window = RingBuffer<String>(20)
@@ -179,7 +180,7 @@ class VoiceCallRequestTest {
         assertEquals(VoiceCallDecision.Accept("打开微信"), gate.offer("c1", "打开微信"))
     }
 
-    // 回声窗环形边界:恰好写满容量的内容仍完整参与回声判定
+    // Echo window ring boundary: content that exactly fills the capacity still takes part in echo detection in full
     @Test
     fun echoWindowKeepsFullCapacityContent() {
         val window = RingBuffer<String>(ECHO_WINDOW_CAPACITY_CHARS)
@@ -189,7 +190,7 @@ class VoiceCallRequestTest {
         assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "甲甲甲甲"))
     }
 
-    // 回声窗 500 字环形边界:超出容量逐条丢最旧,被丢内容不再判回声,留存内容仍判
+    // Echo window 500-character ring boundary: beyond capacity the oldest entries are dropped one by one; dropped content no longer counts as echo, retained content still does
     @Test
     fun echoWindowEvictsOldestEntryBeyondCapacity() {
         val window = RingBuffer<String>(ECHO_WINDOW_CAPACITY_CHARS)
@@ -203,7 +204,7 @@ class VoiceCallRequestTest {
         assertEquals(VoiceCallDecision.Reject, gate.offer("c2", "乙乙乙乙"))
     }
 
-    // 回声窗环形边界:单条超过容量只留尾部最近的内容
+    // Echo window ring boundary: a single entry over capacity keeps only its most recent tail
     @Test
     fun oversizedEntryKeepsOnlyTail() {
         val window = RingBuffer<String>(ECHO_WINDOW_CAPACITY_CHARS)
@@ -216,7 +217,7 @@ class VoiceCallRequestTest {
         assertEquals(VoiceCallDecision.Reject, gate.offer("c2", "丁丁丁丁"))
     }
 
-    // 加固:归一化后为空的 utterance(纯标点)宁可拒执行——空串是任何串的子串,不能放行
+    // Hardening: an utterance that is empty after normalization (punctuation only) is refused for execution - the empty string is a substring of every string and must not pass
     @Test
     fun emptyNormalizedUtteranceRejects() {
         val gate = VoiceCallRequest(RingBuffer(10))
@@ -224,7 +225,7 @@ class VoiceCallRequestTest {
         assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "……"))
     }
 
-    // 取消只认最近放行的那一句:用户又说了一句之后,前一句不能再拿来停任务
+    // Cancel only accepts the most recently accepted sentence: after the user says another sentence, the previous one can no longer be used to stop a task
     @Test
     fun cancelOnlyTakesTheLatestAcceptedWords() {
         val gate = VoiceCallRequest(RingBuffer(10))
@@ -237,7 +238,7 @@ class VoiceCallRequestTest {
         assertEquals("别订了", gate.said("别订了"))
         assertNull(gate.saidNow("别订了"))
     }
-    // 规则③:实时模型听的是声音,复述时改了写法(数字、省略词、语言变体)照样过,交出去的仍是整句转写
+    // Rule ③: the realtime model hears audio, so a restatement that changes the written form (digits, dropped words, language variants) still passes; what is handed over is still the whole transcript
     @Test
     fun aParaphraseOfTheTranscriptAccepts() {
         val gate = VoiceCallRequest(RingBuffer(10))
@@ -247,11 +248,11 @@ class VoiceCallRequestTest {
         assertEquals(VoiceCallDecision.Accept("Schick die Rechnung an Max"), gate.offer("c2", "Schick mir die Rechnung an Max"))
         gate.onUserTranscript("帮我把明天早上七点的闹钟取消掉")
         assertEquals(VoiceCallDecision.Accept("帮我把明天早上七点的闹钟取消掉"), gate.offer("c3", "取消明天早上7点的闹钟"))
-        // 完全无关的话仍拒
+        // Completely unrelated words are still rejected
         assertEquals(VoiceCallDecision.Reject, gate.offer("c4", "给张三转账五百元"))
     }
 
-    // 规则①例外:服务端从没回过转写(兼容服务没开转写)时,用户开过口就认模型给的原话,不永远拒
+    // Rule ① exception: when the server has never returned a transcript (a compatible service without transcription turned on), once the user has spoken, the words the model gives are taken as the user's words, rather than rejecting forever
     @Test
     fun withoutAnyProviderTranscriptionTheModelsWordsAreTheRecord() {
         val gate = VoiceCallRequest(RingBuffer(10))
@@ -259,7 +260,7 @@ class VoiceCallRequestTest {
         gate.onUserTurnStart()
         assertEquals(VoiceCallDecision.Accept("打开微信"), gate.offer("c2", "打开微信"))
         assertEquals("打开微信", gate.said("打开微信"))
-        // 服务端回过转写结果,说明它在转写:当轮没转写照旧拒
+        // The server has returned a transcription result, which shows it is transcribing: a current turn without a transcript is still rejected as before
         gate.onTranscriptionObserved()
         gate.onUserTurnStart()
         assertEquals(VoiceCallDecision.Reject, gate.offer("c3", "打开微信"))

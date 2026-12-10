@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.web.cdp
 
 import kotlinx.serialization.json.Json
@@ -18,14 +19,14 @@ import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
-/** 进程内的一对管道:客户端一端是 [CdpStream],服务端一端给假 DevTools 用。 */
+/** A pair of in-process pipes: the client end is a [CdpStream], the server end is for the fake DevTools. */
 class PipeStream(override val input: InputStream, override val output: OutputStream, private val onClose: () -> Unit) : CdpStream {
     override fun close() = onClose()
 }
 
 /**
- * 假 DevTools:每次 [open] 起一个服务线程。`/json/...` 走 HTTP;其余路径做 WebSocket 升级,
- * 之后每条文本消息交给 [onMessage](默认回 `{"echo": params}`)。服务端独立实现帧编解码,不复用客户端代码。
+ * Fake DevTools: each [open] starts a server thread. `/json/...` goes over HTTP; other paths do a WebSocket upgrade,
+ * after which every text message goes to [onMessage] (by default it replies `{"echo": params}`). The server implements frame encoding and decoding on its own and does not reuse client code.
  */
 class FakeDevTools(
     private val badAccept: Boolean = false,
@@ -176,7 +177,7 @@ class FakeDevTools(
             out.flush()
         }
 
-        /** 不发关闭帧直接断。 */
+        /** Drops the connection without sending a close frame. */
         fun drop() = closer()
     }
 }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import android.app.Instrumentation
@@ -29,9 +30,9 @@ import org.junit.runner.RunWith
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * 分别验证正常与取消的注入不会误点浮层,结束后普通点按恢复。
- * 窗口参数传到输入系统是异步的;外层隔离先等系统稳定,嵌套手势不再改参数,
- * 因而这里验证的是隔离与恢复的状态机,不把固定帧数当成生产代码的同步机制。
+ * Verifies that both normal and cancelled injections do not tap the overlay by mistake, and that normal taps work again afterwards.
+ * Window parameters reach the input system asynchronously; the outer isolation first waits for the system to settle, and nested gestures no longer change the parameters,
+ * so what is verified here is the state machine of isolation and restore; a fixed number of frames is not treated as the sync mechanism of the production code.
  */
 @RunWith(AndroidJUnit4::class)
 class OverlayGestureDeviceTest {

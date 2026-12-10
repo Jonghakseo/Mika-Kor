@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.takeover
 
 import com.wangzan101.mika.core.agent.TaskState
@@ -10,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TakeoverQueueTest {
-    // 主屏一次只交一个 App:第二个任务的接管排在第一个后面
+    // The main screen hands over one app at a time: the second task's takeover queues behind the first
     @Test fun secondWaitsForFirst() = runTest {
         val queue = TakeoverQueue()
         val portA = TakeoverControllerTest.FakePort()
@@ -34,7 +35,7 @@ class TakeoverQueueTest {
         assertEquals(listOf("toMain:1", "unmute:a.app"), portB.log)
     }
 
-    // 排在后面的接管不提醒；轮到最前后才开始计算提醒间隔，提醒不会把等待变成超时。
+    // A takeover queued behind sends no reminders; only once it reaches the front does the reminder interval start counting, and reminders don't turn the wait into a timeout.
     @Test fun queuedTakeoverStartsRemindersAtTheFront() = runTest {
         val queue = TakeoverQueue()
         val portA = TakeoverControllerTest.FakePort()

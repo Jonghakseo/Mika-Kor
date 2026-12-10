@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.chat.ConversationStore
@@ -41,7 +42,7 @@ class PhoneHistoryTest {
     }
 
     @Test fun deskRepliesAndReportsReachTheRemoteHistoryAsDone() {
-        // 前台回的话、前台的汇报都是办完了的回话;汇报那一轮没有用户的话;前台没回出来的一轮报没办成,原因是记下的 note
+        // The front desk's replies and its reports are finished replies; a report turn has no user words; a turn where the front desk produced no reply reports didn't get done, with the recorded note as the reason
         val store = conversations()
         store.append("chat", Turn("帮我查下天气", "好,我让后台去查", DeskTurn.STATUS, runId = "desk:1"))
         store.append("chat", Turn("", "天气查好了", DeskTurn.REPORT_STATUS, runId = "desk:2"))
@@ -222,7 +223,7 @@ class PhoneHistoryTest {
         assertFalse(record.getValue("trace_available").jsonPrimitive.boolean)
     }
 
-    // 通知提醒那一轮列的是别的 App 的通知:经电脑端读历史时不给出这些字
+    // A notice turn lists other apps' notifications: these texts are not given out when history is read from the computer side
     @Test fun noticeTurnTextIsNotExported() {
         val store = conversations()
         store.append("talk", Turn("", "1. 微信 张三:明天来吗", "succeeded", runId = "notice:n1"))
@@ -233,7 +234,7 @@ class PhoneHistoryTest {
         assertFalse(turns.toString().contains("张三"))
     }
 
-    /** 交给电脑的历史是原字:小应用页面值的标记去掉。 */
+    /** History handed to the computer is the original text: mini app page value marks are removed. */
     @Test fun remoteHistoryGoalDropsPageValueMarks() {
         conversations().append("mini", Turn("查 " + com.wangzan101.mika.core.miniapp.PageValues.mark("牛奶"), "好了", "succeeded"))
         val turns = history().turns("mini", 0, 20)!!.getValue("turns").jsonArray

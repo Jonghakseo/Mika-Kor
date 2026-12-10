@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.eval
 
 import android.hardware.display.DisplayManager
@@ -28,29 +29,29 @@ import kotlinx.serialization.json.jsonObject
 import java.io.File
 
 /**
- * 评测器自己对设备的只读查看:白名单探针、前置条件、任务结束后在虚拟屏上开 App 找字。
- * [sh] 以 shell 身份执行命令;[loggedIn] 是人工标记「已登录」的包名列表文件(一行一个包名)。
+ * The evaluator's own read-only look at the device: allowlisted probes, preconditions, and opening apps on a virtual display after a task to find text.
+ * [sh] runs a command as shell; [loggedIn] is a file of package names manually marked "signed in" (one package name per line).
  */
 class EvalProbes(private val sh: (String) -> String, private val loggedIn: File) {
 
-    /** 只执行 [PROBE_ALLOWLIST] 里的命令;任务文件写不进任意命令。 */
+    /** Runs only commands in [PROBE_ALLOWLIST]; task files can't inject arbitrary commands. */
     fun run(name: String): String {
         val cmd = PROBE_ALLOWLIST[name] ?: error("probe not in allowlist: $name")
         return sh(cmd).trim()
     }
 
     /**
-     * 这台手机上能处理某类事的 App(见 [APP_CAPABILITIES]):按标准 Intent 查,默认处理的排在前面。
-     * 命令只由能力表拼出,任务文件写不进去。没有标准 Intent 的能力返回空。
+     * Apps on this phone that can handle a kind of thing (see [APP_CAPABILITIES]): looked up by standard Intent, the default handler first.
+     * Commands are built only from the capability table; task files can't inject them. Capabilities without a standard Intent return empty.
      */
     fun appCandidates(capability: String): List<String> = APP_CAPABILITIES[capability].orEmpty()
         .flatMap { i -> AppCapabilities.commands(i).flatMap { cmd -> AppCapabilities.packagesIn(runCatching { sh(cmd) }.getOrDefault("")) } }
         .distinct()
 
     /**
-     * `installed:<包名>`、`app:<能力>`、`signedIn:<包名或网站>`(旧写法 `login:<包名>`、`site:<主机名>`)。
-     * 登录态:网站只认站点登记表里「用户在 Mika 里登录过」的(在设置「网站登录」里登录过);App 只认人工标记([loggedIn]),
-     * 评测器不替用户判断 App 的登录态(没有对所有 App 都可靠的探法)。没登录的题跳过,原因写「未登录」。
+     * `installed:<package name>`, `app:<capability>`, `signedIn:<package name or site>` (old forms `login:<package name>`, `site:<host name>`).
+     * Sign-in state: a site counts only if the site registry says "the user signed in within Mika" (signed in under Settings "Website sign-ins"); an app counts only if manually marked ([loggedIn]);
+     * the evaluator doesn't judge an app's sign-in state for the user (no probe is reliable for every app). Tasks that aren't signed in are skipped, with the reason "未登录" (not signed in).
      */
     fun requirementMet(req: String): Pair<Boolean, String> {
         val kind = req.substringBefore(':')
@@ -71,10 +72,10 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
         }
     }
 
-    /** 人工标记为已登录的 App(一行一个包名)。 */
+    /** Apps manually marked as signed in (one package name per line). */
     private fun appMarked(pkg: String) = runCatching { loggedIn.readLines().map { it.trim() } }.getOrDefault(emptyList()).contains(pkg)
 
-    /** 网站在设置「网站登录」里登录过:同一个可注册域名才算(认不出可注册域名时要主机名完全相同);写法不是网站时为 null。 */
+    /** The site has been signed in under Settings "Website sign-ins": only the same registrable domain counts (when the registrable domain can't be recognized, the host name must match exactly); null when the input isn't a site. */
     private fun siteSignedIn(site: String): Boolean? {
         val host = WebUrlPolicy.host("https://$site") ?: return null
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
@@ -82,7 +83,7 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
         return WebSites.registry(ctx).list().any { it.loggedInByUser && (WebUrlPolicy.registrable(it.host) ?: it.host) == want }
     }
 
-    /** 在一块新虚拟屏上冷启动 [pkg](或用它打开深链接),读屏直到看到 [text] 或超时。 */
+    /** Cold-starts [pkg] (or opens the deep link with it) on a fresh virtual display and reads the screen until [text] appears or it times out. */
     suspend fun screenHas(pkg: String, text: String, deepLink: String?): Boolean {
         require(PACKAGE.matches(pkg)) { "bad package: $pkg" }
         val shell = DeviceSupport.shell()
@@ -96,7 +97,7 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
             if (deepLink == null) {
                 if (screen.openApp(pkg, cold = true) !is ActionResult.Ok) return false
             } else {
-                // 链接只当数据传给 am,不能带引号拼出别的命令
+                // The link is passed to am only as data; it can't carry quotes to build another command
                 require('\'' !in deepLink && '\n' !in deepLink) { "bad deep link" }
                 sh("am start --display ${display.displayId} -a android.intent.action.VIEW -d '$deepLink' -p $pkg")
             }
@@ -106,13 +107,13 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
                 val shot = screen.snapshot()
                 val names = shot.elements.map { it.name }
                 if (Checks.screenShows(names, text)) return true
-                // 列表里只显示了前一截:点进去看全文,看完退回列表,每一项至多点一次;总时限照样算
+                // The list shows only the first part: tap in to see the full text, then go back to the list after reading; each item is tapped at most once; the overall time limit still applies
                 val cut = Checks.truncatedAt(names, text).map { shot.elements[it] }.firstOrNull { it.name !in opened }
                 if (cut != null && opened.size < MAX_OPENED && System.currentTimeMillis() <= end) {
                     opened += cut.name
                     if (screen.tapRef(cut.ref, shot.snapshotId) !is ActionResult.Ok) continue
                     if (insideShows(screen, text)) return true
-                    // 只有真换了一页才退回;点了没反应时按返回会退出这个 App
+                    // Go back only if the page really changed; pressing Back when the tap did nothing would exit the app
                     if (screen.snapshot().elements.map { it.name } != names) {
                         screen.back()
                         delay(800)
@@ -127,7 +128,7 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
         }
     }
 
-    /** 点开以后的那一页 [INSIDE_WAIT_MS] 内出现了完整的 [text]。 */
+    /** The page opened by the tap shows the full [text] within [INSIDE_WAIT_MS]. */
     private suspend fun insideShows(screen: AndroidScreen, text: String): Boolean {
         val end = System.currentTimeMillis() + INSIDE_WAIT_MS
         while (System.currentTimeMillis() < end) {
@@ -138,8 +139,8 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
     }
 
     /**
-     * 在一个新的后台网页标签里打开 [url],读整页文字(至多 [WEB_PAGES] 段),找 [text](忽略空白)。
-     * 用 mika 网页配置,登录状态和 Agent 用的一样。
+     * Opens [url] in a new background web tab, reads the whole page text (at most [WEB_PAGES] chunks) and looks for [text] (ignoring whitespace).
+     * Uses the mika web profile, with the same sign-in state as the Agent.
      */
     suspend fun webHas(url: String, text: String): Boolean {
         require(WebUrlPolicy.checkNavigable(url) == null) { "bad url: $url" }
@@ -181,7 +182,7 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
         val PACKAGE = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
         val WS = Regex("\\s+")
         const val SCREEN_WAIT_MS = 10_000L
-        /** 列表里截断的项至多点开几个。 */
+        /** At most how many truncated items in a list get opened. */
         private const val MAX_OPENED = 3
         private const val INSIDE_WAIT_MS = 5_000L
     }

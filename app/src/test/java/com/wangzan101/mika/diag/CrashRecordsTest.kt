@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.diag
 
 import java.nio.file.Files
@@ -20,7 +21,7 @@ class CrashRecordsTest {
         assertTrue(entry.file.readText().contains("CrashRecordsTest"))
     }
 
-    /** 系统记下的退出只补记一次:第二次启动读到同一批(加一条新的),只多记新的那条。 */
+    /** Exits recorded by the system are imported only once: the second launch reads the same set (plus one new entry) and records only the new one. */
     @Test fun systemExitsAreImportedOnce() {
         val anr = CrashRecords.Exit(now - 5_000, CrashRecords.Kind.Anr, "p", "input dispatching timed out", "importance: 100") { "\"main\" tid=1" }
         assertEquals(1, records.importExits(listOf(anr)))
@@ -30,7 +31,7 @@ class CrashRecordsTest {
         assertTrue(records.list().last().file.readText().contains("tid=1"))
     }
 
-    /** 10 分钟里出错的崩溃到 3 次才算连着崩;低内存被杀和更早的不算。 */
+    /** It takes 3 crashes from faults within 10 minutes to count as a crash loop; low-memory kills and older ones do not count. */
     @Test fun crashLoopCountsRecentFaultsOnly() {
         records.record(CrashRecords.Kind.Crash, now - 20 * 60_000, "p", "old", "")
         records.record(CrashRecords.Kind.LowMemory, now - 60_000, "p", "lmk", "")

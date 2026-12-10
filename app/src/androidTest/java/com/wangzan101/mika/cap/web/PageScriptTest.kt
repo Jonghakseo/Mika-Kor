@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web
 
 import android.view.WindowManager
@@ -30,7 +31,7 @@ import org.junit.runner.RunWith
 import kotlin.coroutines.resume
 import kotlin.math.abs
 
-/** 真机测试:页面脚本读元素树、读页、核对输入。夹具经 WebViewAssetLoader 从测试包提供,第二个主机名用来造跨源框架。 */
+/** Real-device test: the page script reads the element tree, reads the page and checks input. Fixtures are served from the test package via WebViewAssetLoader; the second host name is used to build a cross-origin frame. */
 @RunWith(AndroidJUnit4::class)
 class PageScriptTest {
     private val instr = InstrumentationRegistry.getInstrumentation()
@@ -87,14 +88,14 @@ class PageScriptTest {
     @Test
     fun readsBlobUrlsTheSiteAlreadyRevoked() = runBlocking<Unit> {
         open("files.html")
-        // 网页常见的做法:生成网址、点下载、马上 revoke;下载监听交来网址时用网址已读不出
+        // A common web pattern: create a URL, click download, revoke right away; by the time the download listener hands over the URL, nothing can be read through it any more
         suspend fun revokedUrl(text: String) = Json.parseToJsonElement(js(
             "(function(){var u=URL.createObjectURL(new Blob(['$text'],{type:'text/csv'}));URL.revokeObjectURL(u);return u;})()",
         )).jsonPrimitive.content
         val first = page.readBlob(revokedUrl("a,b"), 1024) as PageScript.Blob.Ok
         assertEquals("a,b", String(first.bytes))
         assertEquals("text/csv", first.mime)
-        // 只装下载部分的脚本(用户浏览器用的)与读屏脚本同在一页时,也读得到
+        // Still readable when the download-only script (the one the user's browser uses) is on the same page as the screen-reading script
         val downloadsOnly = PageScript(tab, useDocumentStart = false, downloadsOnly = true)
         downloadsOnly.install()
         val second = downloadsOnly.readBlob(revokedUrl("c,d"), 1024) as PageScript.Blob.Ok
@@ -227,7 +228,7 @@ class PageScriptTest {
         assertEquals("disabled", els["b7"]!!.str("st"))
         assertEquals("expanded", els["b1"]!!.str("st"))
         assertNull(els["b2"]!!.str("st"))
-        // 别的网站的链接写全址;同一来源的只写路径
+        // Links to other sites are written as full URLs; same-origin ones only as paths
         assertEquals("https://example.com/x", els["a8"]!!.str("u"))
         val own = tree().els().first { it.str("n") == "正文链接" }
         assertEquals("/assets/web-fixtures/long.html", own.str("u"))
@@ -332,7 +333,7 @@ class PageScriptTest {
         assertTrue(d.dialogs[0].joinToString(" ").contains("We use cookies"))
         val r = com.wangzan101.mika.core.cap.web.PageDigest.render(d, unfold = false)
         assertTrue(r.text, r.text.contains("# Rain expected tomorrow"))
-        // 列表块折成一行(那一行里的预览照常带前几项);别的行里没有它的条目。展开时每项各占一行
+        // A list block folds into one line (that line's preview still carries the first few items as usual); other lines have none of its entries. When expanded, each item takes its own line
         val lines = r.text.lines()
         assertTrue(r.text, lines.any { it.startsWith("<<collapsed") && it.contains("More stories") })
         assertFalse(r.text, lines.any { !it.startsWith("<<collapsed") && it.contains("Story four") })
@@ -381,7 +382,7 @@ class PageScriptTest {
         assertFalse(raw.contains("otp-secret-4"))
         assertEquals("已填 13 位", byId("card")!!.str("n"))
         assertEquals("已填 12 位", byId("otp")!!.str("n"))
-        // textarea 里的字就是它的值:名字、读页、摘要里都不带(包着它的 label 没有别的字)
+        // The text in a textarea is its value: it is not in the name, the page read or the summary (the label wrapping it has no other text)
         assertFalse(raw.contains("otp-area-secret-9"))
         assertEquals("已填 17 位", byId("otparea")!!.str("n"))
         val read = page.readPage(12_000, 0, scroll = false)
@@ -390,7 +391,7 @@ class PageScriptTest {
         val digest = page.digest()!!.toString()
         assertTrue(digest, digest.contains("正文一段"))
         assertFalse(digest, digest.contains("otp-area-secret-9"))
-        // 打字后的核对照旧读值比对(只在 App 里,不交给模型)
+        // The check after typing still reads the value and compares it (only in the app, not given to the model)
         assertEquals(FieldValue.Text("card-secret-6"), page.fieldValue(refOf("card")))
     }
 

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice
 
 import org.junit.Assert.assertEquals
@@ -41,7 +42,7 @@ class SegmentsTest {
     fun partialSplitsLastFourCodePointsAsTail() {
         assertEquals(SpeechEvent.Partial("帮我订", "明天下午"), Segments.split("帮我订明天下午"))
         assertEquals(SpeechEvent.Partial("", "hi"), Segments.split("hi"))
-        // 表情占两个 UTF-16 单位,按码点数不拆开
+        // An emoji takes two UTF-16 units; counting by code points keeps it whole
         assertEquals(SpeechEvent.Partial("a", "b😀cd"), Segments.split("ab😀cd"))
     }
 }

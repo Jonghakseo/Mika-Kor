@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui.models
 
 import com.wangzan101.mika.core.model.ListFailure
@@ -11,7 +12,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
 
-/** 列模型失败的原因:按失败类型取当前界面语言的资源,不用 [ListFailure] 自带的中文。 */
+/** Model listing failure reasons: taken from the resources of the current UI language by failure type, not the Chinese built into [ListFailure]. */
 class ModelsCopyListFailureTest {
     @get:Rule val english = EnglishTexts()
 
@@ -25,7 +26,7 @@ class ModelsCopyListFailureTest {
         "values-tr" to Locale.forLanguageTag("tr"),
         "values-ar" to Locale.forLanguageTag("ar"),
         "values-fa" to Locale.forLanguageTag("fa"),
-        // 印尼语的资源文件夹沿用安卓的旧语言代码 in
+        // The Indonesian resource folder keeps Android's old language code in
         "values-in" to Locale.forLanguageTag("id"),
         "values-vi" to Locale.forLanguageTag("vi"),
     )
@@ -47,7 +48,7 @@ class ModelsCopyListFailureTest {
         assertEquals("Too many requests, try again later", ModelsCopy.listFailure(ModelListResult.Failed(ListFailure.RateLimited, "")))
     }
 
-    /** 新增的 7 条在简体中文里和 core 自带的文字逐字一致(标点也算),中文界面看不出这次改动。 */
+    /** In Simplified Chinese the 7 new entries match core's built-in text word for word (punctuation included), so the Chinese UI shows no sign of this change. */
     @Test fun chineseKeepsTheCoreWording() {
         withTexts(ResFileTexts.chinese) {
             for (reason in listOf(ListFailure.Auth, ListFailure.Quota, ListFailure.RateLimited, ListFailure.Network,
@@ -58,7 +59,7 @@ class ModelsCopyListFailureTest {
         }
     }
 
-    /** 日语本来就用汉字,只查它不再是 core 的原文。 */
+    /** Japanese uses kanji anyway, so it is only checked that it is no longer core's original text. */
     @Test fun otherLanguagesDoNotShowTheChineseOriginal() {
         val folders = others + ("values-ja" to Locale.JAPANESE) + ("values-b+zh+Hant" to Locale.TRADITIONAL_CHINESE)
         for ((folder, locale) in folders) {

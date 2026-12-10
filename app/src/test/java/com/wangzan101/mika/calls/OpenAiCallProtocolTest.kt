@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import java.util.Base64
@@ -31,7 +32,7 @@ class OpenAiCallProtocolTest {
     @Test fun connectUrlFollowsTheConfiguredEndpoint() {
         assertEquals("https://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
             OpenAiCallProtocol.url(OpenAiCallProtocol.ENDPOINT, "gpt-realtime-2.1").toString())
-        // 地址自带 model 的照用,不再追加
+        // An address that already has model is used as is, nothing appended
         assertEquals("https://token-plan.cn-beijing.maas.aliyuncs.com/api-ws/v1/realtime?model=qwen-audio-3.0-realtime-plus",
             OpenAiCallProtocol.url("wss://token-plan.cn-beijing.maas.aliyuncs.com/api-ws/v1/realtime?model=qwen-audio-3.0-realtime-plus", "gpt-realtime").toString())
     }
@@ -99,7 +100,7 @@ class OpenAiCallProtocolTest {
                 assertTrue(session.setMuted(false))
                 assertTrue(session.sendGreeting("hello"))
                 assertEquals("response.create", messages.receive()["type"]!!.jsonPrimitive.content)
-                // 给模型的提示:一条 system 文字项再请它回话,不是「照念」
+                // A cue to the model: one system text item and then a request for it to respond, not "read verbatim"
                 assertTrue(session.sendCue("[提示] 主人回复：七点"))
                 val cue = messages.receive()
                 assertEquals("conversation.item.create", cue["type"]!!.jsonPrimitive.content)
@@ -112,7 +113,7 @@ class OpenAiCallProtocolTest {
                 val respond = messages.receive()
                 assertEquals("response.create", respond["type"]!!.jsonPrimitive.content)
                 assertFalse(respond.toString().contains("verbatim"))
-                // 只当背景:加一条 system 文字项,不请它开口(下一条就是音频)
+                // Background only: add one system text item without asking it to speak (the next item is audio)
                 assertTrue(session.sendContext("[提示] 任务已完成"))
                 assertEquals("system", messages.receive()["item"]!!.jsonObject["role"]!!.jsonPrimitive.content)
                 assertTrue(session.sendPcm16(ByteArray(640)))
@@ -174,8 +175,8 @@ class OpenAiCallProtocolTest {
         }
     }
 
-    // OpenAI 方言:speech_started(不带 item_id)和带 item_id 的转写开始是同一轮的两个开始标记,
-    // 不能把它当成「被顶掉的匿名轮」——否则之后每一轮都登记不了转写,工具永远被拒(#1192)
+    // OpenAI dialect: speech_started (without item_id) and the transcription start with item_id are two start markers of the same turn;
+    // it must not be treated as "an anonymous turn that was pushed out" - otherwise no later turn can register a transcript and tools are always rejected (#1192)
     @Test fun anonymousSpeechStartNamedByTheTranscriptionStartNeverBlocksLaterTurns() = runBlocking {
         val frames = (1..3).flatMap {
             listOf(

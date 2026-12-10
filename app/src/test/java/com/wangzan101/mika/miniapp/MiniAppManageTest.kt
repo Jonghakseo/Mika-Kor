@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import com.wangzan101.mika.core.miniapp.ActionResult
@@ -19,13 +20,13 @@ import com.wangzan101.mika.miniapp.ui.undoOutcome
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 管理页（数据来源、变化记录）里不碰安卓的规则。 */
+/** Rules on the management page (data sources, change log) that do not touch Android. */
 class MiniAppManageTest {
     @Test fun undoOutcomeIsHonest() {
         assertEquals(UndoOutcome.Done, undoOutcome(ActionResult.Wrote(5, "undo", listOf(1L))))
-        // 跳过了之后又改过的字段：不能只说「已撤销」
+        // Fields changed later were skipped: must not just say "Undone"
         assertEquals(UndoOutcome.Partial, undoOutcome(ActionResult.Wrote(5, "undo", listOf(1L), "skipped later edits: amount")))
-        // 撤销插入时那一行后来改过：行删了、改动跟着没了，不说成「之后又改过的没动」；和真跳过的混在一起时仍是一部分
+        // The row was changed later when undoing an insert: the row is deleted and the changes go with it, so do not say "fields changed later were kept"; mixed with truly skipped ones it is still partial
         assertEquals(UndoOutcome.EditsRemoved, undoOutcome(ActionResult.Wrote(5, "undo", listOf(1L), "removed later edits: note")))
         assertEquals(UndoOutcome.Partial, undoOutcome(ActionResult.Wrote(5, "undo", listOf(1L, 2L), "skipped later edits: entries#2.amount; removed later edits: entries#1.note")))
         assertEquals(UndoOutcome.AlreadyUndone, undoOutcome(ActionResult.Rejected("already_undone", "x")))
@@ -54,7 +55,7 @@ class MiniAppManageTest {
         assertEquals(
             listOf(
                 LogBatch(4, 400, "feed:bank", listOf("add", "tag"), listOf("entries +2", "tags +1"), undoable = true),
-                // 已经撤销过的不再给撤销；用户自己写的本来就不给
+                // Already undone ones get no undo again; ones the user wrote themselves never get one
                 LogBatch(3, 300, "mika:r1", listOf("add"), listOf("entries +1"), undoable = false),
                 LogBatch(2, 200, "user", listOf("add"), listOf("entries +1"), undoable = false),
             ),
@@ -64,7 +65,7 @@ class MiniAppManageTest {
 
     @Test fun notificationFeedWithoutAccessAsksForItFirst() {
         assertEquals(FeedControl.GrantAccess, feedControl(notification = true, enabled = false, authorized = false))
-        // 已经开着的照样能关掉
+        // One already on can still be turned off
         assertEquals(FeedControl.Switch, feedControl(notification = true, enabled = true, authorized = false))
         assertEquals(FeedControl.Switch, feedControl(notification = true, enabled = false, authorized = true))
         assertEquals(FeedControl.Switch, feedControl(notification = false, enabled = false, authorized = false))

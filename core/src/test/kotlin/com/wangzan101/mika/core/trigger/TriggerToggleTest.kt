@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.trigger
 
 import org.junit.Assert.assertEquals
@@ -19,7 +20,7 @@ class TriggerToggleTest {
         return TriggerEngine(store, {}, dispatch = { _, _ -> })
     }
 
-    /** 手动运行只记在“现在”这个时段,不会占掉计划自己的下一次时段,所以暂停后还能再打开。 */
+    /** A manual run is recorded only in the "now" slot and does not take the plan's own next slot, so the plan can be turned on again after pausing. */
     @Test fun manualRunDoesNotBlockResumingAOneShot() {
         val plan = plan()
         val manual = window(now)
@@ -28,7 +29,7 @@ class TriggerToggleTest {
         assertTrue(engine(plan, manual).setEnabled(plan.id, true, now))
     }
 
-    /** 一次性计划按计划时间跑过之后不能再开,要再跑得改时间或立即执行;开关和引擎的判断要一致。 */
+    /** A one-time plan that has run at its scheduled time cannot be turned on again; to run it again, change the time or run it now; the toggle and the engine must judge it the same way. */
     @Test fun aOneShotThatUsedItsOwnSlotCannotBeResumed() {
         val plan = plan()
         val used = window(plan.nextAtMs)
@@ -42,7 +43,7 @@ class TriggerToggleTest {
         assertTrue(plan.canToggle(listOf(window(plan.nextAtMs))))
     }
 
-    /** 条件检查还在跑时用户暂停了计划:这次检查办完也不能再派发动作,账本里不留 Dispatched。 */
+    /** The user paused the plan while its condition check was still running: even when that check finishes it must not dispatch the action, and the ledger keeps no Dispatched. */
     @Test fun pausingAConditionPlanSkipsItsInFlightWindow() {
         val plan = plan(enabled = true).copy(conditionGoal = "price above 100")
         val checking = window(plan.nextAtMs, TriggerWindowState.Dispatched)

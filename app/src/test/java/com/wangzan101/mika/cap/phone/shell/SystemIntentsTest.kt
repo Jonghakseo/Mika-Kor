@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import com.wangzan101.mika.core.screen.uistate.SystemAction
@@ -68,7 +69,7 @@ class SystemIntentsTest {
         val other = SystemIntents.Handler("com.example.other", "Set", system = false)
         assertNull(SystemIntents.choose(emptyList(), null))
         assertEquals(other, SystemIntents.choose(listOf(other), null))
-        // 用户设了默认的用默认的;没设(系统解析出来的是选择器)先挑系统自带的
+        // Use the default if the user set one; if not (the system resolves to the chooser), prefer the system's built-in one
         assertEquals(other, SystemIntents.choose(listOf(clock, other), "com.example.other"))
         assertEquals(clock, SystemIntents.choose(listOf(other, clock), "android"))
         assertEquals(other, SystemIntents.choose(listOf(other, other.copy(className = "B")), null))

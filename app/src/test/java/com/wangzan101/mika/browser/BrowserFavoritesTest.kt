@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser
 
 import com.wangzan101.mika.cap.web.SiteEntry
@@ -54,7 +55,7 @@ class BrowserFavoritesTest {
         f.remove("example.com")
         f.remove("news.example.org")
         assertEquals(FavoriteEdits(listOf("docs.example.net"), setOf("example.com", "example.org")), BrowserFavorites(tmp.root).edits.value)
-        // 再加回来:不再隐藏
+        // Added back: no longer hidden
         f.add("shop.example.com")
         assertEquals(setOf("example.org"), f.edits.value.hidden)
         assertTrue(BrowserFavorites.contains(BrowserFavorites.combine(f.edits.value, registry), "example.com"))

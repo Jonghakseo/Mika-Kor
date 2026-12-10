@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.search
 
 import kotlinx.coroutines.test.runTest
@@ -71,7 +72,7 @@ class YouSearchTest {
     }
 
     @Test fun noHitsIsAnEmptySuccessNotAFailure() = withServer(ok("""{"results":{},"metadata":{"query":"q"}}""")) { server ->
-        // 免费接口零命中时的真实返回:results 里没有 web
+        // Real response from the free API with zero hits: results has no web
         assertEquals(WebSearchResult.Success(emptyList()), you(server).search("q", 5))
     }
 

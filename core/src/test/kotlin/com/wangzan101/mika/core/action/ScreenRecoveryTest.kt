@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.action
 
 import com.wangzan101.mika.core.assembly.toolDispatcher
@@ -16,7 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 锁屏周期后准备好但还没执行的动作不再执行:模型收到一条说明结果,先重读屏再决定下一步。 */
+/** After a lock-screen cycle, an action that was prepared but not yet executed is not executed: the model receives a result explaining this, and re-reads the screen before deciding the next step. */
 class ScreenRecoveryTest {
     @Test fun lockedMidRunDoesNotExecutePendingTap() = runTest {
         val content = tapBlockedBy(ScreenRecoveryRequired())

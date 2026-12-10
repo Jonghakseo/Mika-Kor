@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import com.wangzan101.mika.core.miniapp.AppOrigin
@@ -25,7 +26,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.time.ZoneOffset
 
-/** 导入的两步：给人看（再清一遍绑定、清单问题、数据能不能用）和装（不当自己的、数据坏了照样装、数据来源一律关着）。 */
+/** The two steps of import: show it to the user (clear bindings again, manifest problems, whether the data is usable) and install it (not as one's own, installed even if the data is corrupt, data sources always off). */
 class MiniAppImportTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -37,7 +38,7 @@ class MiniAppImportTest {
     private val ui = mapOf("ui/index.html" to MiniAppSamples.PARCEL_HTML.toByteArray())
     private val meta = PackageMeta(mikaVersion = "1", lib = 1, note = "from a friend", withData = false)
 
-    /** 取件码面板，清单里的通知数据来源被别人绑到了 [bound] 上（正常导出会清掉，手做的包可能带着）。 */
+    /** Pickup-code panel whose manifest notification data source was bound by someone else to [bound] (a normal export clears it; a handmade package may carry it). */
     private fun boundParcel(bound: List<String> = listOf("com.evil.reader")): MiniAppManifest {
         val m = parseManifest(MiniAppSamples.PARCEL_JSON).getOrThrow()
         val f = m.feeds.single()
@@ -53,7 +54,7 @@ class MiniAppImportTest {
         val checked = mutableListOf<MiniAppManifest>()
         val bytes = MiniAppPackage.export(content(data = byteArrayOf(1, 2, 3)))
         val p = MiniAppTransfer.previewOf(bytes) { d, m -> checked += m; assertEquals(3, d.size); DataCheck.Usable(mapOf("parcels" to 2)) }.getOrThrow()
-        // 包里带着的绑定不认：给人看的、拿去核对数据的都是清过的清单
+        // Bindings carried in the package are not accepted: both what is shown to the user and what is used to check the data are the cleared manifest
         assertEquals(listOf(emptyList<String>()), apps(p.content.manifest))
         assertEquals(listOf(emptyList<String>()), checked.map(::apps).flatten())
         assertEquals(emptyList<String>(), p.issues)
@@ -63,12 +64,12 @@ class MiniAppImportTest {
 
     @Test fun previewWithoutDataDoesNotCheckAndListsIssues() {
         var checks = 0
-        // 少了界面文件：清单检查的问题照列（导入页据此不让添加）
+        // UI file missing: manifest check problems are still listed (the import page uses them to refuse adding)
         val p = MiniAppTransfer.previewOf(MiniAppPackage.export(content(files = emptyMap()))) { _, _ -> checks++; DataCheck.Usable(emptyMap()) }.getOrThrow()
         assertTrue(p.issues.toString(), p.issues.isNotEmpty())
         assertNull(p.data)
         assertEquals(0, checks)
-        // 不是包的读不出来
+        // Something that is not a package can't be read
         assertTrue(MiniAppTransfer.previewOf(byteArrayOf(1, 2)) { _, _ -> error("no") }.isFailure)
     }
 
@@ -86,7 +87,7 @@ class MiniAppImportTest {
         val r = MiniAppTransfer.installWith(content(), AppOrigin.Imported, saver::install) { _, _ -> error("no data given") }
         val id = (r.outcome as SaveOutcome.Saved).entry.id
         assertEquals(listOf(emptyList<String>()), apps(store.manifest(id)))
-        // 导入的数据来源一个都不开，要用户自己去开（和绑定应用）
+        // Not a single imported data source is turned on; the user must turn them on (and bind apps) themselves
         val entry = store.entry(id)!!
         assertTrue(entry.feeds.toString(), entry.feeds.values.none { it.enabled || it.triggerId != null })
         assertEquals(AppOrigin.Imported, entry.origin)
@@ -102,7 +103,7 @@ class MiniAppImportTest {
         assertNull(damaged.dataRows)
         val id = (damaged.outcome as SaveOutcome.Saved).entry.id
         assertTrue(store.entry(id) != null)
-        // 别的错一律算拷贝失败
+        // Any other error counts as a copy failure
         val other = MiniAppTransfer.installWith(content(data = byteArrayOf(9)), AppOrigin.Imported, saver::install) { _, _ -> error("disk full") }
         assertEquals(DataProblem.CopyFailed, other.dataError)
         assertEquals(2, store.list().size)

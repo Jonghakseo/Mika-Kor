@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web
 
 import com.wangzan101.mika.core.cap.web.KeptPageClose
@@ -7,7 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 留页的纯逻辑:留下、留新的顶掉旧的、到 2 小时自动关(假时钟)、各种关法的原因、关的时候在来源对话那一轮记一句。 */
+/** Pure logic of the kept page: keeping, a new keep replacing the old one, auto-close at 2 hours (fake clock), the reason for each way of closing, and a note on close in that turn of the source conversation. */
 class KeptPageSlotTest {
     private var now = 1_000L
     private val released = mutableListOf<String>()
@@ -23,11 +24,11 @@ class KeptPageSlotTest {
         assertEquals(now + 2 * KeptPageSlot.HOUR_MS, p.closesAt)
         assertEquals("tab1", slot.handle())
         assertEquals(2 * KeptPageSlot.HOUR_MS, slot.remainingMs())
-        // 没到点不关
+        // Not closed before it is due
         now += 2 * KeptPageSlot.HOUR_MS - 1
         assertFalse(slot.expireIfDue())
         assertEquals(1L, slot.remainingMs())
-        // 到点自动关,放掉手里的东西,在来源那一轮记下原因
+        // Closes automatically when due, releases what it holds, and records the reason in the source turn
         now += 1
         assertTrue(slot.expireIfDue())
         assertNull(slot.page.value)
@@ -60,7 +61,7 @@ class KeptPageSlotTest {
     @Test fun lateCallbackDoesNotCloseALaterPage() {
         val old = keep("tab1")
         keep("tab2")
-        // 旧那一页崩溃的回调晚到:不关后来留的那一页
+        // The crash callback of the old page arrives late: do not close the page kept afterwards
         assertFalse(slot.closeIf(old.id, KeptPageClose.Crashed))
         assertEquals("tab2", slot.handle())
     }
@@ -71,7 +72,7 @@ class KeptPageSlotTest {
         assertEquals("course.example.com" to null, slot.recordFor("r1"))
         assertNull(slot.recordFor("r2"))
         assertNull(slot.recordFor(null))
-        // 那一轮还没写进对话页面就崩了:照样记得留过、为什么关
+        // It crashed before that turn was written to the conversation: still remembers that it was kept and why it closed
         slot.close(KeptPageClose.Crashed)
         assertEquals("course.example.com" to "crashed", slot.recordFor("r1"))
     }

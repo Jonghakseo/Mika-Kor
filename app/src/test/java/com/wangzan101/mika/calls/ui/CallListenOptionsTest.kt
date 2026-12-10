@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls.ui
 
 import com.wangzan101.mika.voice.model.SttBinding
@@ -19,7 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.After
 import org.junit.Test
 
-/** 通话的听写:手机自带识别和逐字生成的慢语音包不出现在通话的选择列表里;一次出整句的语音包可以用。 */
+/** Call listening: the phone's built-in recognition and slow voice packs that generate word by word do not appear in the call's choice list; voice packs that output whole sentences at once can be used. */
 class CallListenOptionsTest {
     @After fun restore() { OnDeviceCatalog.familyOf = { null } }
 

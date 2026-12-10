@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.agent.TaskState
@@ -27,7 +28,7 @@ class LockStateTest {
         runCurrent()
     }
 
-    // 解锁的广播来得比锁屏界面退下早:读到的还是锁着,之后没有广播,也要自己看到解锁
+    // The unlock broadcast arrives before the lock screen goes away: the read still says locked and no broadcast follows, yet the unlock must be noticed on its own
     @Test fun unlockSeenWithoutAnotherBroadcast() = runTest {
         val lock = lockState()
         val gate = TaskGate(lock.locked, MutableStateFlow(true)) { true }
@@ -38,24 +39,24 @@ class LockStateTest {
         assertEquals(TaskState.Held(TaskGate.LOCKED), reported.last())
 
         interactive = true
-        lock.refresh() // SCREEN_ON 或 USER_PRESENT:亮了,锁屏界面还在
+        lock.refresh() // SCREEN_ON or USER_PRESENT: the screen is on, the lock screen is still showing
         tick()
         assertFalse(passed)
-        deviceLocked = false // 设备真正解锁(锁屏界面退下),没有广播
+        deviceLocked = false // The device actually unlocks (the lock screen goes away), with no broadcast
         tick()
         assertTrue(passed)
         assertEquals(null, reported.last())
 
-        // 读到解锁后不再读
+        // No more reads once unlocked has been read
         val unlocked = reads
         repeat(10) { tick() }
         assertEquals(unlocked, reads)
     }
 
-    // #638:熄屏期间轮询不停止;亮屏、解锁的广播全都不来,也要靠轮询自动继续。
-    // 旧守卫用熄屏时的快照(interactive=false)挡住重读,漏一条 SCREEN_ON 就永远停在「等你解锁手机」。
+    // #638: polling doesn't stop while the screen is off; even if no screen-on or unlock broadcast ever arrives, polling must let it continue automatically.
+    // The old guard blocked re-reads using the snapshot taken with the screen off (interactive=false); missing one SCREEN_ON left it stuck at "Waiting for you to unlock" forever.
     @Test fun screenOnAndUnlockSeenWithoutAnyBroadcast() = runTest {
-        val lock = lockState() // 熄屏、锁着
+        val lock = lockState() // Screen off, locked
         val gate = TaskGate(lock.locked, MutableStateFlow(true)) { true }
         val reported = mutableListOf<TaskState?>()
         var passed = false
@@ -64,21 +65,21 @@ class LockStateTest {
         assertEquals(TaskState.Held(TaskGate.LOCKED), reported.last())
 
         val dark = reads
-        repeat(5) { tick() } // 熄屏期间也在读:亮屏后没有广播可依赖
+        repeat(5) { tick() } // Reads continue while the screen is off: there is no broadcast to rely on after the screen wakes
         assertTrue(reads > dark)
         assertFalse(passed)
 
-        interactive = true // 亮屏,SCREEN_ON 没来
+        interactive = true // Screen on, SCREEN_ON did not arrive
         tick()
-        assertFalse(passed) // 设备还锁着,不放行
-        deviceLocked = false // 解锁,USER_PRESENT 也没来
+        assertFalse(passed) // The device is still locked; don't let it through
+        deviceLocked = false // Unlocked, USER_PRESENT did not arrive either
         tick()
         assertTrue(passed)
         assertEquals(null, reported.last())
     }
 
-    // 部分 ROM 上锁屏界面先退下去(keyguardLocked 已 false)、设备仍未解锁(deviceLocked 仍 true):
-    // 不能因为锁屏界面没了就停轮询,否则 deviceLocked 永远读不到 false,任务卡在「等你解锁手机」。
+    // On some ROMs the lock screen goes away first (keyguardLocked already false) while the device is still locked (deviceLocked still true):
+    // polling must not stop just because the lock screen is gone, or deviceLocked never reads false and the task gets stuck at "Waiting for you to unlock".
     @Test fun unlockSeenWhenKeyguardClearsBeforeDevice() = runTest {
         interactive = true
         keyguardLocked = true
@@ -91,31 +92,31 @@ class LockStateTest {
         runCurrent()
         assertEquals(TaskState.Held(TaskGate.LOCKED), reported.last())
 
-        keyguardLocked = false // 锁屏界面先退
+        keyguardLocked = false // The lock screen goes away first
         tick()
-        assertFalse(passed) // 设备还锁着,不能放行
-        deviceLocked = false // 设备真正解锁,没有广播
+        assertFalse(passed) // The device is still locked; it must not be let through
+        deviceLocked = false // The device actually unlocks, with no broadcast
         tick()
         assertTrue(passed)
         assertEquals(null, reported.last())
     }
 
-    // 订阅刚开始就重读一次:漏掉的亮屏/解锁不用再等一个轮询周期
+    // Re-read once as soon as a subscription starts: a missed wake/unlock doesn't have to wait another polling cycle
     @Test fun staleLockedHealsOnSubscribe() = runTest {
-        val lock = lockState() // 建立时读到:熄屏、锁着
+        val lock = lockState() // Read at creation: screen off, locked
         interactive = true
-        deviceLocked = false // 系统其实已亮屏解锁,但没有广播、之前没有订阅者在读
+        deviceLocked = false // The system is actually awake and unlocked, but there was no broadcast and no subscriber was reading before
 
         val gate = TaskGate(lock.locked, MutableStateFlow(true)) { true }
         val reported = mutableListOf<TaskState?>()
         var passed = false
         launch { gate.pass { reported += it }; passed = true }
-        runCurrent() // 订阅开始,立即重读,不用等第一个 500ms
+        runCurrent() // The subscription starts and re-reads immediately, without waiting for the first 500ms
         assertTrue(passed)
         assertEquals(null, reported.last())
     }
 
-    // 没人看这份状态时不读
+    // No reads while nobody is watching this state
     @Test fun noReadsWithoutSubscribers() = runTest {
         interactive = true
         val lock = lockState()

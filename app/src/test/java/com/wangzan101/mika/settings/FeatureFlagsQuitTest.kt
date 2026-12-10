@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import kotlinx.coroutines.flow.first
@@ -9,7 +10,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 「完全退出」的标记:默认没有,记下后跨进程还在,松开时发一次。 */
+/** The "Quit Mika completely" flag: absent by default, still there across processes once recorded, emitted once when released. */
 class FeatureFlagsQuitTest {
     @Test fun quitDefaultsOffAndIsKept() {
         val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()

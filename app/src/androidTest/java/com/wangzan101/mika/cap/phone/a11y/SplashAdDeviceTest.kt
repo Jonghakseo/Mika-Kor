@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import android.view.Display
@@ -14,8 +15,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机:在 Mika 的屏上冷启动几个常带开屏广告的 App,打开之后跑 [SplashAdSkipper],看点没点掉、点完还在不在广告页。
- * 广告不是每次都出,所以只要求出了广告的那几个都点掉了。要测的 App 没装就跳过。
+ * Real device: cold-start a few apps that often show splash ads on Mika's screen, run [SplashAdSkipper] after opening, and check whether the ad was dismissed and whether it is still on the ad page afterwards.
+ * Ads do not show every time, so only require that the ones that did show an ad were all dismissed. Skipped when an app under test is not installed.
  */
 @RunWith(AndroidJUnit4::class)
 class SplashAdDeviceTest {
@@ -46,7 +47,7 @@ class SplashAdDeviceTest {
             val t1 = System.currentTimeMillis()
             val taps = SplashAdSkipper.run(agent.screen, pkg) { println("SplashPoll $pkg $it") }.tapped
             val t2 = System.currentTimeMillis()
-            // 交出屏幕之后的后台监视,和打开工具里一样;盯完再看一秒,还停在带「跳过」的页面上就是没点掉
+            // Background watch after handing over the screen, the same as in the open tool; after the watch, look for one more second: still on a page with "跳过" (Skip) means it was not dismissed
             val late = mutableListOf<String>()
             SplashAdSkipper.watch(this, agent.screen, pkg) { late += "$it at ${System.currentTimeMillis() - t1}" }.join()
             println("SplashWatch $pkg late=$late")
@@ -61,7 +62,7 @@ class SplashAdDeviceTest {
         assertTrue("still on a splash ad: $stuck", stuck.isEmpty())
     }
 
-    /** 对比:整个打开步骤(打开、跳广告、等稳再读一屏给模型)有跳过和没跳过各要多久,最后那屏是不是还在广告上。手动跑,不做断言。 */
+    /** Comparison: how long the whole open step (open, skip the ad, wait to settle and read a screen for the model) takes with and without skipping, and whether the final screen is still on the ad. Run manually, no assertions. */
     @Test fun launchTimeWithAndWithoutSkip() = runBlocking {
         assumeTrue(InstrumentationRegistry.getArguments().getString("abRounds") != null)
         val rounds = InstrumentationRegistry.getArguments().getString("abRounds")!!.toInt()

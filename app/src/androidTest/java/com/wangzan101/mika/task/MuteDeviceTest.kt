@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import android.content.Context
@@ -25,8 +26,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机测试:任务静音不把用户手上的 App 锁成没声(#1049),用户在主屏上点东西时任务开的 App 照样静音、留在 Mika 屏上(#1050)。
- * 需要内置助手在运行、Mika 无障碍服务已开启、手机亮屏解锁。
+ * On-device test: muting by a task doesn't lock the app in the user's hands into silence (#1049), and while the user taps things on the main screen, the app the task opened is still muted and stays on Mika's display (#1050).
+ * Requires the built-in helper running, Mika's accessibility service enabled, and the phone awake and unlocked.
  */
 @RunWith(AndroidJUnit4::class)
 class MuteDeviceTest {
@@ -74,7 +75,7 @@ class MuteDeviceTest {
         return pollUntil(10_000) { DeviceTaskState.runs.value.firstOrNull()?.displayId?.value?.takeIf { it >= 0 } } ?: -1
     }
 
-    /** #1049:任务静上的 App 被挪到用户主屏(任务随之停着),不等任务收尾就把声音还回去。 */
+    /** #1049: when an app muted by a task is moved to the user's main screen (the task pauses with it), its sound is given back without waiting for the task to wrap up. */
     @Test
     fun mutedAppMovedToMainGetsSoundBackWhileTaskIsPaused() {
         val display = startAndOpenClock()
@@ -85,13 +86,13 @@ class MuteDeviceTest {
         assertNotNull("clock still muted on the main screen: ${mode()}", pollUntil(5_000) { true.takeIf { !muted() } })
     }
 
-    /** #1050:用户正在主屏上的 App 里点来点去时任务开 App,开出来的仍算任务的:留在 Mika 屏上、静上。 */
+    /** #1050: when the task opens an app while the user is tapping around in an app on the main screen, the opened app still belongs to the task: it stays on Mika's display, muted. */
     @Test
     fun userTappingOnMainDoesNotTakeTheAppTheTaskOpens() {
         TaskService.start(context, "在时钟里看闹钟")
         assertEquals(1, model.awaitCall().number)
         sh("am start -W -n $SETTINGS/.Settings --display 0")
-        // 用户在主屏的设置里点了一下(无障碍收到设置的点击),紧接着任务开时钟
+        // The user taps once in Settings on the main screen (accessibility receives the Settings tap), and right after that the task opens Clock
         sh("input -d 0 tap 540 1200")
         model.feed("phone_launch_app", """{"package":"$clock"}""")
         assertEquals(2, model.awaitCall().number)
@@ -101,7 +102,7 @@ class MuteDeviceTest {
         assertNotNull("clock opened by the task was not muted: ${mode()}", pollUntil(5_000) { true.takeIf { muted() } })
     }
 
-    /** #1049:两个任务先后静同一个 App,先收尾的不写回、后收尾的写回静音前的原值,不会锁成静音值。 */
+    /** #1049: two tasks mute the same app one after the other; the one that wraps up first doesn't write back, the one that wraps up last writes back the value from before muting, so it isn't locked at the muted value. */
     @Test
     fun twoRunsMutingTheSameAppLeaveItWithSound() = runBlocking {
         val recovery = TaskRecovery.of(context)

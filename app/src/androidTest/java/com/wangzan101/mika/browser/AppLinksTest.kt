@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -12,7 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 用户浏览器里跳 App 的链接:有 App 接就问,没有就走备用网址或应用商店,都没有就说打不开(按真机上装的 App 解析)。 */
+/** Links in the user's browser that jump to an app: ask if an app handles it; otherwise use the backup URL or the app store; if neither exists, say it can't be opened (resolved against the apps installed on the real device). */
 @RunWith(AndroidJUnit4::class)
 class AppLinksTest {
     private val instr = InstrumentationRegistry.getInstrumentation()
@@ -36,7 +37,7 @@ class AppLinksTest {
 
     @Test fun missingAppWithPackageGoesToStoreWhenThereIsOne() {
         val p = plan("intent://item/1#Intent;scheme=mikanoapp;package=com.example.notinstalled;end")
-        // 手机上有应用商店就问要不要去装,没有就打不开
+        // If the phone has an app store, ask whether to go install it; otherwise it can't be opened
         assertTrue("$p", (p is AppLinks.Plan.Ask && p.store) || p == AppLinks.Plan.None)
     }
 

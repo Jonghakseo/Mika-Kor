@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.ui
 
 import com.wangzan101.mika.settings.FeatureFlagsCapsuleTest
@@ -15,7 +16,7 @@ import com.wangzan101.mika.voice.model.voiceTestEnvironment
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 换朗读模型时音色回到新模型自己的默认([selectReadAloud]);重选同一个不动。 */
+/** When switching read-aloud models the voice goes back to the new model's own default ([selectReadAloud]); re-selecting the same one changes nothing. */
 class ReadAloudSelectionTest {
     private val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true).apply {
         upsertService(VoiceService("a", "A", VoiceAccount.None))
@@ -41,7 +42,7 @@ class ReadAloudSelectionTest {
     }
 
     @Test fun `while the old settings are still in charge the voice is left alone`() {
-        // 迁移没成功:朗读还按旧选择里记的音色读,这里选什么都不该把它清掉
+        // Migration did not succeed: read-aloud still uses the voice recorded in the old selection, and nothing chosen here should clear it
         val legacy = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = false).apply {
             upsertService(VoiceService("a", "A", VoiceAccount.None))
             upsertModel(VoiceModel("a", "m", "M", tts = TtsBinding(TtsProtocol.OpenAiSpeech, endpoint = "http://a/v1")))

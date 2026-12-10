@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.map
 
 import com.wangzan101.mika.core.run.record.RunEvent
@@ -21,7 +22,7 @@ class ScreenMapMergeGateTest {
         val b = ScreenNode(id = "B", app = "x", anchors = mapOf("首页" to 1, "设置" to 1))
         val pairs = ScreenMapMergeGate.wrongMerge(listOf(a, b), mapOf("A" to "甲", "B" to "乙"))
         assertTrue(pairs.isNotEmpty())
-        // B 被认成了 A
+        // B was taken as A
         assertEquals("A", pairs.first().second)
     }
 
@@ -56,7 +57,7 @@ class ScreenMapMergeGateTest {
     }
 
     @Test fun wrongOwnerAllowsNullPackageAndNoGraph() {
-        // 归 system/unknown(null 包名)允许;没图的包名也不判
+        // Filing under system/unknown (null package name) is allowed; package names with no graph are not judged either
         val events = listOf(
             at(null, listOf("首页"), "com.a", listOf("设置")),
             at("com.noGraph", listOf("首页"), "com.noGraph", listOf("设置")),

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.eval
 
 import com.wangzan101.mika.core.run.record.RunMetrics
@@ -26,7 +27,7 @@ class EvalReportMetricsTest {
         assertTrue(md, "| 用时中位数(秒) | 20 |" in md)
         assertTrue(md, "| 第一次反馈中位数(秒) | 3 |" in md)
         assertTrue(md, "| 平均和模型来回 | 6 |" in md)
-        // 40 秒里模型 20 秒、读 8 秒、操作 4 秒,其余 8 秒
+        // Of 40 seconds, model 20 seconds, reading 8 seconds, actions 4 seconds, the remaining 8 seconds
         assertTrue(md, "| 模型思考占比 | 50.0% |" in md)
         assertTrue(md, "| 读屏占比 | 20.0% |" in md)
         assertTrue(md, "| 操作占比 | 10.0% |" in md)

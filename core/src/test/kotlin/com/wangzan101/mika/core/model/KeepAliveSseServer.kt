@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import java.io.ByteArrayOutputStream
@@ -14,11 +15,11 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * 原始 TCP 服务:收下请求、发完事件流的响应头后按 [script] 逐段写正文;写完保持连接,直到客户端关闭。
- * 给「服务端一直发保活、不出数据」这类停滞场景用。一次请求一个连接。
+ * Raw TCP server: takes the request, sends the event-stream response headers, then writes the body piece by piece per [script]; afterwards it keeps the connection until the client closes it.
+ * For stall scenarios such as "the server keeps sending keep-alives with no data". One connection per request.
  */
 internal class KeepAliveSseServer(private val script: Sink.() -> Unit) : Closeable {
-    /** 写正文的一端;客户端已经断开时各个写法返回 false,脚本据此收场。 */
+    /** The body-writing end; each write method returns false once the client has disconnected, and the script wraps up accordingly. */
     class Sink(private val output: OutputStream) {
         fun line(text: String): Boolean = try {
             output.write((text + "\n").toByteArray(Charsets.UTF_8))
@@ -28,10 +29,10 @@ internal class KeepAliveSseServer(private val script: Sink.() -> Unit) : Closeab
             false
         }
 
-        /** SSE 注释行:网关在等上游时发的保活(OpenRouter 的 `: OPENROUTER PROCESSING`)。 */
+        /** SSE comment line: the keep-alive a gateway sends while waiting on upstream (OpenRouter's `: OPENROUTER PROCESSING`). */
         fun comment(): Boolean = line(": OPENROUTER PROCESSING")
 
-        /** 一件事件:每个元素是一行 `data:` 的内容,最后加一个空行。 */
+        /** One event: each element is the content of one `data:` line, followed by a blank line. */
         fun event(vararg data: String): Boolean = data.fold(true) { ok, text -> ok && line("data: $text") } && line("")
 
         fun pause(ms: Long) = Thread.sleep(ms)
@@ -74,11 +75,11 @@ internal class KeepAliveSseServer(private val script: Sink.() -> Unit) : Closeab
                 output.flush()
                 Sink(output).script()
                 while (input.read() != -1) {
-                    // 正文写完了,连接留给客户端关
+                    // Body fully written; leave the connection for the client to close
                 }
             }
         } catch (_: IOException) {
-            // 客户端断开或超时,这一次连接到此为止
+            // Client disconnected or timed out; this connection ends here
         } finally {
             requestRead.countDown()
         }

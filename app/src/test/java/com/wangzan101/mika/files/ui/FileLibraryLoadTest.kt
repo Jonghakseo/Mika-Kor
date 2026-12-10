@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.files.ui
 
 import com.wangzan101.mika.chat.ConversationStore
@@ -62,7 +63,7 @@ class FileLibraryLoadTest {
         assertFalse(recovered.partial)
     }
 
-    /** 归档状态和标题一起读出来,文件行据此标出「来自已归档对话」。 */
+    /** The archived state is read together with the titles, and file rows are marked "from an archived conversation" accordingly. */
     @Test fun archivedConversationsAreReportedAlongsideTitles() {
         val store = ConversationStore(tmp.newFolder())
         store.append("kept", Turn("message", "", "succeeded"))

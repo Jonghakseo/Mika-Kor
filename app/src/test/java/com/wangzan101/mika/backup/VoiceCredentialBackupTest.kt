@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.backup
 
 import com.wangzan101.mika.settings.AesGcmKeyCipher
@@ -96,7 +97,7 @@ class VoiceCredentialBackupTest {
         assertTrue(VoiceAccountManager(catalog, credentials).deleteVoiceService("owned"))
         assertEquals(setOf("retained-secret"), backend.values.keys)
 
-        // 按生产 SharedPreferences 的真实映射落盘：保留项仍在，被删项绝不进入导出。
+        // Persist to disk with the real mapping of production SharedPreferences: kept entries are still there, and deleted entries never enter the export.
         val fileName = "mika_voice_model_accounts.xml"
         val sourcePrefs = tmp.newFolder("prefs-after-delete")
         File(sourcePrefs, fileName).writeText(backend.values.entries.joinToString("", "<map>", "</map>") {
@@ -116,7 +117,7 @@ class VoiceCredentialBackupTest {
         }).import(ByteArrayInputStream(bytes.toByteArray()), replace = false)
         assertNotNull(imported)
 
-        // 强制解析恢复文件；文件缺失或保留项缺失都会直接失败，不再有 exists() 假绿路径。
+        // Force-parse the restored file; a missing file or a missing kept entry fails directly, there is no longer a false-green exists() path.
         val document = DocumentBuilderFactory.newInstance().newDocumentBuilder()
             .parse(File(destinationPrefs, fileName))
         val entries = document.getElementsByTagName("string")

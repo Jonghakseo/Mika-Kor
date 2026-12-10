@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.frontdesk
 
 import com.wangzan101.mika.core.agent.FailKind
@@ -17,7 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DeskToolExecutorTest {
-    /** 假的任务端口:记下收到的调用,派出去的任务按顺序编号 t1、t2…;[queueAt] 非空时派单结果是排队。 */
+    /** Fake task port: records the calls it receives, and dispatched tasks are numbered t1, t2... in order; when [queueAt] is non-null the dispatch result is queued. */
     private class FakePort : DeskTaskPort {
         data class Dispatch(val words: String, val note: String, val parent: String)
 
@@ -37,7 +38,7 @@ class DeskToolExecutorTest {
             return queueAt?.let { DispatchOutcome.Queued(id, it) } ?: DispatchOutcome.Started(id)
         }
 
-        /** 带文件派的:子会话编号 f1、f2…,[prepare] 给出的原话记在 [withFiles]。 */
+        /** Dispatched with files: child conversation IDs f1, f2..., and the words given by [prepare] are recorded in [withFiles]. */
         val withFiles = mutableListOf<Pair<String, String>>()
 
         override suspend fun dispatchWithFiles(parentConversation: String, prepare: suspend (child: String) -> String?): DispatchOutcome {
@@ -59,7 +60,7 @@ class DeskToolExecutorTest {
     private val port = FakePort()
     private val ledger = DeskLedger()
     private val notified = mutableListOf<DeskTaskEntry>()
-    /** 核对用户原话:[said] 给派单、补话、回答,[saidNow] 给取消;默认认模型给的那段本身。 */
+    /** Checks the user's own words: [said] for dispatching, adding and answering, [saidNow] for cancelling; by default accepts the passage the model gave. */
     private var said: (String) -> String? = { it }
     private var saidNow: (String) -> String? = { it }
     private val words = object : DeskWords {
@@ -198,7 +199,7 @@ class DeskToolExecutorTest {
         assertFalse(dispatchSpec.description.startsWith("\""))
     }
 
-    /** 派单说明写明派出去的工作能做什么:前台手上没有的工具(命令行、下载……)不等于做不了(#1131)。 */
+    /** The dispatch description states what dispatched work can do: tools the front desk does not have (command line, downloads...) do not mean it cannot be done (#1131). */
     @Test
     fun dispatchDescriptionNamesWhatTheWorkCanDo() {
         val description = LlmBrain.toolSpec(DeskTools.specs(DeskToolSet.User).first { LlmBrain.toolSpec(it).name == DeskTools.DISPATCH }).description
@@ -206,7 +207,7 @@ class DeskToolExecutorTest {
         assertTrue("never means it cannot be done" in description)
     }
 
-    /** 办完的长结果一段段读:每段连同包装不超过上限(换行多时也是),按 next_offset 接着读能拼回全文。 */
+    /** A long finished result is read piece by piece: each piece with its wrapper stays within the limit (also with many line breaks), and reading on by next_offset puts the full text back together. */
     @Test
     fun readTaskResultPagesTheFullResultWithinTheFrameLimit() {
         run(DeskTools.DISPATCH, "words" to "列清单", "title" to "清单")
@@ -233,7 +234,7 @@ class DeskToolExecutorTest {
         assertEquals("no_result", run(DeskTools.READ_RESULT, "task_id" to "t1").str("status"))
     }
 
-    /** 新的活接着一件办完的做:那件的完整结果(不截)引在原话前面交过去,原话和账本里记的还是用户说的。 */
+    /** New work that continues from a finished task: that task's full result (not clipped) is quoted in front of the words and passed along, while the words and the ledger record still hold what the user said. */
     @Test
     fun resultOfPassesTheFullResultOnWhenDispatchingAndAdding() {
         run(DeskTools.DISPATCH, "words" to "查一下价格", "title" to "查价")
@@ -254,7 +255,7 @@ class DeskToolExecutorTest {
         assertEquals(full, com.wangzan101.mika.core.agent.QuoteMessage.parse(port.steered.last().second).quote!!.text)
     }
 
-    /** 引的那件不认识、还没结果时照常只交原话,并说明没带上。 */
+    /** When the quoted task is unknown or has no result yet, only the words are passed as usual, with a note that it was not included. */
     @Test
     fun resultOfFallsBackToTheWordsAlone() {
         val result = run(DeskTools.DISPATCH, "words" to "做表", "title" to "做表", DeskTools.RESULT_OF to "t9")
@@ -287,7 +288,7 @@ class DeskToolExecutorTest {
         val finished = listOf(TaskState.Succeeded("订好了"), TaskState.Failed("满了", FailKind.GaveUp), TaskState.Cancelled)
         var latest = dispatch().str("task_id")!!
         finished.forEachIndexed { i, state ->
-            // 上一件同话任务已经结束:30 秒内再说同一句,当新任务派。
+            // The previous task with the same words has already ended: saying the same sentence again within 30 seconds dispatches it as a new task.
             port.states.getValue(latest).value = state
             now += 1_000
             val again = dispatch()
@@ -295,7 +296,7 @@ class DeskToolExecutorTest {
             assertEquals("t${i + 2}", again.str("task_id"))
             latest = again.str("task_id")!!
         }
-        // 最后派出的那件还在跑:同一句话仍然认成重复。
+        // The last dispatched one is still running: the same sentence is still taken as a duplicate.
         port.states.getValue("t4").value = TaskState.Running(step = 1, note = "tap")
         now += 1_000
         assertEquals(buildJsonObject { put("status", "already_dispatched"); put("task_id", "t4") }, dispatch())
@@ -324,7 +325,7 @@ class DeskToolExecutorTest {
         assertNull(ledger.find("查天气", since = 201))
         assertNull(ledger.find("订机票", since = 0))
     }
-    // 带文件的一句:用户打的话照样要核对;派成一件新任务,登记进账本、交给前台跟进,和 dispatch_task 同形
+    // A message with files: the words the user typed are still checked; it is dispatched as one new task, recorded in the ledger and handed to the front desk to follow, the same shape as dispatch_task
     @Test
     fun dispatchWithFilesChecksWordsAndRecordsTheTask() {
         val result = runBlocking { executor().dispatchWithFiles("看看这份合同", "看合同") { child -> "看看这份合同\n附件:$child/a.pdf" } }
@@ -341,7 +342,7 @@ class DeskToolExecutorTest {
         assertEquals(1, port.withFiles.size)
     }
 
-    // 只发了文件、没写话:没有要核对的原话,照样派;文件没放进去时回 failed,不登记
+    // Only files were sent, no words: there are no words to check, and it is dispatched anyway; if the files were not put in, reply failed and record nothing
     @Test
     fun dispatchWithFilesWithoutWordsAndFailedPrepare() {
         said = { null }
@@ -353,7 +354,7 @@ class DeskToolExecutorTest {
         assertEquals(1, ledger.all().size)
     }
 
-    // 交给后台的是片段所在的整句:摘掉否定词改不了用户的意思
+    // The back end gets the whole sentence the fragment is in: dropping a negation cannot change what the user meant
     @Test
     fun dispatchHandsOverTheWholeSentence() {
         val sentence = "不要删除那些照片，先帮我看看有多少张"
@@ -374,7 +375,7 @@ class DeskToolExecutorTest {
         assertEquals(listOf("t1" to sentence), port.answered)
     }
 
-    // 一句话办两件事:两件都带整句,不因为原话相同被当成重复;同一件再派一次才算重复
+    // One sentence doing two things: both carry the whole sentence and are not taken as duplicates because the words are the same; only dispatching the same one again is a duplicate
     @Test
     fun oneSentenceCanStartTwoTasks() {
         val sentence = "帮我订日料,再查汇率"
@@ -387,7 +388,7 @@ class DeskToolExecutorTest {
         assertEquals(buildJsonObject { put("status", "already_dispatched"); put("task_id", "t2") }, again)
     }
 
-    // 取消也要用户这一轮的原话:没带、或只是之前说过的,都不停
+    // Cancelling also needs the user's words from this turn: without them, or with only something said earlier, nothing is stopped
     @Test
     fun cancelNeedsTheCurrentTurnsWords() {
         dispatch()
@@ -401,7 +402,7 @@ class DeskToolExecutorTest {
         assertEquals(listOf("t1"), port.cancelled)
     }
 
-    // 不是用户开口的一轮(汇报):什么原话都不认,四个工具都不动后台
+    // A turn not started by the user speaking (a report): no words are accepted, and none of the four tools touches the back end
     @Test
     fun noWordsAreAcceptedOnAReportTurn() {
         dispatch()

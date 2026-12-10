@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.action
 
 import com.wangzan101.mika.core.agent.AgentLoop
@@ -34,7 +35,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 「这次任务内同类都允许」:同类(动作、App、对象)第二次不再问,换一类、换对象、新任务照旧问;只有花钱的确认不给这个选项。 */
+/** "Allow for this task": the same kind (action, app, target) is not asked a second time; a different kind, a different target or a new task asks as before; only money confirmations don't offer this option. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TaskWideApprovalTest {
     private class Gallery : ImagePort {
@@ -77,7 +78,7 @@ class TaskWideApprovalTest {
 
     private fun loop(m: FakeModel, phone: Phone) = AgentLoop(m, toolDispatcher(LocScreen(), phoneData = phone), "BASE", confirmations = ConfirmationGate())
 
-    /** 跑一次任务,每次停在确认上就按 [answer] 回答;返回每次确认时卡片给不给「同类都允许」。 */
+    /** Runs a task once, answering [answer] whenever it stops at a confirmation; returns, for each confirmation, whether the card offered "Allow for this task". */
     private suspend fun TestScope.runAnswering(l: AgentLoop, answer: ConfirmChoice): List<Boolean> {
         val asked = mutableListOf<Boolean>()
         val run = async { l.run("存图") }
@@ -94,7 +95,7 @@ class TaskWideApprovalTest {
     @Test fun sameKindIsNotAskedAgainAfterAllowingForTheTask() = runTest {
         val port = Gallery()
         val l = loop(FakeModel(save("/workspace/out/images/a.png"), save("/workspace/out/images/b.png"), done), port)
-        // 只问了一次,卡片给了「同类都允许」;两张都存了
+        // Asked only once, and the card offered "Allow for this task"; both were saved
         assertEquals(listOf(true), runAnswering(l, ConfirmChoice.Task))
         assertEquals(listOf("/workspace/out/images/a.png", "/workspace/out/images/b.png"), port.saved)
     }
@@ -121,13 +122,13 @@ class TaskWideApprovalTest {
         val gallery = ConfirmationRequest(IrrevAction.other, "", "保存图片到相册:a.png", null, "mika:gallery")
         assertEquals(com.wangzan101.mika.core.safety.gate.DeclareResult.Pending, gate.declare(gallery, gallery.app, taskWide = true))
         gate.decide(ConfirmChoice.Task, 1)
-        // 同类:内容(文件名)不同也算
+        // Same kind: different content (file name) still counts
         assertTrue(gate.allowsForTask(gallery.copy(content = "保存图片到相册:b.png")))
-        // 换了 App(能力)、换了动作、换了对象都是另一类
+        // A different app (capability), a different action or a different target is another kind
         assertFalse(gate.allowsForTask(gallery.copy(app = "mika:movies")))
         assertFalse(gate.allowsForTask(gallery.copy(action = IrrevAction.delete)))
         assertFalse(gate.allowsForTask(gallery.copy(target = "张三")))
-        // 给张三发和给李四发不是同一类
+        // Sending to Zhang San and sending to Li Si are not the same kind
         val toZhang = ConfirmationRequest(IrrevAction.send, "张三", "明天见", null, "mika:x")
         gate.declare(toZhang, toZhang.app, taskWide = true)
         gate.decide(ConfirmChoice.Task, 2)
@@ -138,7 +139,7 @@ class TaskWideApprovalTest {
     @Test fun irreversibleSmsToTheSameRecipientIsAllowedButAnotherRecipientIsAsked() = runTest {
         val phone = Phone()
         val l = loop(FakeModel(sms("10086", "查话费"), sms("10086", "查流量"), sms("10010", "查话费"), done), phone)
-        // 10086 只问一次;换成 10010 又问
+        // 10086 is asked only once; switching to 10010 asks again
         assertEquals(listOf(true, true), runAnswering(l, ConfirmChoice.Task))
         assertEquals(listOf("10086:查话费", "10086:查流量", "10010:查话费"), phone.sent)
     }
@@ -157,11 +158,11 @@ class TaskWideApprovalTest {
         assertTrue(Risk(ActionRisk.Irreversible, ask = ask).taskWide)
         assertTrue(Risk(ActionRisk.Unknown, ask = ask).taskWide)
         assertTrue(SmsSend.approvalRisk(buildJsonObject { put("to", JsonPrimitive("10086")); put("text", JsonPrimitive("hi")) }).taskWide)
-        // 花钱的不给;屏上申报的(只在付款时问)也不给,见 PaymentOnlyAskTest
+        // Not offered for money; nor for ones declared on screen (asked only for payments), see PaymentOnlyAskTest
         assertFalse(Risk(ActionRisk.Change, payment = true, ask = ask).taskWide)
         assertFalse(Risk(ActionRisk.Irreversible, payment = true).taskWide)
 
-        // 卡片没给这个选项时,选了也只算这一次
+        // When the card didn't offer this option, choosing it still counts only for this once
         val gate = ConfirmationGate()
         gate.declare(ask, ask.app, taskWide = false)
         gate.decide(ConfirmChoice.Task, 1)

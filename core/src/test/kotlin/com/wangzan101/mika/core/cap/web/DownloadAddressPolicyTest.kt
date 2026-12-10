@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.web
 
 import okhttp3.Dns
@@ -47,10 +48,10 @@ class DownloadAddressPolicyTest {
 
     @Test fun addressClasses() {
         assertFalse(DownloadAddressPolicy.blockedAddress(InetAddress.getByName("1.1.1.1")))
-        assertTrue(DownloadAddressPolicy.blockedAddress(InetAddress.getByName("64:ff9b::a00:1"))) // NAT64 里的 10.0.0.1
+        assertTrue(DownloadAddressPolicy.blockedAddress(InetAddress.getByName("64:ff9b::a00:1"))) // 10.0.0.1 inside NAT64
     }
 
-    /** 代理 Fake-IP 模式给公网域名的假地址(198.18.0.0/15、fc00::/8、fdfe:dcba:9876::/64)照常放行;局域网与本机照旧拦。 */
+    /** The fake addresses a proxy's Fake-IP mode gives public domains (198.18.0.0/15, fc00::/8, fdfe:dcba:9876::/64) pass as usual; the local network and loopback stay blocked. */
     @Test fun fakeIpRangesPassButLanAndLoopbackStayBlocked() {
         for (a in listOf("198.18.0.1", "198.18.255.254", "198.19.0.7", "fc00::2", "fc00:0:3fff::1", "fdfe:dcba:9876::1", "fdfe:dcba:9876::2", "::ffff:198.18.0.5")) {
             assertFalse(a, DownloadAddressPolicy.blockedAddress(InetAddress.getByName(a)))

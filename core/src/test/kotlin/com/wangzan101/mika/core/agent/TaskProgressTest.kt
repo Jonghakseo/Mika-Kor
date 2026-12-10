@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.screen.observation.ObsKind
@@ -101,7 +102,7 @@ class TaskProgressTest {
         assertFalse(seen("第 1 条"))
         assertFalse(seen("第 1 条"))
         assertEquals(1, tracker.stale)
-        assertFalse(seen("第 1 条", Verb.Tap)) // 非采集调用既不清零也不递增
+        assertFalse(seen("第 1 条", Verb.Tap)) // A non-collect call neither resets nor increments
         assertEquals(1, tracker.stale)
         assertFalse(seen("第 2 条", Verb.Scroll))
         assertEquals(0, tracker.stale)
@@ -123,14 +124,14 @@ class TaskProgressTest {
         assertFalse(tracker.after(Verb.Observe, exec("第 1 条")))
         assertFalse(tracker.after(Verb.Observe, exec("第 1 条")))
         assertEquals(1, tracker.stale)
-        // 命令跑出新结果、子 Agent 交回新成果:任务仍在推进,不能算进连续的采集重复
+        // A command produces a new result, a sub-agent hands back new work: the task is still progressing, so it can't count toward consecutive collect repeats
         assertFalse(tracker.after(Verb.RunCommand, exec("测试 1 通过")))
         assertEquals(0, tracker.stale)
         assertFalse(tracker.after(Verb.Observe, exec("第 1 条")))
         assertEquals(1, tracker.stale)
         assertFalse(tracker.after(Verb.SpawnAgent, exec("子 Agent:检查完成")))
         assertEquals(0, tracker.stale)
-        // 重复的采集结果仍然累计
+        // Repeated collect results still accumulate
         assertFalse(tracker.after(Verb.Observe, exec("第 1 条")))
         assertFalse(tracker.after(Verb.Observe, exec("第 1 条")))
         assertTrue(tracker.after(Verb.Observe, exec("第 1 条")))
@@ -143,7 +144,7 @@ class TaskProgressTest {
         assertFalse(tracker.after(Verb.Observe, exec("第 1 条")))
         assertFalse(tracker.after(Verb.Observe, exec("第 1 条")))
         assertEquals(1, tracker.stale)
-        // 和上次一样的结果不是新进展:既不清零也不递增
+        // The same result as last time isn't new progress: neither reset nor increment
         assertFalse(tracker.after(Verb.RunCommand, exec("同样的输出")))
         assertEquals(1, tracker.stale)
         assertFalse(tracker.after(Verb.RunCommand, exec("同样的输出")))

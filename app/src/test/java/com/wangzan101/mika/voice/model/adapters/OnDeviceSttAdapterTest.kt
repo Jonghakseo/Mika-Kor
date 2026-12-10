@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.model.adapters
 
 import android.content.ContextWrapper
@@ -64,7 +65,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
 
-/** 假的本机后端:加载立刻完成,识别按 [transcribe] 给结果;记下每次识别收到的语言。 */
+/** Fake on-device backend: loading completes immediately, recognition returns results per [transcribe]; records the language each recognition receives. */
 internal class FakeOnDeviceBackend(
     var abi: Boolean = true,
     var loadFailure: OnDeviceSttException? = null,
@@ -96,7 +97,7 @@ internal fun testPackEntry(id: String = "pack", languages: List<String> = listOf
     license = VoicePackLicense("MIT", "LICENSE", "test"), upstream = "https://example.invalid/",
 )
 
-/** 照 [VoicePackStore] 的目录布局把 [entry] 的文件写到 [root] 下(大小和清单一致)。 */
+/** Writes the files of [entry] under [root] following the directory layout of [VoicePackStore] (sizes match the manifest). */
 internal fun installTestPack(root: File, entry: VoicePackEntry) {
     val dir = File(File(root, entry.id), entry.version.toString()).apply { mkdirs() }
     entry.files.forEach { File(dir, it.name).writeBytes(ByteArray(it.size.toInt())) }
@@ -130,7 +131,7 @@ class OnDeviceSttAdapterTest {
         return env.stt.requireModel(OnDeviceCatalog.ref(entry.id))
     }
 
-    /** 加载要等 [ms](虚拟时间)才开始的调度器:模拟慢机器上加载模型。 */
+    /** A dispatcher where loading starts only after [ms] (virtual time): simulates loading a model on a slow phone. */
     private fun TestScope.slowLoad(ms: Long) = object : CoroutineDispatcher() {
         override fun dispatch(context: CoroutineContext, block: Runnable) {
             backgroundScope.launch {
@@ -164,7 +165,7 @@ class OnDeviceSttAdapterTest {
     @Test fun budgetUsesAudioLength() = runTest {
         val entry = testPackEntry()
         installTestPack(root, entry)
-        // 每段识别要 45 秒:10 秒的录音预算 30 秒(下限),不够;20 秒的录音预算 60 秒,够
+        // Each recognition takes 45 seconds: a 10-second recording gets a 30-second budget (the floor), not enough; a 20-second recording gets 60 seconds, enough
         val backend = FakeOnDeviceBackend(transcribe = { _, _ -> delay(45_000); "慢" })
         val adapter = testOnDeviceAdapter(root, backend, entry, engines = engines(backend))
         val model = resolved(adapter, entry)
@@ -183,7 +184,7 @@ class OnDeviceSttAdapterTest {
         val entry = testPackEntry()
         installTestPack(root, entry)
         val backend = FakeOnDeviceBackend(transcribe = { _, _ -> delay(1_000); "好了" })
-        // 加载 45 秒:超过识别预算的下限 30 秒,但在加载上限之内
+        // Loading takes 45 seconds: above the recognition budget floor of 30 seconds, but within the load cap
         val loadMs = 45_000L
         assertTrue(loadMs > OnDeviceTimeout.MIN_MS && loadMs < OnDeviceTimeout.LOAD_TIMEOUT_MS)
         val adapter = testOnDeviceAdapter(root, backend, entry, engines = engines(backend, slowLoad(loadMs)))
@@ -216,7 +217,7 @@ class OnDeviceSttAdapterTest {
     }
 
     @Test fun externalRecorderAcceptedOnlyForCallFamilies() {
-        // 一次出整句的语音包(OnDeviceCatalog.CALL_FAMILIES)通话里能用,声音从外面送进来;其它语音包仍然拒绝
+        // Voice packs that output a whole sentence at once (OnDeviceCatalog.CALL_FAMILIES) work in calls, with sound fed in from outside; other voice packs are still refused
         val feed = object : StreamingRecorder {
             override val chunks: ReceiveChannel<ShortArray> = Channel()
             override val level: StateFlow<Float> = MutableStateFlow(0f)
@@ -261,7 +262,7 @@ class OnDeviceSttAdapterTest {
             assertEquals(entry.id, e.packId)
             assertEquals(VoiceErrorCategory.INCOMPLETE_CONFIG, e.category)
         }
-        // 清单里已经没有这个包
+        // The manifest no longer has this pack
         installTestPack(root, entry)
         val gone = testOnDeviceAdapter(root, FakeOnDeviceBackend())
         try {
@@ -297,11 +298,11 @@ class OnDeviceSttAdapterTest {
             assertTrue(e is VoiceModelError.OnDeviceFailed)
             assertEquals(VoiceErrorCategory.SYSTEM_UNAVAILABLE, e.category)
         }
-        // 原因链里有服务商错误也不带上:本机失败永远不当成 ModelError.Network
+        // Even if the cause chain contains a provider error, it is not carried along: an on-device failure is never treated as ModelError.Network
         val wrapped = VoiceModelError.OnDeviceFailed("x", RuntimeException(ModelError.Network()))
         assertTrue(generateSequence<Throwable>(wrapped) { it.cause }.none { it is ModelError })
     }
-    /** 真正的原生解码会占住线程、取消不了:到点要立刻换下一个,原生模型等解码结束才关。 */
+    /** Real native decoding holds the thread and can't be cancelled: when time is up, switch to the next one immediately; the native model is closed only after decoding ends. */
     @Test fun blockingDecodeIsBoundedByBudgetAndEngineOutlivesIt() = runBlocking {
         val entry = testPackEntry()
         installTestPack(root, entry)
@@ -309,7 +310,7 @@ class OnDeviceSttAdapterTest {
         val started = CountDownLatch(1)
         val backend = FakeOnDeviceBackend(transcribe = { _, _ ->
             started.countDown()
-            // 线程阻塞,不是挂起:模拟 JNI 解码
+            // The thread blocks rather than suspends: simulates JNI decoding
             unblock.await(10, TimeUnit.SECONDS)
             "晚了"
         })
@@ -325,13 +326,13 @@ class OnDeviceSttAdapterTest {
             assertTrue("本机超时要换下一个", VoiceFailover.canTryNext(error!!))
             assertTrue(started.await(1, TimeUnit.SECONDS))
 
-            // 上一次还卡着:下一句不排队等它,直接报本机失败换下一个
+            // The previous one is still stuck: the next utterance does not queue behind it, but reports an on-device failure directly and switches to the next
             val next = runCatching { adapter.utterance(context, model, "zh-CN")(wavOf(1)) }.exceptionOrNull()
             assertTrue("实际 $next", next is VoiceModelError.OnDeviceFailed)
             assertTrue(VoiceFailover.canTryNext(next!!))
             assertEquals("第二句没碰原生模型", 1, backend.calls.size)
 
-            // 内存紧张要释放:解码还在用原生模型,不能关
+            // Memory is tight and a release is requested: decoding is still using the native model, so it can't be closed
             engines.release()
             assertEquals(0, backend.closes.get())
         } finally {
@@ -345,14 +346,14 @@ class OnDeviceSttAdapterTest {
     @Test fun unexpectedErrorsBecomeOnDeviceFailed() = runBlocking {
         val entry = testPackEntry()
         installTestPack(root, entry)
-        // 调用方还在等,却拿到取消(比如加载被取消):算本机失败,不能让会话一直卡着
+        // The caller is still waiting but gets a cancellation (e.g. loading was cancelled): counts as an on-device failure, so the session can't hang forever
         val cancelled = FakeOnDeviceBackend(transcribe = { _, _ -> throw java.util.concurrent.CancellationException("load cancelled") })
         val a = testOnDeviceAdapter(root, cancelled, entry)
         val e1 = runCatching { a.utterance(context, resolved(a, entry), "zh-CN")(wavOf(1)) }.exceptionOrNull()
         assertTrue("实际 $e1", e1 is VoiceModelError.OnDeviceFailed)
         assertTrue(VoiceFailover.canTryNext(e1!!))
 
-        // 别的意外异常:也换下一个,不当成协议错误
+        // Other unexpected exceptions: also switch to the next, not treated as a protocol error
         val b = testOnDeviceAdapter(root, FakeOnDeviceBackend(), entry, budgetMs = { throw IllegalStateException("boom") })
         val e2 = runCatching { b.utterance(context, resolved(b, entry), "zh-CN")(wavOf(1)) }.exceptionOrNull()
         assertTrue("实际 $e2", e2 is VoiceModelError.OnDeviceFailed)

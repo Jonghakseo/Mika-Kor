@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import org.junit.Assert.assertEquals
@@ -132,9 +133,9 @@ class RecommendedTaskStoreTest {
         val retired = listOf("整理 PDF 摘要" to "把发来的 PDF 整理成一段摘要")
         val tasks = RecommendedTaskStore(file)
         tasks.ensureLoaded(seed = { emptyList() }, retired = { retired })
-        // 没动过的下线示例剔掉;同一个提示词但标题是用户自己写的,留着
+        // Retired samples left untouched are removed; one with the same prompt but a title the user wrote is kept
         assertEquals(listOf("订几个闹钟", "我自己的任务"), tasks.tasks.value.map { it.title })
-        // 用户加一条后写回文件,下线的也不会再出现在读取结果里
+        // After the user adds one it is written back to the file, and retired ones don't show up in read results again
         assertNull(tasks.add("新的", "新的提示词"))
         val reopened = RecommendedTaskStore(file)
         reopened.ensureLoaded(seed = { emptyList() }, retired = { retired })

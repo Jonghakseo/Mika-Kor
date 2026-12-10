@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voicecall
 
 import com.wangzan101.mika.voicecall.RouteDevice.Bluetooth
@@ -8,15 +9,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * chooseRoute 全组合:可用设备集合 × 是否请求免提 × SDK 30/31。
- * 决策策略与 SDK 无关(SDK 只决定落地方式:31+ setCommunicationDevice,以下 speakerphone),
- * 所以每个集合在两个 SDK 上必须给出同一答案。
+ * chooseRoute over all combinations: set of available devices × whether speakerphone is requested × SDK 30/31.
+ * The decision policy does not depend on the SDK (the SDK only decides how it is applied: setCommunicationDevice on 31+, speakerphone below),
+ * so each set must give the same answer on both SDKs.
  */
 class VoiceCallAudioRouteTest {
 
     private val sdks = listOf(30, 31)
 
-    /** 各 SDK 上答案一致时,一次断言两个 SDK。 */
+    /** When the answer is the same on every SDK, assert both SDKs at once. */
     private fun assertRoute(
         expected: RouteDevice,
         available: List<RouteDevice>,
@@ -31,7 +32,7 @@ class VoiceCallAudioRouteTest {
         }
     }
 
-    // ---- 仅扬声器 ----
+    // ---- Speaker only ----
 
     @Test
     fun speakerOnly_withoutRequest_staysSpeaker() {
@@ -43,7 +44,7 @@ class VoiceCallAudioRouteTest {
         assertRoute(Speaker, listOf(Speaker), speakerRequested = true)
     }
 
-    // ---- 听筒在场 ----
+    // ---- Earpiece present ----
 
     @Test
     fun earpiece_withoutRequest_picksEarpiece() {
@@ -55,7 +56,7 @@ class VoiceCallAudioRouteTest {
         assertRoute(Speaker, listOf(Speaker, Earpiece), speakerRequested = true)
     }
 
-    // ---- 有线在场(优先于听筒)----
+    // ---- Wired present (takes priority over earpiece) ----
 
     @Test
     fun wired_withoutRequest_picksWired() {
@@ -67,7 +68,7 @@ class VoiceCallAudioRouteTest {
         assertRoute(Speaker, listOf(Speaker, Earpiece, Wired), speakerRequested = true)
     }
 
-    // ---- 蓝牙在场(优先于听筒)----
+    // ---- Bluetooth present (takes priority over earpiece) ----
 
     @Test
     fun bluetooth_withoutRequest_picksBluetooth() {
@@ -79,7 +80,7 @@ class VoiceCallAudioRouteTest {
         assertRoute(Speaker, listOf(Speaker, Earpiece, Bluetooth), speakerRequested = true)
     }
 
-    // ---- 全在场:有线优先于蓝牙,蓝牙优先于听筒 ----
+    // ---- All present: wired over Bluetooth, Bluetooth over earpiece ----
 
     @Test
     fun allPresent_withoutRequest_picksWired() {
@@ -91,7 +92,7 @@ class VoiceCallAudioRouteTest {
         assertRoute(Speaker, listOf(Speaker, Earpiece, Wired, Bluetooth), speakerRequested = true)
     }
 
-    // ---- 无私密设备留扬声器(平板形态:无听筒,只有扬声器)----
+    // ---- No private device stays on speaker (tablet form: no earpiece, only a speaker) ----
 
     @Test
     fun noPrivateDevice_withoutRequest_staysSpeaker() {
@@ -103,7 +104,7 @@ class VoiceCallAudioRouteTest {
         assertRoute(Wired, listOf(Speaker, Wired, Bluetooth), speakerRequested = false)
     }
 
-    // ---- 边界 ----
+    // ---- Edge cases ----
 
     @Test
     fun emptyAvailable_fallsBackToSpeaker() {
@@ -123,7 +124,7 @@ class VoiceCallAudioRouteTest {
         assertRoute(Bluetooth, listOf(Earpiece, Bluetooth, Speaker), speakerRequested = false)
     }
 
-    // ---- 自动(用户还没表态):耳机接管,没人贴耳听助手,跳过听筒 ----
+    // ---- Auto (the user hasn't stated a preference): a headset takes over; nobody holds the phone to their ear to listen to the assistant, so skip the earpiece ----
 
     @Test
     fun auto_withWired_picksWiredOverEverything() {

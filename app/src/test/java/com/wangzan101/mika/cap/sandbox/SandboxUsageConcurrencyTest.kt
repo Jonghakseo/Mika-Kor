@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import com.wangzan101.mika.core.workspace.FdStat
@@ -100,12 +101,12 @@ class SandboxUsageConcurrencyTest {
         verifyWritesWaitForCleanup { reader.clearAll() == 0 }
     }
 
-    // 删对话时删工作区走同一条独占的路
+    // Deleting the workspace when a conversation is deleted takes the same exclusive path
     @Test(timeout = 10_000) fun conversationDeleteBlocksNewWorkspaceWrites() = runBlocking {
         verifyWritesWaitForCleanup { dirs.deleteWorkspace(WorkspaceKey.Conversation("a")); true }
     }
 
-    // 删一个没往工作区写过东西的对话(没有工作区):没东西可删,不拿独占许可,也就不收回别的对话开着的终端、stdio MCP server 拿着的租约
+    // Deleting a conversation that never wrote anything to a workspace (no workspace): nothing to delete, so the exclusive permit is not taken, and the leases held by other conversations' open terminals and stdio MCP servers are not revoked
     @Test(timeout = 10_000) fun deletingAConversationWithoutAWorkspaceKeepsOtherLeases() = runBlocking {
         workspace("b")
         var revoked = false

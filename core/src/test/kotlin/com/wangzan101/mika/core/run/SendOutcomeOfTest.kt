@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.run
 
 import com.wangzan101.mika.core.cap.discord.DiscordApiException
@@ -11,7 +12,7 @@ import org.junit.Test
 import java.io.IOException
 import java.net.SocketTimeoutException
 
-/** 四个渠道发送异常的同一套算法:服务端明确拒了算失败,网络 IO 算不确定,其余算失败。 */
+/** One algorithm for send exceptions on all four channels: an explicit rejection by the server is a failure, network IO is uncertain, everything else is a failure. */
 class SendOutcomeOfTest {
     @Test fun apiRejectionsFailOnEveryChannel() {
         for (e in listOf(

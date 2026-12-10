@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.run.record
 
 import org.junit.Assert.assertEquals
@@ -16,7 +17,7 @@ class ConversationTokensTest {
         assertEquals(32_700, t.tokens)
         assertEquals(2, t.turns)
         assertFalse(t.partial)
-        // 和「查看过程」顶上那一行同一个数
+        // The same number as the line at the top of "See how it went"
         assertEquals(all.getValue("b").tokens, ConversationTokens.turn(all["b"]))
     }
 

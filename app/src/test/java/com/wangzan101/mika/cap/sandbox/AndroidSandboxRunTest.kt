@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import com.wangzan101.mika.core.workspace.SandboxTree
@@ -29,12 +30,12 @@ class AndroidSandboxRunTest {
         }
     }
 
-    /** 技能目录还没同步也先建好再绑:源目录缺了 PRoot 会往命令输出里写警告。 */
+    /** Create the skill directory before binding even if it has not been synced yet: if a source directory is missing, PRoot writes a warning into the command output. */
     @Test fun bindSourcesExistBeforeLaunch() = runBlocking {
         val dirs = SandboxDirs(File(tmp, "s3/files/sandbox"), File(tmp, "s3/cache"), File(tmp, "s3/lib"), JVM_GATE, SandboxTree())
         val sb = AndroidSandbox(dirs, { SandboxStatus.Ready(false) }, { emptyList() })
         assertFalse(dirs.skills.exists())
-        runCatching { sb.run("c1", listOf("true"), null, 1_000) {} } // JVM 上没有启动器,启动本身会失败
+        runCatching { sb.run("c1", listOf("true"), null, 1_000) {} } // No launcher on the JVM, so the launch itself fails
         assertTrue(dirs.skills.isDirectory)
         assertTrue(dirs.workspace(WorkspaceKey.Conversation("c1")).isDirectory)
         assertTrue(dirs.tmp.isDirectory)
@@ -47,12 +48,12 @@ class AndroidSandboxRunTest {
         client.writeText("old bridge")
         val sb = AndroidSandbox(dirs, { SandboxStatus.Ready(false) }, { emptyList() },
             clientScript = { "new bridge".toByteArray() })
-        runCatching { sb.run("c1", listOf("true"), null, 1_000) {} } // JVM 上不启动 PRoot
+        runCatching { sb.run("c1", listOf("true"), null, 1_000) {} } // PRoot is not started on the JVM
         assertEquals("new bridge", client.readText())
         assertTrue(client.canExecute())
     }
 
-    /** 工具调用时运行环境还没好:开始准备并等它;准备完成就就绪,超时返回当时的状态,不支持不等。 */
+    /** The runtime environment is not ready at tool call time: start preparing and wait for it; ready once preparation finishes, on timeout return the status at that point, and do not wait if unsupported. */
     @Test fun awaitReadyStartsPreparationAndWaits() = runBlocking {
         var status: SandboxStatus = SandboxStatus.NotInstalled
         var starts = 0
@@ -64,7 +65,7 @@ class AndroidSandboxRunTest {
         assertEquals(SandboxStatus.Ready(false), sb.awaitReady(5_000))
         assertEquals(1, starts)
         assertEquals(SandboxStatus.Ready(false), sb.awaitReady(5_000))
-        assertEquals(1, starts) // 已就绪不再准备
+        assertEquals(1, starts) // Already ready: no more preparation
 
         status = SandboxStatus.Installing(10, "解包")
         val slow = AndroidSandbox(dirs, { status }, { emptyList() }, startPreparing = { kotlinx.coroutines.GlobalScope.launch { kotlinx.coroutines.delay(60_000) } })
@@ -78,7 +79,7 @@ class AndroidSandboxRunTest {
 
     @Test fun preparerNeedsWork() {
         assertTrue(RuntimePreparer.needsWork(SandboxStatus.NotInstalled, null, "v2", skipBroken = false))
-        assertTrue(RuntimePreparer.needsWork(SandboxStatus.Ready(false), "v1", "v2", skipBroken = false)) // Mika 升级了
+        assertTrue(RuntimePreparer.needsWork(SandboxStatus.Ready(false), "v1", "v2", skipBroken = false)) // Mika was upgraded
         assertFalse(RuntimePreparer.needsWork(SandboxStatus.Ready(true), "v2", "v2", skipBroken = false))
         assertFalse(RuntimePreparer.needsWork(SandboxStatus.Ready(false), "v2", "v2", skipBroken = false, pendingPackages = true))
         assertTrue(RuntimePreparer.needsWork(SandboxStatus.Ready(true), "v2", "v2", skipBroken = false, pendingPackages = true))
@@ -94,7 +95,7 @@ class AndroidSandboxRunTest {
         assertFalse(sb.launcherTimedOut(1, 60_000, 60))
     }
 
-    /** 工作区上限默认 4 GB(与设置默认档一致),注入档位后逐次现取。 */
+    /** The workspace limit defaults to 4 GB (same as the default level in settings); once a level is injected it is read fresh each time. */
     @Test fun workspaceMaxComesFromTheConfiguredTier() {
         assertEquals(com.wangzan101.mika.core.cap.sandbox.SANDBOX_WORKSPACE_MAX_BYTES, sb.workspaceMaxBytes())
         var mb = 4L shl 30
@@ -107,7 +108,7 @@ class AndroidSandboxRunTest {
         assertEquals(32L shl 30, tiered.workspaceMaxBytes())
     }
 
-    /** 渠道图片、电脑传来的文件判断工作区余量都走 hasRoom:跟当前档位,不是写死的默认值。 */
+    /** Channel images and files sent from the computer both check workspace room via hasRoom: it follows the current level, not a hard-coded default. */
     @Test fun hasRoomFollowsTheConfiguredTier() {
         val dirs = SandboxDirs(File(tmp, "room/files/sandbox"), File(tmp, "room/cache"), File(tmp, "room/lib"), JVM_GATE, SandboxTree())
         val key = WorkspaceKey.Conversation("c1")
@@ -124,13 +125,13 @@ class AndroidSandboxRunTest {
         val calls = mutableListOf<Pair<String, String>>()
         var fail: Exception? = null
         val sb = AndroidSandbox(dirs, { SandboxStatus.Ready(false) }, { emptyList() }, exporter = { g, n ->
-            // 交给导出的是过了关口的句柄:内容从它读
+            // Export gets the handle that passed the gate: the content is read from it
             calls += String(g.read(0, 100)) to n; fail?.let { throw it }; com.wangzan101.mika.chat.SharedFile(n, g.size, "Download/Mika/$n", "content://x")
         })
         val f = sb.hostPath("c1", "out/a.txt", forWrite = true)!!.apply { parentFile?.mkdirs(); writeText("a") }
         assertEquals("Download/Mika/a.txt", sb.share(f, "a.txt"))
         assertEquals("a" to "a.txt", calls.single())
-        // 工作区里的硬链接(可能链着 Mika 的私有文件)不导出
+        // Hard links in the workspace (which may link to Mika's private files) are not exported
         val private = File(tmp, "s2/private.db").apply { writeText("secret") }
         val linked = File(f.parentFile, "linked.db")
         Files.createLink(linked.toPath(), private.toPath())
@@ -144,7 +145,7 @@ class AndroidSandboxRunTest {
         assertEquals("share_unavailable", runCatching { none.share(f, "a.txt") }.exceptionOrNull().let { (it as SandboxError).code })
     }
 
-    // 网页上传与沙箱同一套路径规则:只认本对话工作区里的普通文件
+    // Web uploads use the same path rules as the sandbox: only regular files in this conversation's workspace
     @Test fun uploadCheckUsesWorkspaceRules() {
         val ok = sb.hostPath("c1", "in/a.pdf", forWrite = true)!!.apply { parentFile?.mkdirs(); writeText("a") }
         assertEquals(com.wangzan101.mika.core.workspace.WorkspacePathCheck.Ok, sb.uploadCheck("c1", "/workspace/in/a.pdf"))
@@ -152,8 +153,8 @@ class AndroidSandboxRunTest {
         assertEquals(com.wangzan101.mika.core.workspace.WorkspacePathCheck.NotFound, sb.uploadCheck("c1", "/workspace/in"))
         assertEquals(com.wangzan101.mika.core.workspace.WorkspacePathCheck.Outside, sb.uploadCheck("c1", "/opt/mika/skills/skills/x/SKILL.md"))
         assertEquals(com.wangzan101.mika.core.workspace.WorkspacePathCheck.Outside, sb.uploadCheck("c1", "/workspace/../etc/passwd"))
-        assertEquals(com.wangzan101.mika.core.workspace.WorkspacePathCheck.NotFound, sb.uploadCheck("c2", "/workspace/in/a.pdf")) // 别的对话看不到
-        // 指向工作区外的链接不跟过去
+        assertEquals(com.wangzan101.mika.core.workspace.WorkspacePathCheck.NotFound, sb.uploadCheck("c2", "/workspace/in/a.pdf")) // Other conversations cannot see it
+        // Links pointing outside the workspace are not followed
         val outside = File(tmp, "secret.txt").apply { writeText("s") }
         Files.createSymbolicLink(File(ok.parentFile, "link.txt").toPath(), outside.toPath())
         assertTrue(sb.uploadCheck("c1", "/workspace/in/link.txt") != com.wangzan101.mika.core.workspace.WorkspacePathCheck.Ok)

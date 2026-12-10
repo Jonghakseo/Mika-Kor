@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.chat.ConversationSettings
@@ -62,7 +63,7 @@ class TaskModelSnapshotTest {
         assertTrue(s.choose(ModelRole.Main, RoleChoice.Model(globalId)))
         val selectedId = s.member(selected, "selected")
         assertTrue(s.setMainFallback(0, selectedId))
-        // ensureConfig 后若一直不被用途/备援引用，下一次 prune 会删掉它；逐个建并逐个挂上。
+        // After ensureConfig, if it is never referenced by a role or fallback, the next prune deletes it; create and attach them one by one.
         val backupId = s.member(backup, "backup")
         assertTrue(s.setMainFallback(1, backupId))
         val choice = ModelChoice.Model(selectedId)
@@ -161,7 +162,7 @@ class TaskModelSnapshotTest {
         assertTrue(same.light is GroupPool)
         assertFalse(same.routeLightSeparately)
 
-        // 轻量另选了模型时照旧逐步分工
+        // When the light role has its own model, work is still split step by step as before
         val light = s.member(p, "light")
         assertTrue(s.choose(ModelRole.Light, RoleChoice.Model(light)))
         val split = TaskModelSnapshot.capture(s, ModelSession.of("chat"))

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import com.wangzan101.mika.core.miniapp.AppOrigin
@@ -31,7 +32,7 @@ import org.junit.rules.TemporaryFolder
 import java.time.ZoneOffset
 import kotlin.random.Random
 
-/** 开关数据来源（设计稿 §9.1）：真的存储，排计划、撤计划换成记下来的假函数。 */
+/** Turning data sources on and off (design doc §9.1): real storage, with scheduling and unscheduling replaced by fake functions that record calls. */
 class MiniAppFeedsTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -63,7 +64,7 @@ class MiniAppFeedsTest {
         assertTrue(switch.enable(app, "daily", emptyList()).isSuccess)
 
         val def = scheduled.single()
-        // 照 TriggerDefinition 的 init 再造一遍：不抛
+        // Build it again through TriggerDefinition's init: does not throw
         val again = def.copy()
         assertEquals(def, again)
         assertEquals(app, def.miniappId)
@@ -90,7 +91,7 @@ class MiniAppFeedsTest {
         assertEquals(FeedState(enabled = true, apps = listOf("com.example.courier")), store.entry(app)!!.feeds["notice"])
     }
 
-    /** 回退到别的版本后：开着的数据来源按那一版重新排计划，那一版没有的关掉（绑定的应用留着）。 */
+    /** After rolling back to another version: enabled data sources are rescheduled by that version, and those that version lacks are turned off (the bound apps are kept). */
     @Test fun resyncReplansEnabledFeedsAndTurnsOffMissingOnes() {
         val app = priceWatch()
         switch.enable(app, "daily", emptyList())
@@ -104,8 +105,8 @@ class MiniAppFeedsTest {
     }
 
     /**
-     * 存了新版本（设计稿 §11.3）：保存经 [MiniAppSaver] 的回调重排——开着的按新清单换时间，
-     * 新清单删掉的关掉、撤计划，新加的、没开过的照旧关着。
+     * A new version saved (design doc §11.3): saving reschedules through the [MiniAppSaver] callback: enabled ones get the new manifest's times,
+     * ones the new manifest removed are turned off and unscheduled, and newly added ones that were never on stay off as before.
      */
     @Test fun savingANewVersionReplansEnabledFeeds() = runBlocking {
         val app = priceWatch()
@@ -171,17 +172,17 @@ class MiniAppFeedsTest {
         val app = priceWatch()
         switch.enable(app, "daily", emptyList())
         switch.enable(app, "cheaper", emptyList())
-        // 另一个小应用的计划不动
+        // Another mini app's schedules are untouched
         val other = priceWatch()
         switch.enable(other, "daily", emptyList())
-        // 登记里丢了一条（比如旧版本写坏了）：按计划上的 miniappId 也能找到
+        // An entry is missing from the registry (for example an old version wrote it wrong): it can still be found by the miniappId on the schedule
         store.update(app) { it.copy(feeds = it.feeds - "cheaper") }
 
         switch.removeAll(app)
         assertEquals(setOf("feed-1", "feed-2"), removed.toSet())
         assertTrue(store.entry(app)!!.feeds.values.none { it.enabled || it.triggerId != null })
 
-        // 小应用已经删掉了也照样撤
+        // Withdrawn even if the mini app has already been deleted
         switch.enable(app, "daily", emptyList())
         store.delete(app)
         switch.removeAll(app)
@@ -190,7 +191,7 @@ class MiniAppFeedsTest {
     }
 
     @Test fun indexGoesToPresentSourcesAndFeedRunsOnly() {
-        // 设计稿 §10.2：用户在场的来源全给；数据来源的 Run 给自己那个；定时、子任务、条件检查不给
+        // Design doc §10.2: sources with the user present get all; a data source's Run gets its own; scheduled, subtasks and condition checks get none
         assertTrue(MiniApps.indexWanted(RunOrigin.Ui, null, conditionCheck = false))
         assertTrue(MiniApps.indexWanted(RunOrigin.Channel, null, conditionCheck = false))
         assertTrue(MiniApps.indexWanted(RunOrigin.Mcp, null, conditionCheck = false))
@@ -201,7 +202,7 @@ class MiniAppFeedsTest {
     }
 
     @Test fun taskGetsMiniAppToolsUnlessItIsAConditionCheck() {
-        // 条件检查只读、只看条件，不装小应用工具；其余任务（含子任务、定时）都装
+        // Condition checks are read-only and only look at the condition, so no mini app tools are installed; all other tasks (including subtasks and scheduled ones) get them
         assertFalse(MiniApps.toolsWanted(conditionCheck = true))
         assertTrue(MiniApps.toolsWanted(conditionCheck = false))
     }

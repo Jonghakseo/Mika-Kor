@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.self
 
 import com.wangzan101.mika.core.self.SelfScreen
@@ -5,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 进程内自身请求:只留最新一条,处理完只清同一条。 */
+/** In-process self requests: only the latest one is kept, and handling clears only that same one. */
 class SelfUiTest {
     @Test fun latestRequestWins() {
         val ui = SelfUi()

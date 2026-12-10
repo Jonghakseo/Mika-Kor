@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.core.model.Capabilities
@@ -113,7 +114,7 @@ class MainModelCatalogTest {
         assertEquals(3, catalog.options().size)
         s.deleteGroup("g")
         assertTrue(catalog.options().none { it.group })
-        // 删组会 prune 不再被引用的成员配置；重新加回后同一目录实例也要立刻看到。
+        // Deleting a group prunes member configs no longer referenced; after adding it back, the same catalog instance must see it immediately.
         s.ensureConfig(p.id, "m1", cap())
         s.ensureConfig(p.id, "m2", cap())
         assertEquals(listOf("m1", "m2"), catalog.options().map { it.title })

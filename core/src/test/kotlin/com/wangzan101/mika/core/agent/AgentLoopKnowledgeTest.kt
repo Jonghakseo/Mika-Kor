@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.learn.knowledge.KnowledgeEntry
@@ -27,7 +28,7 @@ private fun e(name: String, pkg: String, alias: String = name, body: String? = "
 private fun call(name: String, args: String = "{}") = Part.ToolCall("k$name${args.hashCode()}", name, args)
 private fun reply(vararg c: Part.ToolCall) = com.wangzan101.mika.core.model.ModelReply(c.toList(), com.wangzan101.mika.core.model.StopReason.ToolUse, null)
 
-/** 参考资料:来源 + 正文。 */
+/** Reference material: source + body. */
 private fun List<Message>.refs() = filter { ContextBuilder.kindOf(it) == ContextKind.AppKnowledge }
     .map { "${ContextBuilder.sourceOf(it)}\n${ContextBuilder.bodyOf(it)}" }
 
@@ -83,7 +84,7 @@ class AgentLoopKnowledgeTest {
     @Test fun knowledgeSurvivesCompression() {
         val store = KnowledgeStore(listOf(e("alpha", "p.a")))
         val model = FakeModel(reply(call("phone_observe")), *(1..15).map { reply(call("wait", """{"seconds":${it / 10.0}}""")) }.toTypedArray(), finish, contextTokens = 100)
-        // 虚拟时间:15 次 wait 不真等
+        // Virtual time: 15 waits don't really wait
         runTest { AgentLoop(model, toolDispatcher(PkgScreen(listOf("p.a"))), "B", knowledge = store).run("随便") }
         val last = model.requests.last()
         assertEquals(1, last.refs().size)
@@ -109,7 +110,7 @@ class AgentLoopKnowledgeTest {
         val model = FakeModel(reply(call("phone_open_link", """{"uri":"someapp://scan"}""")), reply(call("phone_open_link", """{"uri":"someapp://other"}""")), finish)
         kotlinx.coroutines.runBlocking { AgentLoop(model, tools, "B", knowledge = store, flags = SpeedFlags(deepLinks = true)).run("用 alpha 扫码") }
         val results = model.requests.last().flatMap { it.parts }.filterIsInstance<Part.ToolResult>().map { it.content }
-        // 列出的那条交给了端口(假端口不支持),没列出的被拒
+        // The listed one was handed to the port (the fake port doesn't support it); unlisted ones were rejected
         assertTrue(results.toString(), results.any { "\"unsupported\"" in it })
         assertTrue(results.toString(), results.any { "reference notes" in it })
     }

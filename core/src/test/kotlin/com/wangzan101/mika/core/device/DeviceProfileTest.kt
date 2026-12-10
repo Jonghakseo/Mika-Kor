@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.device
 
 import org.junit.Assert.assertEquals
@@ -10,7 +11,7 @@ class DeviceProfileTest {
         assertEquals(VendorFamily.Xiaomi, DeviceProfile.family("unknown", "POCO"))
         assertEquals(VendorFamily.Oplus, DeviceProfile.family("OnePlus", "OnePlus"))
         assertEquals(VendorFamily.Vivo, DeviceProfile.family("iQOO", null))
-        // 厂商优先:华为造的老荣耀算华为
+        // Manufacturer takes precedence: an old Honor made by Huawei counts as Huawei
         assertEquals(VendorFamily.Huawei, DeviceProfile.family("HUAWEI", "HONOR"))
         assertEquals(VendorFamily.Google, DeviceProfile.family("unknown", null, "sdk_gphone64_arm64"))
         assertEquals(VendorFamily.Generic, DeviceProfile.family("nubia", "nubia"))
@@ -19,7 +20,7 @@ class DeviceProfileTest {
 
     @Test
     fun onlyHuaweiFamilyKeepsTheHandsetMicOpenDuringAiCalls() {
-        // 华为造的老荣耀(EMUI)跟着华为;MagicOS 的荣耀和其它机型走通用做法(静音手机麦克风)
+        // Old Honor phones made by Huawei (EMUI) follow Huawei; Honor on MagicOS and other models use the generic approach (mute the phone's microphone)
         assertEquals(true, DeviceProfile.family("HUAWEI", "HONOR").callMuteSilencesInjectedUplink)
         assertEquals(false, DeviceProfile.family("HONOR", "HONOR").callMuteSilencesInjectedUplink)
         assertEquals(listOf(VendorFamily.Huawei), VendorFamily.entries.filter { it.callMuteSilencesInjectedUplink })

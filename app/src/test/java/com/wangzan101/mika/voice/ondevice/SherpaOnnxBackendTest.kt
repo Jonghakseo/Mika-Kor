@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.ondevice
 
 import java.io.File
@@ -7,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
-/** 只测按 role 拼配置这一段(纯 Kotlin 数据类,不加载原生库)。 */
+/** Only tests the part that builds the config by role (plain Kotlin data classes, no native library loaded). */
 class SherpaOnnxBackendTest {
 
     private val catalog = VoicePackCatalog.parse(

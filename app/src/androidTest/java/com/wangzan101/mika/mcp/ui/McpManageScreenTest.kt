@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.mcp.ui
 
 import androidx.compose.ui.test.assertCountEquals
@@ -32,7 +33,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
-/** 服务管理与自定义页面的 UI 冒烟:页面渲染出关键动作,不依赖真实网络。 */
+/** UI smoke test of the server management and custom pages: the pages render the key actions, without depending on a real network. */
 @RunWith(AndroidJUnit4::class)
 class McpManageScreenTest {
     @get:Rule val compose = createComposeRule()

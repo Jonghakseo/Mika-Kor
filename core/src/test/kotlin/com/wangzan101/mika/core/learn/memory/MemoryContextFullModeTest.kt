@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.memory
 
 import com.wangzan101.mika.core.model.TokenEstimate
@@ -8,11 +9,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 记忆全量注入(产品的默认:装得下就一条不落,装不下才退回检索)。
+ * Full memory injection (the product default: if everything fits, nothing is left out; only when it doesn't fit does it fall back to retrieval).
  */
 class MemoryContextFullModeTest {
     @Test fun fullGivesEveryActiveItem() {
-        // 与 goal 词面完全无关,以前会被检索丢掉
+        // Lexically unrelated to the goal; retrieval used to drop these
         val items = (1..12).map { mem("无关事实第${it}条:用户周末去爬山") }
         val block = MemoryContext.build(items, goal = "帮我点个外卖", lastUserTurn = null, mode = MemoryContext.Mode.Full)
         assertEquals(items.map { it.id }.toSet(), block.usedIds.toSet())
@@ -27,7 +28,7 @@ class MemoryContextFullModeTest {
 
     @Test fun autoFallsBackToRelevantWhenTooBig() {
         val filler = "很".repeat(120)
-        // 只有前 8 条讲外卖:退回检索时应当挑出它们,而不是因为每条都带同一个词就一条也不给
+        // Only the first 8 are about takeout: when falling back to retrieval they should be picked, rather than giving none because every item carries the same word
         val items = (1..120).map { mem("第${it}条$filler", keywords = if (it <= 8) listOf("外卖") else emptyList()) }
         val block = MemoryContext.build(items, goal = "点外卖", lastUserTurn = null, mode = MemoryContext.Mode.Auto)
         assertTrue(block.usedIds.size in 1..MemoryContext.MAX_RELEVANT)
@@ -41,7 +42,7 @@ class MemoryContextFullModeTest {
         assertEquals(MemoryContext.FULL_MAX_TOKENS, MemoryContext.fullBudget(32_000))
         assertEquals(16_000, MemoryContext.fullBudget(256_000))
         assertEquals(MemoryContext.FULL_CAP_TOKENS, MemoryContext.fullBudget(1_000_000))
-        // 小窗口放不下的那批,大窗口照样全量给
+        // The set that doesn't fit a small window is still given in full with a large window
         val filler = "很".repeat(120)
         val items = (1..120).map { mem("第${it}条$filler") }
         val small = MemoryContext.build(items, goal = "随便", lastUserTurn = null, mode = MemoryContext.Mode.Auto, contextTokens = 64_000)
@@ -65,7 +66,7 @@ class MemoryContextFullModeTest {
         assertNull(MemoryContext.build(listOf(pending), "随便", null, mode = MemoryContext.Mode.Full).message)
     }
 
-    // 自动模式装得下时做法也全给:按更新时间截前几条可能正好丢掉这次用得上的那条
+    // In auto mode how-tos are also all given when they fit: taking the first few by update time might drop exactly the one needed this time
     @Test fun autoGivesEveryProcedureWhenItFits() {
         val procs = (1..6).map { mem("做法$it", kind = MemoryKind.procedure) }
         val block = MemoryContext.build(procs, "随便", null, mode = MemoryContext.Mode.Auto)

@@ -19,7 +19,7 @@ class MikaLinksTest {
         assertEquals("14 (SDK 34)", f["system"])
     }
 
-    /** 型号里已经带厂商名时不重复写。 */
+    /** When the model name already contains the manufacturer name, it is not written twice. */
     @Test
     fun modelNotDoubled() {
         val f = MikaLinks.issueFields(device.copy(manufacturer = "samsung", model = "SAMSUNG SM-S9180"))

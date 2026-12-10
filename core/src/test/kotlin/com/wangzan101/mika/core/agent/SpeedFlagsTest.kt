@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import org.junit.Assert.assertEquals
@@ -29,12 +30,12 @@ class SpeedFlagsTest {
     }
 
     @Test fun retiredKeyIgnored() {
-        // 阶梯式裁剪已转正,存着的旧设置照样读得出其余开关
+        // Tiered pruning has moved to regular use; old stored settings still read the other switches
         assertEquals(SpeedFlags(replay = true), SpeedFlags.parse("cacheFriendlyPrune,replay"))
     }
 
     @Test fun legacyParallelTasksKeyIsIgnored() {
-        // 「不同对话同时进行」开关已撤掉,旧存储里打开过的照样读得出其余开关
+        // The "different conversations at the same time" switch was removed; old storage where it was turned on still reads the other switches
         assertEquals(SpeedFlags(replay = true, tablesAtBirth = true), SpeedFlags.parse("parallelTasks,replay,tablesAtBirth"))
         assertEquals(SpeedFlags(replay = true), SpeedFlags.parse("parallelTasks=on,replay=on"))
         assertEquals("replay", SpeedFlags.parse("parallelTasks,replay").describe())

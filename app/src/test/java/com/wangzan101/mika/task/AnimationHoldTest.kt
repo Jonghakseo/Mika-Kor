@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import org.junit.Assert.assertEquals
@@ -22,7 +23,7 @@ class AnimationHoldTest {
     private val t = AnimationHold.KEYS[1]
     private val a = AnimationHold.KEYS[2]
 
-    /** 关之前记下原值(没设过的记 null),还原时一项项写回、没设过的删掉,还原完清掉记录。 */
+    /** Before turning them off, record the original values (null for ones never set); on restore write them back one by one, delete the ones never set, and clear the record when done. */
     @Test fun holdSavesOriginalsAndRestoreWritesThemBack() {
         val s = FakeSettings(w to "1.0", t to "0.5")
         val store = MemoryMarker()
@@ -35,7 +36,7 @@ class AnimationHoldTest {
         assertNull(store.load())
     }
 
-    /** 第二个任务也来关:不覆盖第一个记下的原值。 */
+    /** A second task also turns them off: it does not overwrite the original values the first one recorded. */
     @Test fun secondHoldKeepsFirstOriginals() {
         val s = FakeSettings(w to "1", t to "1", a to "1")
         val store = MemoryMarker()
@@ -44,7 +45,7 @@ class AnimationHoldTest {
         assertEquals(mapOf(w to "1", t to "1", a to "1"), store.load())
     }
 
-    /** 用户本来就全关着:不记、不动,还原时也不碰。 */
+    /** The user already has them all off: record nothing, change nothing, and don't touch them on restore either. */
     @Test fun alreadyOffIsLeftAlone() {
         val s = FakeSettings(w to "0", t to "0.0", a to "0")
         val store = MemoryMarker()
@@ -55,7 +56,7 @@ class AnimationHoldTest {
         assertTrue(hold.restore())
     }
 
-    /** 写不回去的留在记录里下次再试;用户在任务期间自己改过的不动。 */
+    /** Values that can't be written back stay in the record for another try later; ones the user changed during the task are left alone. */
     @Test fun failedRestoreStaysForLaterAndUserChangesWin() {
         val s = FakeSettings(w to "1", t to "1", a to "1")
         val store = MemoryMarker()

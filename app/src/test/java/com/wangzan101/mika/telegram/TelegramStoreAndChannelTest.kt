@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.telegram
 
 import com.wangzan101.mika.core.cap.telegram.TelegramAccount
@@ -158,13 +159,13 @@ class TelegramStoreAndChannelTest {
         val peer = store.messagePeer(testAccount)!!
         fun sent(id: Int) = MockResponse().setBody("""{"ok":true,"result":{"message_id":$id,"chat":{"id":777,"type":"private"}}}""")
 
-        // 同一对话里两件任务先后登记,各有一条占位
+        // Two tasks registered one after another in the same conversation, each with its own placeholder
         server.enqueue(sent(101)); server.enqueue(sent(102))
         channel.send(peer, Delivery.Notice(RunDeliveryIds.accepted("run-1"), peer.threadId, "Mika is thinking…"))
         channel.send(peer, Delivery.Notice(RunDeliveryIds.accepted("run-2"), peer.threadId, "Mika is thinking…"))
         server.takeRequest(); server.takeRequest()
 
-        // 第一件的结果:新发一条,再删第一件自己的占位(101),不是后登记的 102
+        // The first task's result: send a new message, then delete the first task's own placeholder (101), not 102 from the later registration
         server.enqueue(sent(103)); server.enqueue(MockResponse().setBody("""{"ok":true,"result":true}"""))
         assertEquals(SendOutcome.Delivered, channel.send(peer, Delivery.Result(RunDeliveryIds.result("run-1"), peer.threadId, "Done!")))
         val result = server.takeRequest()
@@ -174,7 +175,7 @@ class TelegramStoreAndChannelTest {
         assertTrue(delete.path!!.endsWith("/deleteMessage"))
         assertTrue(delete.body.readUtf8().contains("\"message_id\":101"))
 
-        // 第二件的提问同样新发,删 102;删不掉也算送达
+        // The second task's question is also sent as a new message and deletes 102; failing to delete still counts as delivered
         server.enqueue(sent(104))
         server.enqueue(MockResponse().setResponseCode(400).setBody("""{"ok":false,"error_code":400,"description":"message can't be deleted"}"""))
         assertEquals(SendOutcome.Delivered, channel.send(peer,
@@ -184,7 +185,7 @@ class TelegramStoreAndChannelTest {
         assertTrue(askDelete.path!!.endsWith("/deleteMessage"))
         assertTrue(askDelete.body.readUtf8().contains("\"message_id\":102"))
 
-        // 占位已取走:同一任务之后的结果只新发,不再删
+        // The placeholder has been taken: later results of the same task are only sent as new messages; nothing is deleted any more
         server.enqueue(sent(105))
         channel.send(peer, Delivery.Result(RunDeliveryIds.result("run-2"), peer.threadId, "Final"))
         assertTrue(server.takeRequest().path!!.endsWith("/sendMessage"))
@@ -226,7 +227,7 @@ class TelegramStoreAndChannelTest {
         server.enqueue(groupUpdates(40))
         channel.pollOnce()
 
-        // 没 @ 的那条不收;@ 了的、回复机器人的收下,去掉 @ 标记
+        // The one without an @ is not taken; ones with an @ or replying to the bot are taken, with the @ mention removed
         assertEquals(listOf("check battery", "hi"), received.take(2).map { it.text })
         assertTrue(received[2].text, received[2].text.startsWith("and this?"))
         assertTrue(received.all { it.peer.group == "-100" })
@@ -237,7 +238,7 @@ class TelegramStoreAndChannelTest {
         assertTrue(owner.threadId != stranger.threadId)
         assertEquals(stranger.threadId, received[2].peer.threadId)
 
-        // 回复发回群里,不发到主人的私聊
+        // Replies go back to the group, not to the owner's DM
         server.enqueue(MockResponse().setBody("""{"ok":true,"result":{"message_id":50,"chat":{"id":-100,"type":"supergroup"}}}"""))
         assertEquals(SendOutcome.Delivered, channel.send(stranger, Delivery.Result("r1", stranger.threadId, "Hello")))
         val sent = generateSequence { server.takeRequest() }.first { it.path!!.endsWith("/sendMessage") }
@@ -258,20 +259,20 @@ class TelegramStoreAndChannelTest {
         reg.close()
     }
 
-    /** 群消息记进收件簿之后、任务侧确认之前进程被杀，随后主人关掉群聊开关：这几条不再收，但也不能卡住每一次轮询。 */
+    /** The process is killed after group messages are recorded in the inbox but before the task side confirms them, and then the owner turns off the group chat switch: these messages are no longer accepted, but they must not stall every poll either. */
     @Test
     fun `pending group messages that are no longer accepted are dropped instead of stalling every poll`() = runBlocking {
         store.saveAccount(testAccount)
         store.setEnabled(true)
         store.groups.set(ChannelGroupPolicy(allowGroupMentions = true, allowAnyone = true))
-        // 收件口收下了、任务侧还没确认:收件簿里留着三条
+        // The intake accepted them and the task side hasn't confirmed: three remain in the inbox
         val first = channel.start(ChannelInputSink { })
         server.enqueue(groupUpdates(60))
         channel.pollOnce()
         assertEquals(3, store.pending().size)
         first.close()
 
-        // 之后主人关掉群聊开关,重新开始监听;主人的私信在这之后到了
+        // Then the owner turns off the group chat switch and listening restarts; the owner's DM arrives after this
         store.groups.set(ChannelGroupPolicy())
         val received = mutableListOf<ChannelInput>()
         val second = channel.start(ChannelInputSink { received += it })
@@ -283,7 +284,7 @@ class TelegramStoreAndChannelTest {
         val updates = channel.pollOnce()
         assertEquals(1, updates?.size)
         assertEquals(listOf("check my schedule"), received.map { (it as ChannelInput.Text).text })
-        // 收件簿里只剩刚收到的这条私信,群里的三条不在了
+        // Only the DM just received remains in the inbox; the three group messages are gone
         assertEquals(listOf("check my schedule"), store.pending().map { it.text })
         second.close()
     }
@@ -304,7 +305,7 @@ class TelegramStoreAndChannelTest {
         val second = channel.start(ChannelInputSink { if (it is ChannelInput.Text) received += it })
         server.enqueue(MockResponse().setBody("""{"ok":true,"result":[]}"""))
         channel.pollOnce()
-        // 主人的那条照常交给任务(还没确认),别人的两条确认丢弃
+        // The owner's message goes to the task as usual (not yet confirmed); the two from others are confirmed and dropped
         assertEquals(listOf("777"), received.map { it.peer.peerId })
         assertEquals(listOf("777"), store.pending().map { it.peer.peerId })
         second.close()
@@ -332,7 +333,7 @@ class TelegramStoreAndChannelTest {
             ),
         )
         channel.pollOnce()
-        // 只 @ 了一下什么也没带:不回「暂不支持」,也不落盘;@ 的同时引用了别人的消息,照常收下引用的内容
+        // Just an @ with nothing else: no "not supported yet" reply and nothing persisted; an @ that also quotes someone else's message takes the quoted content as usual
         assertTrue(notices.map { it.text }.toString(), notices.isEmpty())
         assertEquals(listOf("look at this"), received.map { it.text })
         assertEquals(62L, store.offset())

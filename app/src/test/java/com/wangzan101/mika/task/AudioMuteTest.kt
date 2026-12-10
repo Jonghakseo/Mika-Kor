@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import org.junit.Assert.assertEquals
@@ -28,10 +29,10 @@ class AudioMuteTest {
         val mute = AudioMute(audio, store)
         assertTrue(mute.mute("a.app"))
         assertTrue(mute.mute("b.app"))
-        assertTrue(mute.mute("a.app")) // 再次静音不能把 ignore 记成原值
+        assertTrue(mute.mute("a.app")) // Muting again must not record ignore as the original value
         assertEquals("ignore", audio.modes["a.app"])
 
-        // 进程崩溃:新实例按持久化记录恢复
+        // Process crash: a new instance restores from the persisted record
         assertTrue(AudioMute(audio, store).restoreAll())
         assertEquals("allow", audio.modes["a.app"])
         assertEquals("default", audio.modes["b.app"])
@@ -67,13 +68,13 @@ class AudioMuteTest {
         assertEquals("allow", audio.modes["a.app"])
         assertEquals("ignore", audio.modes["b.app"])
         assertEquals(mapOf("b.app" to "default"), store.saved)
-        // 交还后重新静音,原值仍是 allow
+        // Muted again after hand-back, the original value is still allow
         assertTrue(mute.mute("a.app"))
         assertTrue(mute.restoreAll())
         assertEquals("allow", audio.modes["a.app"])
     }
 
-    /** 两个任务共用记录的接法(同 TaskRecovery.audioMute):原值抄别的记录,别的在跑的任务还静着就不写回。 */
+    /** Wiring for two tasks sharing records (same as TaskRecovery.audioMute): the original value is taken from the other record, and nothing is written back while another running task still has it muted. */
     private fun runs(audio: AudioPort, stores: Map<String, MemoryMarker>, live: MutableSet<String>, lock: Any = Any()) =
         stores.mapValues { (name, store) ->
             AudioMute(
@@ -84,7 +85,7 @@ class AudioMuteTest {
             )
         }
 
-    // #1049:两个任务先后静同一个 App,不论谁先收尾,最后都回到静音前的原值,不会锁成静音值
+    // #1049: two tasks mute the same app one after the other; whichever finishes first, it ends at the pre-mute original value and is not stuck at the muted value
     @Test fun sequentialRunsOnTheSameAppRestoreTheOriginalWhicheverEndsFirst() {
         for (firstToEnd in listOf("a", "b")) {
             val audio = FakeAudio(mutableMapOf("qq.app" to "allow", "qq.app@10" to "allow"))
@@ -98,7 +99,7 @@ class AudioMuteTest {
             val lastToEnd = if (firstToEnd == "a") "b" else "a"
             assertTrue(mutes.getValue(firstToEnd).restoreAll())
             live -= firstToEnd
-            // 另一个任务还在用:先放手的不写回
+            // The other task is still using it: the one that lets go first doesn't write back
             assertEquals("ignore", audio.modes["qq.app"])
             assertTrue(mutes.getValue(lastToEnd).restoreAll())
             assertEquals("allow", audio.modes["qq.app"])
@@ -108,7 +109,7 @@ class AudioMuteTest {
         }
     }
 
-    // 用户要它出声(接管、主屏上看得见、明确恢复)时,别的任务还静着也照样写回
+    // When the user wants it to make sound (takeover, visible on the main screen, explicit restore), write back even while another task still has it muted
     @Test fun forcedRestoreWritesEvenWhileAnotherRunHoldsIt() {
         val audio = FakeAudio(mutableMapOf("qq.app" to "allow"))
         val stores = mapOf("a" to MemoryMarker(), "b" to MemoryMarker())

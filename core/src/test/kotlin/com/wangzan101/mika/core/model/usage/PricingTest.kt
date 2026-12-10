@@ -43,7 +43,7 @@ class PricingTest {
     @Test fun marksUnpricedRequestsAndMissingUsageWithoutCountingThemAsFree() {
         val tables = mapOf("fake" to table)
         val cost = RunCost()
-        // 没有价目的服务商:不算钱,也不当成免费
+        // Provider without a price list: no cost computed, and not treated as free either
         cost.add(null, "gpt-x", time, Usage(100, 100), 1)
         assertNull(cost.estimate(tables))
         cost.add(FakeTariff, "model-unknown", time, Usage(100, 100), 1)
@@ -86,7 +86,7 @@ class PricingTest {
         assertEquals(15L, ConversationTokens.turn(metrics))
         assertEquals(21L, ConversationTokens.turn(metrics, includeSideCalls = true))
         assertNull((RunEvent.decode(RunEvent.encode(tally.event(10))) as RunEvent.ModelCalls).cost)
-        // 改名前的记录(deepSeekCost / minCny / maxCny)照旧读出
+        // Records from before the rename (deepSeekCost / minCny / maxCny) still read
         val old = """{"type":"model_calls","atMs":1,"calls":1,"unreported":0,"inputTokens":1,"outputTokens":1,"cachedTokens":0,"deepSeekCost":{"minCny":"0.1","maxCny":"0.2"}}"""
         assertEquals(TaskCost("0.1", "0.2", currency = "CNY"), (RunEvent.decode(old) as RunEvent.ModelCalls).cost)
     }

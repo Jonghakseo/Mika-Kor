@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import android.app.UiAutomation
@@ -14,20 +15,20 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import com.wangzan101.mika.a11y.MikaAccessibilityService
 
-/** 真机测试共用:shell 连接、无障碍服务、虚拟屏上的 AndroidScreen。需要内置助手在运行(已配对、无线调试开着)且 Mika 无障碍服务已开启。 */
+/** Shared by on-device tests: the shell connection, the accessibility service, AndroidScreen on a virtual display. Needs the built-in helper running (paired, Wireless debugging on) and Mika's accessibility service enabled. */
 object DeviceSupport {
     const val SETTINGS = "com.android.settings"
     /**
-     * 测试 APK 自己的包名,按实际装上的算:`-PdevInstall` 并排装的那份是 com.wangzan101.mika.dev.test。
-     * 测试里凡是指向测试包的(组件名、链接、包名)都从这里来,别再写死,不然两份测试包同时装着时会对错包。
+     * The test APK's own package name, taken from what is actually installed: the copy installed side by side with `-PdevInstall` is com.wangzan101.mika.dev.test.
+     * Everything in tests that points at the test package (component names, links, package names) comes from here; don't hard-code it, or with both test packages installed a test would target the wrong one.
      */
     val TEST_PACKAGE: String get() = InstrumentationRegistry.getInstrumentation().context.packageName
     private var connection: ShellBinding? = null
     private val phone get() = PhoneServices.of(InstrumentationRegistry.getInstrumentation().targetContext)
 
     /**
-     * 与 App 共用进程内的那条 shell 连接并一直占着:各自绑定再各自解绑会让先解绑的一方结束 shell 服务,
-     * 另一方手里的 binder 随之失效。
+     * Shares the App's in-process shell connection and keeps holding it: if each side binds and unbinds on its own, whichever unbinds first ends the shell service,
+     * and the binder held by the other side becomes invalid with it.
      */
     @Synchronized
     fun shell(): IMikaShell {
@@ -38,7 +39,7 @@ object DeviceSupport {
         return awaitShell(c)
     }
 
-    /** 等连接拿到活着的助手;等不到就带着当前状态失败,提示先配对。助手被杀后看门狗重起要一会儿,断开回调到达前也可能还拿着已死的 binder。 */
+    /** Wait for the connection to get a live helper; if it doesn't, fail with the current state and a hint to pair first. After the helper is killed, the watchdog takes a while to restart it, and a dead binder may still be held until the disconnect callback arrives. */
     fun awaitShell(c: ShellBinding, timeoutMs: Long = 30_000): IMikaShell = runBlocking {
         withTimeoutOrNull(timeoutMs) { c.shell.filterNotNull().first { it.asBinder().pingBinder() } }
     } ?: error(
@@ -46,7 +47,7 @@ object DeviceSupport {
             "pair it once in Mika (设置手机操作) with Wireless debugging on, keep Wireless debugging on, then rerun",
     )
 
-    /** 服务掉线(前面的测试结束了本进程的绑定等)时先促使系统重绑,再等它连上。 */
+    /** When the service has dropped (e.g. an earlier test ended this process's binding), first prompt the system to rebind, then wait for it to connect. */
     fun service(): ScreenAccessibility {
         if (ScreenAccessibility.instance.value == null) rebindAccessibility()
         return runBlocking {
@@ -64,19 +65,19 @@ object DeviceSupport {
         return Agent(d, AndroidScreen(service(), shell, ready(d)))
     }
 
-    /** 已经建好的屏:测试自己先建屏(还可能先往上放 App),读屏不必等 phone_launch_app。 */
+    /** An already-built display: the test builds the display itself first (and may put an app on it first), so screen reads need not wait for phone_launch_app. */
     fun ready(d: AgentDisplay): LazyAgentDisplay = LazyAgentDisplay(d.width, d.height) { d }.also { runBlocking { it.get() } }
 
     /**
-     * 启动测试时系统会强停本 App,无障碍服务随之被记为已崩溃、不再自动重绑。
-     * 已开启时把它从开启列表里摘下再放回,促使系统重新绑定;没开启就不动。
+     * When the test starts, the system force-stops this App, so the accessibility service is recorded as crashed and is no longer rebound automatically.
+     * If it is enabled, take it off the enabled list and put it back, prompting the system to rebind it; if it is not enabled, leave it alone.
      */
     private fun rebindAccessibility() {
         if (ScreenAccessibility.instance.value != null) return
         val key = "enabled_accessibility_services"
         val pkg = InstrumentationRegistry.getInstrumentation().targetContext.packageName
         val full = "$pkg/${MikaAccessibilityService::class.java.name}"
-        // 组件名有「包名/.类名」与完整类名两种写法;App 自己的恢复(PermissionCommands.accessibilityService)写的是短形式,两种都要认,不然重绑被跳过
+        // A component name is written in two forms, "package/.Class" and the full class name; the App's own recovery (PermissionCommands.accessibilityService) writes the short form, so both must be recognized, otherwise the rebind is skipped
         val short = "$pkg/" + MikaAccessibilityService::class.java.name.removePrefix("$pkg.")
         val enabled = sh("settings get secure $key").trim().split(':')
         if (enabled.none { it == full || it == short }) return
@@ -89,21 +90,21 @@ object DeviceSupport {
     }
 
     fun sh(cmd: String): String {
-        // 不压制其他无障碍服务,否则 Mika 的服务会在测试期间被暂停
+        // Don't suppress other accessibility services, otherwise Mika's service would be paused during the test
         val ua = InstrumentationRegistry.getInstrumentation()
             .getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
         val pfd = ua.executeShellCommand(cmd)
         return ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().use { it.readText() }
     }
 
-    /** 在虚拟屏上打开测试包里的页面(按类给,类名和清单里登记的一致)。 */
+    /** Open a page from the test package on a virtual display (given by class; the class name matches the one registered in the manifest). */
     fun startTestActivity(displayId: Int, activity: Class<out android.app.Activity>) {
         sh("am start --display $displayId -n $TEST_PACKAGE/${activity.name}")
     }
 
     /**
-     * 主屏状态:系统的最上层焦点屏、0 号屏的焦点窗口与焦点 Activity、主屏最上面的任务。
-     * Agent 在虚拟屏上做任何事,这些都不应该变。
+     * Main-screen state: the system's topmost focused display, the focused window and focused Activity on display 0, and the topmost task on the main screen.
+     * None of these should change, whatever the Agent does on the virtual display.
      */
     fun mainScreenState(shell: IMikaShell): String {
         val topDisplay = sh("dumpsys window").lines().map { it.trim() }
@@ -119,8 +120,8 @@ object DeviceSupport {
     }
 
     /**
-     * 每个要用到主屏或「设置」的真机测试开始前调一次:回桌面,关掉测试会开的 App。
-     * 前一个测试留下的状态(App 停在子页面上、仍在用户屏上)会让后面的测试打开时落在别处,或被当成「用户正在用」拒掉。
+     * Call once before each on-device test that uses the main screen or Settings: go back to the home screen and close the apps the tests open.
+     * State left by an earlier test (an app stuck on a subpage, or still on the user's screen) would make later tests land elsewhere when opening it, or be refused as "the user is using it".
      */
     fun resetScreens(vararg packages: String = arrayOf(SETTINGS)) {
         sh("input keyevent KEYCODE_HOME")
@@ -129,8 +130,8 @@ object DeviceSupport {
     }
 
     /**
-     * 在 [displayId] 上替用户按坐标点 [x],[y]。落点被 Mika 自己的窗口(悬浮胶囊、提示条)盖住时不点、返回 false:
-     * 按坐标点下去会点到 Mika 的按钮上(胶囊上的「停止」会把任务取消),而真人看得见胶囊,不会这样点。
+     * Taps at [x],[y] on [displayId] on the user's behalf. If the spot is covered by Mika's own window (floating capsule, hint bar), doesn't tap and returns false:
+     * tapping by coordinates would hit Mika's button ("Stop" on the capsule would cancel the task), and a real person can see the capsule and wouldn't tap like that.
      */
     fun tapAsUser(displayId: Int, x: Int, y: Int): Boolean {
         if (coveredByMika(displayId, x, y)) return false
@@ -138,7 +139,7 @@ object DeviceSupport {
         return true
     }
 
-    /** [x],[y] 是否落在 Mika 自己的窗口里。 */
+    /** Whether [x],[y] falls inside one of Mika's own windows. */
     fun coveredByMika(displayId: Int, x: Int, y: Int): Boolean {
         val mika = InstrumentationRegistry.getInstrumentation().targetContext.packageName
         return service().windowsOn(displayId).any { w ->
@@ -147,10 +148,10 @@ object DeviceSupport {
     }
 
     /**
-     * [displayId] 上 [packageName] 的窗口里,用户会去点的第一行:可点、不是开关或输入框、看得见字(字常在子节点上,
-     * 可点的是外面那一行),且没被 Mika 的窗口盖住。返回它在屏上的范围;没有返回 null。
-     * 只认自己带字的节点会漏掉大多数列表行,只剩搜索框这类输入框;包着输入框的那一行(设置首页的搜索栏)也不算,
-     * 点下去是进搜索、弹键盘,返回只收起键盘,页面停在搜索里。
+     * In [packageName]'s window on [displayId], the first row a user would tap: clickable, not a switch or input field, with visible text (the text is often on a child node,
+     * while the clickable node is the row around it), and not covered by a Mika window. Returns its bounds on screen; null if there is none.
+     * Accepting only nodes that carry their own text misses most list rows and leaves only input fields like the search box; a row wrapping an input field (the search bar on the Settings home page) doesn't count either:
+     * tapping it enters search and brings up the keyboard, and back only hides the keyboard, leaving the page in search.
      */
     fun userTappable(displayId: Int, packageName: String): android.graphics.Rect? {
         val root = service().windowsOn(displayId).mapNotNull { it.root }.firstOrNull { it.packageName?.toString() == packageName } ?: return null
@@ -171,7 +172,7 @@ object DeviceSupport {
         return find(root)
     }
 
-    /** [userTappable] 找不到时的说明:[packageName] 窗口里每个可点节点的字、标志和是否被 Mika 盖住。 */
+    /** Explanation when [userTappable] finds nothing: for each clickable node in [packageName]'s window, its text, flags, and whether Mika covers it. */
     fun describeClickables(displayId: Int, packageName: String): String {
         val root = service().windowsOn(displayId).mapNotNull { it.root }.firstOrNull { it.packageName?.toString() == packageName }
             ?: return "no $packageName window"
@@ -190,8 +191,8 @@ object DeviceSupport {
     }
 
     /**
-     * 让屏幕熄掉(测试锁屏时的行为)。手机设了锁屏密码时,熄屏就上锁,只有人能解开:无人值守时跳过这个测试,
-     * 不然后面所有测试都卡在「等解锁」。有人在旁边准备解锁时加 `-e allowLock true` 运行。
+     * Turns the screen off (to test behavior while locked). If the phone has a lock screen password, turning the screen off locks it and only a person can unlock it: skip this test when unattended,
+     * otherwise every later test gets stuck on "waiting for unlock". Run with `-e allowLock true` when someone is nearby, ready to unlock.
      */
     fun sleepScreen() {
         val secure = InstrumentationRegistry.getInstrumentation().targetContext

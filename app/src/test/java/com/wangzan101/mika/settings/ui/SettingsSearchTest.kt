@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 设置搜索的匹配、排序与高亮:只看已经换成当前语言的标题、所在位置和同义词,与界面无关。 */
+/** Matching, ranking and highlighting in settings search: looks only at the title, location and synonyms already in the current language, independent of the UI. */
 class SettingsSearchTest {
     private fun item(id: String, title: String, path: String = "", aliases: List<String> = emptyList()) =
         SettingsSearchItem(SettingsSearchEntry(id, SettingsDestination.Models, 0), title, path, aliases)
@@ -39,7 +40,7 @@ class SettingsSearchTest {
         assertEquals(listOf("plans"), ids("SCHEDULED"))
     }
 
-    /** 标题开头 > 标题里某个词开头 > 标题中间 > 只在所在位置里;同分时标题短的在前,再按登记顺序。 */
+    /** Title start > start of a word in the title > middle of the title > only in the location; ties go to the shorter title, then registration order. */
     @Test
     fun titleMatchesRankAbovePathMatches() {
         assertEquals(listOf("files", "sandbox"), ids("files"))

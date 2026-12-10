@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.frontdesk
 
 import com.wangzan101.mika.core.agent.Turn
@@ -30,7 +31,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DeskBrainTest {
-    /** 假的流式模型：记下每次收到的 messages，回一句固定的话。 */
+    /** Fake streaming model: records the messages it receives each time and replies with a fixed sentence. */
     private class FakeModel(val answer: String = "好的") : StreamingChatModel {
         override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 8000, reasoning = false)
         val seen = mutableListOf<List<Message>>()
@@ -83,7 +84,7 @@ class DeskBrainTest {
     fun seedMergesSameRoleNeighboursAndDropsALeadingAssistantMessage() = runBlocking {
         val model = FakeModel()
         val brain = LlmBrain(model, "rules", emptyList())
-        // 对话开头是后台写回的进展(只有结果、没有用户原话),中间有一轮用户说了话但没有回答
+        // The conversation starts with progress written back by the background tasks (results only, no user's own words), and in the middle there is a turn where the user spoke but got no answer
         brain.seed(listOf(
             Turn("", "任务开始了", "desk"),
             Turn("订日料", "", "desk"),
@@ -101,7 +102,7 @@ class DeskBrainTest {
     fun seedEndingOnUnansweredUserTurnMergesTheNextUserMessage() = runBlocking {
         val model = FakeModel()
         val brain = LlmBrain(model, "rules", emptyList())
-        // 上一轮前台只派了活、没说话(或者失败、被停下):存下来的最后一行只有用户原话
+        // In the last turn the front desk only dispatched work and said nothing (or failed, or was stopped): the last stored line has only the user's own words
         brain.seed(listOf(Turn("订日料", "好，我让后面去订", "desk"), Turn("再查下天气", "", "desk")))
         brain.reply("几点？", Recorder())
         val messages = model.seen.single()
@@ -119,7 +120,7 @@ class DeskBrainTest {
         val messages = model.seen.single()
         assertEquals(listOf(Role.User), messages.map { it.role })
         assertEquals("再查下天气\n[update] Task A finished: sunny", messages.single().text())
-        // 有用户原话的那条仍算用户说的,截断历史时不会被当成前台的说明丢掉
+        // The entry with the user's own words still counts as said by the user, and is not dropped as a front desk note when history is truncated
         assertEquals(Author.User, messages.single().author)
     }
 
@@ -133,7 +134,7 @@ class DeskBrainTest {
         assertEquals(listOf("在吗", "你好", "几点？"), model.seen.last().map { it.text() })
     }
 
-    // 刚写进对话的长结果,用户正看着它追问:最近一条带全文,更早的照旧截短
+    // A long result just written into the conversation, which the user is looking at while asking a follow-up: the latest one carries the full text, older ones are clipped as before
     @Test
     fun seedKeepsTheLatestResultWholeAndClipsOlderOnes() = runBlocking {
         val model = FakeModel()
@@ -153,7 +154,7 @@ class DeskBrainTest {
         assertTrue(texts.any { older.take(DESK_RESULT_MAX_CHARS / 2) in it })
     }
 
-    /** 截短的结果标出来:截到哪、全文多长;是一件任务的汇报时写明从哪儿接着读,连同标记不超过上限。 */
+    /** A clipped result is marked: where it was cut and how long the full text is; for a task's report it says where to read on, and together with the marker it stays within the limit. */
     @Test
     fun seedMarksAClippedResultWithWhereToReadOn() = runBlocking {
         val model = FakeModel()
@@ -179,7 +180,7 @@ class DeskBrainTest {
         brain.reply("还有吗？", Recorder())
         val text = model.seen.single()[1].text()
         assertTrue(text.length <= DESK_SEED_LATEST_MAX_CHARS)
-        // 不是一件任务的汇报:只标截断,不给读剩下的办法
+        // Not a task's report: only marks the truncation and gives no way to read the rest
         assertTrue(text.endsWith("\n[truncated: showing ${text.count { it == '长' }} of ${DESK_SEED_LATEST_MAX_CHARS + 100} chars]"))
     }
 
@@ -194,7 +195,7 @@ class DeskBrainTest {
         brain.notice("Task A started", Recorder())
         brain.reply("几点？", Recorder())
 
-        // system 每次一字不差,缓存前缀稳定。
+        // system is identical every time, so the cache prefix is stable.
         assertEquals(listOf("rules", "rules", "rules"), model.systems)
         assertEquals(listOf("订日料", "订日料", "几点？"), asked)
         model.seen.forEachIndexed { i, messages ->
@@ -204,10 +205,10 @@ class DeskBrainTest {
             assertTrue(last.uncached)
             assertTrue(last.text().startsWith(LlmBrain.BACKGROUND_PREFIX))
             assertTrue(last.text().endsWith("BOARD v${i + 1}"))
-            // 背景只在最后一条,之前的(包括上一次的背景)都不在。
+            // The background is only in the last message; none of the earlier ones (including the previous background) have it.
             messages.dropLast(1).forEach { assertFalse(it.text().contains("BOARD")); assertFalse(it.uncached) }
         }
-        // 下一次的前缀就是上一次去掉背景后的历史再往后接。
+        // The next prefix is the previous history without the background, continued.
         assertEquals(model.seen[0].dropLast(1), model.seen[1].take(model.seen[0].size - 1))
     }
 
@@ -228,7 +229,7 @@ class DeskBrainTest {
         assertEquals(listOf(""), asked)
     }
 
-    // 背景画不出来(任务板或记忆源抛错)只少这条附注,这次回话照常说完。
+    // If the background cannot be drawn (the task board or memory source throws), only this note is missing; this reply still completes as usual.
     @Test
     fun throwingBackgroundDoesNotFailReply() = runBlocking {
         val model = FakeModel()

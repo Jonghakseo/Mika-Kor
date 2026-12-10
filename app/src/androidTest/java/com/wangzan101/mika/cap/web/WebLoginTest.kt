@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web
 
 import android.view.WindowManager
@@ -21,7 +22,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import kotlin.coroutines.resume
 
-/** 真机测试:退出一个网站只过期它的 Cookie;全部退出清空 Cookie 与网页存储。用 mika 网页配置。 */
+/** Real-device test: signing out of one site only expires its cookies; signing out of everything clears cookies and web storage. Uses the mika web profile. */
 @RunWith(AndroidJUnit4::class)
 class WebLoginTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -84,7 +85,7 @@ class WebLoginTest {
             assertNotNull(cookies(page))
             instr.runOnMainSync { login.logoutAll() }
             assertTrue(cookies(page).isNullOrEmpty())
-            // 网页存储的清除是异步的:重新打开页面后读
+            // Clearing web storage is asynchronous: read after reopening the page
             val cleared = DeviceSupport.pollUntil(5_000) {
                 runBlocking {
                     tab.load(page)

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import android.view.Display
@@ -68,7 +69,7 @@ class UnseenTextKeysDeviceTest {
         try {
             val rejectingPaste = object : IMikaShell by shell {
                 override fun injectCtrlKey(displayId: Int, keyCode: Int): Int {
-                    // 这个夹具只模拟 V 的结果;A 固定为已投递,避免真实按键的偶发结果改变被测分支。
+                    // This fixture only simulates the result of V; A is always dispatched, so the occasional result of a real key press cannot change the branch under test.
                     if (keyCode == KeyEvent.KEYCODE_A) return AsciiTextKeys.DISPATCHED
                     if (keyCode != KeyEvent.KEYCODE_V) return shell.injectCtrlKey(displayId, keyCode)
                     if (failPasteAfter != null) {
@@ -89,9 +90,9 @@ class UnseenTextKeysDeviceTest {
 
     private suspend fun AndroidScreen.focusEditor(label: String): UiElement {
         val field = awaitEditor(label)
-        // 预备动作只聚焦、不输入文字;点击偶发丢失时可以安全地重试,正文路径仍只执行一次。
+        // The preparatory action only focuses and types no text; when a tap is occasionally lost it can be retried safely, and the text path still runs only once.
         repeat(3) {
-            // ScreenPort 直接用像素中心;bounds 的 0–999 坐标只有工具入口才转换。
+            // ScreenPort uses pixel centers directly; only the tool entry point converts the 0–999 coordinates of bounds.
             tapXY(field.centerX, field.centerY)
             val focused = withTimeoutOrNull(1_500) {
                 var match: UiElement? = null

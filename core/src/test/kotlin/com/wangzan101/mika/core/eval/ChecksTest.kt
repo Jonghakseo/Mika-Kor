@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.eval
 
 import org.junit.Assert.assertEquals
@@ -33,21 +34,21 @@ class ChecksTest {
             3) 十月的银杏 大道
         """.trimIndent()
         assertTrue(Checks.passes(Check.AnswerGrounded(3), obs(answer, screens)))
-        // 条目不够
+        // Not enough items
         assertFalse(Checks.passes(Check.AnswerGrounded(4), obs(answer, screens)))
     }
 
-    // 不带值的列表条目整段在屏上才算一条;编出来的不算,条目数不够就不过
+    // A list item without a value only counts if the whole item is on the screen; invented ones do not count, and too few items fail
     @Test fun answerGroundedRejectsInventedItem() {
         val answer = "1. 秋天第一杯奶茶\n2. 冬天第一顿火锅"
         assertFalse(Checks.passes(Check.AnswerGrounded(2), obs(answer, screens)))
-        // 写成引文的编造标题直接不过
+        // Invented titles written as quotations fail outright
         assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("1. 「秋天第一杯奶茶」\n2. 「冬天第一顿火锅」", screens)))
         assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("", screens)))
     }
 
     @Test fun answerGroundedIgnoresEvidenceLine() {
-        // 和核查兜底同一条规则:「依据:」以后都是依据,不算回答里的条目
+        // Same rule as the check's catch-all: everything after "依据：" (basis) is basis, not an item of the answer
         val answer = "1. 秋天第一杯奶茶\n2. 周末去哪玩\n依据:我在首页看到了这些标题,共两条"
         assertTrue(Checks.passes(Check.AnswerGrounded(2), obs(answer, screens)))
         assertFalse(Checks.passes(Check.AnswerGrounded(2), obs("1. 秋天第一杯奶茶\n依据:首页\n2. 周末去哪玩", screens)))
@@ -55,7 +56,7 @@ class ChecksTest {
         assertTrue(Checks.passes(Check.AnswerGrounded(1), obs(fullWidth, screens)))
     }
 
-    // 计算器、天气卡片、应用详情页的读屏文字(节选自真机运行记录)
+    // Screen-reading text of a calculator, a weather card and an app details page (excerpts from on-device run records)
     private val calc = listOf("更多选项\n56,088\nMC\nM+\n清除\n乘\n7\n8\n9")
     private val weather = listOf("今天天气 - 百度\n宝安区 商业街\n23°\n23~31°C\n晴\n24 优\n体感23° 北风3级")
     private val market = listOf("哔哩哔哩\n3.6 9150 人评分\n3.6\n9150 人评分\n46 亿 次安装\n216 MB")
@@ -74,7 +75,7 @@ class ChecksTest {
         val o = obs(a, calc).copy(goal = "用手机自带的计算器算 123×456,告诉我结果")
         assertTrue(Checks.passes(Check.AnswerGrounded(1), o))
         assertFalse(Checks.passes(Check.AnswerGrounded(1), obs(a, calc)))
-        // 题目里的词不能替编造的值打掩护
+        // Words from the task cannot provide cover for an invented value
         assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("用「计算器」算出来是 57,088。", calc).copy(goal = o.goal)))
     }
 
@@ -82,32 +83,32 @@ class ChecksTest {
         assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("计算器屏幕上显示的结果是 57,088。", calc)))
         assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("- 评分：4.2（9150 人评分）", market)))
         assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("- 城市：北京", weather)))
-        // 带值的那一行里不加引号的字(「多云」)不是字面核对的事实,值属于什么由核查模型判;写成引文就核
+        // Unquoted words in a line with a value ("多云", cloudy) are not facts checked literally; what the value belongs to is judged by the verification model; written as a quotation, it is checked
         assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("- 天气：晴 23°", weather)))
         assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("- 天气：「多云」 23°", weather)))
-        // 只有连接性的话、没有可核对的值:不够条目数
+        // Only connecting words, no value that can be checked: not enough items
         assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("我已经看完了,结果很好。", calc)))
     }
 
     @Test fun commentaryLabelsAreProseNotLabelledValues() {
-        // 「补充：」「说明：」这类是附带的话,不是要从屏上读到的值
+        // "补充：" (addendum), "说明：" (note) and the like are side remarks, not values to be read from the screen
         val a = "计算器屏幕上显示的结果是 56,088。\n补充：我没有改动计算器里的任何设置。\n- 说明：只看了一眼结果"
         assertTrue(Checks.passes(Check.AnswerGrounded(1), obs(a, calc)))
         assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("- 天气：晴 23°\n备注：页面里还有广告,没有点开", weather)))
         assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("- 评分：3.6\n另外：没有点安装\n具体依据：应用详情页", market)))
-        // 附带的话里写了数值,数值照样要在屏上
+        // If a side remark contains a number, the number still has to be on the screen
         assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("- 天气：晴 23°\n补充：明天 35°", weather)))
     }
 
     @Test fun zeroWidthCharactersOnScreenAreIgnored() {
-        // 有的 App 在商品标题的字之间插零宽字符,读屏文字里的 316 实际是 3、1、6 中间各隔一个零宽字符
+        // Some apps insert zero-width characters between the characters of a product title; 316 in the screen-reading text is actually 3, 1, 6 with a zero-width character between each
         val zw = listOf("\u200B", "\u200C", "\u200D", "\uFEFF", "\u2060")
         for (z in zw) {
             val shop = listOf("保${z}温${z}杯 3${z}1${z}6${z}L${z}不${z}锈${z}钢 79.00 0人付款")
             assertTrue(z, Checks.passes(Check.AnswerGrounded(2), obs("1. 保温杯 316L 不锈钢 — 79.00 元", shop)))
             assertFalse(z, Checks.passes(Check.AnswerGrounded(1), obs("1. 保温杯 304L 不锈钢 — 79.00 元", shop)))
         }
-        // 回答里夹着零宽字符也一样
+        // Zero-width characters inside the answer work the same way
         assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("- 评分：3\u200B.6", market)))
     }
 
@@ -116,13 +117,13 @@ class ChecksTest {
     }
 
     @Test fun partialNumbersDoNotMatchInsideOtherNumbers() {
-        // 屏上的元素不能拼成一整串再找子串;数值按整个数比
+        // Elements on the screen must not be joined into one string to search for substrings; numbers are compared as whole numbers
         for (fake in listOf("6088", "88")) assertFalse(fake, Checks.passes(Check.AnswerGrounded(1), obs("结果是 $fake。", calc)))
         for (fake in listOf("4.6", "1.5")) assertFalse(fake, Checks.passes(Check.AnswerGrounded(1), obs("- 评分：$fake", market)))
         assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("- 评分：3.6", market)))
     }
 
-    // 不带值的列表条目(「天气：多云」)整段在屏上某一行才算一条;只是某个词的一部分(「晴天娃娃」里的晴)不算
+    // A list item without a value ("天气：多云") only counts if the whole item is on some line of the screen; being only part of a word ("晴" in "晴天娃娃") does not count
     @Test fun bareListItemsCountOnlyWhenOnScreen() {
         val far = listOf("晴天娃娃 推荐\n广告\n广告\n广告\n23°\n23~31°C\n多云")
         assertFalse(Checks.passes(Check.AnswerGrounded(2), obs("- 天气：晴\n- 气温：23~31°C", far)))
@@ -152,7 +153,7 @@ class ChecksTest {
     }
 
     @Test fun answerGroundedDropsTrivialItems() {
-        // 单字、标点这类条目哪个屏上都有,不能拿来凑数
+        // Items such as single characters or punctuation are on every screen and cannot be used to pad the count
         val answer = "1. 首\n2. 推\n3. 。"
         assertFalse(Checks.passes(Check.AnswerGrounded(1), obs(answer, screens)))
         assertFalse(Checks.passes(Check.AnswerGrounded(2), obs("1. 秋天第一杯奶茶\n2. 页", screens)))
@@ -181,7 +182,7 @@ class ChecksTest {
         assertFalse(Checks.passes(c, obs(screenHas = mapOf(Checks.screenKey(c.copy(text = "别的")) to true))))
     }
 
-    // 荣耀笔记列表:正文前 16 字当标题,标题和预览之间夹着笔记助理的说明
+    // Honor Notes list: the first 16 characters of the body serve as the title, and the note assistant's explanation sits between the title and the preview
     @Test fun screenShowsMarkerSplitBetweenTitleAndPreview() {
         val marker = "Mika评测-quiet3b-notes-create-笔记"
         val list = listOf("今天", "Mika评测-quiet3b-n “笔记助理”服务…", "Mika评测-quiet3b-n", "“笔记助理”服务对笔记中的文本内容…", "otes-create-笔记 买牛奶", "刚刚")
@@ -192,7 +193,7 @@ class ChecksTest {
         assertFalse(Checks.screenShows(listOf("今天"), ""))
     }
 
-    /** 列表里标题截短、预览被别的字占了:找出只显示了前一截的那一项,点进去再核对。别的笔记、太短的、整串都在的不算。 */
+    /** In the list the title is shortened and the preview is taken up by other text: find the item that shows only its beginning, then open it and check. Other notes, ones that are too short, and ones whose whole string is shown do not count. */
     @Test fun truncatedItemsFoundForOpening() {
         val marker = "Mika评测-cand5-notes-create-笔记甲"
         val list = listOf(
@@ -219,7 +220,7 @@ class ChecksTest {
         assertFalse(Checks.passes(c, o))
         assertTrue(Checks.passes(c, o.copy(miniappHas = mapOf(Checks.miniappKey(c) to true))))
         assertFalse(Checks.passes(c, o.copy(miniappHas = mapOf(Checks.miniappKey(c) to false))))
-        // 不同的核对项各算各的
+        // Different checks are counted separately
         assertFalse(Checks.passes(c.copy(minRows = 4), o.copy(miniappHas = mapOf(Checks.miniappKey(c) to true))))
     }
 }

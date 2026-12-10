@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import java.util.Base64
@@ -514,7 +515,7 @@ class VolcRealtimeClientTest {
         }
     }
 
-    // 未结算的前一轮只拦紧接着结算的那一轮,不锁死整通会话(匿名的、带编号的都一样)
+    // An unsettled previous turn holds back only the settled turn right after it, and does not lock up the whole session (the same for anonymous and numbered ones)
     @Test fun anUnsettledEarlierTurnHoldsBackOnlyTheNextSettledTurn() = runBlocking {
         for (identified in listOf(true, false)) {
             val id = if (identified) ",\"item_id\":\"lost\"" else ""

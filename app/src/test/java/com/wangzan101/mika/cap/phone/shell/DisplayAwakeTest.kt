@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import org.junit.Assert.assertEquals
@@ -8,13 +9,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 自成一组的虚拟屏一直不睡:屏在就按时替它报用户操作,屏放掉就停;报不了就整个不再试;
- * 只认按屏报的接口,不认会报给默认组(用户主屏)的老接口。
+ * A virtual display in its own group never sleeps: while the display exists, report user activity for it on schedule, and stop once the display is released; if reporting fails, stop trying altogether;
+ * only the per-display reporting API is accepted, not the old API that reports to the default group (the user's main screen).
  */
 class DisplayAwakeTest {
     private val ownGroup = 1 shl 11
 
-    /** 记下登记的周期任务,由测试手动「到点」。 */
+    /** Records the registered periodic tasks; the test makes them "fire" by hand. */
     private class Timer {
         val tasks = mutableListOf<Runnable>()
         val cancelled = mutableSetOf<Runnable>()
@@ -58,13 +59,13 @@ class DisplayAwakeTest {
         awake.start(7)
         timer.tick()
         assertEquals(0, timer.live)
-        // 之后建的屏不再登记
+        // Displays created afterwards are no longer registered
         awake.start(9)
         assertEquals(0, timer.live)
         assertEquals(1, calls)
     }
 
-    /** 主屏灭着时(锁屏)Mika 自己那组会被一起放睡:只按屏号唤醒那一组,主屏和别的屏不碰。 */
+    /** When the main screen is off (locked), Mika's own group is put to sleep along with it: wake only that group by display ID, leaving the main screen and other displays alone. */
     private class Wakes(var mainOn: Boolean = false, val available: Boolean = true) {
         var clock = 1_000L
         val woke = mutableListOf<Int>()
@@ -79,14 +80,14 @@ class DisplayAwakeTest {
         val w = Wakes(mainOn = false)
         val awake = w.awake(timer)
         awake.start(5)
-        timer.tick() // 保活那一轮:主屏灭着,唤醒这一组
+        timer.tick() // The keep-alive round: main screen off, wake this group
         assertEquals(listOf(5), w.woke)
         w.woke.clear()
-        awake.beforeUse(0) // 主屏
-        awake.beforeUse(9) // 不是这里保活的屏
+        awake.beforeUse(0) // Main screen
+        awake.beforeUse(9) // A display not kept alive here
         assertEquals(emptyList<Int>(), w.woke)
         awake.beforeUse(5)
-        assertEquals(emptyList<Int>(), w.woke) // 保活那一轮刚唤醒过,不重复
+        assertEquals(emptyList<Int>(), w.woke) // The keep-alive round just woke it; no repeat
     }
 
     @Test fun firstUseAfterMainScreenGoesOffWakesAndWaitsOnce() {
@@ -95,7 +96,7 @@ class DisplayAwakeTest {
         val awake = w.awake(timer)
         awake.start(5)
         awake.beforeUse(5)
-        assertEquals(emptyList<Int>(), w.woke) // 主屏亮着:什么都不做
+        assertEquals(emptyList<Int>(), w.woke) // Main screen on: do nothing
         w.mainOn = false
         awake.beforeUse(5)
         assertEquals(listOf(5), w.woke)
@@ -103,7 +104,7 @@ class DisplayAwakeTest {
         awake.beforeUse(5)
         assertEquals(listOf(5), w.woke)
         assertEquals(1, w.paused.size)
-        // 主屏亮过再灭:又是头一次
+        // Main screen turned on and then off again: first time again
         w.mainOn = true
         awake.beforeUse(5)
         w.mainOn = false
@@ -120,7 +121,7 @@ class DisplayAwakeTest {
         w.mainOn = false
         timer.tick()
         assertEquals(listOf(5), w.woke)
-        // 唤醒刚过 100 ms 就要用:只再等剩下的
+        // Needed just 100 ms after waking: wait only for the rest
         w.clock += 100
         awake.beforeUse(5)
         assertEquals(listOf(DisplayAwake.SETTLE_MS - 100), w.paused)
@@ -134,14 +135,14 @@ class DisplayAwakeTest {
         timer.tick()
         awake.beforeUse(5)
         assertEquals(emptyList<Long>(), w.paused)
-        assertEquals(1, timer.live) // 保活照常
+        assertEquals(1, timer.live) // Keep-alive goes on as usual
     }
 
     @Test fun onlyDisplaysInTheirOwnGroupAreKeptAwake() {
         assertTrue(DisplayAwake.needed(ownGroup or 1, ownGroup, groupId = 3))
-        // 读不到所在的组:按建屏时的标志算
+        // Cannot read which group it is in: go by the flags used when creating the display
         assertTrue(DisplayAwake.needed(ownGroup, ownGroup, groupId = null))
-        // 没有自己的组(退回不可信屏)或实际落在默认组:报了会让用户的主屏不灭
+        // No group of its own (fell back to an untrusted display) or actually in the default group: reporting would keep the user's main screen from turning off
         assertFalse(DisplayAwake.needed(1, ownGroup, groupId = null))
         assertFalse(DisplayAwake.needed(ownGroup, ownGroup, groupId = 0))
     }

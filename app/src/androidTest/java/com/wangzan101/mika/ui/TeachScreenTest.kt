@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import androidx.activity.ComponentActivity
@@ -84,11 +85,11 @@ class TeachScreenTest {
     @Test fun introStartCallsBack() {
         val started = mutableListOf<String>()
         compose.setContent { MikaTheme { TeachIntroPage("", { started += it }) } }
-        // 没写目标:不开始,框下面直接说
+        // No goal written: does not start, and says so right under the field
         compose.onNodeWithTag("teach-start").performClick()
         assertEquals(0, started.size)
         compose.onNodeWithText("先写一句目标。").assertExists()
-        // 写了目标再开始
+        // Write a goal, then start
         compose.onNodeWithTag("teach-goal").performTextInput("每天早上打卡")
         compose.onNodeWithTag("teach-start").performClick()
         assertEquals(listOf("每天早上打卡"), started)
@@ -103,7 +104,7 @@ class TeachScreenTest {
         compose.onNodeWithTag("teach-again").assertHasClickAction()
     }
 
-    /** 没看到操作的总结页:说清是哪一种失败,并留出「再整理一次」和「放弃」两条路。 */
+    /** Summary page when no actions were seen: says clearly which kind of failure it is, and leaves two ways out, "Try writing it again" and "Discard". */
     @Test fun failedSummaryExplainsItselfAndOffersRetryAndDiscard() {
         var retried = 0
         var discarded = 0

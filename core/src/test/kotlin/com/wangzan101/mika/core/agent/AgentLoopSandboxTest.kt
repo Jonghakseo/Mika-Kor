@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.model.ModelReply
@@ -38,7 +39,7 @@ class AgentLoopSandboxTest {
     @Test fun sandboxToolsSkipGate() = runTest {
         var gated = 0
         sb.next = { CommandResult(1, false, false, 10, "err", 0, false) }
-        // 六条不同的失败命令:屏幕的失败熔断(连续 5 次失败)不算它们
+        // Six different failing commands: the screen's failure circuit breaker (5 failures in a row) doesn't count them
         val m = FakeModel(*(1..6).map { cmd("false $it") }.toTypedArray(),
             tools(call("write_file", buildJsonObject { put("path", "a.txt"); put("content", "1") })), finish())
         val r = loop(m) { gated++ }.run("算一下")
@@ -79,13 +80,13 @@ class AgentLoopSandboxTest {
         val m = FakeModel(cmd("a"), tools(call("run_command", buildJsonObject { put("command", "b"); put("timeoutSec", 600) })), cmd("c"), finish())
         loop(m).run("长任务")
         assertEquals(60_000L, sb.runs[0].timeoutMs)
-        // 用了 25 分钟,只剩 5 分钟
+        // 25 minutes used, only 5 minutes left
         assertEquals(300_000L, sb.runs[1].timeoutMs)
-        // 50 分钟后不再运行
+        // No more runs after 50 minutes
         assertEquals(2, sb.runs.size)
     }
 
-    // 命令跑成功（退出码 0）只说明命令跑完了，不说明改动落定了（curl、ls 也是 0）：之后老实说没办成的 end_not_done 当场结束、原因照旧，不被反问
+    // A command that succeeds (exit code 0) only means the command finished, not that the change took hold (curl and ls also return 0): a later honest end_not_done ends immediately, keeps its reason and is not questioned
     @Test fun endNotDoneAfterASuccessfulCommandEndsAtOnce() = runTest {
         sb.next = { CommandResult(0, false, false, 10, "<html>404</html>", 0, false) }
         val m = FakeModel(cmd("curl -s https://example.com/price"),
@@ -96,7 +97,7 @@ class AgentLoopSandboxTest {
         assertEquals(2, m.requests.size)
     }
 
-    // #1125:采集结果重复,但中间的命令一直在取得新结果:不能按连续无新数据提前收尾
+    // #1125: collection results repeat, but the commands in between keep getting new results: must not wrap up early as consecutive no-new-data
     @Test fun commandsMakingProgressKeepRepeatedCollectionFromClosingOut() = runTest {
         val events = mutableListOf<RunEvent>()
         val sink = object : RunSink { override fun event(e: RunEvent) { events += e } }

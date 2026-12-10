@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web
 
 import android.graphics.BitmapFactory
@@ -24,8 +25,8 @@ import org.junit.runner.RunWith
 import kotlin.coroutines.resume
 
 /**
- * 真机测试:网页在 App 自建的私有虚拟显示上后台渲染。不需要内置助手,也不碰主屏。
- * 夹具在测试包的 assets 里,经 WebViewAssetLoader 以 https 地址提供,不依赖外网。
+ * Real-device test: web pages render in the background on a private virtual display the app creates itself. Does not need the built-in helper and does not touch the main screen.
+ * Fixtures are in the test package's assets, served at https addresses through WebViewAssetLoader, without depending on the internet.
  */
 @RunWith(AndroidJUnit4::class)
 class WebHostTest {
@@ -42,7 +43,7 @@ class WebHostTest {
         val dpi = ctx.resources.displayMetrics.densityDpi
         instr.runOnMainSync {
             host = WebHost(ctx, bounds.width(), bounds.height(), dpi)
-            // 夹具在测试包里,所以用测试包的 context 读 assets
+            // Fixtures are in the test package, so assets are read with the test package's context
             val loader = WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(instr.context))
                 .build()
@@ -72,7 +73,7 @@ class WebHostTest {
     private fun topResumed(): String? {
         val lines = DeviceSupport.sh("dumpsys activity activities").lines().map { it.trim() }
         return lines.firstOrNull { it.startsWith("topResumedActivity") || it.startsWith("mTopResumedActivity") }
-            // 有的安卓 11、12 系统只在摘要里给出当前前台的 Activity
+            // Some Android 11 and 12 systems give the current foreground Activity only in the summary
             ?: lines.firstOrNull { it.startsWith("ResumedActivity:") }
     }
 
@@ -114,7 +115,7 @@ class WebHostTest {
     @Test
     fun touchProducesTrustedClick() = runBlocking<Unit> {
         assertTrue(tab.load(fixture))
-        // CSS 像素 × (视图宽 / innerWidth) = WebView 视图像素(桌面版仿真把 1280 CSS 像素缩进视图宽度,不能用 devicePixelRatio)
+        // CSS pixels × (view width / innerWidth) = WebView view pixels (desktop emulation scales 1280 CSS pixels into the view width, so devicePixelRatio cannot be used)
         val viewW = withContext(Dispatchers.Main) { tab.view.width }
         val c = js(
             "(function(){var r=document.getElementById('btn').getBoundingClientRect();" +

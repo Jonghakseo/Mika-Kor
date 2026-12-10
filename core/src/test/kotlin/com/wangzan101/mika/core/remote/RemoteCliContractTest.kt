@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.remote
 
 import com.wangzan101.mika.core.agent.TaskState
@@ -9,12 +10,12 @@ import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 
-/** 运行真实 Python CLI,连真实 Kotlin HTTP 服务。与纯 JVM 测试分开由 :core:cliTest 运行。 */
+/** Runs the real Python CLI against the real Kotlin HTTP server. Run by :core:cliTest, separately from the pure JVM tests. */
 class RemoteCliContractTest {
     @Test fun realCliCompletesLifecycleOverThePlainApiOnly() {
         val tasks = FakeRemoteTasks()
         val host = RemoteHost(tasks, { "contract-test-token" }, 0, false, "test")
-        // 自己起监听、记下 CLI 请求过的路径,核对它一次也没走 MCP。
+        // Starts its own listener and records the paths the CLI requested, to check that it never went through MCP.
         val paths = java.util.Collections.synchronizedList(mutableListOf<String>())
         val server = MiniHttpServer(RemoteHost.bindAddress(false, 0), { req -> paths += req.path; host.handle(req) })
         val directory = Files.createTempDirectory("mika-cli-contract").toFile()
@@ -26,7 +27,7 @@ class RemoteCliContractTest {
             fun cli(vararg args: String, exit: Int = 0): JsonObject {
                 val process = ProcessBuilder(listOf(System.getProperty("mika.python", "python3"), script,
                     "--url", "http://127.0.0.1:${server.port}", "--token-file", token.absolutePath, "--json") + args)
-                    // stderr 是给人看的进度,stdout 只有 JSON:分开读,口令两边都不许出现
+                    // stderr is progress for humans, stdout is JSON only: read them separately, and the passphrase must not appear in either
                     .directory(directory).redirectError(errors).start()
                 if (!process.waitFor(10, TimeUnit.SECONDS)) {
                     process.destroyForcibly()
@@ -47,7 +48,7 @@ class RemoteCliContractTest {
             assertEquals(requestId, id)
             assertEquals(goal, tasks.get(id)!!.goal)
             assertEquals(1, cli("task", "list")["tasks"]!!.jsonArray.size)
-            // 翻页:第一页带 next_before,用它取下一页,两页合起来是全部任务、不重不漏
+            // Paging: the first page carries next_before, which fetches the next page; the two pages together are all the tasks, with no duplicates or gaps
             val other = cli("task", "run", "--goal", "第二个任务")["task_id"]!!.jsonPrimitive.content
             val first = cli("task", "list", "--limit", "1")
             val cursor = first["next_before"]!!.jsonPrimitive.content

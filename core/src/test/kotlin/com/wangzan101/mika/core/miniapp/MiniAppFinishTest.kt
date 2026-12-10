@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import com.wangzan101.mika.core.agent.AgentLoop
@@ -28,8 +29,8 @@ import java.io.File
 import java.time.ZoneOffset
 
 /**
- * 小应用存好、写好之后，模型拿 end_not_done 来「收尾」：「任务已完成，无需结束失败。」，任务就记成没办成（真机验收 E1）。
- * 这时先提醒一次：end_not_done 是没办成；办成了就直接用文字回答。再调一次才按没办成结束。
+ * After the mini app is saved and written, the model uses end_not_done to "wrap up": "Task completed, no need to end as failed.", and the task is recorded as not done (device acceptance E1).
+ * At that point remind it once first: end_not_done means not done; if it got done, answer in text directly. Only a second call ends it as not done.
  */
 class MiniAppFinishTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -59,7 +60,7 @@ class MiniAppFinishTest {
 
     private fun run(vararg replies: ModelReply): Pair<FakeModel, TaskState> = runWithin(null, *replies)
 
-    /** [maxSteps] 为 null 时用默认步数。 */
+    /** When [maxSteps] is null, the default step count is used. */
     private fun runWithin(maxSteps: Int?, vararg replies: ModelReply): Pair<FakeModel, TaskState> {
         val spec = RunSpec(RunId("r1"), "午饭花了 32 块", "conv-1", provenance = RunProvenance(RunOrigin.Ui))
         val model = FakeModel(*replies)
@@ -103,7 +104,7 @@ class MiniAppFinishTest {
         assertTrue(end.toString(), end is TaskState.Failed)
     }
 
-    // 反问用掉的正好是最后一步：收尾那一轮仍看得到提醒，用文字回答就按办成
+    // The question back used up exactly the last step: the wrap-up turn still sees the reminder, and a text answer counts as done
     @Test fun questionedOnTheLastStepTheCloseoutAnswerStands() {
         val app = ledger()
         val (model, end) = runWithin(2, add("c1", app), endNotDone("c2", "任务已完成，无需结束失败。"), answerReply("记进账本了：午饭 32 元"))
@@ -112,7 +113,7 @@ class MiniAppFinishTest {
         assertEquals("记进账本了：午饭 32 元", (end as TaskState.Succeeded).answer)
     }
 
-    // 收尾那一轮再调 end_not_done：当场按没办成结束，原因照旧，不再反问
+    // end_not_done again in the wrap-up turn: ends right then as not done, reason as before, no further question back
     @Test fun endNotDoneAgainInTheCloseoutEndsAsNotDoneWithItsReason() {
         val app = ledger()
         val (model, end) = runWithin(2, add("c1", app), endNotDone("c2", "预算功能没有"), endNotDone("c3", "预算功能没有"))

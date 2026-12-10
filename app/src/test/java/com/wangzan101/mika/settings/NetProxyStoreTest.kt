@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import org.junit.Assert.assertEquals
@@ -7,11 +8,11 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/** 设置 › 网络代理:可能带账号密码,加密存成文件、不落明文;地址先核对再存;给人看的写法不带账号密码;旧版只给容器用时存的那份照样接上。 */
+/** Settings › Network proxy: may carry a user name and password, so it is stored encrypted in a file, never in plaintext; the address is checked before saving; the human-readable form omits the user name and password; the copy old versions saved for the container only is still picked up. */
 class NetProxyStoreTest {
     private val dir: File = Files.createTempDirectory("proxy").toFile()
 
-    /** 测试用的「加密」:逐字节取反,够看出文件里不是原文。 */
+    /** The "encryption" used in tests: invert each byte, enough to see that the file isn't the original. */
     private val cipher = object : KeyCipher {
         override fun encrypt(plain: ByteArray) = ByteArray(plain.size) { plain[it].toInt().inv().toByte() }
         override fun decrypt(data: ByteArray) = encrypt(data)
@@ -24,7 +25,7 @@ class NetProxyStoreTest {
         assertTrue(file.isFile)
         val raw = String(file.readBytes(), Charsets.ISO_8859_1)
         assertFalse("文件里不是明文", raw.contains("s3cret") || raw.contains("alice"))
-        // 新开一份(像重启之后)照样读得出来
+        // A fresh instance (as after a restart) still reads it
         assertEquals(proxy, NetProxyStore(dir, cipher).get())
     }
 
@@ -37,7 +38,7 @@ class NetProxyStoreTest {
         assertEquals("", NetProxyStore(dir, cipher).get())
     }
 
-    /** 解不开(密钥没了)当没设,不让命令带着乱码去连。 */
+    /** Can't be decrypted (key lost): counts as not set, so commands don't connect with garbage. */
     @Test fun unreadableCountsAsNotSet() {
         File(dir, "net-proxy.bin").writeBytes(byteArrayOf(1, 2, 3))
         val broken = object : KeyCipher {
@@ -61,13 +62,13 @@ class NetProxyStoreTest {
         assertEquals("socks5://127.0.0.1:1080", NetProxyStore.display("socks5://127.0.0.1:1080"))
     }
 
-    /** 另一把「密钥」:按字节加一,和 [cipher] 解不通。 */
+    /** Another "key": add one to each byte, incompatible with [cipher]. */
     private val legacyCipher = object : KeyCipher {
         override fun encrypt(plain: ByteArray) = ByteArray(plain.size) { (plain[it] + 1).toByte() }
         override fun decrypt(data: ByteArray) = ByteArray(data.size) { (data[it] - 1).toByte() }
     }
 
-    /** 旧版只给容器用时存的代理:升级后照样读得出,改存成新文件、删掉旧的,之后只认新的。 */
+    /** A proxy saved by old versions for the container only: still readable after upgrading, re-saved to the new file and the old one deleted, after which only the new one counts. */
     @Test fun containerOnlySettingIsCarriedOver() {
         val old = File(dir, "container-proxy.bin")
         old.writeBytes(legacyCipher.encrypt("socks5://bob:pw@10.0.0.9:1080".toByteArray()))
@@ -77,20 +78,20 @@ class NetProxyStoreTest {
         assertFalse(old.exists())
         assertTrue(File(dir, "net-proxy.bin").isFile)
         assertEquals("读的时候不算改了设置", 0, changes)
-        // 重启后(没有旧文件了)照样是这一个
+        // After a restart (no old file any more) it is still this one
         assertEquals("socks5://bob:pw@10.0.0.9:1080", NetProxyStore(dir, cipher, legacyCipher).get())
         store.set("http://127.0.0.1:7890")
         assertEquals(1, changes)
     }
 
-    /** 新的已经有了:旧文件不覆盖它。 */
+    /** The new one already exists: the old file doesn't overwrite it. */
     @Test fun newSettingWinsOverLeftoverLegacyFile() {
         NetProxyStore(dir, cipher).set("http://10.0.0.2:8080")
         File(dir, "container-proxy.bin").writeBytes(legacyCipher.encrypt("http://old:1".toByteArray()))
         assertEquals("http://10.0.0.2:8080", NetProxyStore(dir, cipher, legacyCipher).get())
     }
 
-    /** 旧文件解不开:当没设,不报错。 */
+    /** Old file can't be decrypted: counts as not set, no error. */
     @Test fun unreadableLegacyFileCountsAsNotSet() {
         File(dir, "container-proxy.bin").writeBytes(byteArrayOf(9, 9))
         val broken = object : KeyCipher {

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.model
 
 import com.wangzan101.mika.voice.SpeechEngineSpec
@@ -352,7 +353,7 @@ class VoiceCatalogStoreTest {
         assertEquals(VoiceModelOrigin.Builtin, model.origin)
         assertTrue(OnDeviceCatalog.isOnDevice(OnDeviceCatalog.ref("sense")))
         assertFalse(OnDeviceCatalog.isOnDevice(sttRef))
-        // 再装一个包:同一个服务,不重复
+        // Install another pack: same service, no duplicate
         store.installVoicePack(testPackEntry("whisper"))
         assertEquals(1, store.state.value.services.size)
         assertEquals(2, store.state.value.models.size)
@@ -411,7 +412,7 @@ class VoiceCatalogStoreTest {
                 setSttSelection(SttSelection.Model(OnDeviceCatalog.ref("sense")))
                 assertTrue(setFallback(VoiceCapability.STT, 0, sttRef))
             }
-            // 从备份恢复:目录快照在,voice-models/ 不在
+            // Restored from backup: the catalog snapshot is there, voice-models/ is not
             val restored = VoiceCatalogStore(backend)
             val adapter = testOnDeviceAdapter(root, FakeOnDeviceBackend(), entry)
             val env = voiceTestEnvironment(
@@ -421,7 +422,7 @@ class VoiceCatalogStoreTest {
             assertEquals(listOf(sttRef), restored.state.value.selections.sttFallbacks)
             assertThrows(VoiceModelError.PackMissing::class.java) { env.stt.spec(OnDeviceCatalog.ref("sense")) }
 
-            // 文件回来了:不用重新选
+            // The files are back: no need to choose again
             installTestPack(root, entry)
             assertEquals(SpeechEngineSpec.OnDevice("sense"), env.stt.spec(OnDeviceCatalog.ref("sense")))
             assertEquals(SttSelection.Model(OnDeviceCatalog.ref("sense")), restored.state.value.selections.stt)

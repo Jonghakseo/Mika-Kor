@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.telegram
 
 import kotlinx.coroutines.runBlocking
@@ -67,7 +68,7 @@ class TelegramApiTest {
         assertEquals(2, server.requestCount)
     }
 
-    /** token 被拒(401/404)不管错误体能不能解析都算失效;别的错误码和网络错误不算。 */
+    /** A rejected token (401/404) counts as invalid whether or not the error body parses; other error codes and network errors don't. */
     @Test
     fun `revoked token is recognized from both error shapes`() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(401).setBody("""{"ok":false,"error_code":401,"description":"Unauthorized"}"""))
@@ -97,7 +98,7 @@ class TelegramApiTest {
     private fun rateLimited(seconds: Int) = MockResponse().setResponseCode(429)
         .setBody("""{"ok":false,"error_code":429,"description":"Too Many Requests: retry after $seconds","parameters":{"retry_after":$seconds}}""")
 
-    /** 被限流(429)时按服务端说的秒数等一次,把同一个请求原样重发;长回复分片连发时同一个会话大约只放行每秒一条。 */
+    /** When rate-limited (429), wait once for the number of seconds the server says and resend the same request unchanged; when the parts of a long reply are sent in a row, one chat only lets about one per second through. */
     @Test
     fun `sendMessage retries once after rate limit`() = runBlocking {
         server.enqueue(rateLimited(1))
@@ -113,11 +114,11 @@ class TelegramApiTest {
         val firstBody = first.body.readUtf8()
         val secondBody = second.body.readUtf8()
         assertEquals(firstBody, secondBody)
-        // 等够服务端说的那一秒
+        // Waits the full second the server said
         assertTrue(System.nanoTime() - started >= TimeUnit.SECONDS.toNanos(1))
     }
 
-    /** 重发还被限流:不再试,照旧抛出去(结局仍是发送失败)。 */
+    /** Rate-limited again on the resend: no more tries, thrown as before (the outcome is still a send failure). */
     @Test
     fun `rate limit twice still fails after the one retry`() = runBlocking {
         server.enqueue(rateLimited(1))
@@ -128,7 +129,7 @@ class TelegramApiTest {
         assertEquals(2, server.requestCount)
     }
 
-    /** 等多久:服务端说了按它说的秒数,限在 1 到 15 秒;没说按 2 秒。 */
+    /** How long to wait: if the server says, the number of seconds it says, bounded to 1 to 15 seconds; otherwise 2 seconds. */
     @Test
     fun `rate limit wait follows retry_after within bounds`() {
         assertEquals(2_000L, telegramRetryDelayMs(null))

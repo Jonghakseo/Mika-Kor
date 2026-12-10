@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.run.record
 
 import kotlinx.serialization.json.Json
@@ -76,7 +77,7 @@ class RunMetricsStoreTest {
         assertEquals(2, out.size)
         val first = out[0] as JsonObject
         assertEquals(JsonPrimitive("r1"), first["runId"])
-        // 默认值也写出来,分析时字段齐全
+        // Default values are written too, so the fields are complete for analysis
         assertTrue(first.containsKey("firstFeedbackMs"))
         assertTrue(first.containsKey("observeMs"))
         assertTrue(first.containsKey("judged"))
@@ -85,7 +86,7 @@ class RunMetricsStoreTest {
     @Test fun byIdsReadsOnlyTheAskedRuns() {
         val s = RunMetricsStore(file)
         (1..4).forEach { s.append(m("r$it", total = it * 1_000L)) }
-        // "r1" 是 "r10" 的一部分:按行粗筛后再核对编号,不会多拿
+        // "r1" is part of "r10": after a rough filter by line the ID is checked again, so nothing extra is taken
         s.append(m("r10"))
         val got = s.byIds(setOf("r1", "r3", "gone"))
         assertEquals(setOf("r1", "r3"), got.keys)

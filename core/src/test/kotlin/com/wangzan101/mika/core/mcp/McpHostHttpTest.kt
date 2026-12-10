@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.mcp
 
 import com.wangzan101.mika.core.remote.RemoteHost
@@ -17,7 +18,7 @@ import org.junit.Before
 import org.junit.Test
 import java.net.Socket
 
-/** 真的开一个端口(只绑本机回环),用 HTTP 客户端走一遍:门口、协议、任务工具、近期连接的统计。 */
+/** Actually opens a port (bound to the local loopback only) and walks through it with an HTTP client: the door, the protocol, task tools, recent-connection stats. */
 class McpHostHttpTest {
     private val fake = FakeRemoteTasks()
     private val host = RemoteHost(fake, { TOKEN }, port = 0, allowAllInterfaces = false, serverVersion = "test")

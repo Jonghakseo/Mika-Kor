@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.web
 
 import kotlinx.serialization.json.Json
@@ -18,8 +19,8 @@ import java.util.concurrent.TimeUnit
 class SelectorPolicyTest {
     companion object {
         /**
-         * 都是按 value 属性选元素的写法(在浏览器里对着 value 不同的两个输入框,命中的不一样)。
-         * ReadScriptEnforcementTest 拿同一批去跑页面里的 JS 版,两边要一样。
+         * All of these select elements by the value attribute (in a browser, against two input fields with different values, they match differently).
+         * ReadScriptEnforcementTest runs the same set against the JS version in the page; both sides must agree.
          */
         val BY_VALUE = listOf(
             """input[value^="h"]""",
@@ -35,22 +36,22 @@ class SelectorPolicyTest {
             """input[value^='h' i]""",
             """form:has(input[value^="h"])""",
             """input:is([value^="h"])""",
-            // 引号里的注释记号不算数:只按字面去注释的话,中间那段 [value 就被当成注释吃掉了
+            // Comment markers inside quotes do not count: if comments were stripped literally, the [value part in the middle would be eaten as a comment
             """input:not([data-x="/*"])[value^="h"]:not([data-y="*/"])""",
-            // 引号里转义后面的换行算在转义里,续行的反斜杠加换行也不结束这段字
+            // Inside quotes, a newline after an escape belongs to the escape, and a line-continuation backslash plus newline does not end the string either
             "input:not([data-x=\"\\41\n\"])[value^=\"h\"]",
             "input:not([data-x=\"\\41\r\n\"])[value^=\"h\"]",
             "input:not([data-x=\"a\\\nb\"])[value^=\"h\"]",
-            // 没写完的引号和方括号,浏览器读到结尾自己补上
+            // Unclosed quotes and brackets are closed by the browser itself when it reaches the end
             """input[value^="h""",
-            // 不带引号的 url( 到 ) 为止是一个记号,里面的注释记号、引号不算数;:is() 丢掉这一项,后面的照样生效
+            // An unquoted url( up to ) is one token; comment markers and quotes inside it do not count; :is() drops this item and the ones after it still apply
             """input:is(url(/*),[value^="h"])""",
             """input:is(url(x"),[value^="h"])""",
             """input:where(u\72 l(/*),[value^="h"])""",
             """input:is(URL( /*),[value^="h"])""",
         )
 
-        /** 不按 value 属性选的,照常放行。 */
+        /** Ones that do not select by the value attribute are let through as usual. */
         val NOT_BY_VALUE = listOf(
             "li.item",
             """input[name="q"]""",
@@ -68,7 +69,7 @@ class SelectorPolicyTest {
             """[title="/*"], [data-x="*/"]""",
             """a[data-url="x"]""",
             "a.url",
-            // 引号里的 url( 不算:url( 要在还原之后找
+            // url( inside quotes does not count: url( has to be looked for after unescaping
             """[style*="url("]""",
         )
     }
@@ -88,13 +89,13 @@ class SelectorPolicyTest {
         assertEquals("a b", SelectorPolicy.plain("a/* [value] */b"))
         assertEquals("a ", SelectorPolicy.plain("a/* not closed"))
         assertEquals("""[title=""][x=""]""", SelectorPolicy.plain("""[title="[value\"/*"][x='\27']"""))
-        // 换行一律按 \n 算;没转义的换行让引号里的字到此为止
+        // Newlines always count as \n; an unescaped newline ends the quoted text there
         assertEquals("[a=\"\"\n[value]", SelectorPolicy.plain("[a=\"x\r\n[value]"))
-        // 0、代理区、超出范围的码点换成替换字符;末尾单独的反斜杠也是
+        // 0, the surrogate range and out-of-range code points are replaced by the replacement character; so is a lone backslash at the end
         assertEquals("\uFFFD\uFFFD\uFFFD\uFFFD", SelectorPolicy.plain("""\0 \D800 \110000 \"""))
     }
 
-    /** 页面里的 JS 版和 Kotlin 版判断一样:上面两组,加一批在属性名前后随机拼上容易出错的片段的。机器上没有 Node 时跳过。 */
+    /** The JS version in the page judges the same as the Kotlin version: the two sets above, plus a batch with error-prone fragments randomly spliced before and after the attribute name. Skipped when the machine has no Node. */
     @Test fun jsVersionAgrees() {
         val node = ReadScriptEnforcementTest.node()
         assumeTrue("no node on this machine", node != null)
@@ -119,7 +120,7 @@ class SelectorPolicyTest {
         val js = runCatching { Json.parseToJsonElement(out).jsonArray.map { it.jsonPrimitive.boolean } }.getOrElse { error("node output: $out") }
         assertEquals(all.size, js.size)
         for ((i, s) in all.withIndex()) assertEquals(s, SelectorPolicy.selectsByValue(s), js[i])
-        // 随机拼的里两种结果都要有不少,不然比的只是一边
+        // The random ones must have plenty of both outcomes, otherwise only one side is compared
         val hits = random.count { SelectorPolicy.selectsByValue(it) }
         assertTrue("$hits of ${random.size}", hits > 300 && random.size - hits > 300)
     }

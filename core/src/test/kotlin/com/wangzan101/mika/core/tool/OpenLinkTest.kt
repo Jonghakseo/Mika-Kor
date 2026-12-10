@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.tool
 
 import com.wangzan101.mika.core.safety.gate.IrreversibleDetector
@@ -80,7 +81,7 @@ class OpenLinkTest {
             assertTrue(u + r.content, r.content["ok"]!!.jsonPrimitive.boolean)
         }
         assertEquals(3, s.opened.size)
-        // 别的包、别的站点、冒充的主机、带用户名或端口、非网页协议:都不放行
+        // Another package, another site, a spoofed host, a username or port, a non-web scheme: none are let through
         for ((u, p) in listOf(
             "https://yt.com/a" to "com.other", "https://example.com/a" to "com.yt", "https://yt.com.evil.io/a" to "com.yt",
             "https://evilyt.com/a" to "com.yt", "https://a@yt.com/a" to "com.yt", "https://yt.com:8443/a" to "com.yt", "ytapp://yt.com/a" to "com.yt",
@@ -123,7 +124,7 @@ class OpenLinkTest {
         assertEquals("invalid_link", d(s).execute(call("""{"action":"$a"}""")).content.s("error"))
         assertEquals("invalid_link", d(s).execute(call("""{"action":"$a","uri":"https://x.com"}""")).content.s("error"))
         assertEquals("invalid_link", d(s).execute(call("""{"action":"$a","uri":"package:not a package"}""")).content.s("error"))
-        // 其他设置页不带数据
+        // Other settings pages take no data
         assertEquals("invalid_link", d(s).execute(call("""{"action":"android.settings.WIFI_SETTINGS","uri":"package:com.x.y"}""")).content.s("error"))
         assertTrue(s.opened.isEmpty())
         val r = d(s).execute(call("""{"action":"$a","uri":"package:com.x.y"}"""))
@@ -182,13 +183,13 @@ class OpenLinkTest {
         val r = d(s).execute(call("""{"uri":"someapp://other/2"}"""))
         assertEquals("invalid_link", r.content.s("error"))
         assertTrue(r.content.s("message").contains("reference notes"))
-        // 包名也要和列出的一致
+        // The package name must also match the listed one
         assertEquals("invalid_link", d(s).execute(call("""{"uri":"https://example.com/a","package":"com.other.app"}""")).content.s("error"))
         assertEquals("invalid_link", d(s).execute(call("""{"uri":"someapp://page/1","package":"com.other.app"}""")).content.s("error"))
         assertEquals("invalid_link", toolDispatcher(s, deepLinks = true).execute(call("""{"uri":"someapp://page/1"}""")).content.s("error"))
         assertTrue(s.opened.isEmpty())
         assertTrue(d(s).execute(call("""{"uri":"someapp://page/1"}""")).content["ok"]!!.jsonPrimitive.boolean)
-        // 设置页不需要列出
+        // Settings pages don't need to be listed
         assertTrue(toolDispatcher(s, deepLinks = true).execute(call("""{"action":"android.settings.SETTINGS"}""")).content["ok"]!!.jsonPrimitive.boolean)
     }
 

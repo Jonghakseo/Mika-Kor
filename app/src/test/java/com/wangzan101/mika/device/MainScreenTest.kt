@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.device
 
 import android.view.Display
@@ -6,10 +7,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 主屏亮没亮看主屏自己的状态;读不到才退回「任意显示组醒着」。 */
+/** Whether the main screen is on is read from the main screen's own state; only if that can't be read, fall back to "any display group awake". */
 class MainScreenTest {
     @Test fun mainDisplayOffWinsOverAnotherAwakeGroup() {
-        // 虚拟屏/副屏那一组醒着:isInteractive 为 true,主屏其实灭着(含息屏显示)
+        // The virtual display / secondary display group is awake: isInteractive is true while the main screen is actually off (including always-on display)
         for (state in listOf(Display.STATE_OFF, Display.STATE_DOZE, Display.STATE_DOZE_SUSPEND)) {
             assertFalse("state $state", MainScreen.isOn(state) { true })
         }

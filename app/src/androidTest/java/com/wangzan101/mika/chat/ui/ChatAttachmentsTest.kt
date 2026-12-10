@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.ChineseUi
@@ -62,14 +63,14 @@ import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-/** 对话页的附件:「＋」的回调、相册页、输入框上方待发的那一排、发出去的消息怎么画。 */
+/** Chat screen attachments: the "+" callbacks, the album page, the pending row above the composer, and how sent messages are drawn. */
 @RunWith(AndroidJUnit4::class)
 class ChatAttachmentsTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
 
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    /** 假的图:每张都是一块 40×30 的空图,不读手机。 */
+    /** Fake images: each one is a blank 40×30 image; nothing is read from the phone. */
     private val images = AttachImages { _, _ -> ImageBitmap(40, 30) }
 
     private fun composer(
@@ -273,7 +274,7 @@ class ChatAttachmentsTest {
         compose.onNodeWithText(AttachCopy.CHANGE).assertIsDisplayed()
     }
 
-    /** 照片条:几张假照片加末尾的「更多」。[fontScale] 叠在系统字号上,[width] 是窄屏,[extra] 画在照片条下面。 */
+    /** Photo strip: a few fake photos plus "More" at the end. [fontScale] stacks on the system font size, [width] is a narrow screen, [extra] is drawn below the strip. */
     private fun recentRow(
         recent: List<PendingAttachment> = (1..4).map { PendingAttachment("content://m/$it", "p$it.jpg", 1, photo = true) },
         selected: List<PendingAttachment> = emptyList(),
@@ -298,12 +299,12 @@ class ChatAttachmentsTest {
         }
     }
 
-    /** 一张 40×30 的真 PNG,给查看页解码。 */
+    /** A real 40×30 PNG for the viewer page to decode. */
     private fun png(): ByteArray = ByteArrayOutputStream().also { out ->
         Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, out)
     }.toByteArray()
 
-    /** 一张放在 FileProvider 里的真照片,查看页能读。 */
+    /** A real photo placed in the FileProvider, which the viewer page can read. */
     private fun viewablePhoto(): Pair<File, PendingAttachment> {
         val context = compose.activity
         val file = File(context.cacheDir, "attach/viewing/recent-preview.png").apply { parentFile?.mkdirs(); writeBytes(png()) }
@@ -311,7 +312,7 @@ class ChatAttachmentsTest {
         return file to PendingAttachment(uri, "recent-preview.png", file.length(), photo = true)
     }
 
-    /** 等某个标签出现。查看页刚起步、两个界面都还没注册的一瞬间查不到任何界面,这时接着等。 */
+    /** Wait for a tag to appear. In the instant the viewer page has just started and neither UI has registered yet, no UI can be found at all; keep waiting then. */
     private fun waitForKey(tag: String) = compose.waitUntil(5_000) {
         try {
             compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
@@ -321,9 +322,9 @@ class ChatAttachmentsTest {
     }
 
     @Test fun moreTileKeepsItsLabelOnOneLineWithLargeFonts() {
-        // 320dp 的窄屏加 1.3 倍字号:一句四个字的标签在这里放不下,修复前折成「全部照/片」
+        // A narrow 320dp screen plus 1.3× font size: a four-character label does not fit here, and before the fix it wrapped as "全部照/片" (All photos)
         recentRow(fontScale = 1.3f) {
-            // 同样的字不限宽度再画一遍,用来比宽度:没被省略时两处一样宽
+            // Draw the same text again without a width limit to compare widths: when not ellipsized, both are the same width
             Text(AttachCopy.MORE, Modifier.testTag("unconstrained-label"), style = MikaType.Caption)
         }
         val label = compose.onNodeWithTag("plus-more-photos-label", useUnmergedTree = true)
@@ -351,17 +352,17 @@ class ChatAttachmentsTest {
         val previewed = mutableListOf<String>()
         recentRow(recent, selected = listOf(recent[0]), onToggle = { toggled += it.uri }, onPreview = { previewed += it.uri })
         val cells = compose.onAllNodesWithTag("recent-photo")
-        // 长按已选中的第 1 张:只预览,还是选中的、序号不变
+        // Long-press the already selected 1st photo: preview only; it stays selected and its number does not change
         cells[0].performTouchInput { longClick() }
         assertEquals(listOf("content://m/1"), previewed)
         cells[0].assertIsSelected()
         compose.onNodeWithText("1").assertIsDisplayed()
-        // 长按没选的第 3 张:只预览,不会被选上
+        // Long-press the unselected 3rd photo: preview only, it does not get selected
         cells[2].performTouchInput { longClick() }
         assertEquals(listOf("content://m/1", "content://m/3"), previewed)
         compose.onAllNodes(hasTestTag("recent-photo") and isSelected()).assertCountEquals(1)
         assertEquals(emptyList<String>(), toggled)
-        // 点一下仍然是选上或取消,不预览
+        // A tap still selects or deselects, without preview
         cells[1].performClick()
         assertEquals(listOf("content://m/2"), toggled)
         assertEquals(2, previewed.size)
@@ -392,7 +393,7 @@ class ChatAttachmentsTest {
     }
 
     @Test fun plusSheetGroupsIntoAttachTurnAndReuse() {
-        // 避免「首次打开弹照片权限」打断断言
+        // Keep the "ask for photo permission on first open" prompt from interrupting the assertions
         RecentPhotos.markAsked(compose.activity)
         compose.setContent {
             MikaTheme {
@@ -413,14 +414,14 @@ class ChatAttachmentsTest {
                 )
             }
         }
-        // 第一排四个按钮,中间教 Mika 和技能,下面一行「常用」
+        // Four buttons in the first row, Teach Mika and Skills in the middle, and a "Saved" row below
         listOf("plus-camera", "plus-album", "plus-files", "plus-clipboard", "plus-teach", "plus-skills")
             .forEach { compose.onNodeWithTag(it).assertExists() }
         compose.onNodeWithText("常用").assertExists()
-        // 浏览器、清单、流程不再直接列在面板上
+        // Browser, checklists and multi-step tasks are no longer listed directly on the panel
         compose.onAllNodesWithText("浏览器").assertCountEquals(0)
         compose.onAllNodesWithText("已存清单").assertCountEquals(0)
-        // 「常用」里是常用说法,再往下是已存清单和流程
+        // "Saved" holds saved phrases, and further down saved checklists and multi-step tasks
         compose.onNodeWithText("常用").performClick()
         compose.onNodeWithText("常用说法").assertExists()
         compose.onNodeWithText("已存清单").assertExists()

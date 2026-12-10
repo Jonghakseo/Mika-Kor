@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.core.agent.Turn
@@ -34,7 +35,7 @@ class OwnerQuestionsTest {
         assertEquals(listOf("七点"), answers)
         assertEquals("七点", written.last().second.userText)
         assertEquals("已转告", written.last().second.outcome)
-        // 先到的算数,问题已经清掉
+        // The first one to arrive counts, and the question is already cleared
         assertFalse(questions.answer(handle.token, "八点"))
         assertFalse(questions.answerIn("chat-1", "九点"))
         assertNull(questions.question(handle.token))
@@ -80,7 +81,7 @@ class OwnerQuestionsTest {
         assertEquals("几点到", questions.question(handle.token))
     }
 
-    // 电话挂了、问题还没回:会话里补一行「已撤回」,之后在这里打的字照常交给前台,不再当成回答
+    // The call hung up and the question was not answered: the conversation gets an extra "withdrawn" line, and text typed there afterwards goes to the front desk as usual, no longer taken as the answer
     @Test fun aQuestionLeftOpenAtHangupIsWithdrawnInTheConversation() {
         val handle = questions.open("chat-1", "要不要加辣", notified = true) { error("no answer after hangup") }
         questions.withdraw(handle.token)
@@ -88,13 +89,13 @@ class OwnerQuestionsTest {
         assertEquals("", written.last().second.userText)
         assertEquals(DeskNotifier.STATUS, written.last().second.status)
         assertFalse(questions.answerIn("chat-1", "加"))
-        // 已回的、已撤的再撤一次不再写
+        // Withdrawing an answered or already withdrawn one again writes nothing
         questions.withdraw(handle.token)
         val answered = questions.open("chat-1", "几点到", notified = true) {}
         assertTrue(questions.answerIn("chat-1", "七点"))
         questions.withdraw(answered.token)
         assertEquals(4, written.size)
-        // 没有所属会话的电话没地方写
+        // A call without a conversation it belongs to has nowhere to write
         questions.withdraw(questions.open(null, "几个人", notified = true) {}.token)
         assertEquals(4, written.size)
     }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import org.junit.Assert.assertEquals
@@ -6,8 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 建虚拟屏的标志:有可信屏权限时和原来完全一样;没有时(有的系统里 shell 没有 ADD_TRUSTED_DISPLAY)
- * 只去掉依赖它的那几项,其余照旧。只有 SecurityException 才值得退回。
+ * Flags for creating a virtual display: with the trusted-display permission, exactly as before; without it (on some systems shell lacks ADD_TRUSTED_DISPLAY)
+ * drop only the flags that depend on it and keep the rest. Only a SecurityException is worth falling back for.
  */
 class DisplayFlagsTest {
     // DisplayManager.VIRTUAL_DISPLAY_FLAG_*
@@ -35,11 +36,11 @@ class DisplayFlagsTest {
     @Test fun untrustedFlagsOnAndroid14DropOnlyTheTrustedOnes() {
         val flags = ShellService.displayFlags(sdk = 34, trusted = false)
         assertEquals(base or touchFeedbackDisabled, flags)
-        // 不能带上的几项
+        // Flags that must not be set
         for (bit in listOf(trusted, ownDisplayGroup, alwaysUnlocked, ownFocus, stealTopFocusDisabled)) {
             assertEquals("flag $bit must be dropped", 0, flags and bit)
         }
-        // 不依赖可信屏的照旧留下
+        // Flags that do not depend on a trusted display stay as before
         for (bit in listOf(public, ownContentOnly, supportsTouch, rotatesWithContent, destroyContentOnRemoval, touchFeedbackDisabled)) {
             assertEquals("flag $bit must stay", bit, flags and bit)
         }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.proactive
 
 import com.wangzan101.mika.core.proactive.DigestData
@@ -29,7 +30,7 @@ class DigestFileTest {
         }
     }
 
-    // 解不开或坏了的文件直接删掉(不改名另存);之后照常存取;整份删掉在什么都没有时也不出错
+    // A file that can't be decrypted or is broken is simply deleted (not renamed and set aside); after that saving and loading work as usual; wiping it all does not fail when there is nothing there
     @Test fun brokenFileIsDeletedAndWipeIsSafe() {
         file().wipe()
         file().save(data)

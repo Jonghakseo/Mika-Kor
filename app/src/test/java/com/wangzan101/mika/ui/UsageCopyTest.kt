@@ -56,7 +56,7 @@ class UsageCopyTest {
     }
 
     @Test fun colorsFollowTheFixedOrderAndFoldBeyondThree() {
-        // 连着的按连接先后:甲 0、丙 1、丁 2,删掉的排在后面
+        // Connected ones in connection order: A 0, C 1, D 2; deleted ones go last
         assertEquals(mapOf("p1" to 0, "p3" to 1, "p4" to 2, "p2" to null), report.providers.associate { it.id to UsageCopy.colorSlot(it) })
     }
 

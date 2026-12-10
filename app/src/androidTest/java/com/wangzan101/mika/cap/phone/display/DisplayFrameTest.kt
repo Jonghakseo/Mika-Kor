@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.display
 
 import android.graphics.Bitmap
@@ -10,7 +11,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DisplayFrameTest {
     @Test fun allFourRotationsRestorePixelsAndExcludeRowPadding() {
-        // 物理内容 2×3,每行末尾另有一个填充像素。
+        // Physical content is 2×3, with one extra padding pixel at the end of each row.
         val source = Bitmap.createBitmap(intArrayOf(
             Color.RED, Color.GREEN, Color.MAGENTA,
             Color.BLUE, Color.YELLOW, Color.MAGENTA,

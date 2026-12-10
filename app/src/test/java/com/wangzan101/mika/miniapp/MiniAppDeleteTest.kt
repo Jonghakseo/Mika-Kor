@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import org.junit.Assert.assertEquals
@@ -5,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 删小应用的几步：先撤计划，撤不掉就整个不删；胶囊那格拿不下来只记下、照样删。 */
+/** The steps of deleting a mini app: first withdraw the schedules, and if that fails do not delete at all; if the capsule slot can't be removed, only record it and delete anyway. */
 class MiniAppDeleteTest {
     @Test fun stepsRunInOrder() {
         val done = mutableListOf<String>()
@@ -15,7 +16,7 @@ class MiniAppDeleteTest {
     }
 
     @Test fun feedsThatCannotBeRemovedStopTheDelete() {
-        // 计划撤不掉还删存储的话，计划会以「不在了」的小应用一次次跑：整个不删、往外抛
+        // If the schedules can't be withdrawn but storage is deleted anyway, the schedules keep running against a mini app that "is gone": do not delete at all, throw
         val done = mutableListOf<String>()
         val thrown = runCatching {
             MiniApps.deleteSteps({ error("triggers file locked") }, { done += "shortcut" }, { done += "capsule" }, { done += "store" })
@@ -25,7 +26,7 @@ class MiniAppDeleteTest {
     }
 
     @Test fun capsuleFailureStillDeletes() {
-        // 胶囊那格点开时本来就按「不在了」兜底：拿不下来不挡删除，交回去记日志
+        // The capsule slot already falls back to "is gone" when opened: failing to remove it does not block the deletion, it is handed back to be logged
         val done = mutableListOf<String>()
         val err = MiniApps.deleteSteps({ done += "feeds" }, { done += "shortcut" }, { error("prefs") }, { done += "store" })
         assertEquals(listOf("feeds", "shortcut", "store"), done)

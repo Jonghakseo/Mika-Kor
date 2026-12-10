@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.miniapp
 
 import com.wangzan101.mika.core.miniapp.ActionResult
@@ -14,24 +15,24 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * 小应用绑定的对话（设计稿 §11.2）在前台对话里：小应用绑在建它的那个子对话上，「改一改」打开的是它所属的前台对话，
- * 用户在那里说的话由前台再开一个新的子对话去办。那个新的子对话也要按绑定的对话开局（预先展开、带名片）。
+ * The conversation a mini app is bound to (design doc §11.2) in a front desk conversation: the mini app is bound to the child conversation that built it, "Edit" opens the front desk conversation it belongs to,
+ * and what the user says there is handled by the front desk in another new child conversation. That new child conversation must also start like the bound conversation (pre-expanded, with the card).
  */
 class MiniAppBoundConversationTest {
     private fun entry(id: String, conversation: String?) = MiniAppEntry(id, id, 1, 0L, 0L, 0L, AppOrigin.Own, conversation)
 
-    // 子对话 → 前台对话
+    // Child conversation -> front desk conversation
     private val parents = mapOf("child-1" to "desk", "child-2" to "desk", "other-child" to "other")
 
     @Test fun aNewDeskChildFindsTheAppBoundToItsSibling() {
         val entries = listOf(entry("ledger-3f9a", "child-1"))
         assertEquals("ledger-3f9a", MiniApps.boundInDesk(entries, "child-2", parents::get))
-        // 前台对话自己（「派 Mika 去办」、建议的「好的」直接在绑定的对话里开任务时）也认
+        // The front desk conversation itself is accepted too (when "派 Mika 去办" (send Mika to do it) or a suggestion's "好的" (OK) starts a task directly in the bound conversation)
         assertEquals("ledger-3f9a", MiniApps.boundInDesk(entries, "desk", parents::get))
     }
 
     @Test fun aNewDeskChildFindsTheAppBoundToItsDesk() {
-        // 「改一改」时还没绑过：新开一个对话绑上，用户在里面说的话也经前台交给子对话
+        // Not yet bound at "Edit": a new conversation is opened and bound, and what the user says in it also goes through the front desk to a child conversation
         val entries = listOf(entry("ledger-3f9a", "desk"))
         assertEquals("ledger-3f9a", MiniApps.boundInDesk(entries, "child-1", parents::get))
     }
@@ -44,9 +45,9 @@ class MiniAppBoundConversationTest {
 
     @Test fun ownBindingWinsThenTheLatestInTheDesk() {
         val entries = listOf(entry("ledger-3f9a", "child-2"), entry("price-8c21", "child-1"))
-        // 绑在自己身上的优先
+        // One bound to itself takes priority
         assertEquals("ledger-3f9a", MiniApps.boundInDesk(entries, "child-2", parents::get))
-        // 都是同一个前台对话里的：取登记里最后的（最近建立或绑定的）
+        // All in the same front desk conversation: take the last one in the registry (the most recently created or bound)
         assertEquals("price-8c21", MiniApps.boundInDesk(entries, "desk", parents::get))
     }
 

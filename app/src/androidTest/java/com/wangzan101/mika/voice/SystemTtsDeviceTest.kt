@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice
 
 import android.content.Context
@@ -15,8 +16,8 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * 真机冒烟:走真实 [AndroidSystemTtsEngine] 合成一个完整 WAV。设备没有可用引擎或缺语言数据时,
- * 断言得到的是显式的系统不可用结果(而不是崩溃或换成云端);语言恰好支持时不报错直接通过。
+ * On-device smoke test: synthesizes a complete WAV through the real [AndroidSystemTtsEngine]. When the device has no usable engine or lacks the language data,
+ * asserts that the result is an explicit system-unavailable result (not a crash or a switch to the cloud); when the language happens to be supported, it passes without error.
  */
 @RunWith(AndroidJUnit4::class)
 class SystemTtsDeviceTest {
@@ -30,7 +31,7 @@ class SystemTtsDeviceTest {
             outputDir = { File(context.cacheDir, "voice") },
         ).synthesize(TtsRequest(text, voice = voice))
 
-    /** 失败只许是显式的系统不可用,不许崩溃、卡住或换成云端。 */
+    /** A failure may only be an explicit system-unavailable result: no crash, no hang, no switch to the cloud. */
     private fun assertOkOrUnavailable(result: Result<com.wangzan101.mika.core.model.TtsResponse>) {
         val error = result.exceptionOrNull()
         if (error != null) {

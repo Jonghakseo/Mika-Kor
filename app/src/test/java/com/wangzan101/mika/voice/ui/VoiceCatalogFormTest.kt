@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.ui
 
 import com.wangzan101.mika.voice.model.RealtimeBinding
@@ -13,7 +14,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 保存前只标出真正缺的那一项,不把其他字段一起报红。 */
+/** Before saving, only the field that is really missing is marked, without flagging the other fields red too. */
 class VoiceCatalogFormTest {
     private fun addForm(
         source: AccountSource = AccountSource.None,

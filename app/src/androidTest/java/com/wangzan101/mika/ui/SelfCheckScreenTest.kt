@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
@@ -22,7 +23,7 @@ import org.junit.runner.RunWith
 import com.wangzan101.mika.selfcheck.ui.SelfCheckContent
 import com.wangzan101.mika.selfcheck.ui.SelfCheckCopy
 
-/** 设置 › 恢复与修复 › 兼容性自检:不带真实自检的页面,看各状态下显示什么、按钮交给谁。 */
+/** Settings › Recovery & repair › Compatibility self-check: the page without a real self-check; checks what each state shows and whom the buttons hand off to. */
 @RunWith(AndroidJUnit4::class)
 class SelfCheckScreenTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()

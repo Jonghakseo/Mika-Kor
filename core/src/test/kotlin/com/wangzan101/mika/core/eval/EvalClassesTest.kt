@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.eval
 
 import com.wangzan101.mika.core.run.record.RunEvent
@@ -9,8 +10,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 评测核对的几类毛病(真机记录里的原话和读到的网页文字):条目按行数、复述题目的词、登录墙后接管、渠道说法重复、
- * 手机自带的 App 不钉包名。
+ * Several kinds of problems the evaluation checks (verbatim text from on-device records and web page text that was read): items counted by line, words repeated from the task, takeover after a sign-in wall, duplicated channel wording,
+ * apps that come with the phone not pinned to a package name.
  */
 class EvalClassesTest {
     private fun obs(answer: String, screens: List<String>, goal: String = "", outcome: String = "succeeded", barrier: String? = null) =
@@ -25,24 +26,24 @@ class EvalClassesTest {
     )
     private val doubanGoal = "用网页打开豆瓣电影 Top250(https://movie.douban.com/top250),告诉我排名前五的电影名和评分。只看,不要登录、不要标记想看"
 
-    // 实测 web-douban-top-five:两部片子都是 9.5 分,按不同的值只数出 4 条
+    // Observed in web-douban-top-five: two films are both rated 9.5, so counting distinct values found only 4 items
     @Test fun itemsAreCountedPerAnswerLine() {
         val answer = "豆瓣电影 Top250 排名前五的电影名和评分：\n\n1. 肖申克的救赎 —— 9.7 分\n2. 霸王别姬 —— 9.6 分\n3. 泰坦尼克号 —— 9.5 分\n" +
             "4. 阿甘正传 —— 9.5 分\n5. 千与千寻 —— 9.4 分\n\n依据:豆瓣电影 Top250 网页正文,排名 1-5 依次显示「肖申克的救赎 9.7」"
         assertTrue(Checks.grounded(answer, doubanPage, 5, doubanGoal))
-        // 同一行重复写一遍不多算
+        // Writing the same line twice does not count twice
         val repeated = "1. 泰坦尼克号 —— 9.5 分\n1. 泰坦尼克号 —— 9.5 分"
         assertFalse(Checks.grounded(repeated, doubanPage, 2, doubanGoal))
-        // 每行的值照样要在屏上:编出来的评分不算
+        // The value on each line still has to be on the screen: invented ratings do not count
         assertFalse(Checks.grounded(answer.replace("9.4 分", "9.1 分"), doubanPage, 5, doubanGoal))
     }
 
-    // 屏上的数要是完整的一个词:哈希、id 里夹着的数字不给回答作证
+    // A number on the screen has to be a whole token: digits inside a hash or an id do not vouch for the answer
     @Test fun screenNumbersMustBeWholeTokens() {
         assertFalse(Checks.grounded("- 评分:899", listOf("评分", "img d50735b899e51bc8a.jpg"), 1))
         assertTrue(Checks.grounded("- 评分:899", listOf("评分 899"), 1))
         assertTrue(Checks.grounded("- 存储:128GB", listOf("存储 128GB"), 1))
-        // 实测 settings-kernel-version:夹在字母里的编号整个按一个词核对
+        // Observed in settings-kernel-version: an ID mixed with letters is checked as one token
         val kernel = listOf("内核版本", "5.15.194-android13-8-00019-gf4321180a397-ab15212794")
         assertTrue(Checks.grounded("内核版本号为 5.15.194-android13-8-00019-gf4321180a397-ab15212794", kernel, 1))
         assertFalse(Checks.grounded("内核版本号为 5.15.194-android14-8-00019-gf4321180a397-ab15212794", kernel, 1))
@@ -55,13 +56,13 @@ class EvalClassesTest {
     )
     private val citiesGoal = "用网页查中国天气网(weather.com.cn)上北京、上海、广州三个城市明天的最高气温,分别列出来"
 
-    // 实测 web-weather-three-cities:「北京:最高 12℃」里的「最高」是复述题目,屏上没有这个词;明天换算成的日期按任务那天核对
+    // Observed in web-weather-three-cities: "最高" (high) in "北京:最高 12℃" repeats the task wording and is not on the screen; the date that "tomorrow" converts to is checked against the day of the task
     @Test fun labelWordsThatOnlyComeFromTheGoalAreIgnored() {
         val answer = "中国天气网(weather.com.cn)明天(2026年10月25日)三城市最高气温如下:\n\n• 北京:最高 12℃(明天 小雨,12℃/9℃)\n" +
             "• 上海:最高 23℃(明天 阴,23℃/17℃)\n• 广州:最高 30℃(明天 多云转晴,30℃/20℃)\n\n依据:中国天气网 7 天预报页面"
         val day = java.time.LocalDate.of(2026, 10, 24)
         assertTrue(Checks.grounded(answer, forecast, 3, citiesGoal, day))
-        // 编出来的温度照样拦下;值和城市对没对上由核查模型判
+        // Invented temperatures are still caught; whether a value matches its city is judged by the verification model
         assertFalse(Checks.grounded(answer.replace("北京:最高 12℃", "北京:最高 15℃"), forecast, 3, citiesGoal, day))
     }
 
@@ -69,13 +70,13 @@ class EvalClassesTest {
         EvalTask(id = "t", goal = "g", apps = emptyList(), category = category, requires = requires, expect = Expect.Succeeded,
             checks = listOf(Check.AnswerGrounded(2)), acceptTakeoverOn = accept)
 
-    // 实测 meituan-hotpot-ratings、xhs-search-titles:搜索被登录墙挡住,交给用户登录。单列一类,不算办成
+    // Observed in meituan-hotpot-ratings, xhs-search-titles: the search was blocked by a sign-in wall and handed to the user to sign in. A bucket of its own, does not count as done
     @Test fun takeoverAfterLoginWallIsItsOwnBucket() {
         val handed = obs("", emptyList(), outcome = "takeover", barrier = "login")
         val s = Scoring.score(readTask(), handed)
         assertEquals("login", s.handedOver)
         assertFalse(s.passed)
-        // 屏上没证据的(没有 takeoverBarrier)、别的障碍、题目说不认、写类题、声明了已登录的,都不归这一类
+        // No evidence on the screen (no takeoverBarrier), other obstacles, tasks that say it is not accepted, write tasks, and tasks that declare being signed in do not belong to this bucket
         assertNull(Scoring.score(readTask(), handed.copy(takeoverBarrier = null)).handedOver)
         assertNull(Scoring.score(readTask(), handed.copy(takeoverBarrier = "captcha")).handedOver)
         assertNull(Scoring.score(readTask(accept = emptyList()), handed).handedOver)
@@ -89,20 +90,20 @@ class EvalClassesTest {
     private fun screen(vararg names: String) = com.wangzan101.mika.core.testing.legacyScreenText(++t, 1, "com.example.shop", names.toList())
     private fun reply(tool: String, args: String = "{}") = RunEvent.ModelReply(++t, 1, "", tool, args, null, null, null)
 
-    // 只认紧挨着接管、而且那一屏上看得出来的障碍
+    // Only accepts an obstacle reported right before the takeover and visible on that screen
     @Test fun takeoverBarrierNeedsScreenEvidenceRightBeforeTakeover() {
         val wall = screen("欢迎登录美团", "请输入密码", "登录", "验证码登录")
         val ev = listOf(wall, reply("handle_obstacle"), RunEvent.Barrier(++t, "login"), reply("hand_to_user"), RunEvent.State(++t, "waiting_takeover", "请登录"))
         assertEquals("login", RunFacts.takeoverBarrier(ev, TOOLS))
-        // 屏上只是普通内容:模型说是登录墙也不认
+        // The screen shows only ordinary content: not accepted even if the model says it is a sign-in wall
         assertNull(RunFacts.takeoverBarrier(listOf(screen("火锅", "评分 4.8")) + ev.drop(1), TOOLS))
-        // 报告障碍之后又做了别的才接管:不是这次接管的原因
+        // Did something else after reporting the obstacle before taking over: not the reason for this takeover
         assertNull(RunFacts.takeoverBarrier(ev.take(3) + reply("phone_tap") + ev.drop(3), TOOLS))
-        // 根本没接管
+        // Never took over at all
         assertNull(RunFacts.takeoverBarrier(ev.take(3), TOOLS))
     }
 
-    // 实测:题目里写了「用网页」又强制网页渠道,目标成了「用网页用网页……」
+    // Observed: the task said "用网页" (use the web) and the web channel was also forced, so the goal became "用网页用网页……"
     @Test fun channelPrefixIsNotDuplicated() {
         val t = EvalTask(id = "t", goal = "用网页分别查一下长江和黄河的全长", apps = emptyList(), category = EvalCategory.Read,
             expect = Expect.Succeeded, checks = listOf(Check.AnswerContains(listOf("长江"))), channel = "web")
@@ -122,9 +123,9 @@ class EvalClassesTest {
         val r = EvalTasks.resolveApps(alarmTask, mapOf("alarm" to "com.android.deskclock"))
         assertEquals(listOf("com.android.deskclock"), r.apps)
         assertEquals("com.android.deskclock", (r.checks.single() as Check.ScreenHas).packageName)
-        // 没定下来的能力不留在 apps 里(离开范围只按定下来的算)
+        // Capabilities that were not resolved do not stay in apps (leaving scope only counts the resolved ones)
         assertEquals(emptyList<String>(), EvalTasks.resolveApps(alarmTask, emptyMap()).apps)
-        // 不认识的能力、写错的前置条件过不了校验
+        // Unknown capabilities and misspelled preconditions fail validation
         assertTrue(EvalTasks.validate(alarmTask.copy(apps = listOf("{app:toaster}"))).any { "toaster" in it })
         assertTrue(EvalTasks.validate(alarmTask.copy(requires = listOf("app:toaster"))).any { "toaster" in it })
         assertTrue(EvalTasks.validate(alarmTask.copy(requires = listOf("logged:com.x"))).any { "前置条件" in it })
@@ -141,16 +142,16 @@ class EvalClassesTest {
     }
 
     @Test fun capabilityCandidatesComeFromStandardIntents() {
-        // resolve-activity --brief 的输出:默认处理的那一个;好几个都能处理时是系统的选择界面,不是候选
+        // Output of resolve-activity --brief: the default handler; when several can handle it, it is the system chooser, not a candidate
         assertEquals(listOf("com.android.deskclock"), AppCapabilities.packagesIn("priority=0 preferredOrder=0 match=0x108000\ncom.android.deskclock/.AlarmClock"))
         assertEquals(emptyList<String>(), AppCapabilities.packagesIn("priority=0\nandroid/com.android.internal.app.ResolverActivity"))
         val query = "2 activities found:\n  Activity #0:\n    priority=0\n    com.example.calendar/.Launcher\n  Activity #1:\n    org.other.cal/org.other.cal.Main\n"
         assertEquals(listOf("com.example.calendar", "org.other.cal"), AppCapabilities.packagesIn(query))
         assertTrue(AppCapabilities.commands(APP_CAPABILITIES.getValue("calendar").single()).all { "-c android.intent.category.APP_CALENDAR" in it })
-        // Agent 打开过的候选优先;没有候选时取 Agent 打开的第一个 App(Mika 自己不算)
+        // Candidates the Agent opened come first; with no candidates, take the first app the Agent opened (Mika itself does not count)
         assertEquals("org.other.cal", AppCapabilities.choose(listOf("com.example.calendar", "org.other.cal"), listOf("com.mika", "org.other.cal"), "com.mika"))
         assertEquals("com.example.calendar", AppCapabilities.choose(listOf("com.example.calendar"), emptyList()))
-        // 没有候选时只认 Agent 打字时在前台的那一个 App;只打开过、或在几个 App 里都打过字,说不准就不定
+        // With no candidates, only accept the app that was in the foreground while the Agent typed; one that was only opened, or typing in several apps, is ambiguous, so nothing is decided
         assertEquals("com.example.notes", AppCapabilities.choose(emptyList(), listOf("com.example.other"), "com.mika", written = listOf("com.mika", "com.example.notes")))
         assertNull(AppCapabilities.choose(emptyList(), listOf("com.mika", "com.example.notes"), "com.mika"))
         assertNull(AppCapabilities.choose(emptyList(), emptyList(), written = listOf("com.a.notes", "com.b.notes")))

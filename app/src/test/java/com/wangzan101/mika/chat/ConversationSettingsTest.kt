@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat
 
 import com.wangzan101.mika.core.agent.Turn
@@ -50,7 +51,7 @@ class ConversationSettingsTest {
         assertTrue(s.setSettings(id, ConversationSettings(ModelChoice.Model("cfg-1"), effort = "high")))
         assertEquals(ConversationSettings(ModelChoice.Model("cfg-1"), "high"), ConversationStore(dir).settings(id))
         assertEquals("high", ConversationStore(dir).runReasoningEffort(id))
-        // 还没写进旁文件的选择也给本次运行
+        // A choice not yet written to the sidecar file also goes to this run
         s.setPendingSettings("draft", ConversationSettings(effort = "low"))
         assertEquals("low", s.runReasoningEffort("draft"))
         assertTrue(s.setSettings(id, ConversationSettings(ModelChoice.Model("cfg-1"))))

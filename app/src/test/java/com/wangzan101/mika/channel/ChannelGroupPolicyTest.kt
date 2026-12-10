@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.channel
 
 import com.wangzan101.mika.core.run.ChannelPeer
@@ -34,17 +35,17 @@ class ChannelGroupPolicyTest {
         groups.set(ChannelGroupPolicy(allowGroupMentions = true, allowAnyone = true))
         val bob = checkNotNull(groups.peer("discord", "bob", "chan-1"))
         assertFalse(groups.allowsPhoneTasks(bob))
-        // 群 + 发言人一条对话线,回复去群里
+        // One conversation thread per group + speaker; replies go to the group
         assertEquals("chan-1", bob.group)
         assertTrue(bob.threadId != owner.threadId)
 
         groups.set(ChannelGroupPolicy(allowGroupMentions = true, allowAnyone = true, allowNonOwnerPhoneTasks = true))
         assertTrue(groups.allowsPhoneTasks(bob))
 
-        // 上层关了,下层跟着关;重新读出来一样
+        // Upper switch off, the lower ones follow; reads back the same
         groups.set(ChannelGroupPolicy(allowGroupMentions = false, allowAnyone = true, allowNonOwnerPhoneTasks = true))
         assertEquals(ChannelGroupPolicy(), ChannelGroups(dir.resolve("group_policy.json")) { "owner-1" }.policy.value)
-        // 已经收下的群消息,开关一关就不再算数
+        // Group messages already accepted no longer count once the switch is off
         assertFalse(groups.accepts(owner))
     }
 

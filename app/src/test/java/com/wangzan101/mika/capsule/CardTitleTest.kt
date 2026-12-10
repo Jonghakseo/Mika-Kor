@@ -1,9 +1,10 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 卡片标题栏里当标题用的那几个字([cardTitle])。 */
+/** The few characters used as the title in the card title bar ([cardTitle]). */
 class CardTitleTest {
     @Test fun shortTitlesStayAsTheyAre() {
         assertEquals("帮我给张三发个祝福", cardTitle("帮我给张三发个祝福"))
@@ -16,10 +17,10 @@ class CardTitleTest {
         assertEquals("字".repeat(12) + "…", cardTitle("字".repeat(13)))
     }
 
-    // emoji 占两个单元:切点落在它中间时不留半个(界面上是半个字符),退一格
+    // An emoji takes two units: when the cut falls in its middle, do not keep half of it (half a character in the UI); step back one
     @Test fun aTitleIsNotCutInsideAnEmoji() {
         assertEquals("字".repeat(11) + "…", cardTitle("字".repeat(11) + "🎉生日快乐"))
-        // emoji 完整落在上限里时照常留着
+        // When the emoji falls entirely within the limit it is kept as usual
         assertEquals("字".repeat(10) + "🎉", cardTitle("字".repeat(10) + "🎉"))
     }
 }

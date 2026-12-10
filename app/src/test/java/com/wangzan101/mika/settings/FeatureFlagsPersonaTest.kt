@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import org.junit.Assert.assertFalse
@@ -5,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FeatureFlagsPersonaTest {
-    /** 发行版和调试版一样默认开;关掉后记得住。 */
+    /** On by default in release builds, as in debug builds; remembered once turned off. */
     @Test fun defaultsOnAndPersistsChanges() {
         val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
         val flags = FeatureFlags(prefs)

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.agent.TaskState
@@ -30,7 +31,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.util.concurrent.TimeUnit
 
-/** 排队中被取消的渠道任务欠渠道的那一条([queuedCancelDelivery])。 */
+/** The message a channel task cancelled while queued still owes the channel ([queuedCancelDelivery]). */
 class QueuedCancelNoticeTest {
     @get:Rule val texts = ChineseTexts()
     @get:Rule val tmp = TemporaryFolder()
@@ -69,7 +70,7 @@ class QueuedCancelNoticeTest {
         server.shutdown()
     }
 
-    /** 取下一条请求;等的那条没发时过一会儿就当失败,不一直挂着。 */
+    /** Take the next request; if the expected one isn't sent, treat it as a failure after a while instead of hanging forever. */
     private fun request(what: String): RecordedRequest =
         checkNotNull(server.takeRequest(10, TimeUnit.SECONDS)) { "no $what request reached Telegram" }
 
@@ -79,7 +80,7 @@ class QueuedCancelNoticeTest {
     fun `a task cancelled while queued owes the channel a stopped result carrying its run key`() {
         val owed = queuedCancelDelivery(ChannelPeer("telegram", "owner", "c1"), "run-7", "c1")
 
-        // 说法与开跑后被停下的一样;编号带任务号,和登记确认解析出的是同一个任务
+        // Same wording as a task stopped after it started; the ID carries the task number, the same task the registration acknowledgement resolves to
         assertEquals(TaskService.resultDelivery("result:run-7", "c1", TaskState.Cancelled, null), owed)
         assertEquals("任务已停止", owed.title)
         assertEquals("你停止了这个任务", owed.text)
@@ -93,13 +94,13 @@ class QueuedCancelNoticeTest {
         val outbox = Outbox()
         val thinking = "Mika 正在思考…"
 
-        // 同一对话里两件任务先后登记(排队的那件同样有登记确认),各有一条占位
+        // Two tasks registered one after another in the same conversation (the queued one gets a registration acknowledgement too), each with its own placeholder
         server.enqueue(sent(101)); server.enqueue(sent(102))
         outbox.deliver(channel, peer, Delivery.Notice(RunDeliveryIds.accepted("run-1"), peer.threadId, thinking))
         outbox.deliver(channel, peer, Delivery.Notice(RunDeliveryIds.accepted("run-2"), peer.threadId, thinking))
         request("first accepted"); request("second accepted")
 
-        // 排在后面的那件开跑前被取消:新发一条「已停止」,再删它自己的占位(102),不是先登记的 101
+        // The later one is cancelled before it runs: send a new "Stopped" message, then delete its own placeholder (102), not 101 from the earlier registration
         server.enqueue(sent(103)); server.enqueue(deleted())
         assertEquals(DeliveryState.Delivered, outbox.deliver(channel, peer, queuedCancelDelivery(peer, "run-2", peer.threadId)).state)
         val result = request("stopped result")
@@ -109,7 +110,7 @@ class QueuedCancelNoticeTest {
         assertTrue(delete.path!!, delete.path!!.endsWith("/deleteMessage"))
         assertEquals(102L, delete.messageId())
 
-        // 第一件的占位还在:它的结果到了才删
+        // The first task's placeholder is still there: it is deleted only when its result arrives
         server.enqueue(sent(104)); server.enqueue(deleted())
         outbox.deliver(channel, peer, Delivery.Result(RunDeliveryIds.result("run-1"), peer.threadId, "办好了"))
         request("first task's result")

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.assembly
 
 import com.wangzan101.mika.core.frontdesk.DeskTools
@@ -13,7 +14,7 @@ class DeskToolIndexTest {
     private fun line(name: String): String? =
         index.lines().firstOrNull { it == "- $name" || it.startsWith("- $name — ") }
 
-    /** 任务那边每一个工具都在索引里,一个不多一个不少:工具增删、改名不用手抄。 */
+    /** Every tool on the task side is in the index, not one more, not one less: adding, removing or renaming tools needs no manual copying. */
     @Test fun listsEveryTaskToolExactlyOnce() {
         for (tool in tools) {
             val lines = index.lines().filter { it == "- ${tool.name}" || it.startsWith("- ${tool.name} — ") }
@@ -24,7 +25,7 @@ class DeskToolIndexTest {
         assertEquals("no tool listed twice", listed.size, listed.distinct().size)
     }
 
-    /** 分组和发给模型的顺序一致:核心通用工具在前,再按能力第一次出现的先后。 */
+    /** The grouping matches the order sent to the model: core general tools first, then by the order in which each capability first appears. */
     @Test fun groupsFollowTheOrderTheToolsAreRegisteredIn() {
         val firstSeen = LinkedHashMap<String?, Int>()
         tools.forEachIndexed { i, tool -> firstSeen.getOrPut(tool.capability) { i } }
@@ -33,14 +34,14 @@ class DeskToolIndexTest {
         assertEquals(firstSeen.keys.map { DeskToolIndex.label(it) }, headings)
     }
 
-    /** 每个能力都有看得懂的说法;新能力没补说法时这里会指出来(不会悄悄只写一个 id)。 */
+    /** Every capability has a readable label; when a new capability has no label yet, this points it out (instead of quietly writing just an id). */
     @Test fun everyCapabilityHasALabel() {
         val capabilities = tools.map { it.capability }.toSet()
         assertEquals(capabilities, DeskToolIndex.knownCapabilities())
         for (capability in capabilities) assertFalse(capability ?: "general", DeskToolIndex.label(capability) == capability)
     }
 
-    /** 入口工具(一调就把整组带出来)带一句短说明,和任务那边收着这组时看到的入口说明是同一份。 */
+    /** Entry tools (calling one brings out the whole group) carry a short description, the same entry description the task side sees while this group is folded. */
     @Test fun entryToolsCarryTheirShortDescription() {
         assertTrue(line("phone_launch_app")!!.contains("Open an installed app on the phone's virtual display"))
         assertTrue(line("run_command")!!.contains("Run a shell command in the Linux sandbox"))
@@ -49,21 +50,21 @@ class DeskToolIndexTest {
         assertTrue(line("phone_data_read")!!.contains("Read the phone's SMS"))
     }
 
-    /** 其余工具只列名字:说明全带上要三四千 token,前台每次请求都带着不值当。 */
+    /** Other tools are listed by name only: all descriptions would take three to four thousand tokens, not worth carrying on every front desk request. */
     @Test fun otherToolsAreListedByNamesOnly() {
         for (name in listOf("phone_tap", "phone_observe", "web_tap", "read_file", "memory_save", "image_save", "phone_call_dial")) {
             assertEquals("$name should have no description", "- $name", line(name))
         }
     }
 
-    /** 索引只讲任务那边;前台自己的工具不在里面(它只有谈话和派活这几件)。 */
+    /** The index only covers the task side; the front desk's own tools aren't in it (it only has the few for talking and dispatching). */
     @Test fun theDeskOwnToolsAreNotInTheIndex() {
         for (name in listOf(DeskTools.DISPATCH, DeskTools.ADD, DeskTools.ANSWER, DeskTools.CANCEL, DeskTools.READ_RESULT, DeskTools.ASK_OWNER)) {
             assertFalse("$name is a desk tool, not a task tool", index.contains(name))
         }
     }
 
-    /** 同一份工具表每次生成同样的字(缓存前缀稳),而且一眼看得出是知识、不是能调的工具。 */
+    /** The same tool table produces the same text every time (stable cache prefix), and it is obvious at a glance that it is knowledge, not tools that can be called. */
     @Test fun theIndexIsStableAndReadOnlyKnowledge() {
         assertEquals(index, DeskToolIndex.render(tools))
         assertEquals(index, DeskToolIndex.text)
@@ -71,7 +72,7 @@ class DeskToolIndexTest {
         assertTrue(index.contains("you cannot call them yourself"))
     }
 
-    /** 一段索引最多两三千 token:现在是五千多字,涨到一万二千字(约三千 token)以上就该重新想办法了。 */
+    /** One index is at most two to three thousand tokens: it is now over five thousand characters; once it grows past twelve thousand characters (about three thousand tokens) it is time to rethink. */
     @Test fun theIndexStaysCompact() {
         assertTrue("index grew to ${index.length} chars", index.length <= 12_000)
         for (line in index.lines()) assertTrue("line too long: $line", line.length <= 320)

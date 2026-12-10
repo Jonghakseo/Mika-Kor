@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.replay
 
 import org.junit.Assert.assertEquals
@@ -37,7 +38,7 @@ class RouteCodecTest {
     @Test fun samePathKeepsMissCountersChangedPathResets() {
         val step = RouteStep("phone_back", "{}", null, Anchors(null, emptyList()), Anchors(null, listOf("甲")))
         val old = Route("o", "t", 0, emptyList(), emptyMap(), listOf(step), successes = 2, consecutiveMisses = 2, missStep = 0, disabled = true, lastUsedMs = 1)
-        // 锚点略有不同仍是同一条路
+        // Slightly different anchors are still the same route
         val same = replacing(old.copy(id = "n", successes = 0, consecutiveMisses = 0, missStep = null, disabled = false,
             steps = listOf(step.copy(after = Anchors(null, listOf("乙"))))), listOf(old))
         assertEquals(listOf(2, 2, 0), listOf(same.successes, same.consecutiveMisses, same.missStep))
@@ -47,7 +48,7 @@ class RouteCodecTest {
         assertEquals(false, changed.disabled)
     }
 
-    /** 恢复一条停用的路线:清掉失误计数,重新成为候选。 */
+    /** Restoring a disabled route: clears the miss count, and it becomes a candidate again. */
     @Test fun restoredClearsDisabledAndMisses() {
         val r = Route("r", "t", 0, emptyList(), emptyMap(), emptyList(), consecutiveMisses = 2, missStep = 3, disabled = true, lastUsedMs = 1)
         assertEquals(listOf(false, 0, null), listOf(r.restored().disabled, r.restored().consecutiveMisses, r.restored().missStep))

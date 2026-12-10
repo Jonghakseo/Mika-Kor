@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice
 
 import org.junit.Assert.assertEquals
@@ -67,7 +68,7 @@ class SpeechServiceLeaseTest {
         assertTrue(binder.calls.isEmpty())
     }
 
-    // 空绑定、绑定失效和服务断开在适配器里都汇入这一个失效回调。
+    // Null binding, binding died and service disconnect all funnel into this one unavailable callback in the adapter.
     @Test fun unavailableUnbindsBeforeReportingAndIgnoresLaterConnect() {
         val binder = FakeBinder()
         val lease = lease(binder)

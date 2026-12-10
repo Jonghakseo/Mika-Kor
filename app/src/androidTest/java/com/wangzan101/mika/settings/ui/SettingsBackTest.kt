@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import androidx.activity.ComponentActivity
@@ -21,7 +22,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
-/** 设置子页的返回:回到进入时的那一层,而不是直接跳回设置首页。 */
+/** Back from settings subpages: returns to the level it was entered from, instead of jumping straight back to the settings home page. */
 @RunWith(AndroidJUnit4::class)
 class SettingsBackTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -39,7 +40,7 @@ class SettingsBackTest {
         }
     }
 
-    /** 点一行:同名的组标题没有点击动作,跳过它。 */
+    /** Tap a row: the group header with the same name has no click action, so skip it. */
     private fun open(text: String) {
         compose.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
     }

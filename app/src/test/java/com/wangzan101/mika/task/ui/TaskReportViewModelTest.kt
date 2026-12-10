@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task.ui
 
 import com.wangzan101.mika.core.run.record.PlaybackMark
@@ -29,7 +30,7 @@ class TaskReportViewModelTest {
         assertEquals("简短回答", TaskReportViewModel.excerpt("简短回答"))
     }
 
-    /** 节选按单元截到 240 个:切点落在 emoji 中间时退一格,不以半个代理结尾;emoji 整个在上限之内的照旧。 */
+    /** The excerpt is cut to 240 units: when the cut lands inside an emoji it steps back one, so it never ends on half a surrogate pair; an emoji entirely within the limit stays as before. */
     @Test fun excerptIsNotCutInsideAnEmoji() {
         assertEquals("x".repeat(239) + "…", TaskReportViewModel.excerpt("x".repeat(239) + "🎉还有"))
         assertEquals("x".repeat(238) + "🎉", TaskReportViewModel.excerpt("x".repeat(238) + "🎉"))
@@ -79,8 +80,8 @@ class TaskReportViewModelTest {
         h.event(RunEvent.TaskEnded(3, "succeeded", "完成")); h.close()
         val r = TaskReportViewModel(store, h.runId).load()!!
         assertEquals(listOf(2, 4), r.frames.map { it.frame.screenshotId })
-        assertEquals(1, r.missingFrames) // null 从未采集，不计入缺失文件
-        assertTrue(r.frames.all { it.mark == null }) // 只剩后帧，不得把点击圈移到后帧
+        assertEquals(1, r.missingFrames) // null was never captured and doesn't count as a missing file
+        assertTrue(r.frames.all { it.mark == null }) // Only the after frame is left; the tap circle must not be moved onto the after frame
         assertEquals("结束时页面", r.pages.single().title)
     }
 

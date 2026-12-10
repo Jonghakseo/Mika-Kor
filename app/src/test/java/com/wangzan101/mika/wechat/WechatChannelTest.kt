@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.wechat
 
 import com.wangzan101.mika.core.action.ConfirmChoice
@@ -195,7 +196,7 @@ class WechatChannelTest {
         }
     }
 
-    /** 提问开着时收到一条主人消息,经通用渠道层后记下走了哪条路;[items] 是消息的 item_list。 */
+    /** A message from the owner arrives while a question is open; after it goes through the common channel layer, record which path it took; [items] is the message's item_list. */
     private suspend fun routedWhileQuestionIsOpen(items: String): Pair<List<String>, List<PendingWechatMessage>> =
         MockWebServer().use { server ->
             server.start(InetAddress.getByName("127.0.0.1"), 0)

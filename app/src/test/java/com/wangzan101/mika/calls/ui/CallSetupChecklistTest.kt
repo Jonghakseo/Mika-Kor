@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls.ui
 
 import com.wangzan101.mika.calls.CallMsg
@@ -15,7 +16,7 @@ class CallSetupChecklistTest {
         try { return block() } finally { UiText.source = previous }
     }
 
-    /** 后台待命受阻原因必须走 CallText.display() 按当前界面语言显示,不能靠 toString() 拼进中文原文。 */
+    /** Background standby blocked reasons must go through CallText.display() to show in the current UI language, not be joined into the original Chinese via toString(). */
     @Test fun standbyBlockedReasonUsesCurrentUiLanguage() {
         val lockNote = "Lock screen note."
         val state = CallRuntimeState(backgroundStandbyBlockedReason = CallMsg.STANDBY_ALLOW_NOTIFICATIONS())

@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 定时任务最长运行时间:默认不限制,只认那几档,别的值按不限制算。 */
+/** Longest run time for scheduled tasks: no limit by default, only those choices are accepted, other values count as no limit. */
 class FeatureFlagsTriggerRunTest {
     @Test fun defaultsToNoLimitAndKeepsOnlyKnownChoices() {
         val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
@@ -14,7 +15,7 @@ class FeatureFlagsTriggerRunTest {
         assertEquals(30, flags.triggerRunMinutes())
         flags.setTriggerRunMinutes(null)
         assertNull(flags.triggerRunMinutes())
-        // 不在几档里的(手改的、以后去掉的一档)按不限制算
+        // Values not among the levels (edited by hand, or a level removed later) count as no limit
         flags.setTriggerRunMinutes(45)
         assertNull(flags.triggerRunMinutes())
         prefs.edit().putInt("trigger_run_limit_minutes", 7).commit()

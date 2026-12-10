@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import org.sqlite.SQLiteConfig
@@ -12,8 +13,8 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /**
- * JVM 测试用的 [SqlDb]：sqlite-jdbc 打开一个连接。同一时刻只有一个线程用这个连接，
- * 事务期间别的线程等着（锁可重入，所以 tx 嵌套和事务里的 exec/query 不会卡住自己）。
+ * [SqlDb] for JVM tests: sqlite-jdbc opens one connection. Only one thread uses the connection at a time,
+ * and other threads wait during a transaction (the lock is reentrant, so nested tx and exec/query inside a transaction do not block themselves).
  */
 class JdbcSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
     private val lock = ReentrantLock()
@@ -22,7 +23,7 @@ class JdbcSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
 
     init {
         conn.createStatement().use { st ->
-            // WAL 是写进库文件的设置，只读连接设不了也不用设：写连接打开时已经设好
+            // WAL is a setting written into the database file; a read-only connection cannot set it and does not need to: the write connection already set it when it opened
             if (!readOnly) st.execute("PRAGMA journal_mode=WAL")
             st.execute("PRAGMA foreign_keys=OFF")
         }
@@ -35,7 +36,7 @@ class JdbcSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
     override fun query(sql: String, args: List<Any?>, maxRows: Int, timeoutMs: Long?): SqlRows = lock.withLock {
         prepare(sql, args).use { st ->
             val fired = AtomicBoolean(false)
-            // setQueryTimeout 只认整秒，向上取整兜底；精确到毫秒靠计时器到点 cancel()
+            // setQueryTimeout only accepts whole seconds, rounded up as a catch-all; millisecond precision comes from a timer that calls cancel() when it fires
             timeoutMs?.let { st.queryTimeout = ((it + 999) / 1000).toInt().coerceAtLeast(1) }
             val timer = timeoutMs?.let { ms -> TIMER.schedule({ fired.set(true); st.cancel() }, ms, TimeUnit.MILLISECONDS) }
             try {
@@ -98,7 +99,7 @@ class JdbcSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
         }
     }
 
-    /** JDBC 读出的 Integer、Float 等统一成 Long、Double，和安卓那边的实现一致。 */
+    /** Integer, Float and so on read from JDBC are normalized to Long and Double, matching the Android implementation. */
     private fun normalize(v: Any?): Any? = when (v) {
         null, is Long, is Double, is String, is ByteArray -> v
         is Int, is Short, is Byte -> (v as Number).toLong()
@@ -107,12 +108,12 @@ class JdbcSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
     }
 
     private companion object {
-        /** 所有连接共用的超时计时线程；守护线程，不拦着测试进程退出。 */
+        /** Timeout timer thread shared by all connections; a daemon thread, so it does not keep the test process from exiting. */
         val TIMER = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "jdbc-sql-timeout").apply { isDaemon = true } }
     }
 }
 
-/** 测试里打开库的入口，对应 App 里的安卓实现。 */
+/** Entry point for opening a database in tests, the counterpart of the Android implementation in the app. */
 object JdbcOpener : SqlOpener {
     override fun open(file: File, readOnly: Boolean): SqlDb = JdbcSqlDb(file, readOnly)
 }

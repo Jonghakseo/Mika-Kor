@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.model
 
 import org.junit.Assert.assertEquals
@@ -38,7 +39,7 @@ class VoiceModelListsTest {
 
     @Test fun `a capability with no binding to copy is not invented`() {
         val merged = VoiceModelLists.merge(builtin, s, VoiceListing(listOf(ListedModel("gpt-realtime", caps = setOf(VoiceCapability.REALTIME)))))
-        // 没有实时模板时,照样留下来,当作「其他模型」给听写/朗读
+        // With no realtime template it is still kept, as an "other model" for listening/read-aloud
         val model = merged.single { it.id == "gpt-realtime" }
         assertTrue(model.guessed)
         assertNull(model.realtime)

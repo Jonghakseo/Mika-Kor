@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import org.junit.Assert.assertEquals
@@ -46,10 +47,10 @@ class McpSettingsTest {
         val token = settings().token()
         assertTrue(token.length >= 40)
         assertEquals(token, settings().token())
-        // 文件里是密文,读不出原文
+        // The file holds ciphertext; the original can't be read from it
         val raw = tmp.root.resolve("mcp-token.bin").readBytes()
         assertFalse(String(raw, Charsets.ISO_8859_1).contains(token))
-        // 换一个钥匙(比如重装后钥匙库没了)就读不出旧令牌,另生成一个
+        // With a different key (e.g. the keystore was lost after a reinstall) the old token can't be read, and a new one is generated
         val other = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
         assertNotEquals(token, McpSettings(tmp.root, AesGcmKeyCipher { other }).token())
     }
@@ -59,7 +60,7 @@ class McpSettingsTest {
         val migrated = mutableListOf<String>()
         McpSettings(tmp.root, AesGcmKeyCipher { key }, migrateTaskOwner = { migrated += it })
         assertEquals(listOf(com.wangzan101.mika.core.remote.RemoteOwnership.of(token)), migrated)
-        // 还没有令牌文件时不生成、不迁移
+        // No token file yet: nothing is generated or migrated
         val empty = tmp.newFolder()
         McpSettings(empty, AesGcmKeyCipher { key }, migrateTaskOwner = { migrated += it })
         assertFalse(empty.resolve("mcp-token.bin").exists())
@@ -79,7 +80,7 @@ class McpSettingsTest {
         assertEquals(McpSettings.DEFAULT_PORT, s.port)
         s.setPort(9123)
         assertEquals(9123, s.port)
-        // 重读(下次启动)照旧,开关等别的设置不受影响
+        // After rereading (next launch) it is as before, and other settings such as the switch are unaffected
         s.setEnabled(true)
         val reloaded = settings()
         assertEquals(9123, reloaded.port)
@@ -98,7 +99,7 @@ class McpSettingsTest {
     }
 
     @Test fun handEditedPortInFileStillRead() {
-        // 改动前只能手工编辑 mcp.json 里的 port;这种存量配置继续按它读
+        // Before this change the port in mcp.json could only be edited by hand; such existing configs keep being read that way
         tmp.root.resolve("mcp.json").writeText("""{"enabled":false,"port":9123,"historyEnabled":false}""")
         assertEquals(9123, settings().port)
     }

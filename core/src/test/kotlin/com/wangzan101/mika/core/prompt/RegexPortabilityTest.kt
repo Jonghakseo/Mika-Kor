@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.prompt
 
 import org.junit.Assert.assertTrue
@@ -5,12 +6,12 @@ import org.junit.Test
 import java.io.File
 
 /**
- * 安卓的正则引擎比电脑上的 Java 严:没转义的 `{`、`}`(不是 {n}、{n,m} 这类次数)在电脑上能编译,
- * 装到手机上一加载就抛错。这里扫源码里所有写死的正则字面量,把这一类挡在电脑上。
+ * Android's regex engine is stricter than Java on a computer: an unescaped `{` or `}` (not a quantifier such as {n} or {n,m}) compiles on a computer
+ * but throws as soon as it is loaded on the phone. This scans every hard-coded regex literal in the source and catches this kind on the computer.
  */
 class RegexPortabilityTest {
     private val roots = listOf(File("src/main/kotlin"), File("../app/src/main/java"))
-    // 只看紧跟在调用括号后的那个字面量;三引号原样,普通字符串按 Kotlin 转义还原
+    // Only the literal right after the call's opening parenthesis; triple-quoted ones as is, ordinary strings decoded with Kotlin escapes
     private val call = Regex("""(?:Regex|Pattern\.compile)\(\s*(\"\"\"[\s\S]*?\"\"\"|"(?:[^"\\]|\\.)*")""")
     private val toRegex = Regex("""("(?:[^"\\]|\\.)*")\.toRegex\(""")
 
@@ -42,7 +43,7 @@ class RegexPortabilityTest {
         if (lit.startsWith("\"\"\"")) lit.removeSurrounding("\"\"\"")
         else lit.removeSurrounding("\"").replace("\\\\", "\u0000").replace("\\\"", "\"").replace("\u0000", "\\")
 
-    /** 去掉转义的花括号、\p{…} 这类属性、[…] 字符组和 {n}/{n,}/{n,m} 次数后,还剩花括号就算。 */
+    /** After removing escaped braces, properties such as \p{…}, […] character classes and {n}/{n,}/{n,m} quantifiers, any brace left counts. */
     private fun hasBareBrace(pattern: String): Boolean {
         var p = pattern.replace(Regex("""\\[pP]\{[A-Za-z_=]+\}"""), "")
         p = p.replace(Regex("""\\[{}\\]"""), "")

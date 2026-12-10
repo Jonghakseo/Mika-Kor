@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.ui
 
 import androidx.compose.material3.Text
@@ -58,9 +59,9 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * 离线语音包页:卡片随下载走(未下载 → 下载中、读屏读得到进度 → 已安装),按流量计费先问;
- * 选择列表里文件不在的语音包标「需要下载」;没引擎时的说明页给「下载离线语音包」。
- * 不联网:下载由假的安装操作驱动,文件是测试自己写进临时目录的。
+ * Offline voice packs page: the card follows the download (Not downloaded → Downloading, with progress readable by screen readers → Installed), and asks first on a metered connection;
+ * a voice pack in the picker list whose files are missing is marked "Needs download"; the sheet shown when there is no engine offers "Download an offline voice pack".
+ * No network: downloads are driven by fake install operations, and the files are written into a temp directory by the test itself.
  */
 @RunWith(AndroidJUnit4::class)
 class VoicePacksScreenTest {
@@ -82,7 +83,7 @@ class VoicePacksScreenTest {
         license = VoicePackLicense("MIT", "LICENSE", "test"), upstream = "https://example.invalid/",
     )
 
-    /** 假的安装操作:下载只把进度置成「下载中」,之后由测试推。 */
+    /** Fake install operations: a download only sets the progress to "Downloading"; the test pushes it on from there. */
     private class FakeOps(override val packs: List<VoicePackEntry>) : VoicePackOps {
         var preflightResult: VoicePackInstaller.Preflight = VoicePackInstaller.Preflight.Ready
         val statuses = mutableMapOf<String, VoicePackStatus>()
@@ -152,7 +153,7 @@ class VoicePacksScreenTest {
         compose.onNodeWithText("已安装", substring = true).assertExists()
     }
 
-    /** 装好的包(内容坏了也还是「已安装」):除了删除还能「重新下载」,点了开始下载、不删,选择照留。 */
+    /** An installed pack (still "Installed" even when its contents are damaged): besides delete it offers "Download again"; tapping it starts a download without deleting, and the selection is kept. */
     @Test fun installedCardOffersDownloadAgainWithoutDeleting() {
         val ops = FakeOps(listOf(pack)).apply { statuses["test-pack"] = VoicePackStatus.Installed }
         showSection(ops)
@@ -162,7 +163,7 @@ class VoicePacksScreenTest {
         assertEquals(listOf("test-pack"), ops.started)
         assertEquals(emptyList<String>(), ops.deleted)
         waitTag("voice-pack-cancel-test-pack")
-        // 下载中不再给删除、重新下载;下完回到已安装
+        // While downloading, delete and download again are no longer offered; once downloaded it goes back to installed
         compose.onNodeWithTag("voice-pack-redownload-test-pack").assertDoesNotExist()
         ops.flow.value = DownloadProgress(DownloadPhase.Ready, 100, 100)
         waitTag("voice-pack-redownload-test-pack")
@@ -170,7 +171,7 @@ class VoicePacksScreenTest {
         assertEquals(emptyList<String>(), ops.deleted)
     }
 
-    /** 下载失败、没开镜像:提示指向页面上的「通过镜像下载」;打开后回到普通的失败提示。 */
+    /** Download failed with mirrors off: the hint points to "Download via mirrors" on the page; once that is on, it goes back to the plain failure hint. */
     @Test fun failedDownloadPointsToTheMirrorSwitchUntilItIsOn() {
         val ops = FakeOps(listOf(pack))
         showSection(ops)
@@ -225,7 +226,7 @@ class VoicePacksScreenTest {
         )
     }
 
-    /** 选择里留着本机语音包、文件却被删了(比如从备份恢复):回到页面后那一项标「需要下载」。 */
+    /** The selection still holds an on-device voice pack whose files were deleted (for example after restoring from a backup): after returning to the page that item is marked "Needs download". */
     @Test fun pickerMarksAMissingPackNeedsDownload() {
         val modelFile = File(root, "test-pack/1/m.onnx").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(100)) }
         val env = environment()

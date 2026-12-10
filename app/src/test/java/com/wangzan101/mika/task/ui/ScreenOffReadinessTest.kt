@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task.ui
 
 import com.wangzan101.mika.core.device.CredentialKind
@@ -16,7 +17,7 @@ class ScreenOffReadinessTest {
     fun eitherSwitchAuthorizesScheduledUnlockLikeTheRunDoes() {
         val pin = CredentialKind.Pin
         assertEquals(PlanUnlockReadiness.Ready, unlockReadiness(DeviceAccessConfig(localEnabled = true, kind = pin), deviceSecure = true))
-        // 定时任务远程开关也算授权(RunPhoneStage 的 taskUnlockAuthorization)
+        // The scheduled-task remote switch also counts as authorization (taskUnlockAuthorization of RunPhoneStage)
         assertEquals(PlanUnlockReadiness.Ready, unlockReadiness(DeviceAccessConfig(enabled = true, kind = pin), deviceSecure = true))
     }
 
@@ -32,7 +33,7 @@ class ScreenOffReadinessTest {
         assertEquals(PlanUnlockReadiness.Unsupported,
             unlockReadiness(DeviceAccessConfig(localEnabled = true, kind = pin), deviceSecure = true, credentialUnlock = false))
         assertEquals(PlanUnlockReadiness.Unsupported, unlockReadiness(DeviceAccessConfig(), deviceSecure = true, credentialUnlock = false))
-        // 滑动解锁、没设锁屏的不用输凭据,照常
+        // Swipe unlock or no screen lock: no credentials to enter, works as usual
         assertEquals(PlanUnlockReadiness.Ready,
             unlockReadiness(DeviceAccessConfig(localEnabled = true), deviceSecure = false, credentialUnlock = false))
     }
@@ -40,12 +41,12 @@ class ScreenOffReadinessTest {
     @Test
     fun blockedFlagFollowsThePathTheRunWillTake() {
         val pin = CredentialKind.Pin
-        // 本机开关开着走本机分流,只看本机的停用标记
+        // With the local switch on it takes the local branch and looks only at the local disabled flag
         assertEquals(PlanUnlockReadiness.Blocked,
             unlockReadiness(DeviceAccessConfig(localEnabled = true, kind = pin, localBlocked = true), deviceSecure = true))
         assertEquals(PlanUnlockReadiness.Ready,
             unlockReadiness(DeviceAccessConfig(localEnabled = true, enabled = true, kind = pin, blocked = true), deviceSecure = true))
-        // 只开远程开关时看远程的停用标记
+        // With only the remote switch on, it looks at the remote disabled flag
         assertEquals(PlanUnlockReadiness.Blocked,
             unlockReadiness(DeviceAccessConfig(enabled = true, kind = pin, blocked = true), deviceSecure = true))
     }

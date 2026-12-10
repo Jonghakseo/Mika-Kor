@@ -1,7 +1,8 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import androidx.test.platform.app.InstrumentationRegistry
 
-/** 真机测试用:被测 App 进程里那一份任务环境(换模型来源、评测钩子、看屏幕画面)。 */
+/** For on-device tests: the task environment inside the app-under-test process (swapping the model source, evaluation hooks, viewing screen frames). */
 internal val testTasks: TaskEnvironment
     get() = TaskEnvironment.of(InstrumentationRegistry.getInstrumentation().targetContext)

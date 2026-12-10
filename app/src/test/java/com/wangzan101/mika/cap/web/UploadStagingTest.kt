@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web
 
 import com.wangzan101.mika.cap.sandbox.JVM_GATE
@@ -27,7 +28,7 @@ class UploadStagingTest {
         assertEquals(listOf("photo", "second"), r.staged.files.map { it.readText() })
         assertEquals(listOf("photo.txt", "photo.txt"), r.staged.files.map { it.name })
         assertTrue(r.staged.files.all { it.canonicalPath.startsWith(root.canonicalPath + File.separator) })
-        // 交出去之后工作区里的文件再换也不影响副本
+        // Once handed over, swapping the file in the workspace does not affect the copy
         File(ws, "in/photo.txt").writeText("swapped")
         assertEquals("photo", r.staged.files[0].readText())
         staging.delete(r.staged)
@@ -49,7 +50,7 @@ class UploadStagingTest {
         assertEquals("file_not_found", refused("/workspace/none.txt"))
         assertEquals("file_too_large", refused("/workspace/big.bin"))
         assertEquals("file_too_large", refused("/workspace/a.bin", "/workspace/b.bin"))
-        // 拒绝时不留副本
+        // No copy left behind on refusal
         assertTrue(root.list().orEmpty().isEmpty())
         staging.clear()
         assertFalse(root.exists())

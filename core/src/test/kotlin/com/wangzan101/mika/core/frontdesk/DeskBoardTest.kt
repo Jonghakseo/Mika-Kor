@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.frontdesk
 
 import kotlinx.coroutines.runBlocking
@@ -30,7 +31,7 @@ class DeskBoardTest {
         )
     }
 
-    // 要用户做的事(问题、接手、前提)原文照列:进展行剥了引号、截到 40 字,引号里的按钮名正是用户要照着点的
+    // What the user has to do (questions, takeover, prerequisites) is listed verbatim: the progress line strips quotes and is cut to 40 characters, and the button names in quotes are exactly what the user has to tap
     @Test
     fun whatTheTaskIsWaitingOnIsListedInFull() {
         val question = "小应用已经建好了（t27e-取件码，版本 1）。通知来源只能你自己开：打开小应用，菜单里点「数据来源」，把「取件码通知」打开，再点「去开通知使用权」给 Mika 通知使用权。要现在去开吗？"
@@ -65,7 +66,7 @@ class DeskBoardTest {
         val second = background.render("帮我订位子")!!
         assertEquals(listOf("帮我订位子"), asked)
         assertTrue(first.contains("记忆 1") && second.contains("记忆 1"))
-        // 任务板每次重画:第二次已经是 done。
+        // The task board is redrawn every time: the second time it is already done.
         assertTrue(second.contains("· done · 订好了"))
         assertTrue(background.render("几点？")!!.contains("记忆 2"))
         assertEquals(listOf("帮我订位子", "几点？"), asked)

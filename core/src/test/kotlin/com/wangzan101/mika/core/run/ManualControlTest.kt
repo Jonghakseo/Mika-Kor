@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.run
 
 import kotlinx.coroutines.CompletableDeferred
@@ -40,7 +41,7 @@ class ManualControlTest {
         runCurrent()
         assertTrue(control.begin())
         control.end()
-        // 别处的读屏也不能使接管之前准备的动作重新有效。
+        // A screen read elsewhere can't make an action prepared before the takeover valid again either.
         control.automatic(observation = true) {}
         proceed.complete(Unit)
         assertTrue(plan.await() is ManualControl.Interrupted)
@@ -53,7 +54,7 @@ class ManualControlTest {
         assertTrue(runCatching { control.automatic {} }.exceptionOrNull() is ManualControl.Interrupted)
         control.automatic(observation = true, refreshed = { it: Boolean -> it }) { false }
         assertTrue(runCatching { control.automatic {} }.exceptionOrNull() is ManualControl.Interrupted)
-        control.automatic(observation = true, refresh = false) {} // 子任务的读不能替主任务确认画面。
+        control.automatic(observation = true, refresh = false) {} // A subtask's read can't confirm the screen on behalf of the main task.
         assertTrue(runCatching { control.automatic {} }.exceptionOrNull() is ManualControl.Interrupted)
         control.automatic(observation = true) {}
         assertEquals("done", control.automatic { "done" })
@@ -127,7 +128,7 @@ class ManualControlTest {
             }
             assertTrue(runCatching { control.automatic(observer = parentObservation) {} }.exceptionOrNull() is ManualControl.Interrupted)
         }
-        // 子任务的观察不能替父任务清除读屏要求；父任务的新计划也需自行读屏。
+        // A subtask's observation can't clear the parent task's screen-read requirement; the parent task's new plan must also read the screen itself.
         control.plan(parent) {
             assertTrue(runCatching { control.automatic(observer = parentObservation) {} }.exceptionOrNull() is ManualControl.Interrupted)
             control.automatic(observation = true, observer = parentObservation) {}
@@ -214,7 +215,7 @@ class ManualControlTest {
         control.end()
     }
 
-    /** 小窗在排队等接管时收起:这次申请作废,控制权留在自动这边,任务的动作照常进行。 */
+    /** The small view is collapsed while queued for takeover: this request is void, control stays on the automatic side, and the task's actions go on as usual. */
     @Test fun aCancelledQueuedRequestNeverTakesControl() = runTest {
         val control = ManualControl()
         val finish = CompletableDeferred<Unit>()
@@ -232,7 +233,7 @@ class ManualControlTest {
         assertNull(control.currentSession)
     }
 
-    /** 交还只交还自己这次取得的控制权;旧申请的触点也不会送进后来的接管。 */
+    /** Handing back only returns the control this session obtained; touches from an old request are not delivered into a later takeover either. */
     @Test fun onlyTheSessionHoldingControlCanUseOrReturnIt() = runTest {
         val control = ManualControl()
         val old = ManualControl.Session()

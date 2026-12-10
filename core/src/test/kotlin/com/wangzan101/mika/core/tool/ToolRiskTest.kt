@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.tool
 
 import com.wangzan101.mika.core.safety.gate.gateTargetOf
@@ -32,11 +33,11 @@ import com.wangzan101.mika.core.model.TtsResponse
 import com.wangzan101.mika.core.testing.SANDBOX_TOOLS
 import com.wangzan101.mika.core.testing.WEB_TOOLS
 
-/** 由工具声明的风险推出的分类,和改成声明之前按名字列的表一样;手机、网页两套屏幕工具各有一份同样的动词。 */
+/** The classification computed from the risk declared by tools equals the name-based table from before the switch to declarations; the phone and web screen tool sets each have the same verbs. */
 class ToolRiskTest {
     private fun both(vararg verbs: String) = verbs.flatMap { listOf("phone_$it", "web_$it") }.toSet()
 
-    /** 原来要过锁屏/暂停关卡的工具表。 */
+    /** The old table of tools that had to pass the lock-screen/pause gate. */
     private val oldWriting = both("tap", "scroll", "swipe", "type_text", "clear_text", "back", "press_key", "diagnose") + setOf(
         "phone_launch_app", "phone_share_text", "phone_share_audio", "phone_share_image", "phone_share_video", "phone_gesture", "phone_sms_login", "hand_to_user",
         "phone_take_user_app", "phone_present_to_user",
@@ -75,7 +76,7 @@ class ToolRiskTest {
                 "phone_data_read", "phone_data_write", "sms_send", "copy_media_to_workspace",
                 "miniapp_open", "miniapp_query", "miniapp_run", "miniapp_undo", "miniapp_save")
         assertEquals(refused, allTools().filter { !it.readOnly }.map { it.name }.toSet())
-        // root 命令、通话工具都只在给了端口时登记:各给一个,所有工具都在
+        // root commands and call tools are only registered when their port is given: give one of each, so all tools are there
         val d = allCapabilitiesDispatcher()
         for (name in names) {
             val r = d.executeRead(Part.ToolCall("c", name, "{}")).content
@@ -91,8 +92,8 @@ class ToolRiskTest {
     }
 
     /**
-     * 原来 needsCheck / classify 按名字分的几支,现在按声明的目标分;每支的判法没动,
-     * 名字到目标的对应和原来一样,判定结果就一样(具体情形由 IrreversibleDetectorTest 覆盖)。
+     * The branches that needsCheck / classify used to split by name are now split by the declared target; each branch's logic is unchanged,
+     * and the name-to-target mapping is the same as before, so the judgments are the same (specific cases are covered by IrreversibleDetectorTest).
      */
     @Test fun gateTargetsMatchOldNameBranches() {
         val perVerb = mapOf("tap" to GateTarget.Tap, "type_text" to GateTarget.Enter, "press_key" to GateTarget.Key, "swipe" to GateTarget.Swipe, "scroll" to GateTarget.Swipe)

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.trigger
 
 import java.time.Instant
@@ -80,7 +81,7 @@ class PlanEditorTimeTest {
         assertEquals(newTime.toEpochMilli(), edited.nextAtMs)
     }
 
-    /** 日期/时间选择器读编辑框:当地格式和 ISO 都要认,填错的返回空让用户继续改。 */
+    /** Date/time pickers read the editor field: both the local format and ISO must be recognized; an invalid entry returns null so the user keeps editing. */
     @Test fun pickersReadLocalAndIsoEditorTimes() {
         assertEquals(
             LocalDateTime.of(2026, 11, 13, 9, 30),
@@ -95,7 +96,7 @@ class PlanEditorTimeTest {
         assertNull(parsePlanEditorTime("2026-11-13 09:30", "not/a zone"))
     }
 
-    /** 时刻芯片的解析和写回与保存规则一致:排序、去重、补零;有坏条目就不出芯片。 */
+    /** Clock chips parse and write back the same way the save rule does: sorted, deduplicated, zero-padded; any bad entry means no chips. */
     @Test fun clockChipsRoundTripTheSameTextTheEditorSaves() {
         assertEquals(
             listOf(LocalTime.of(8, 0), LocalTime.of(12, 30), LocalTime.of(20, 0)),

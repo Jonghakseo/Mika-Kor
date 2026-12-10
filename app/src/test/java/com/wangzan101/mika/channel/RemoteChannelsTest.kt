@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.channel
 
 import android.app.Service
@@ -56,7 +57,7 @@ class RemoteChannelsTest {
         assertEquals(listOf("b"), created)
     }
 
-    /** 能否解锁看渠道自己的声明,判定交给那个渠道复核;没声明或不认识的渠道返回 null。 */
+    /** Whether it can unlock follows the channel's own declaration, and the judgment is handed to that channel to recheck; a channel with no declaration or an unknown channel returns null. */
     @Test fun unlockFollowsEachChannelsDeclaration() {
         val peer = ChannelPeer("a", "owner", "t")
         assertTrue(requireNotNull(registry.unlockCheck("a")).invoke(peer))
@@ -67,7 +68,7 @@ class RemoteChannelsTest {
         assertTrue(c.unlockAsks.isEmpty())
     }
 
-    /** 完全退出:登记表里每个渠道都停下监听、停掉保活服务;一个出错不挡后面的。 */
+    /** Full quit: every channel in the registry stops listening and stops its keep-alive service; one failing does not block the rest. */
     @Test fun stopAllStopsEveryRegisteredChannelAndItsService() {
         val stoppedServices = mutableListOf<Class<out Service>>()
         registry.stopAll { stoppedServices += it }

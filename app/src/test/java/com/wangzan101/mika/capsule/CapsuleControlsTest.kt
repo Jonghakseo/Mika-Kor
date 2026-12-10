@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import com.wangzan101.mika.i18n.ChineseTexts
@@ -39,21 +40,21 @@ class CapsuleControlsTest {
             hideAtEdge, edgeHidden, kind, pill, needs, expanded, arcOpen, dragging, talking, note)
 
     @Test fun tappingOutsideATuckedBallChangesNothing() {
-        // 已经是半圆:点外面不收起、也不醒
+        // Already a half circle: tapping outside neither tucks nor wakes it
         assertFalse(tucksOutside(edgeHidden = true))
     }
 
     @Test fun tappingOutsideTucksOnlyAFullyShownQuietBall() {
         assertTrue(tucksOutside())
         assertTrue(tucksOutside(kind = CapsuleKind.Running))
-        // 没开贴边隐藏时什么都不做
+        // Does nothing when edge hiding is off
         assertFalse(tucksOutside(hideAtEdge = false))
-        // 有急事、待办或 App 已交到你手上时不收起
+        // Not tucked while there is something urgent, something to do, or an app handed over to you
         for (kind in CapsuleKind.entries.filter { it.needsYou }) assertFalse(tucksOutside(kind = kind))
         assertFalse(tucksOutside(kind = CapsuleKind.HandedOver))
         assertFalse(tucksOutside(pill = true))
         assertFalse(tucksOutside(needs = 1))
-        // 卡片、扇形、拖动、说话、闪一句时也不收起
+        // Not tucked either while a card, the arc, a drag, speech or a flashed line is showing
         assertFalse(tucksOutside(expanded = true))
         assertFalse(tucksOutside(arcOpen = true))
         assertFalse(tucksOutside(dragging = true))
@@ -71,13 +72,13 @@ class CapsuleControlsTest {
     }
 
     @Test fun tuckedWindowKeepsTheHalfCircleOnTheSafeEdge() {
-        // 窗口一直是一颗那么大(56),藏起来时整块往屏幕外挪出宽出来的 36,只留 20 的半圆贴在实边上
+        // The window is always one ball in size (56); when hidden the whole block shifts off screen by the extra 36, leaving only a 20 half circle against the real edge
         val area = DockArea.of(com.wangzan101.mika.cap.phone.a11y.OverlayArea(1000, 2000, insetLeft = 30, insetRight = 10), 12, 8, 8)
         val extra = 56 - 20
-        // 左:窗口左边在 -6(屏幕外),看得见的半圆仍从实边 30 起
+        // Left: the window's left edge is at -6 (off screen); the visible half circle still starts at the real edge 30
         assertEquals(-6, CapsuleEdge.tuckedOffset(DockSide.Left, area, 8, extra))
         assertEquals(30, CapsuleEdge.tuckedOffset(DockSide.Left, area, 8, extra) + extra)
-        // 右:窗口右边在 1026(屏幕外),看得见的半圆到实边 990 为止
+        // Right: the window's right edge is at 1026 (off screen); the visible half circle ends at the real edge 990
         assertEquals(-26, CapsuleEdge.tuckedOffset(DockSide.Right, area, 8, extra))
         assertEquals(1000 - 10, 1000 - CapsuleEdge.tuckedOffset(DockSide.Right, area, 8, extra) - extra)
     }

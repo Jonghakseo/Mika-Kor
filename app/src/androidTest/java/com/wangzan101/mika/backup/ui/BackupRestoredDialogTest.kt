@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.backup.ui
 
 import androidx.activity.ComponentActivity
@@ -17,9 +18,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 备份恢复完成后的弹窗:只有「关闭 Mika」一个出口。
- * 返回键不该把它关掉——进程里还是导入前的服务商、对话和项目,放用户回到界面,
- * 之后写的东西就落在刚恢复回来的文件上。
+ * Dialog after a backup restore finishes: its only way out is "Close Mika".
+ * The back key must not close it: the process still holds the providers, conversations and projects from before the import; if the user were let back into the UI,
+ * whatever they write afterwards would land on top of the files just restored.
  */
 @RunWith(AndroidJUnit4::class)
 class BackupRestoredDialogTest {

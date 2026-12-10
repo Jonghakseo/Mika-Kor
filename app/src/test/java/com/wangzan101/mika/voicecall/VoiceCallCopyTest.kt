@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voicecall
 
 import com.wangzan101.mika.core.frontdesk.DESK_RESULT_MAX_CHARS
@@ -11,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** 通话页的错误/结束/状态文案映射:8+1 类错误、5 种结束原因各占一条;RESUMED 超时落的 Ended(Background) 也有独立说法。 */
+/** Mapping of error/end/status copy on the call screen: 8+1 kinds of errors and 5 end reasons each get one entry; the Ended(Background) that a RESUMED timeout falls into also has its own wording. */
 class VoiceCallCopyTest {
 
     @get:Rule val texts = ChineseTexts()
@@ -46,7 +47,7 @@ class VoiceCallCopyTest {
         assertEquals("正在连接…", voiceCallStatusText(VoiceCallState.Connecting))
         assertEquals("正在检查麦克风…", voiceCallStatusText(VoiceCallState.MicCheck))
         assertEquals("已连接", voiceCallStatusText(VoiceCallState.Active(1_000L)))
-        // 终态的状态词就是结束/错误文案
+        // The status word of a terminal state is the end/error copy itself
         assertEquals("通话已结束", voiceCallStatusText(VoiceCallState.Ended(EndReason.Hangup)))
         assertEquals("连接超时，再试一次", voiceCallStatusText(VoiceCallState.Failed(VoiceCallError.ConnectTimeout, 1)))
     }

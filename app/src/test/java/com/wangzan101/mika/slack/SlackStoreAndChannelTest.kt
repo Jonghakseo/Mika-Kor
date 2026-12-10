@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.slack
 
 import com.wangzan101.mika.channel.ChannelGroupPolicy
@@ -123,7 +124,7 @@ class SlackStoreAndChannelTest {
         assertTrue(reloaded.canUnlock(peer))
         assertTrue(reloaded.hasMessage("Ev1"))
 
-        // 关掉接收后不再解锁
+        // After receiving is turned off, no more unlocking
         reloaded.setEnabled(false)
         assertFalse(reloaded.canUnlock(peer))
     }
@@ -142,7 +143,7 @@ class SlackStoreAndChannelTest {
         assertEquals(listOf("check status", "/stop"), h.received.map { (it as ChannelInput.Text).text })
     }
 
-    /** 任务在等回答时,私信里的回复要带上提问编号;不在消息列里的「停止」不带,停整条线。 */
+    /** While the task waits for an answer, a reply in DMs must carry the ask ID; a "stop" outside a thread does not carry it and stops the whole line. */
     @Test fun replyWhileAskIsOpenCarriesAskIdExceptBareStop() = runTest {
         val h = harness(ask = Delivery.Ask("d1", "D_DM", "ask-1", Delivery.Ask.Kind.Input, "Which one?"))
         h.receive(dm("e1", "the blue one"))
@@ -155,7 +156,7 @@ class SlackStoreAndChannelTest {
         assertEquals(listOf(false, false, false, true), texts.map { it.requireMatchingAsk })
     }
 
-    /** 图片收不下来:只回一条提示并确认,不把提示当成用户的话起任务。 */
+    /** Images could not be received: only send back one notice and acknowledge; do not start a task treating the notice as the user's words. */
     @Test fun imageFailureSendsNoticeAndNeverStartsTask() = runTest {
         val h = harness(failImages = true)
         h.receive(dm("e1", "look at this", image = true))
@@ -261,7 +262,7 @@ class SlackStoreAndChannelTest {
 
             channel.catchUp(account)
             channel.drainIncoming(account)
-            // 同一条之后又从 Socket 到了(事件编号不同),按 ts 不再收
+            // The same message arrives again later over the Socket (with a different event ID); by ts it is not taken again
             channel.stageIncoming(dm("Ev9", "first").copy(ts = "1700000001.000100"), account)
             channel.drainIncoming(account)
 
@@ -283,7 +284,7 @@ class SlackStoreAndChannelTest {
         assertTrue(h.store.pending().isEmpty())
     }
 
-    /** 频道里一人一条对话线(别人回答不了、停不了主人的任务),回复发回频道、挂在那条消息下面。 */
+    /** In a channel each person gets their own conversation line (others can't answer or stop the owner's task); replies go back to the channel, under that message. */
     @Test fun channelMentionsAreKeyedPerSenderAndRepliesGoBackToTheChannelThread() = runTest {
         val server = MockWebServer()
         server.start()
@@ -315,7 +316,7 @@ class SlackStoreAndChannelTest {
         }
     }
 
-    /** 频道里那一轮的图片结果和文字一样挂进消息列;私聊里没有消息列,不带。 */
+    /** In a channel, that turn's image results go into the thread just like the text; DMs have no thread, so none is attached. */
     @Test fun anotherMentionDoesNotRetargetEarlierTextOrImage() = runTest {
         val server = MockWebServer()
         server.start()
@@ -347,7 +348,7 @@ class SlackStoreAndChannelTest {
             assertTrue(reply, reply.contains("\"thread_ts\":\"299.1\""))
             val image = Delivery.Image(RunDeliveryIds.result("run-1"), owner.threadId, "/workspace/out/cat.png", "cat.png", 3)
 
-            // 两次发图,各三步:取上传地址、传二进制、确认
+            // Two image sends, three steps each: get the upload URL, upload the binary, confirm
             repeat(2) {
                 server.enqueue(MockResponse().setBody("""{"ok":true,"upload_url":"${server.url("/upload")}","file_id":"F1"}"""))
                 server.enqueue(MockResponse().setResponseCode(200))

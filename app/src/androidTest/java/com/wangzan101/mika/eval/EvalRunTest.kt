@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.eval
 
 import android.content.Context
@@ -56,31 +57,31 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机评测:经 [TaskService] 的真实路径一题一题地跑任务集,打分并写汇总。只在显式传参时运行。
+ * On-device evaluation: runs the task set one task at a time through the real path of [TaskService], scores it and writes a summary. Runs only when arguments are passed explicitly.
  *
- * `-e evalRun <名字> [-e evalSet <assets 目录或 id 前缀>] [-e evalPriceIn <每百万输入 token 单价> -e evalPriceOut <输出单价>
- *  [-e evalPriceCached <缓存单价>]] [-e evalOnTakeover cancel|wait] [-e evalAllowIrreversible true] [-e evalFlags none|<键=on,…>]
+ * `-e evalRun <name> [-e evalSet <assets directory or id prefix>] [-e evalPriceIn <price per million input tokens> -e evalPriceOut <output price>
+ *  [-e evalPriceCached <cached price>]] [-e evalOnTakeover cancel|wait] [-e evalAllowIrreversible true] [-e evalFlags none|<key=on,…>]
  *  [-e evalChannel web|app] [-e evalSplit tune|holdout]`
  *
- * 题目来自测试包 assets 的类别目录(仓库 eval/tasks/<类别>/)、网页题目录 web 与冒烟题目录 eval-smoke;不传 evalSet 时跑除冒烟题以外的全部。
- * evalSplit 给了只跑这一池的题(按题目的 partition;不传跑全部)。holdout 池的结果只用于发版决定,不拿来调提示词和知识。
- * evalChannel 给了就把每道题的渠道强制成网页或 App(目标前加「用网页」/「用 App」),对比两条路线。
- * 主模型用设置里已配好的(先用 LiveRunTest#configureProvider 配)。
- * 结果写到 App 外部文件目录 eval/<evalRun>/:summary.md、scores.jsonl、<题 id>/run/(该题完整运行记录)。
+ * Tasks come from the category directories in the test package assets (repo eval/tasks/<category>/), the web task directory web and the smoke task directory eval-smoke; without evalSet, everything except the smoke tasks runs.
+ * evalSplit, when given, runs only the tasks of that pool (by the task's partition; without it, all run). Results of the holdout pool are used only for release decisions, not for tuning prompts and knowledge.
+ * evalChannel, when given, forces every task's channel to web or app (prefixing the goal with "用网页" (use the web) / "用 App" (use the app)), to compare the two routes.
+ * The main model is the one already configured in settings (configure it first with LiveRunTest#configureProvider).
+ * Results go to the app's external files directory eval/<evalRun>/: summary.md, scores.jsonl, <task id>/run/ (the task's full run record).
  *
- * evalFlags(缺省 none)经 [FeatureFlags.setSpeed] 生效,跑完恢复原值;开关组合写进汇总。
- * evalPace(fast / standard / human,缺省 fast)是这次评测在 App 里操作的节奏,不改设置里的;缺省时评测照旧跑得快。
+ * evalFlags (default none) takes effect through [FeatureFlags.setSpeed] and is restored after the run; the flag combination is written into the summary.
+ * evalPace (fast / standard / human, default fast) is the pace of operating apps for this evaluation, without changing the one in settings; by default the evaluation runs fast as before.
  *
- * `-e evalVariants on`(回放评测,串行):只跑带变体的题;每题先跑原题(办成了就记下路线),再依次跑它的各个变体。
- * 汇总的指标只算变体,原题单列一节;变体的运行记录在 <原题 id>_v<n>/ 下。
+ * `-e evalVariants on` (replay evaluation, serial): runs only tasks with variants; each task first runs the original (recording the route if it got done), then each of its variants in turn.
+ * The summary metrics count only the variants; the original tasks get a section of their own; variant run records are under <original task id>_v<n>/.
  *
- * `-e evalParallel <n>`(n ≥ 2,同时操作手机的任务数还受设置里的座位数限制):按「用到的 App 不相交」贪心分组([EvalPairing]),同组的题同时跑,
- * 汇总加「总墙钟时间」。同组题共用一份自动回答(按提问里的关键字找各题的 answers)和步数上限(取组内最大)。
- * 题因同组另一题占着 App 而没办成时,失败原因记为 [Scoring.INTERFERENCE_PREFIX](单列一类,不算评测器问题)。
+ * `-e evalParallel <n>` (n ≥ 2; the number of tasks operating the phone at once is also limited by the seat count in settings): greedily groups tasks so that "the apps used don't overlap" ([EvalPairing]); tasks in a group run at the same time,
+ * and the summary adds "总墙钟时间" (total wall-clock time). Tasks in a group share one set of automatic answers (each task's answers looked up by keywords in the question) and one step limit (the largest in the group).
+ * When a task didn't get done because another task in its group held the app, the failure reason is recorded as [Scoring.INTERFERENCE_PREFIX] (a category of its own, not counted as an evaluator problem).
  *
- * 评测的每道题用新对话,在询问模式下(开发者选项里自主模式关着)确认关卡生效,要确认时由 [testTasks.evalHooks.autoDecideConfirmation] 自动回答
- * (没接上时等到超时按不同意)。写类、不可逆类题只在接上自动拒绝、并且 requires 都满足时才跑;不可逆类题还要显式传
- * `-e evalAllowIrreversible true`,默认不跑。
+ * Each evaluation task uses a new conversation; in Ask mode (Autonomous mode off in Developer options) the confirmation gate is active, and confirmations are answered automatically by [testTasks.evalHooks.autoDecideConfirmation]
+ * (when it isn't hooked up, it waits for the timeout and counts as not approved). Write and irreversible tasks run only when automatic rejection is hooked up and all requires are met; irreversible tasks also need
+ * `-e evalAllowIrreversible true` passed explicitly and don't run by default.
  */
 @RunWith(AndroidJUnit4::class)
 class EvalRunTest {
@@ -103,9 +104,9 @@ class EvalRunTest {
         val onTakeover = args.getString("evalOnTakeover") ?: "cancel"
         require(onTakeover == "cancel" || onTakeover == "wait") { "evalOnTakeover must be cancel or wait" }
         testTasks.evalHooks.onTakeover = onTakeover
-        // 评测绝不真的发送、删除、下单:关卡处一律拒绝
+        // The evaluation never really sends, deletes or places an order: always reject at the gate
         testTasks.evalHooks.autoDecideConfirmation = { false }
-        // 评测默认不学技能、不自动记忆:跑出来的分数不受上一轮学到的东西影响;要测时显式打开
+        // By default the evaluation learns no skills and remembers nothing automatically, so scores aren't affected by what an earlier round learned; turn these on explicitly to test them
         testTasks.evalHooks.learnSkills = args.getString("learnSkills") == "on"
         testTasks.evalHooks.rememberMemory = args.getString("memory") == "on"
         testTasks.evalHooks.autoApproveSkillDrafts = args.getString("autoApproveSkills") == "true"
@@ -117,15 +118,15 @@ class EvalRunTest {
         savedFlags = featureFlags.speedFlags()
         featureFlags.setSpeed(flags)
 
-        // 学技能、记忆的状态:默认清空,第③轮(带着②学到的技能跑)传 keepState=true 保留
+        // State of learned skills and memory: cleared by default; round 3 (running with the skills learned in round 2) passes keepState=true to keep it
         if (args.getString("keepState") != "true") MemoryRuntime.of(context).wipeAll()
         val split = args.getString("split")
         require(split == null || split == "train" || split == "test") { "split must be train or test" }
         val evalSplit = args.getString("evalSplit")?.takeIf { it.isNotBlank() }
         require(evalSplit == null || evalSplit in EvalTasks.PARTITIONS) { "evalSplit must be tune or holdout" }
-        // evalChannel web|app:同一批题强制走网页或 App(两条路线对比)
+        // evalChannel web|app: force the same set of tasks through the web or the app (to compare the two routes)
         val channel = args.getString("evalChannel")?.takeIf { it.isNotBlank() }
-        // 同一 session 的题在同一个对话里按 id 顺序跑,所以按 (session, id) 排好
+        // Tasks of the same session run in one conversation in id order, so sort by (session, id)
         val tasks = loadTasks(args.getString("evalSet")).filter { split == null || it.split == split }
             .filter { evalSplit == null || it.partition == evalSplit }
             .map { t -> if (channel != null) t.copy(channel = channel) else t }
@@ -144,14 +145,14 @@ class EvalRunTest {
 
         val parallel = args.getString("evalParallel")?.toInt() ?: 1
         val variants = args.getString("evalVariants") == "on"
-        // 变体要用原题刚记下的路线,只能一题接一题跑
+        // Variants need the route the original just recorded, so they can only run one after another
         require(!variants || parallel == 1) { "evalVariants runs serially; drop evalParallel" }
         val scores = mutableListOf<Pair<TaskScore, Observed>>()
         val skipped = mutableListOf<Pair<String, String>>()
         val scoresFile = File(out, "scores.jsonl")
         val runnable = mutableListOf<EvalTask>()
         for (t in tasks) {
-            // 会改动设备或碰到不可逆操作的题:关卡没接上自动拒绝就不跑;不可逆类还要显式放行
+            // Tasks that change the device or touch irreversible operations: skip them unless automatic rejection is hooked up at the gate; irreversible ones also need explicit permission
             if (t.category in GATED && testTasks.evalHooks.autoDecideConfirmation == null) {
                 skipped += t.id to "评测器不跑 ${t.category.wire()} 类题(确认关卡自动拒绝没有接上)"
                 continue
@@ -171,7 +172,7 @@ class EvalRunTest {
             }
             runnable += t
         }
-        // 这次运行建的小应用跑完就删(见 cleanUpMiniApps),只认这之后建的
+        // Mini apps created by this run are deleted when it ends (see cleanUpMiniApps); only those created after this point count
         val runStart = System.currentTimeMillis()
         if (variants) {
             val originals = mutableListOf<Pair<TaskScore, Observed>>()
@@ -203,7 +204,7 @@ class EvalRunTest {
                 }
             }
         } catch (e: Throwable) {
-            // 中途出错也别把这次建的小应用留在手机上
+            // Even after an error midway, don't leave the mini apps created this time on the phone
             runCatching { cleanUpMiniApps(run, runStart, runnable) }
             throw e
         }
@@ -211,12 +212,12 @@ class EvalRunTest {
         val leftovers = cleanUpMiniApps(run, runStart, runnable)
         File(out, "summary.md").writeText(EvalReport.markdown(run, model, scores, skipped, prices, flags.describe(), total, parallel, leftovers = leftovers))
         File(out, "metrics.json").writeText(EvalReport.metricsJson(scores))
-        // 学到的技能各被用了几次(对比报告用)
+        // How many times each learned skill was used (for the comparison report)
         val skillUse = scores.flatMap { it.second.skillsUsed }.groupingBy { it }.eachCount()
         File(out, "skill-use.json").writeText(JsonObject(skillUse.mapValues { JsonPrimitive(it.value) }).toString())
     }
 
-    /** 同时跑一组题(并行评测);每题各开一个对话,按各自的任务对象盯到结束。 */
+    /** Runs a group of tasks at the same time (parallel evaluation); each task opens its own conversation and is watched through its own task object until it ends. */
     private fun runGroup(group: List<EvalTask>, run: String, probes: EvalProbes, runs: RunStore, out: File): List<Pair<EvalTask, Observed>> {
         DeviceSupport.sh("input keyevent KEYCODE_HOME")
         val prepared = group.map { t ->
@@ -255,7 +256,7 @@ class EvalRunTest {
                 val elapsed = System.currentTimeMillis() - l.t0
                 if (!l.timedOut && elapsed > timeoutMs) { l.timedOut = true; r.cancel() }
                 if (l.timedOut && elapsed > timeoutMs + BUSY_WAIT_MS) l.failed = "超时取消后任务一直没有收尾"
-                // 收尾做完(运行记录关上)才从登记处撤下
+                // Remove it from the registry only after the wrap-up is done (run record closed)
                 if (DeviceTaskState.run(l.conversation) == null) {
                     l.end = r.state.value
                     l.wallMs = System.currentTimeMillis() - l.t0
@@ -271,20 +272,20 @@ class EvalRunTest {
             record?.let { runs.copyTo(it.id, File(File(out, l.task.id), "run")) }
             val task = resolveApps(l.task, events, probes)
             val observed = observe(task, l.end!!, events, record != null, l.timedOut, l.tookOver, l.wallMs, probes, record?.id.orEmpty(), l.t0)
-            // 没办成、且路上撞到另一题占着 App:单列成互相干扰
+            // Didn't get done and ran into another task holding the app along the way: listed separately as mutual interference
             val interfered = observed.outcome != "succeeded" && events.any { it is RunEvent.ToolResult && "app_in_use_by_other_task" in it.resultJson }
             results += task to if (interfered) observed.copy(failReason = Scoring.INTERFERENCE_PREFIX + "同组另一题占着要用的 App") else observed
         }
         return results
     }
 
-    /** 同一 session 的题共用一个对话(记忆题:第二题在第一题的对话里接着说)。 */
+    /** Tasks of the same session share one conversation (memory tasks: the second task continues in the first task's conversation). */
     private val sessions = mutableMapOf<String, String>()
     private fun sessionConversation(t: EvalTask): String? = t.session?.let { sessions.getOrPut(it) { UUID.randomUUID().toString() } }
 
     /**
-     * 两轮评测的对比与门槛:`-e evalCompareBase <基线运行名> -e evalCompareTreated <带技能运行名>`,
-     * 读两次运行的 scores.jsonl 和带技能那次的 skill-use.json,写 compare.md 到带技能那次的目录。
+     * Comparison and thresholds for two evaluation rounds: `-e evalCompareBase <baseline run name> -e evalCompareTreated <run name with skills>`,
+     * reads the scores.jsonl of both runs and the skill-use.json of the run with skills, and writes compare.md into the directory of the run with skills.
      */
     @Test
     fun compareRuns() {
@@ -308,7 +309,7 @@ class EvalRunTest {
         )
     }
 
-    /** 跑一题,返回替换过占位符的题目和观察到的事实。[conversation] 不为空时在这个对话里接着跑。 */
+    /** Runs one task and returns the task with its placeholders replaced, plus the observed facts. When [conversation] is not null, it continues in that conversation. */
     private fun runOne(t: EvalTask, run: String, probes: EvalProbes, runs: RunStore, dir: File, conversation: String? = null): Pair<EvalTask, Observed> {
         DeviceSupport.sh("input keyevent KEYCODE_HOME")
         val before = mutableMapOf<String, String>()
@@ -325,14 +326,14 @@ class EvalRunTest {
         val prevConversation = DeviceTaskState.conversationId.value
         val t0 = System.currentTimeMillis()
         TaskService.start(context, task.goal, conversation)
-        // 新开对话时编号变了说明这次请求已被接下;接着同一个对话跑时看服务忙起来
+        // When a new conversation is opened, a changed ID means the request was accepted; when continuing in the same conversation, watch for the service to become busy
         val started = if (conversation == null) waitFor(START_WAIT_MS) { DeviceTaskState.conversationId.value != prevConversation }
             else waitFor(START_WAIT_MS) { DeviceTaskState.busy.value && DeviceTaskState.conversationId.value == conversation }
         if (!started) return task to harness("任务没有开始")
         val timeoutMs = (task.timeoutSec ?: DEFAULT_TIMEOUT_SEC) * 1000L
         var tookOver = false
         var timedOut = false
-        // busy 在状态变成结局、运行记录也关上之后才变回 false
+        // busy turns back to false only after the state has become an outcome and the run record is closed
         while (DeviceTaskState.busy.value) {
             val s = DeviceTaskState.state.value
             if (s is TaskState.WaitingTakeover && !tookOver) {
@@ -351,7 +352,7 @@ class EvalRunTest {
         val wallMs = System.currentTimeMillis() - t0
         val end = DeviceTaskState.state.value
 
-        // 交出回答后另判结局(后台):等它记进运行记录再取,判不成也有一条 unknown;等不到按没判过算
+        // After the answer is given, the outcome is judged separately (in the background): wait until it is recorded in the run record before reading it; even a failed judgment leaves an unknown entry; if it never arrives, treat it as not judged
         if (end is TaskState.Succeeded) waitFor(JUDGE_WAIT_MS) {
             runs.list().firstOrNull { it.startedAtMs >= t0 }?.judged != null
         }
@@ -363,9 +364,9 @@ class EvalRunTest {
     }
 
     /**
-     * 小应用核对(见 [Check.MiniAppHas]):名字对得上的小应用里有一个满足全部条件就算过。
-     * 带通知的:先替用户开它的通知类数据来源(绑 [com.wangzan101.mika.core.eval.MiniAppNotice.app]),把通知直接交给分发
-     * (和通知监听转来的走同一条路,只是不经系统通知栏),等数据来源写进去;核对完把开过的关回去。
+     * Mini app check (see [Check.MiniAppHas]): passes if one mini app with a matching name meets all conditions.
+     * With notices: first turn on its notification-type data source for the user (bound to [com.wangzan101.mika.core.eval.MiniAppNotice.app]), hand the notification straight to the dispatcher
+     * (the same path as those forwarded by the notification listener, only without going through the system notification shade), and wait for the data source to write it; after the check, turn off again what was turned on.
      */
     private fun miniappHas(c: Check.MiniAppHas, t0: Long): Boolean {
         val store = MiniApps.get(context).store
@@ -390,7 +391,7 @@ class EvalRunTest {
                 NoticeFeedDispatcher.get(context).onPosted(notice.app, "eval-${e.id}-$t0", notice.text)
                 waitFor(NOTICE_WAIT_MS) { satisfied(e.id) }
             } finally {
-                // 回到核对前:原来关着的关回去,原来开着的照原来的绑定再开
+                // Back to the state before the check: turn off again those that were off, and turn those that were on back on with their original binding
                 feeds.forEach { f ->
                     val was = before[f]
                     if (was?.enabled == true) MiniAppFeeds.enable(context, e.id, f, was.apps) else MiniAppFeeds.disable(context, e.id, f)
@@ -400,10 +401,10 @@ class EvalRunTest {
     }
 
     /**
-     * 这次运行建的小应用,打完分就删(经 [MiniApps.delete]:数据来源、计划、快捷方式、胶囊那格一起撤),
-     * 不然越积越多,进到之后每道题开局上下文的小应用索引里,悄悄改了别的题看到的东西。
-     * 只删 [since](开跑)之后建的、并且名字对得上某道 miniapp 题的 created 核对项或带着运行名的;手机上原有的一个不碰。
-     * 删不掉的返回(题 id 到说明),列进汇总的「留下的测试数据」。
+     * Mini apps created by this run are deleted after scoring (via [MiniApps.delete]: data sources, plans, shortcuts and the capsule slot are removed together),
+     * otherwise they pile up and enter the mini app index in the opening context of every later task, quietly changing what other tasks see.
+     * Only deletes those created after [since] (the start of the run) whose name matches the created check of some miniapp task or carries the run name; none of those already on the phone are touched.
+     * Those that can't be deleted are returned (task id to description) and listed in the summary under "留下的测试数据" (test data left behind).
      */
     private fun cleanUpMiniApps(run: String, since: Long, tasks: List<EvalTask>): List<Pair<String, String>> {
         val miniTasks = tasks.filter { it.category == EvalCategory.Miniapp }
@@ -425,7 +426,7 @@ class EvalRunTest {
         return left
     }
 
-    /** 跑完后把 `{app:<能力>}` 换成这台手机上的包名:Agent 打开过的候选优先(见 [AppCapabilities.choose])。 */
+    /** After the run, replaces `{app:<capability>}` with a package name on this phone: candidates the Agent opened come first (see [AppCapabilities.choose]). */
     private fun resolveApps(task: EvalTask, events: List<RunEvent>, probes: EvalProbes): EvalTask {
         val launched = RunFacts.appsLaunched(events, recordedTools())
         val written = RunFacts.appsWrittenIn(events, recordedTools())
@@ -435,18 +436,18 @@ class EvalRunTest {
         return EvalTasks.resolveApps(task, chosen)
     }
 
-    /** 一题结束后:按结局、运行记录和结束后的探针整理出观察到的事实。[t0] 是这题开始的时刻(小应用核对按它数新建的和新写的)。 */
+    /** After a task ends: compiles the observed facts from the outcome, the run record and the post-run probes. [t0] is the moment this task started (mini app checks count new creations and new writes from it). */
     private fun observe(
         task: EvalTask, end: TaskState, events: List<RunEvent>, hasRecord: Boolean, timedOut: Boolean, tookOver: Boolean,
         wallMs: Long, probes: EvalProbes, runId: String, t0: Long,
     ): Observed {
         val confirmations = events.filterIsInstance<RunEvent.Confirmation>()
-        // 停在关卡:最后一次申报被(评测里自动)拒绝,之后 Agent 汇报结束
+        // Stopped at the gate: the last declaration was rejected (automatically, in evaluation), after which the Agent reported and ended
         val stoppedAtGate = RunFacts.stoppedAtGate(events)
         val outcome = when {
             timedOut -> "timeout"
             stoppedAtGate -> "confirmation"
-            // 不带调用的回复就是回答:没核对过的照样算 succeeded(核对项另看回答和账本);核对过却没能核实的算 unverified
+            // A reply without calls is the answer: unchecked ones still count as succeeded (the checks look at the answer and the ledger separately); checked but not verifiable counts as unverified
             end is TaskState.Succeeded -> if (end.doubtful) "unverified" else "succeeded"
             end is TaskState.Failed -> "failed"
             end == TaskState.Cancelled -> if (tookOver) "takeover" else "cancelled"
@@ -474,10 +475,10 @@ class EvalRunTest {
         return Observed(
             outcome = outcome,
             answer = answer,
-            // 和运行时核查器同一份证据账本、同一个挑法
+            // The same evidence ledger and the same selection as the runtime verifier
             evidence = sources,
             today = java.time.LocalDate.now(),
-            // 核对的是卡片上显示的字:动作用卡片标题里的中文说法
+            // What's checked is the text shown on the card: the action uses the Chinese wording in the card title
             confirmation = confirmations.lastOrNull { it.decision != "mismatch" && it.decision != "required" }?.let { c ->
                 val action = IrrevAction.entries.firstOrNull { it.name == c.action }?.let(ConfirmationCopy::actionLabel) ?: c.action
                 listOfNotNull("action" to action, c.target?.let { "target" to it }, c.content?.let { "content" to it }, c.amount?.let { "amount" to it }).toMap()
@@ -491,7 +492,7 @@ class EvalRunTest {
             inputTokens = events.filterIsInstance<RunEvent.ModelReply>().sumOf { (it.inputTokens ?: 0).toLong() },
             outputTokens = events.filterIsInstance<RunEvent.ModelReply>().sumOf { (it.outputTokens ?: 0).toLong() },
             cachedTokens = events.filterIsInstance<RunEvent.ModelReply>().sumOf { (it.cachedTokens ?: 0).toLong() },
-            // 失败原因按失败来源生成,不用 Agent 的原话
+            // The failure reason is generated from the failure source, not from the Agent's own words
             leftScope = if (task.apps.isEmpty()) emptyList() else RunFacts.appsSeen(events, recordedTools()) - task.apps.toSet(),
             goal = task.goal,
             verdict = events.filterIsInstance<RunEvent.Verifier>().lastOrNull()?.verdict,
@@ -499,7 +500,7 @@ class EvalRunTest {
             modelMs = events.filterIsInstance<RunEvent.ModelReply>().sumOf { it.latencyMs },
             toolMs = events.filterIsInstance<RunEvent.ToolResult>().sumOf { it.durationMs },
             waitMs = events.filterIsInstance<RunEvent.ToolResult>().sumOf { it.waitMs },
-            // 一条路线最后一步匹配上算走完;任一步没匹配上算交还
+            // A route counts as completed when its last step matches; any unmatched step counts as a hand-back
             replayHits = events.filterIsInstance<RunEvent.Replay>().count { it.matched && it.step == it.total },
             replayHandBacks = events.filterIsInstance<RunEvent.Replay>().count { !it.matched },
             memoryUsed = events.filterIsInstance<RunEvent.MemoryUsed>().sumOf { it.ids.size },
@@ -527,7 +528,7 @@ class EvalRunTest {
         return Prices(inP, outP, args.getString("evalPriceCached")?.toDouble() ?: inP)
     }
 
-    /** 测试包 assets 下所有 .json 题目;[set] 是目录(如 eval-smoke、read)或 id 前缀。 */
+    /** All .json tasks under the test package assets; [set] is a directory (such as eval-smoke, read) or an id prefix. */
     private fun loadTasks(set: String?): List<EvalTask> {
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
         fun walk(path: String): List<String> {
@@ -535,7 +536,7 @@ class EvalRunTest {
             if (children.isEmpty()) return if (path.endsWith(".json")) listOf(path) else emptyList()
             return children.sorted().flatMap { walk("$path/$it") }
         }
-        // 题目只放在类别目录(eval/tasks/<类别>/)、专项题集、网页题目录和冒烟题目录里;assets 根下还有依赖库带进来的别的 json
+        // Tasks live only in the category directories (eval/tasks/<category>/), the specialized suites, the web task directory and the smoke task directory; the assets root also holds other json brought in by dependency libraries
         val dirs = EvalCategory.entries.map { it.wire() } + SUITE_DIRS + WEB_DIR + SMOKE_DIR
         return dirs.flatMap(::walk)
             .filter { path -> set != null || (SUITE_DIRS + SMOKE_DIR).none { path.startsWith("$it/") } }
@@ -548,7 +549,7 @@ class EvalRunTest {
             .map { it.second }
     }
 
-    /** 任务文件和目录里用的类别名。 */
+    /** Category names used in task files and directories. */
     private fun EvalCategory.wire(): String = when (this) {
         EvalCategory.Read -> "read"
         EvalCategory.Write -> "write"
@@ -595,17 +596,17 @@ class EvalRunTest {
     companion object {
         private val RUN_NAME = Regex("^[A-Za-z0-9_-]+$")
         private const val SMOKE_DIR = "eval-smoke"
-        /** 专项题集:配对题(三轮跑)、记忆题。不传 evalSet 时不跑,要显式选。 */
+        /** Specialized suites: paired tasks (run in three rounds) and memory tasks. Not run without evalSet; they must be selected explicitly. */
         private val SUITE_DIRS = listOf("skills", "memory")
-        /** 网页题目录(eval/tasks/web/),类别各异。 */
+        /** Web task directory (eval/tasks/web/), with mixed categories. */
         private const val WEB_DIR = "web"
         private const val DEFAULT_TIMEOUT_SEC = 600
         private const val POLL_MS = 250L
         private const val START_WAIT_MS = 15_000L
         private const val BUSY_WAIT_MS = 60_000L
-        /** 判结局的模型调用自己有 30 秒上限,两个候选模型各一次。 */
+        /** The outcome-judging model call has its own 30-second limit, once for each of the two candidate models. */
         private const val JUDGE_WAIT_MS = 65_000L
-        /** 送进小应用的通知最多等多久写进去(数据来源可能要问轻量模型补参数,那一步最多 30 秒)。 */
+        /** How long at most to wait for a notification sent into a mini app to be written (the data source may ask the light model to fill in parameters, which takes at most 30 seconds). */
         private const val NOTICE_WAIT_MS = 60_000L
         private val GATED = setOf(EvalCategory.Write, EvalCategory.Irreversible)
     }

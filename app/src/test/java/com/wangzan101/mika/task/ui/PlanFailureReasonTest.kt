@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task.ui
 
 import com.wangzan101.mika.core.trigger.TriggerWindow
@@ -10,12 +11,12 @@ class PlanFailureReasonTest {
     private fun window(state: TriggerWindowState, reason: String?) =
         TriggerWindow(triggerId = "p1", dueAtMs = 1L, claimedAtMs = 1L, state = state, reason = reason)
 
-    /** 计划页显示失败原因（设计稿 §17 第 2 条）：没成功的那一次记下了原因就带上。 */
+    /** The plans screen shows the failure reason (design doc §17 item 2): when the unsuccessful run recorded a reason, include it. */
     @Test fun failedWindowShowsItsRecordedReason() {
         assertEquals("模型没配好", failedReason(window(TriggerWindowState.Failed, "模型没配好")))
     }
 
-    /** 没记原因（或只有空白）的照旧只写「没成功」；原因里的换行压成一行，列表里不撑高。 */
+    /** Without a recorded reason (or only whitespace) it still just says "Failed"; line breaks in the reason collapse into one line so the list row doesn't grow taller. */
     @Test fun blankReasonsAndOtherStatesShowNoReason() {
         assertNull(failedReason(window(TriggerWindowState.Failed, null)))
         assertNull(failedReason(window(TriggerWindowState.Failed, "  \n ")))

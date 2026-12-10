@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.testing
 
 import com.wangzan101.mika.core.model.Capabilities
@@ -10,20 +11,20 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 
 /**
- * 给 [inner] 套一层流式输出,用来测插话打断:第一次请求依次送出 [chunks](每段是到此为止的可见全文,
- * 空串表示重来、清掉),然后停住,直到被撤掉;这次请求不记进 [inner]。之后的请求照 [inner] 的剧本回复,整段文字一次送出。
+ * Wraps [inner] in streaming output to test steer interruptions: the first request emits [chunks] in turn (each is the full visible text so far,
+ * an empty string means start over and clear), then hangs until cancelled; this request isn't recorded in [inner]. Later requests reply from [inner]'s script, sending the whole text at once.
  */
 class InterruptibleStream(private val inner: FakeChatModel, private val chunks: List<String>) : StreamingChatModel {
     override val name: String get() = inner.name
     override val capabilities: Capabilities get() = inner.capabilities
-    /** 第一次请求已经送完 [chunks]、停住了。 */
+    /** The first request has finished emitting [chunks] and is hanging. */
     val entered = CompletableDeferred<Unit>()
-    /** 第一次请求被撤掉了。 */
+    /** The first request was cancelled. */
     var cancelled = false
         private set
     private var first = true
 
-    /** 不流式问(界面不显示实时文字)时第一次请求同样停住,只是什么字也没送出。 */
+    /** When asked without streaming (the UI shows no live text), the first request also hangs, just without emitting any text. */
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
         if (first) {
             first = false

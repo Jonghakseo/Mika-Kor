@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.visual
 
 import org.junit.Assert.assertEquals
@@ -7,13 +8,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 画面粗比较:合成的画面(像素函数),整屏与目标区域分别算变了多少。 */
+/** Coarse frame comparison: synthesized frames (pixel functions); how much the whole screen and the target area changed is computed separately. */
 class FrameDiffTest {
     private val w = 1080
     private val h = 2400
     private fun gray(v: Int) = (0xff shl 24) or (v shl 16) or (v shl 8) or v
 
-    /** 白底,[boxes] 里的矩形(像素)涂成 [v]。 */
+    /** White background; the rectangles (pixels) in [boxes] are painted [v]. */
     private fun frame(v: Int = 0, vararg boxes: IntArray) = FrameGrid.sample(w, h) { x, y ->
         if (boxes.any { x in it[0] until it[2] && y in it[1] until it[3] }) gray(v) else gray(255)
     }!!

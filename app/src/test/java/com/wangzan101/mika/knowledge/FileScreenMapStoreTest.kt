@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.knowledge
 
 import com.wangzan101.mika.core.screen.map.ScreenGraph
@@ -39,9 +40,9 @@ class FileScreenMapStoreTest {
         val store = FileScreenMapStore(tmp.root)
         store.save("com.example.app", graph("A"))
         val dir = File(tmp.root, "knowledge/apps/com.example.app")
-        // 写完整后不残留 .tmp
+        // No .tmp left behind once fully written
         assertTrue(dir.listFiles().orEmpty().none { it.name.endsWith(".tmp") })
-        // 再存一个不同内容 → 读到的是完整的新图，不是半写
+        // Save different content again -> what is read is the complete new graph, not a half write
         store.save("com.example.app", graph("B"))
         assertEquals(setOf("B"), store.load("com.example.app")!!.nodes.keys)
     }

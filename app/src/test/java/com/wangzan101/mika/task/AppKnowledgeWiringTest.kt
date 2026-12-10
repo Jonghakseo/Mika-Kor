@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.i18n.ChineseTexts
@@ -62,7 +63,7 @@ class AppKnowledgeWiringTest {
         assertTrue(files.notes().isEmpty())
         files.approve(files.all().single().id)
         assertTrue(files.notes().getValue("xianyu").trial)
-        // 判下来办成、没跑核查:试用转正式
+        // Judged as done, no check run: the trial moves to regular use
         learning.learn(aftermath(runEvents(trial = true, steps = 1)))
         assertEquals(AppKnowledgeStage.Verified, files.all().single().stage)
     }
@@ -74,13 +75,13 @@ class AppKnowledgeWiringTest {
         val first = files.all().single()
         assertTrue(first.lesson)
         files.approve(first.id)
-        // 再来一次:对在用的那份起草修订
+        // Once more: draft a revision of the copy in use
         val notes = learning(files, TextModel(more)).learn(aftermath(runEvents()))
         assertEquals("Mika 修订了闲鱼的知识，等你确认", notes.skillNotes.single().text)
         val ui = SkillsUi.of(MapSkills(), files).appKnowledge.single { it.stage == AppKnowledgeStage.Draft }
         assertTrue(ui.revision)
         assertEquals(listOf("+ - 「我的」页里的「我发布的」列出自己挂出的商品。"), ui.changedLines)
-        // 已有一份待确认的:不再请模型
+        // There is already one to review: don't call the model again
         val idle = TextModel()
         learning(files, idle).learn(aftermath(runEvents()))
         assertTrue(idle.requests.isEmpty())

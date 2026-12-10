@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.model
 
 import android.content.ContextWrapper
@@ -25,8 +26,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 「OpenAI 兼容服务」表单存下的不加密地址(自己在局域网跑的服务)一路走到请求:从表单的输入到目录、
- * 账号解析、朗读和转文字的适配器,请求发到那个 http 地址,带着填的 Key。
+ * An unencrypted address saved by the "OpenAI-compatible service" form (a service you run on your local network) goes all the way to the request: from the form input to the catalog,
+ * account resolution, and the read-aloud and speech-to-text adapters, requests go to that http address with the entered key.
  */
 class OpenAiCompatibleLocalServiceTest {
     private val server = MockWebServer().apply { start() }
@@ -54,7 +55,7 @@ class OpenAiCompatibleLocalServiceTest {
 
     @After fun stop() = server.shutdown()
 
-    /** 表单里填地址、Key 和模型名,存进目录,再照运行时那样解析出来。 */
+    /** Fill in the address, key and model name in the form, save into the catalog, then resolve it as the runtime does. */
     private fun saved(sttModel: String = "", ttsModel: String = "", ttsVoice: String = ""): ResolvedVoiceModel {
         val address = server.url("/v1").toString()
         assertTrue(address, address.startsWith("http://"))
@@ -96,15 +97,15 @@ class OpenAiCompatibleLocalServiceTest {
 
     @Test fun `a test or a reading with no voice picked uses the voice entered with the service`() = runBlocking {
         val tts = speaker(saved(ttsModel = "speak", ttsVoice = " zh_female "))
-        // 「保存并测试」「试听」发的就是不带音色的请求
+        // "Save and test" and "Preview" send exactly this request without a voice
         server.enqueue(wavReply())
         tts.synthesize(TtsRequest("hello"))
         assertTrue(server.takeRequest().body.readUtf8().contains("\"voice\":\"zh_female\""))
-        // 流式朗读走的是另一个入口,同样补上
+        // Streaming read-aloud goes through another entry point, which is filled in the same way
         server.enqueue(wavReply())
         (tts as StreamingTtsModel).streamAudio(TtsRequest("hello", voice = "")).single()
         assertTrue(server.takeRequest().body.readUtf8().contains("\"voice\":\"zh_female\""))
-        // 用户在朗读页选过音色的,照用户选的
+        // If the user picked a voice on the read-aloud page, use the user's pick
         server.enqueue(wavReply())
         tts.synthesize(TtsRequest("hello", voice = "picked"))
         assertTrue(server.takeRequest().body.readUtf8().contains("\"voice\":\"picked\""))
@@ -122,7 +123,7 @@ class OpenAiCompatibleLocalServiceTest {
 
         val model = saved(sttModel = "listen")
         val spec = ProviderSttAdapter(SttProtocol.AudioTranscriptions).spec(model) as SpeechEngineSpec.Provider
-        // 照按住说话时的接法写的(那一段要录音,这里不跑):地址取自适配器给出的服务商,Key 取自解析出的账号
+        // Written the way hold-to-talk wires it (that part needs recording and does not run here): the address comes from the provider the adapter gives, the key from the resolved account
         val text = Transcriber(OkHttpClient())
             .transcribe(spec.provider, model.account.credentials.apiKey.ifBlank { null }, spec.model, spec.method, Wav.silence(100), null)
 

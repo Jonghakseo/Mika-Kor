@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import androidx.compose.ui.unit.IntRect
@@ -7,7 +8,7 @@ import org.junit.Test
 import kotlin.math.hypot
 
 class ArcLayoutTest {
-    // 1080×2400 的屏幕,density 3,可摆范围上下 120..2280,胶囊中心停右边时 x=1000
+    // 1080x2400 screen, density 3, usable range 120..2280 top to bottom, capsule center at x=1000 when docked on the right
     private val density = 3f
     private val top = 120
     private val bottom = 2280
@@ -26,10 +27,10 @@ class ArcLayoutTest {
         val spots = right(5)
         assertEquals(5, spots.size)
         assertTrue(spots.all { it.x < 1000 })
-        // 中间那个(θ=0)最靠左,上下按从上到下排
+        // The middle one (θ=0) is leftmost; the rest run from top to bottom
         assertEquals(spots[2], spots.minBy { it.x })
         assertEquals(spots.sortedBy { it.y }, spots)
-        // 地方够:不挪、不缩,中间那个正对胶囊中心,最外面那个离圆心整整一个半径
+        // Enough room: no shift, no shrink; the middle one faces the capsule center, and the outermost one is exactly one radius from the circle center
         assertEquals(1200, spots[2].y)
         assertEquals(1000 - 124 * 3, spots[2].x)
         val outer = hypot((spots[0].x - 1000).toDouble(), (spots[0].y - 1200).toDouble())
@@ -66,7 +67,7 @@ class ArcLayoutTest {
     }
 
     @Test fun sixButtonsShrinkToFitLandscape() {
-        // 横屏 2400×1080,可摆范围上下 72..1032,只有 960px 高,6 个按钮照原半径摆会出屏幕
+        // Landscape 2400x1080, usable range 72..1032 top to bottom, only 960px high; 6 buttons at the original radius would go off screen
         val lTop = 72
         val lBottom = 1032
         val size = ArcLayout.BUTTON_DP * density
@@ -83,12 +84,12 @@ class ArcLayoutTest {
         }
     }
 
-    /** 胶囊中心在 ([cx], [cy]) 时它那个一颗大的窗口占的地方(56dp 见方)。 */
+    /** The area taken by its window, the size of one ball (56dp square), when the capsule center is at ([cx], [cy]). */
     private fun ballAt(cx: Int, cy: Int) = IntRect(cx - ball, cy - ball, cx + ball, cy + ball)
     private val ball = CapsuleController.BALL_DP * 3 / 2
 
     @Test fun frameMeasuresFromTheOuterEdge() {
-        // 扇形窗口外侧那条边离最外的按钮(或胶囊那块,取更靠外的)再留一个阴影边;停右边按离屏幕右边摆,标签最多伸到 [inner]
+        // The outer edge of the arc window keeps one shadow margin beyond the outermost button (or the capsule area, whichever is further out); docked on the right it is placed by distance from the screen's right edge, and labels reach at most to [inner]
         val pad = 24
         val spots = right(5)
         val f = ArcFrame.of(spots, DockSide.Right, 1000, 1200, screenWidth = 1080, inner = 36, half = half, pad = pad, keep = ballAt(1000, 1200))!!
@@ -100,7 +101,7 @@ class ArcLayoutTest {
         assertEquals(spots.map { ArcSpot(outer - it.x, it.y - top) }, f.spots)
         assertEquals(ArcSpot(outer - 1000, 1200 - top), f.from)
         assertEquals(outer - 36, f.reach)
-        // 停左边镜像:按离左边摆
+        // Docked on the left mirrors it: placed by distance from the left edge
         val left = ArcLayout.spots(5, DockSide.Left, 80, 1200, this.top, bottom, density)
         val g = ArcFrame.of(left, DockSide.Left, 80, 1200, screenWidth = 1080, inner = 1044, half = half, pad = pad, keep = ballAt(80, 1200))!!
         assertEquals(f.spots, g.spots)
@@ -108,8 +109,8 @@ class ArcLayoutTest {
     }
 
     @Test fun frameCoversTheCapsule() {
-        // 胶囊让开后它那块必须在扇形窗口里:再点胶囊那儿由扇形接住收起,不漏给下面的 App。
-        // 5 个、6 个按钮的扇形最外那个都比胶囊靠里,只按按钮算时胶囊外侧那一半落在窗口外
+        // Once the capsule has moved aside, its area must be inside the arc window: tapping the capsule spot again is caught by the arc, which closes, and does not leak to the app below.
+        // With 5 or 6 buttons the outermost one is further in than the capsule, so counting only the buttons leaves the outer half of the capsule outside the window
         for (n in listOf(5, 6)) for (cy in listOf(130, 1200, 2270)) {
             val cx = 1000
             val keep = ballAt(cx, cy)
@@ -119,16 +120,16 @@ class ArcLayoutTest {
             val windowTop = f.placement.y
             assertTrue("n=$n cy=$cy", windowRight >= keep.right && windowLeft <= keep.left)
             assertTrue("n=$n cy=$cy", windowTop <= keep.top && windowTop + f.cover.y >= keep.bottom)
-            // 胶囊中心(展开动效的起点)在窗口里,离四边至少一个 [ball]
+            // The capsule center (start of the expand animation) is inside the window, at least one [ball] from each edge
             assertTrue("n=$n cy=$cy", f.from.x >= ball && f.from.y >= ball && f.cover.x - f.from.x >= ball && f.cover.y - f.from.y >= ball)
-            // 停左边镜像
+            // Docked on the left mirrors it
             val lx = 80
             val lk = ballAt(lx, cy)
             val g = ArcFrame.of(ArcLayout.spots(n, DockSide.Left, lx, cy, top, bottom, density), DockSide.Left, lx, cy, 1080, inner = 1044, half = half, pad = 24, keep = lk)!!
             assertTrue("left n=$n cy=$cy", g.placement.x <= lk.left && g.placement.x + g.cover.x >= lk.right)
             assertTrue("left n=$n cy=$cy", g.placement.y <= lk.top && g.placement.y + g.cover.y >= lk.bottom)
         }
-        // 展开成胶囊(比一颗宽)时整条都盖住
+        // When expanded into the capsule (wider than one ball), the whole strip is covered
         val pill = IntRect(1084 - 600, 1200 - 84, 1084, 1200 + 84)
         val p = ArcFrame.of(right(5), DockSide.Right, 1000, 1200, 1080, inner = 36, half = half, pad = 24, keep = pill)!!
         assertTrue(1080 - p.placement.x - p.cover.x <= pill.left)

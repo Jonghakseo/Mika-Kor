@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import androidx.compose.foundation.layout.Column
@@ -18,7 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 换页时界面状态:返回到还在栈里的页原样恢复,出栈后重新进来是新的一页。 */
+/** UI state on page changes: going back to a page still in the stack restores it as it was; entering again after it was popped gives a fresh page. */
 @RunWith(AndroidJUnit4::class)
 class NavSlideStateTest {
     @get:Rule val compose = createComposeRule()
@@ -41,18 +42,18 @@ class NavSlideStateTest {
         repeat(2) { compose.onNodeWithText("tap-list").performClick() }
         compose.onNodeWithText("list:2").assertIsDisplayed()
 
-        // 进下一层再返回:上一层原样
+        // Go one level down and back: the level above is as it was
         compose.runOnIdle { stack = listOf("root", "list", "detail") }
         compose.onNodeWithText("tap-detail").performClick()
         compose.onNodeWithText("detail:1").assertIsDisplayed()
         compose.runOnIdle { stack = listOf("root", "list") }
         compose.onNodeWithText("list:2").assertIsDisplayed()
 
-        // 出栈的那一层再进来:从头开始
+        // Entering a popped level again: it starts from scratch
         compose.runOnIdle { stack = listOf("root", "list", "detail") }
         compose.onNodeWithText("detail:0").assertIsDisplayed()
 
-        // 返回到根,再从入口进 list:也从头开始
+        // Back to the root, then into list from the entry point: it also starts from scratch
         compose.runOnIdle { stack = listOf("root") }
         compose.onNodeWithText("root:0").assertIsDisplayed()
         compose.runOnIdle { stack = listOf("root", "list") }
@@ -61,7 +62,7 @@ class NavSlideStateTest {
 
     @Test
     fun sameTopWithDifferentStackKeepsThePage() {
-        // 下面的页被抽掉、最上面不变:不重演换页、不出现两份同名页
+        // A page below is removed while the top stays the same: no replayed page transition and no two pages with the same name
         var stack by mutableStateOf(listOf("root", "call", "settings"))
         compose.setContent {
             MikaTheme {

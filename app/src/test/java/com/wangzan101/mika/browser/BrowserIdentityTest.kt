@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser
 
 import org.junit.Assert.assertFalse
@@ -12,7 +13,7 @@ class BrowserIdentityTest {
     @Test
     fun userBrowsingDefaultsToMobile() {
         assertTrue(BrowserIdentity.mobile(loginForMika = false, agentMobile = false, userDesktop = false))
-        // Agent 那边用哪一版不影响平常浏览
+        // Which version the agent side uses does not affect normal browsing
         assertTrue(BrowserIdentity.mobile(loginForMika = false, agentMobile = true, userDesktop = false))
     }
 
@@ -42,7 +43,7 @@ class BrowserIdentityTest {
         assertTrue(m.isDesktop("m.example.com"))
         assertFalse(m.isDesktop("example.org"))
         assertTrue(UserSiteModes(tmp.root).isDesktop("shop.example.com"))
-        // 在子域名上换回手机版:连上级的记录一起去掉
+        // Switching back to mobile on a subdomain: the parent domain's record is removed too
         m.set("m.example.com", false)
         assertFalse(m.isDesktop("example.com"))
         assertFalse(UserSiteModes(tmp.root).isDesktop("m.example.com"))

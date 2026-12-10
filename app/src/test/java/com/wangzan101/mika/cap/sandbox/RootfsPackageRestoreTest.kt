@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
@@ -12,7 +13,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 
-/** 就绪的运行环境补装升级时没装完的包:网络不通留着清单,下载失败(网络问题)留着重试,其它原因装不上的包放弃。 */
+/** A ready runtime environment installs the packages an upgrade did not finish: with no network the list is kept, a download failure (network problem) is kept for a retry, and packages that cannot be installed for other reasons are given up. */
 class RootfsPackageRestoreTest {
     @get:Rule val tmp = TemporaryFolder()
     @get:Rule val texts = ChineseTexts()
@@ -37,7 +38,7 @@ class RootfsPackageRestoreTest {
         var online = false
         val installer = RootfsInstaller(dirs, state, bundle, runApk = { args ->
             asked += args
-            // 补装期间不显示就绪:要用沙箱的等它,不会在「就绪」下卡在锁上
+            // Not shown as ready during the catch-up install: whatever needs the sandbox waits for it, instead of getting stuck on the lock while "ready"
             assertTrue(state.status.value is SandboxStatus.Installing)
             if (online) 0 to "" else 1 to "network error"
         })
@@ -108,7 +109,7 @@ class RootfsPackageRestoreTest {
         val installer = RootfsInstaller(dirs, state, bundle, runApk = { args ->
             when {
                 args.first() == "update" -> 0 to ""
-                // apk add 全有或全无:清单里有一个装不上,整批都失败
+                // apk add is all or nothing: if one package in the list cannot be installed, the whole batch fails
                 "gone-in-new-alpine" in args -> 1 to "ERROR: unable to select packages:\n  gone-in-new-alpine (no such package)"
                 else -> { installed += args.drop(2); 0 to "" }
             }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.web
 
 import com.wangzan101.mika.core.screen.uistate.PageDialog
@@ -18,7 +19,7 @@ class PageDialogsTest {
         val r = Reply()
         val confirm = PageDialog(PageDialog.CONFIRM, "确定删除吗?")
         d.open(confirm, r)
-        // 没人回话就一直挂着,不自动确定
+        // With no one answering it stays open; it is not confirmed automatically
         assertEquals(confirm, d.current)
         assertTrue(r.said.isEmpty())
         assertEquals(DialogAnswer.Answered(confirm, accepted = true, textIgnored = false), d.answer(true, null))

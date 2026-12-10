@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import android.content.Intent
@@ -21,15 +22,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机测试:Mika 屏上的页面经另一个进程里的服务打开另一个 App(和从后台打开一样),系统把它放到主屏;
- * 点的那一下的结果要报 opened、它要被挪回 Mika 的屏,主屏最上面回到原来那个。
- * 打开哪个 App 由仪器参数 spillTarget 指定(默认系统设置);它已经有任务时不跑(挪过来再随屏销毁会丢掉那个任务)。
- * 装了两份的 App 会先问打开哪一个:那个问题不挪、留在主屏,报 picker、onUserScreen,任务等用户选;
- * 仪器参数 pickOption 给了时测试当用户在主屏上选(或 back 关掉),再看选出来的被挪回 Mika 的屏、报开的是哪一份。
+ * On-device test: a page on Mika's screen opens another app through a service in another process (as when opening from the background), and the system puts it on the main screen;
+ * the result of that tap must report opened, the app must be moved back to Mika's screen, and the top of the main screen returns to what it was.
+ * Which app to open is set by the instrumentation argument spillTarget (default: system Settings); the test doesn't run if that app already has a task (moving it over and then destroying it with the display would lose that task).
+ * An app installed twice first asks which copy to open: that question is not moved but stays on the main screen, reporting picker and onUserScreen, and the task waits for the user to choose;
+ * when the instrumentation argument pickOption is given, the test chooses on the main screen as the user would (or closes it with back), then checks that the chosen one is moved back to Mika's screen and the report says which copy was opened.
  */
 @RunWith(AndroidJUnit4::class)
 class MainScreenSpillDeviceTest {
-    // 和任务里一样,屏的尺寸、密度同主屏:挪过来的页面不必因尺寸变了重建(系统的选择框重建时会自己关掉)
+    // As in a task, the display has the same size and density as the main screen: a page moved over doesn't need to be rebuilt because of a size change (the system chooser closes itself when rebuilt)
     private val agent = run {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val m = android.util.DisplayMetrics().also {
@@ -46,15 +47,15 @@ class MainScreenSpillDeviceTest {
 
     @After
     fun tearDown() {
-        // 没挪回来时,把留在主屏上的那个挪到 Mika 的屏,随屏一起销毁
+        // If it wasn't moved back, move what is left on the main screen to Mika's screen, to be destroyed together with the display
         val main = shell.topTaskId(Display.DEFAULT_DISPLAY)
-        // 中途失败、问题还留在主屏上:按返回关掉它
+        // Failed midway and the question is still on the main screen: press Back to close it
         screen.userPick.value?.let { p -> if (main >= 0 && shell.packageOfTask(main) == p.packageName) sh("input keyevent 4") }
         if (main >= 0 && shell.packageOfTask(main) == target) shell.moveTask(main, agent.display.displayId)
         agent.release()
     }
 
-    /** 仪器参数 allowExisting=true 时也跑(那个任务会被挪过来、随屏关掉,和从最近任务里划掉一样)。 */
+    /** Also runs when the instrumentation argument allowExisting=true (that task gets moved over and closed with the screen, the same as swiping it away from recents). */
     private fun noTaskYet() {
         if (InstrumentationRegistry.getArguments().getString("allowExisting") == "true") return
         assumeFalse("$target already has a task",
@@ -69,7 +70,7 @@ class MainScreenSpillDeviceTest {
         return s!!
     }
 
-    /** 对照:不经 Mika 的动作、直接往 Mika 的屏上注入一下点按,开出来的落在主屏(这就是要修的现象)。 */
+    /** Control: inject a tap straight onto Mika's screen, not through a Mika action; what it opens lands on the main screen (this is the behaviour to fix). */
     @Test
     fun withoutTheWatchTheLaunchLandsOnTheMainScreen() = runBlocking<Unit> {
         noTaskYet()
@@ -104,13 +105,13 @@ class MainScreenSpillDeviceTest {
             assertEquals("main screen top did not come back", mainBefore, pollUntil(3_000) { shell.topTaskId(Display.DEFAULT_DISPLAY).takeIf { it == mainBefore } })
             return@runBlocking
         }
-        // 系统在用户屏上问打开哪一个:不挪、不重开,留在主屏等用户选
+        // The system asks on the user's screen which one to open: do not move it, do not reopen it, leave it on the main screen for the user to choose
         assertTrue("question was moved: $opened", !opened.pulledBack && opened.onUserScreen)
         val chooserTask = shell.topTaskId(Display.DEFAULT_DISPLAY)
         assertEquals("question is not on the main screen", opened.packageName, shell.packageOfTask(chooserTask))
         assertNotNull("run is not waiting for the user", screen.userPick.value)
         assertEquals("Mika's screen changed", SpillTestActivity::class.java.name, shell.topActivity(vd))
-        // 仪器参数 pickOption=<第几个,从 0 起> 或 back:这时测试当用户,在主屏上点那个选项(或按返回关掉问题)
+        // Instrumentation argument pickOption=<which one, from 0> or back: the test then acts as the user and taps that option on the main screen (or presses Back to close the question)
         val pick = InstrumentationRegistry.getArguments().getString("pickOption") ?: return@runBlocking
         if (pick == "back") sh("input keyevent 4")
         else {
@@ -124,7 +125,7 @@ class MainScreenSpillDeviceTest {
             assertTrue("option is under Mika's own window", DeviceSupport.tapAsUser(Display.DEFAULT_DISPLAY, option!!.centerX, option.centerY))
         }
         val settled = screen.awaitUserPick()
-        // 选出来的要用户亲手处理:这时测试当用户点了继续
+        // The chosen one needs the user to handle it in person: the test then acts as the user and taps Continue
         if (settled is AndroidScreen.PickResult.NeedsUser) screen.afterUserStep(settled)
         val after = screen.snapshot()
         val top = shell.topTaskId(vd)
@@ -138,7 +139,7 @@ class MainScreenSpillDeviceTest {
         assertEquals("main screen top did not come back", mainBefore, pollUntil(3_000) { shell.topTaskId(Display.DEFAULT_DISPLAY).takeIf { it == mainBefore } })
     }
 
-    /** 真实任务栈里先回桌面、再打开 App：即使没有语义点击，这条用户导航也不能判成 Agent 外溢。 */
+    /** In a real task stack, going to the home screen first and then opening an app: even without a semantic tap, this user navigation must not be judged as an agent spill. */
     @Test
     fun returningHomeBeforeOpeningAnAppIsUserNavigation() = runBlocking<Unit> {
         noTaskYet()

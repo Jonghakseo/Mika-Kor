@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat
 
 import android.app.NotificationManager
@@ -14,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 真机走 App 的生产接线与真实文件:删历史不删计划,保留下来的提醒只写一段新历史。 */
+/** On a real device, through the app's production wiring and real files: deleting history does not delete plans, and a kept reminder writes only a new history segment. */
 @RunWith(AndroidJUnit4::class)
 class ConversationScheduleDeletionDeviceTest {
     @Test

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.memory.ui
 
 import com.wangzan101.mika.i18n.ChineseTexts
@@ -27,7 +28,7 @@ class MemoryViewModelTest {
     @get:Rule val texts = ChineseTexts()
 
     @get:Rule val tmp = TemporaryFolder()
-    // 来历一行按本机时区显示日期:取本机时区那天的中午,在哪个时区跑都是 10 月 23 日
+    // The origin line shows the date in the phone's time zone: take noon of that day in the local time zone, so it is October 23 whatever time zone runs it
     private val said = MemorySource("user_said", "以后点外卖都不要香菜", "c1", LocalDateTime.of(2025, 10, 23, 12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
     private val store = memoryStore().apply {
         add(MemoryKind.fact, "用户住在张江", listOf("家"), MemorySource("manual", atMs = 1)).getOrThrow()
@@ -44,12 +45,12 @@ class MemoryViewModelTest {
         return MemoryViewModel(store, MemorySettings(settingsFile), null, backgroundScope, broken, wipe = { wiped++ }).also { runCurrent() }
     }
 
-    // Mika 自己归纳出来的那条:来历写明是它归纳的,引的是用户提要求的那句,不写成「你说的」
+    // An entry Mika concluded by itself: the origin says it concluded it, quotes the message where the user made the request, and does not say "you said"
     @Test fun inferredMemoryShowsItWasMikasConclusion() = runTest {
         store.add(MemoryKind.fact, "用户常在张江路一带活动", emptyList(), said.copy(type = com.wangzan101.mika.core.learn.memory.MemoryContext.INFERRED, quote = "你自己总结几条写进记忆")).getOrThrow()
         val vm = vm()
         assertEquals("Mika 在 10 月 23 日按你的要求归纳:『你自己总结几条写进记忆』", vm.ui.value.rows.first { it.content == "用户常在张江路一带活动" }.source)
-        // 开关默认关,打开后存得住
+        // The switch is off by default and stays on once turned on
         assertFalse(vm.ui.value.switches.inferMemories)
         vm.setSwitches { it.copy(inferMemories = true) }
         runCurrent()
@@ -84,7 +85,7 @@ class MemoryViewModelTest {
         vm.search("咖啡"); runCurrent()
         assertEquals(listOf("用户喝咖啡不加糖"), vm.ui.value.rows.map { it.content })
         vm.search(""); runCurrent()
-        // 空查询按更新时间倒序
+        // An empty query sorts by update time, newest first
         assertEquals(3, vm.ui.value.rows.size)
     }
 
@@ -102,7 +103,7 @@ class MemoryViewModelTest {
         assertTrue(vm.ui.value.rows.none { it.id == id })
     }
 
-    // 新增/改的输入框:存不进去就把原因拿回去显示在框里,页面上不另弹提示,框里打的字由调用方原样留着
+    // Input field for adding/editing: if it cannot be saved, the reason is returned and shown in the field, the page pops no separate message, and the caller keeps the typed text as is
     @Test fun saveReturnsReasonInsteadOfPoppingMessage() = runTest {
         val vm = vm()
         assertEquals("一条记忆要写 1 到 200 个字", vm.save(null, MemoryKind.fact, "字".repeat(201), emptyList()))
@@ -110,12 +111,12 @@ class MemoryViewModelTest {
         assertEquals("这类信息我不会记", vm.save(null, MemoryKind.fact, "我的支付密码是123456", emptyList()))
         assertEquals(null, vm.ui.value.message)
         assertEquals(3, vm.ui.value.rows.size)
-        // 改一条:同样把原因返回去,原内容不动
+        // Editing an entry: the reason is likewise returned, and the original content is untouched
         val id = vm.ui.value.rows.first { it.kind == MemoryKind.fact }.id
         assertEquals("这类信息我不会记", vm.save(id, MemoryKind.fact, "我的支付密码是123456", emptyList()))
         assertEquals("用户住在张江", store.items.value.first { it.id == id }.content)
         assertEquals(null, vm.ui.value.message)
-        // 存得进去返回 null,内容落库
+        // Returns null when it can be saved, and the content is stored
         assertEquals(null, vm.save(null, MemoryKind.fact, "用户的妈妈叫老妈", listOf("妈妈")))
         assertEquals(null, vm.save(id, MemoryKind.fact, "用户住在张江高科", listOf("家")))
         runCurrent()
@@ -167,7 +168,7 @@ class MemoryViewModelTest {
         skills.putPending("d1", com.wangzan101.mika.core.learn.skills.PersonalSkill("meeting-notes", skillMd("meeting-notes", "## 步骤\n1. 点搜索"), com.wangzan101.mika.core.learn.skills.SkillStatus.pending, "r1", null, 0, emptyList()))
         val vm = skillsVm(skills)
         assertEquals(listOf("d1"), vm.ui.value.skills.drafts.map { it.id })
-        // 改过的全文同样过校验:缺小节、带敏感信息、提到没有的工具都不收
+        // The edited full text goes through validation too: missing sections, sensitive information, or tools that do not exist are all rejected
         vm.approveSkill("d1", skillMd("meeting-notes", "## 步骤\n1. 点搜索框")); runCurrent()
         assertTrue(vm.ui.value.message!!.contains("五个小节"))
         vm.dismissMessage()
@@ -215,7 +216,7 @@ class MemoryViewModelTest {
             com.wangzan101.mika.core.learn.skills.SkillStatus.active, null, null, 7, listOf("verified"), source = com.wangzan101.mika.core.learn.skills.PersonalSkill.SOURCE_USER)
         val skills = com.wangzan101.mika.task.MapSkills(s)
         val vm = skillsVm(skills)
-        // 不过校验:原因交给编辑框,原技能不动
+        // Fails validation: the reason goes to the editor, and the original skill is untouched
         assertTrue(vm.editSkill("meeting-notes", skillMd("meeting-notes", "## 步骤\n1. 点搜索框"))!!.contains("五个小节"))
         assertEquals(s, skills.get("meeting-notes"))
         assertEquals(null, vm.editSkill("meeting-notes", fullMd("renamed", "1. 用 `phone_tap` 点搜索框\n2. 先确认日期"))); runCurrent()
@@ -225,7 +226,7 @@ class MemoryViewModelTest {
         assertEquals(listOf(s.status, s.source, s.outcomes, s.createdAt), listOf(got.status, got.source, got.outcomes, got.createdAt))
     }
 
-    // ---- 导入别人分享的技能(#165) ----
+    // ---- Importing skills shared by others (#165) ----
 
     @Test fun importedSkillWaitsInPendingThenTrial() = runTest {
         val skills = com.wangzan101.mika.task.MapSkills()
@@ -246,7 +247,7 @@ class MemoryViewModelTest {
         val vm = skillsVm(com.wangzan101.mika.task.MapSkills(), builtin = setOf("meeting-notes"))
         assertEquals("和内置技能重名了，改个名字再试。", vm.importSkill(fullMd("meeting-notes", "1. 点搜索框")))
         assertTrue(vm.importSkill(skillMd("other", "## 步骤\n1. 点搜索框"))!!.contains("五个小节"))
-        // 原因由导入框自己显示,页面上不另弹提示
+        // The import dialog shows the reason itself; the page pops no separate message
         assertEquals(null, vm.ui.value.message)
         assertTrue(vm.ui.value.skills.drafts.isEmpty())
     }
@@ -261,7 +262,7 @@ class MemoryViewModelTest {
         vm.approveSkill("d1"); runCurrent()
         assertEquals("里面提到了 Mika 没有的工具", vm.ui.value.message)
         assertTrue(skills.get("meeting-notes") == null)
-        // 自学的草稿起草时已经按那次运行的工具查过,没改过就照旧收下
+        // A self-learned draft was already checked against that run's tools when drafted; unedited, it is accepted as before
         vm.approveSkill("d2"); runCurrent()
         assertTrue(skills.get("learned") != null)
     }

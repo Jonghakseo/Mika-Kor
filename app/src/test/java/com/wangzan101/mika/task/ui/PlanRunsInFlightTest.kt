@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task.ui
 
 import com.wangzan101.mika.core.trigger.ExecutionWindow
@@ -11,8 +12,8 @@ import org.junit.Test
 import java.time.Instant
 
 /**
- * 计划页开着时，有计划的最近一次还在跑（列表写「执行中」）就要隔一会儿重读，跑完（比如小应用关着时立刻失败）才会换成结果；
- * 都跑完了就不用重读。
+ * While the plans screen is open, if any plan's latest run is still going (the list says "Running"), re-read every so often; only when it finishes (for example failing at once while the mini app is closed) does it change to the result;
+ * once all have finished there is no need to re-read.
  */
 class PlanRunsInFlightTest {
     private fun w(id: String, due: Long, state: TriggerWindowState) = TriggerWindow(triggerId = id, dueAtMs = due, claimedAtMs = due, state = state)
@@ -64,14 +65,14 @@ class PlanRunsInFlightTest {
         assertFalse(planRunsInFlight(snap(w("p1", 2, TriggerWindowState.Skipped), w("p2", 3, TriggerWindowState.Delivered))))
     }
 
-    // 任务服务在结果存下后先停了,这一次先记成「结果待确认」(Unknown),判完结局才改成送达或失败:
-    // 列表写着「结果待确认」时也要接着重读,不然要退出再进才看得到结果(真机验收 E5)
+    // The task service stopped right after the result was saved, so this run is first recorded as "Result needs checking" (Unknown) and changes to delivered or failed only once the outcome is judged:
+    // keep re-reading while the list says "Result needs checking" too, otherwise the result only shows after leaving and coming back (device acceptance E5)
     @Test fun resultStillBeingConfirmedNeedsARefresh() {
         assertTrue(planRunsInFlight(snap(w("p1", 1, TriggerWindowState.Delivered), w("p1", 2, TriggerWindowState.Unknown))))
     }
 
-    // 「结果待确认」有的永远定不下来（派发前进程重启、派发出错）：页面开着也不能一直每 2 秒重读。
-    // 从头一次看到它待确认算起过了上限就当它定下了；之后又冒出来的新一次照样重读
+    // Some "Result needs checking" runs never settle (process restarted before dispatch, dispatch error): even with the page open it must not re-read every 2 seconds forever.
+    // Once the limit has passed since it was first seen pending, treat it as settled; a new run that shows up later is re-read as usual
     @Test fun aResultThatNeverGetsConfirmedStopsTheRefreshAfterAWhile() {
         val runs = PlanRunsInFlight(pendingMaxMs = 60_000L)
         val stale = snap(w("p1", 1, TriggerWindowState.Unknown))
@@ -79,9 +80,9 @@ class PlanRunsInFlightTest {
         assertTrue(runs.check(stale, 60_999L))
         assertFalse(runs.check(stale, 61_000L))
         assertFalse(runs.check(stale, 600_000L))
-        // 另一个计划刚跑完待确认：重新算
+        // Another plan just finished and is pending confirmation: start counting again
         assertTrue(runs.check(snap(w("p1", 1, TriggerWindowState.Unknown), w("p2", 5, TriggerWindowState.Unknown)), 600_000L))
-        // 还在跑的不受这个上限管
+        // Runs still going are not subject to this limit
         assertTrue(runs.check(snap(w("p1", 1, TriggerWindowState.Unknown), w("p3", 9, TriggerWindowState.Dispatched)), 10_000_000L))
     }
 }

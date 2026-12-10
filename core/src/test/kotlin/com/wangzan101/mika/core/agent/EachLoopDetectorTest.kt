@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.tool.Verb
@@ -18,7 +19,7 @@ class EachLoopDetectorTest {
 
     @Test fun tapWaitBackThreeTimesFiresOnceAtTheNinth() {
         val d = EachLoopDetector()
-        // 开详情→等加载→返回 的逐条干活:wait 不断 streak(对齐 do_each.md 的含等待示例)
+        // Per-item work of open details -> wait for load -> back: wait doesn't break the streak (matches the example with waiting in do_each.md)
         val rounds = List(4) { listOf(Verb.Tap, Verb.Wait, Verb.Back) }.flatten()
         val fired = d.feedAll(rounds)
         assertEquals(listOf(8), fired.indices.filter { fired[it] })
@@ -37,7 +38,7 @@ class EachLoopDetectorTest {
 
     @Test fun twoScreenCompareNeverFires() {
         val d = EachLoopDetector()
-        // motif 里必须恰一个 Back 且至少一个 Tap:[Observe, Back] 不含 Tap,不触发
+        // A motif must have exactly one Back and at least one Tap: [Observe, Back] has no Tap and doesn't trigger
         assertFalse(d.feedAll(List(4) { listOf(Verb.Observe, Verb.Back) }.flatten()).any { it })
     }
 
@@ -45,7 +46,7 @@ class EachLoopDetectorTest {
         val d = EachLoopDetector()
         assertFalse(d.feedAll(List(2) { listOf(Verb.Tap, Verb.Back) }.flatten()).any { it })
         assertFalse(d.feed(Verb.Tap, false))
-        // 失败后重新攒满 3 次才触发(证明失败前的半截没算进去)
+        // After a failure it triggers only after 3 full repetitions again (proving the partial one before the failure wasn't counted)
         val fired = d.feedAll(List(3) { listOf(Verb.Tap, Verb.Back) }.flatten())
         assertEquals(listOf(5), fired.indices.filter { fired[it] })
     }

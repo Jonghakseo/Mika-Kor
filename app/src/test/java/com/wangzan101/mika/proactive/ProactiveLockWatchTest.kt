@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.proactive
 
 import com.wangzan101.mika.proactive.ProactiveLockWatch.Reading
@@ -32,7 +33,7 @@ class ProactiveLockWatchTest {
         }
     }
 
-    // 熄屏时没有轮询,过多久都不读
+    // No polling while the screen is off; nothing is read however long it waits
     @Test fun noPollWhileScreenOff() = runTest {
         val w = watch()
         w.start()
@@ -42,14 +43,14 @@ class ProactiveLockWatchTest {
         advanceTimeBy(3_600_000); runCurrent()
         assertEquals(before, reads)
         assertNull(w.pollJob)
-        // 熄屏时锁屏界面不在(刚熄、还没上锁)也一样
+        // The same when the screen is off and the lock screen isn't up (just turned off, not locked yet)
         keyguardLocked = false
         w.refresh()
         assertTrue(w.locked.value)
         assertNull(w.pollJob)
     }
 
-    // 亮着但锁屏界面还在:轮询,直到读到解锁就停;之后不再读
+    // Screen on but the lock screen still up: poll until unlock is read, then stop; no more reads after that
     @Test fun pollStopsOnUnlock() = runTest {
         val w = watch()
         w.start()
@@ -58,7 +59,7 @@ class ProactiveLockWatchTest {
         assertNotNull(w.pollJob)
         ticks(3)
         assertTrue(w.locked.value)
-        keyguardLocked = false // 锁屏界面退下,没有广播
+        keyguardLocked = false // The lock screen goes away, no broadcast
         ticks(1)
         assertFalse(w.locked.value)
         assertNull(w.pollJob)
@@ -67,19 +68,19 @@ class ProactiveLockWatchTest {
         assertEquals(after, reads)
     }
 
-    // 轮询中熄屏:下一次读到熄屏就停
+    // Screen turns off while polling: stops at the next read that sees it off
     @Test fun pollStopsWhenScreenGoesOff() = runTest {
         val w = watch()
         interactive = true
         w.start()
         assertNotNull(w.pollJob)
-        interactive = false // 广播还没到,轮询自己读到
+        interactive = false // The broadcast hasn't arrived yet; the poll reads it itself
         ticks(1)
         assertNull(w.pollJob)
         val after = reads
         ticks(20)
         assertEquals(after, reads)
-        // 广播先到也一样立刻停
+        // Stops right away in the same way when the broadcast arrives first
         interactive = true
         w.refresh()
         assertNotNull(w.pollJob)
@@ -91,7 +92,7 @@ class ProactiveLockWatchTest {
         assertEquals(now, reads)
     }
 
-    // 停止看守就停轮询;停着时广播来了也不开
+    // Stopping the watch stops polling; a broadcast arriving while stopped doesn't start it
     @Test fun stopCancelsAndKeepsPollOff() = runTest {
         val w = watch()
         interactive = true
@@ -106,7 +107,7 @@ class ProactiveLockWatchTest {
         assertEquals(after, reads)
     }
 
-    // 解锁 → 再锁 → 亮屏:轮询重新开起来
+    // Unlock -> lock again -> screen on: polling starts again
     @Test fun pollRestartsOnTheNextLockedScreenOn() = runTest {
         val w = watch()
         interactive = true

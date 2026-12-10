@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.settings.KeyCipher
@@ -21,7 +22,7 @@ import java.util.concurrent.TimeUnit
 class CallRecordingsTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    /** 每块异或一下、前面加个标记:验证确实按块加密、解密能还原。 */
+    /** XOR each chunk and prepend a marker: verifies that it really encrypts per chunk and decryption restores it. */
     private val cipher = object : KeyCipher {
         override fun encrypt(plain: ByteArray) = byteArrayOf(7) + plain.map { (it.toInt() xor 0x5A).toByte() }
         override fun decrypt(data: ByteArray) = data.drop(1).map { (it.toInt() xor 0x5A).toByte() }.toByteArray()
@@ -34,7 +35,7 @@ class CallRecordingsTest {
         val dir = tmp.newFolder("rec")
         val recordings = CallRecordings(dir, cipher)
         val caller = File(dir, "c.raw").also { pcm(it, ShortArray(4) { (100 * (it + 1)).toShort() }) }
-        // 24 kHz 的 6 个样本 = 16 kHz 的 4 帧
+        // 6 samples at 24 kHz = 4 frames at 16 kHz
         val ai = File(dir, "a.raw").also { pcm(it, shortArrayOf(0, 300, 600, 900, 1200, 1500)) }
 
         recordings.begin("call-1").use { it.save(caller, 16_000, ai, 24_000) }
@@ -44,12 +45,12 @@ class CallRecordingsTest {
         val wav = recordings.decryptTo("call-1", File(dir, "out.wav"))!!.readBytes()
         assertArrayEquals("RIFF".toByteArray(), wav.copyOfRange(0, 4))
         val b = ByteBuffer.wrap(wav).order(ByteOrder.LITTLE_ENDIAN)
-        assertEquals(2, b.getShort(22).toInt())          // 双声道
+        assertEquals(2, b.getShort(22).toInt())          // Two channels
         assertEquals(16_000, b.getInt(24))
-        assertEquals(4 * 4, b.getInt(40))                 // 4 帧
+        assertEquals(4 * 4, b.getInt(40))                 // 4 frames
         val frames = (0 until 4).map { b.getShort(44 + it * 4).toInt() to b.getShort(46 + it * 4).toInt() }
         assertEquals(listOf(100, 200, 300, 400), frames.map { it.first })
-        // 右声道按 1.5 倍步长线性插值:0, 450, 900, 1350
+        // The right channel is linearly interpolated with a step of 1.5: 0, 450, 900, 1350
         assertEquals(listOf(0, 450, 900, 1350), frames.map { it.second })
     }
 
@@ -120,7 +121,7 @@ class CallRecordingsTest {
         }
     }
 
-    /** 进程在通话或合成录音途中被杀留下的临时文件:启动清理只删 .tmp,不动已经存好的录音。 */
+    /** Temporary files left when the process is killed during a call or while assembling a recording: the startup cleanup deletes only .tmp and leaves saved recordings alone. */
     @Test fun cleanupTempRemovesOnlyTemporaryFiles() {
         val dir = tmp.newFolder("rec-tmp")
         File(dir, "a.caller.tmp").writeBytes(ByteArray(4))

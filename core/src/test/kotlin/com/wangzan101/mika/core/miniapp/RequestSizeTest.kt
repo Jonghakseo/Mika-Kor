@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import com.wangzan101.mika.core.agent.AgentLoop
@@ -27,8 +28,8 @@ import java.io.File
 import java.time.ZoneOffset
 
 /**
- * 设计稿 §17：没有小应用、以及有 30 个小应用时，同一个与小应用无关的任务的请求大小差别不超过入口说明加 600 token。
- * 走真的请求拼装（AgentLoop 开局交给模型的系统提示、消息、工具定义），只是模型换成记下请求的假模型。
+ * Design doc §17: with no mini apps and with 30 mini apps, the request size for the same task unrelated to mini apps differs by no more than the entry note plus 600 tokens.
+ * Goes through the real request assembly (the system prompt, messages and tool definitions AgentLoop gives the model at the start); only the model is swapped for a fake that records requests.
  */
 class RequestSizeTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -46,7 +47,7 @@ class RequestSizeTest {
         override suspend fun script(appId: String, file: File, input: String) = error("not used")
     }
 
-    /** 记下开局那一次请求的假模型。 */
+    /** Fake model that records the request at the start. */
     private class Recorder : ChatModel {
         override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 128_000, reasoning = false)
         var tokens = 0
@@ -59,7 +60,7 @@ class RequestSizeTest {
 
     private val task = "定个 9 点的闹钟"
 
-    /** 用户在场的任务开局一次请求的大小；[withMiniApps] 时装上小应用工具、给开局索引（和 App 里 MiniApps.index 同一个 ContextBuilder.miniAppIndex）。 */
+    /** Size of the one request at the start of a task with the user present; with [withMiniApps], the mini app tools are installed and the start-of-run index is given (the same ContextBuilder.miniAppIndex as MiniApps.index in the App). */
     private fun requestTokens(withMiniApps: Boolean): Int = runBlocking {
         val spec = RunSpec(RunId("r1"), task, "conv-1", provenance = RunProvenance(RunOrigin.Ui))
         val d = if (withMiniApps) toolDispatcher(LocScreen(), runSpec = spec, miniapps = port) else toolDispatcher(LocScreen(), runSpec = spec)
@@ -75,7 +76,7 @@ class RequestSizeTest {
         MiniAppSamples.PARCEL_JSON to MiniAppSamples.PARCEL_HTML,
     )
 
-    /** 三个样板轮流装 [n] 个，名字各不相同。 */
+    /** Installs [n] apps, rotating through the three samples, each with a distinct name. */
     private fun install(n: Int) = repeat(n) { i ->
         val (json, html) = samples[i % samples.size]
         val m = parseManifest(json).getOrThrow().let { it.copy(name = "${it.name} ${i + 1}") }
@@ -88,9 +89,9 @@ class RequestSizeTest {
         install(30)
         assertEquals(30, store.list().size)
         val thirty = requestTokens(withMiniApps = true)
-        // 入口：开着小应用、一个都没有时比不开多出来的。量下来约 210 =
-        // 名字 miniapp_open 3 + 短说明 prompts/entries/miniapp_open.md 60 + 参数（id、file 和共用的 reason）107 + 能力分组那一行 40；
-        // 参数和分组行是每个入口工具都付的结构开销，「几十 token」说的是短说明
+        // Entry tool: how much more there is with mini apps on but none installed than with them off. Measured at about 210 =
+        // name miniapp_open 3 + short note prompts/entries/miniapp_open.md 60 + parameters (id, file and the shared reason) 107 + the capability group line 40;
+        // the parameters and the group line are structural overhead every entry tool pays; "a few dozen tokens" refers to the short note
         val entry = none - off
         println("request tokens: off=$off, 0 apps=$none (entry $entry), 30 apps=$thirty (index ${thirty - none})")
         assertTrue("entry $entry", entry in 1..ENTRY_CEILING)
@@ -98,14 +99,14 @@ class RequestSizeTest {
         assertTrue("30 apps vs off: ${thirty - off}", thirty - off <= ENTRY_CEILING + MiniAppIndex.BUDGET_TOKENS)
     }
 
-    /** 入口工具的短说明就是设计稿 §10.1 的「入口说明（几十 token）」，和手机、网页、沙箱入口同一个量级。 */
+    /** The entry tool's short note is the "entry note (a few dozen tokens)" of design doc §10.1, the same order of magnitude as the phone, web and sandbox entry tools. */
     @Test fun entryNoteStaysInTheTensOfTokens() {
         val note = TokenEstimate.of(Prompts.entry("miniapp_open"))
         assertTrue("entry note $note", note in 1..ENTRY_NOTE_CEILING)
     }
 
     private companion object {
-        /** 入口工具整体（名字、短说明、参数、分组行）的上限：量得约 210，留一点余量；短说明退回全文（多约 180）就会超。 */
+        /** Ceiling for the entry tool as a whole (name, short note, parameters, group line): measured at about 210, plus a little headroom; falling back to the full text for the short note (about 180 more) would exceed it. */
         const val ENTRY_CEILING = 250
         const val ENTRY_NOTE_CEILING = 100
     }

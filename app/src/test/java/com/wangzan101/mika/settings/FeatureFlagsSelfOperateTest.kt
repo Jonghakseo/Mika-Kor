@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 「允许 Mika 操作自己的界面」默认关,只能用户改;它不在模型能改的设置白名单里。 */
+/** "Let Mika operate its own screens" is off by default and only the user can change it; it is not on the allowlist of settings the model can change. */
 class FeatureFlagsSelfOperateTest {
     @Test fun defaultsOffAndToggles() {
         val flags = FeatureFlags(FeatureFlagsCapsuleTest.MemoryPrefs())

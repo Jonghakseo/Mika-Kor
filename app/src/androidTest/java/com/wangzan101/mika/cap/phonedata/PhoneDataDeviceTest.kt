@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phonedata
 
 import android.util.Log
@@ -16,8 +17,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 手机数据直读直写、录系统声音、接手用户屏上的 App:在真机上过一遍(需要内置助手)。
- * 读的每一类要么读到,要么如实报缺什么;写只做剪贴板这种能还原的。
+ * Direct reads and writes of phone data, recording system audio, picking up an app on the user's screen: run through once on a real device (needs the built-in helper).
+ * Each kind of read either reads something or reports truthfully what is missing; writes only do restorable ones such as the clipboard.
  */
 @RunWith(AndroidJUnit4::class)
 class PhoneDataDeviceTest {
@@ -43,7 +44,7 @@ class PhoneDataDeviceTest {
             if (!r.ok()) failed += "$kind:${r["error"]}"
         }
         Log.i(TAG, "read failures=$failed")
-        // 这几类在授完权后必须读得到
+        // These kinds must be readable once permissions are granted
         for (k in listOf("device_status", "apps", "system_setting", "clipboard")) assertTrue("$k failed: $failed", failed.none { it.startsWith("$k:") })
     }
 
@@ -83,7 +84,7 @@ class PhoneDataDeviceTest {
             assertTrue(back.toString(), back is ActionResult.Ok)
         } finally {
             agent.release()
-            // 设置留在用户屏上时,后面的测试在虚拟屏开设置会被当成「用户正在用」拒掉
+            // If Settings stays on the user's screen, later tests that open Settings on a virtual display get refused as "the user is using it"
             DeviceSupport.resetScreens()
         }
     }

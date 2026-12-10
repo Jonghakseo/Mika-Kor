@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y;
 
 import android.app.Activity;
@@ -8,8 +9,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * 对话框样式的页面:从后台服务打开时落在用户主屏,用来重现登录验证、账号确认一类需要用户点确认的弹窗。
- * 测试 APK 的页面运行在测试包自己的进程里、不带 Kotlin 标准库,所以用 Java 写。
+ * A dialog-style page: opened from a background service, it lands on the user's main screen; used to reproduce popups such as sign-in verification or account confirmation that need the user to tap confirm.
+ * Pages of the test APK run in the test package's own process without the Kotlin standard library, so it is written in Java.
  */
 public class DialogSpillTestActivity extends Activity {
     @Override

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import androidx.compose.ui.test.assertHasClickAction
@@ -20,7 +21,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 操作面板:项多时出搜索框、筛选时常驻项留着;行尾按钮只做自己的事,不选行不关面板。 */
+/** Action sheet: with many items a search box appears, and pinned items stay while filtering; the button at the row end does only its own job, without selecting the row or closing the sheet. */
 @RunWith(AndroidJUnit4::class)
 class ActionSheetSearchTest {
     @get:Rule val compose = createComposeRule()

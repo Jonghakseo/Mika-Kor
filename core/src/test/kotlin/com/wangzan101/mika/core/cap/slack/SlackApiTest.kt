@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.slack
 
 import kotlinx.coroutines.test.runTest
@@ -30,7 +31,7 @@ class SlackApiTest {
         assertTrue(SlackApi.appManifestJson().contains("\"message.im\""))
     }
 
-    /** 清单只要私信真正用到的权限:收私信、回消息、收发图片;私信入口(Messages 标签)要开着。 */
+    /** The manifest only asks for the permissions DMs actually use: receiving DMs, replying, sending and receiving images; the DM entry point (Messages tab) must be enabled. */
     @Test fun manifestRequestsOnlyDmScopes() {
         val manifest = SlackApi.appManifestJson()
         val scopes = Regex("\"([a-z]+:[a-z.]+)\"").findAll(manifest).map { it.groupValues[1] }.toSet()
@@ -39,7 +40,7 @@ class SlackApiTest {
         assertTrue(manifest.contains("\"messages_tab_read_only_enabled\": false"))
     }
 
-    /** 任何一种「token 不能再用」的错误都归为鉴权失败,运行时据此改成「需要重新绑定」;别的错误照常重试。 */
+    /** Any kind of "token can no longer be used" error counts as an auth failure, which the runtime turns into "Rebind needed"; other errors are retried as usual. */
     @Test fun revokedOrInvalidTokensRaiseAuthException() = runTest {
         val server = MockWebServer()
         server.start()
@@ -65,7 +66,7 @@ class SlackApiTest {
         }
     }
 
-    /** Slack 下发 disconnect(刷新连接)时会话正常结束,不抛错,调用方据此重连。 */
+    /** When Slack sends disconnect (connection refresh), the session ends normally without throwing, and the caller reconnects on that basis. */
     @Test fun disconnectEndsSessionNormally() = runTest {
         val server = MockWebServer()
         server.start()
@@ -146,7 +147,7 @@ class SlackApiTest {
         }
     }
 
-    /** 长回复切成几条时每一条都挂在同一个消息列里,返回的仍是第一条的 ts。 */
+    /** When a long reply is split into several messages, each one goes into the same thread, and the returned ts is still the first one's. */
     @Test fun longReplyKeepsEveryPartInTheThread() = runTest {
         val server = MockWebServer()
         server.start()

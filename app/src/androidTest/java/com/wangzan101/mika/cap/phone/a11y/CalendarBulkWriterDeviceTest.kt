@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.a11y
 
 import android.Manifest
@@ -19,7 +20,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-/** 真日历提供方契约：只清理本次测试唯一标记的事件，不读取或改动其它日程。 */
+/** Real calendar provider contract: only cleans up events carrying this test run's unique marker; does not read or change any other events. */
 @RunWith(AndroidJUnit4::class)
 class CalendarBulkWriterDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.sandbox
 
 import org.junit.Assert.assertEquals
@@ -12,12 +13,12 @@ import java.nio.file.Files
 import com.wangzan101.mika.core.workspace.SandboxPaths
 
 /**
- * 每个 [SandboxPort] 实现都要满足的路径规则:越界、符号链接逃逸、技能目录只读、完整输出落盘不出工作区。
- * 子类给出沙箱和一个在沙箱根目录之外的宿主目录(符号链接的目标)。
+ * Path rules every [SandboxPort] implementation must meet: out-of-bounds paths, symlink escape, read-only skills directory, full output persisted to disk without leaving the workspace.
+ * Subclasses provide the sandbox and a host directory outside the sandbox root (the symlink target).
  */
 abstract class SandboxPathContract {
     protected abstract fun sandbox(): SandboxPort
-    /** 宿主上不属于任何工作区、也不属于技能目录的目录;测试只在里面建子目录。 */
+    /** A host directory that belongs to no workspace and not to the skills directory; tests only create subdirectories in it. */
     protected abstract fun outsideDir(): File
     protected open val workspace = "contract-ws"
 
@@ -65,7 +66,7 @@ abstract class SandboxPathContract {
         val path = sb.saveOutput(workspace, "完整输出")
         assertTrue(path, path.startsWith("/workspace/.mika/out-"))
         assertEquals("完整输出", sb.hostPath(workspace, path, forWrite = false)!!.readText())
-        // .mika 被换成指到外面的链接:不写,抛异常
+        // .mika replaced by a link pointing outside: do not write, throw
         val out = freshOutside()
         val mika = File(wsRoot(), ".mika")
         mika.deleteRecursively()

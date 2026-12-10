@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.web
 
 import com.wangzan101.mika.core.screen.uistate.UiElement
@@ -16,7 +17,7 @@ import com.wangzan101.mika.core.screen.uistate.WebInfo
 
 class ElementFusionTest {
     private val info = WebInfo("https://example.com/", "示例", "t1", 200)
-    // 视图 800x1600,页面 400x800 CSS 像素:倍数 2
+    // View 800x1600, page 400x800 CSS pixels: scale factor 2
     private val w = 800
     private val h = 1600
     private val scale = 2.0
@@ -67,13 +68,13 @@ class ElementFusionTest {
         assertTrue(close.focused)
         assertEquals("回到 首页", home.name)
         assertFalse("AX 说禁用", submit.clickable)
-        // 位置仍是页面脚本的
+        // The position is still the page script's
         assertEquals(p[0].centerX, close.centerX); assertEquals(p[0].bounds, close.bounds)
         assertEquals(Origin.BOTH, r.origins["@e1"])
         assertEquals(mapOf("@e1" to 11, "@e2" to 12, "@e3" to 13), r.backendIds)
     }
 
-    /** 名字按单元截到 80:切点落在 emoji 中间时退一格,不以半个高代理结尾;不在中间的照旧。 */
+    /** A name is cut to 80 by unit: when the cut falls inside an emoji, step back one, so it doesn't end with half a high surrogate; a cut not inside one is kept as before. */
     @Test fun aNameIsNotCutInsideAnEmoji() {
         val p = page(el("button", "", 10, 10, c = 1))
         fun fused(name: String) = ElementFusion.fuse(input(p, listOf(11), listOf(root(), ax("1", 11, "button", name)))).elements[0].name
@@ -177,7 +178,7 @@ class ElementFusionTest {
         )
         assertEquals(listOf("内嵌页面:x.test", "半截"), r.elements.map { it.name })
         val half = r.elements[1]
-        // 可见部分 CSS (150..200, 180..200) → 视图 (300..400, 360..400)
+        // Visible part CSS (150..200, 180..200) → view (300..400, 360..400)
         near(350, half.centerX); near(380, half.centerY)
     }
 
@@ -224,7 +225,7 @@ class ElementFusionTest {
     }
 
     @Test fun axOnlyDuplicateOfAnUnmatchedPageElementIsDropped() {
-        // 页面脚本的元素没换到节点号,无障碍树里同一个按钮就别再列一遍
+        // The page-script element didn't get a node ID: don't list the same button from the accessibility tree a second time
         val p = page(el("button", "登录", 10, 10, 100, 40, c = 1))
         val a = listOf(root(), ax("b", 9, "button", "登录"))
         val r = ElementFusion.fuse(input(p, listOf(null), a, boxes = mapOf(9 to Box(10.0, 10.0, 110.0, 50.0)), onTop = mapOf(9 to true)))
@@ -283,7 +284,7 @@ class ElementFusionTest {
     }
 
     @Test fun emptyPageStillGetsCrossOriginNothing() {
-        // 页面脚本一个元素都没列:没有占位就没有跨源框架可补,读得到的文档里没命中检测也不补
+        // The page script listed no elements at all: with no placeholder there is no cross-origin frame to fill in, and detection misses in the readable document aren't filled in either
         val a = listOf(root(), ax("b", 1, "button", "x"))
         val r = ElementFusion.fuse(input(emptyList(), emptyList(), a, boxes = mapOf(1 to Box(0.0, 0.0, 10.0, 10.0))))
         assertTrue(r.elements.isEmpty())

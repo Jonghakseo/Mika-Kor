@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.proactive
 
 import java.io.File
@@ -6,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.w3c.dom.Element
 
-/** 通知监听的清单写法:默认停用(没开功能时系统「通知使用权」里没有 Mika),只滤常驻通知。 */
+/** How the manifest declares the notification listener: disabled by default (Mika is not in the system's "Notification access" until the feature is turned on), filtering out only ongoing notifications. */
 class ProactiveManifestTest {
     private val ns = "http://schemas.android.com/apk/res/android"
 

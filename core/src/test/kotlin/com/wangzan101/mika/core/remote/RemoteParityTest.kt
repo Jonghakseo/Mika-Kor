@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.remote
 
 import com.wangzan101.mika.core.calls.PhoneCallPort
@@ -26,7 +27,7 @@ import org.junit.rules.TemporaryFolder
 import java.net.InetAddress
 import java.util.Base64
 
-/** MCP 与 HTTP(CLI)两个入口能力对等:同一份服务方法和手机工具,同样的字段名。 */
+/** The MCP and HTTP (CLI) entry points have equal capabilities: the same service methods and phone tools, the same field names. */
 class RemoteParityTest {
     @get:Rule val temp = TemporaryFolder()
     private var paused = false
@@ -107,10 +108,10 @@ class RemoteParityTest {
         assertEquals(mcp("mika_call_state"), http("GET", "/calls").second)
         assertEquals(200, http("POST", "/calls/dial", """{"number":"10086"}""").first)
         assertEquals(listOf("wake", "dial:10086"), writes)
-        // 参数校验是同一份:未知字段两边都拒
+        // Parameter validation is shared: both reject unknown fields
         assertEquals(400, http("POST", "/device/wake", """{"pin":"1234"}""").first)
         assertTrue(mcp("mika_wake_device", """{"pin":"1234"}""").containsKey("error"))
-        // 暂停时同一句拒绝
+        // The same refusal when paused
         paused = true
         val (status, refused) = http("POST", "/calls/dial", """{"number":"10086"}""")
         assertEquals(503, status)

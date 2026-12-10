@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.media
 
 import android.content.ContextWrapper
@@ -127,7 +128,7 @@ class AndroidTranscribePortTest {
             catalog.upsertService(VoiceService("provider:p1", "Provider", VoiceAccount.ExistingProvider("p1")))
             catalog.upsertModel(VoiceModel("provider:p1", "batch", "Batch", stt = SttBinding(SttProtocol.AudioTranscriptions)))
             val ref = VoiceModelRef("provider:p1", "batch", VoiceCapability.STT)
-            // 一个最小的密钥池:每次现取第一把,被拒后从池里去掉,和 KeyPoolManager 同一套语义
+            // A minimal key pool: takes the first key fresh each time and removes it from the pool once rejected, the same semantics as KeyPoolManager
             val keys = mutableListOf("k1", "k2")
             val source = object : VoiceProviderAccountSource {
                 override fun provider(id: String): Provider = saved
@@ -147,7 +148,7 @@ class AndroidTranscribePortTest {
 
             assertEquals("hello", port.transcribe("/workspace/audio.wav", "en").text)
 
-            // 两次各发池里不同的一把(从不是逗号连起来的整串);第一把 401 后被换掉
+            // Each of the two sends a different key from the pool (never the whole comma-joined string); the first one is replaced after a 401
             assertEquals(
                 listOf("Bearer k1", "Bearer k2"),
                 (1..2).map { server.takeRequest().getHeader("Authorization") },

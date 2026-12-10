@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import androidx.activity.ComponentActivity
@@ -34,8 +35,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 说话面板([CapsuleVoicePanel]):扇形「说话」没有手指按着,面板上有一个点得到的「取消」,点了这一段丢掉、不发;
- * 长按说话时「取消」「改一改」只是拖过去的落点,点不了。用假的语音来源,不用麦克风、不去授权。
+ * Voice panel ([CapsuleVoicePanel]): with the arc's "Talk" no finger is pressing, so the panel has a tappable "Cancel"; tapping it discards this recording and sends nothing;
+ * with hold to talk, "Cancel" and "Edit" are only drop targets to drag onto and cannot be tapped. Uses a fake voice source, no microphone and no permission request.
  */
 @RunWith(AndroidJUnit4::class)
 class CapsuleVoicePanelTest {
@@ -67,7 +68,7 @@ class CapsuleVoicePanelTest {
         scope.cancel()
     }
 
-    /** 开始一段说话([byTouch] 为 false 是扇形「说话」),画出面板;[onCancel] 是面板上点「取消」时调的。 */
+    /** Start a recording ([byTouch] false means the arc's "Talk") and draw the panel; [onCancel] is called when "Cancel" on the panel is tapped. */
     private fun show(byTouch: Boolean, onCancel: (() -> Unit)?) {
         compose.runOnUiThread {
             talk = CapsuleTalk(compose.activity, { voice }, scope, onResult = { d, s -> results += d to s }, micGranted = { true })
@@ -88,7 +89,7 @@ class CapsuleVoicePanelTest {
             talk.finish(CapsuleVoice.Drop.Cancel)
         }
         compose.onNodeWithTag("capsule-voice-cancel", useUnmergedTree = true).assertIsDisplayed()
-        // 没有手指可拖,「改一改」不出现
+        // No finger to drag, so "Edit" does not appear
         compose.onNodeWithText("改一改").assertDoesNotExist()
         compose.onNodeWithText("取消").assertHasClickAction().performClick()
         compose.waitForIdle()

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.phone.shell
 
 import org.junit.Assert.assertEquals
@@ -6,8 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 注入方式:按键等系统定下投给谁,没投出去就报失败(调用方才会退回);触摸照旧不等。
- * 一对按下/抬起:按下没成才退回,按下成了只补抬起。
+ * Injection mode: for keys etc. the system decides who receives the event, and a failure to deliver is reported as a failure (only then does the caller fall back); touches still do not wait.
+ * A down/up pair: fall back only if the down failed; if the down succeeded, only send the up as well.
  */
 class InjectModeTest {
     // InputManager.INJECT_INPUT_EVENT_MODE_*

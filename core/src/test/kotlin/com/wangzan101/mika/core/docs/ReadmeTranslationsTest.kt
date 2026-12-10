@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.docs
 
 import org.junit.Assert.assertEquals
@@ -8,11 +9,11 @@ import java.io.File
 import java.security.MessageDigest
 
 /**
- * docs/readme/ 下的几份译文跟得上仓库首页的英文 README.md:
- *  - 每份译文开头有 `<!-- translated-from: README.md @ <指纹> -->`,指纹是翻译时 README.md 的 [fingerprint];
- *    README.md 改了而译文没跟着改,这里失败并列出哪几份过期了;
- *  - 译文和 README.md 的 `## ` 小节一样多,用到的本地图片一样(各自按所在目录解析成仓库里的路径再比);网上的徽章图各语言自己写,不比。
- * 生成段落只在 README.md 和简体中文 [ReadmeSections.README_ZH] 里,由 [ReadmeSectionsTest] 守着;其他译文不能有。
+ * The translations under docs/readme/ keep up with the English README.md on the repository home page:
+ *  - each translation starts with `<!-- translated-from: README.md @ <fingerprint> -->`, where the fingerprint is the [fingerprint] of README.md at translation time;
+ *    if README.md changed and a translation did not follow, this fails and lists which ones are out of date;
+ *  - a translation has as many `## ` sections as README.md and uses the same local images (each resolved to a repository path from its own directory before comparing); online badge images are written by each language and not compared.
+ * Generated sections exist only in README.md and the Simplified Chinese [ReadmeSections.README_ZH], guarded by [ReadmeSectionsTest]; other translations must not have them.
  */
 class ReadmeTranslationsTest {
     private val root = File("..").canonicalFile
@@ -58,13 +59,13 @@ class ReadmeTranslationsTest {
     }
 
     companion object {
-        /** 译文都在 docs/ 下,core/build.gradle.kts 里测试的 docsDir 输入已经盖住;放到别处要另加输入。 */
+        /** The translations are all under docs/, which the test's docsDir input in core/build.gradle.kts already covers; putting them elsewhere needs another input. */
         val TRANSLATIONS = listOf(ReadmeSections.README_ZH) +
             listOf("zh-Hant", "ja", "ko", "es", "tr", "vi", "pt", "ru", "id", "ar", "fa").map { "docs/readme/README.$it.md" }
         private val MARKER = Regex("""<!-- translated-from: README\.md @ ([0-9a-f]+) -->""")
         private val GENERATED = Regex("""<!-- generated:([\w-]+):start -->.*?<!-- generated:\1:end -->""", RegexOption.DOT_MATCHES_ALL)
 
-        /** README.md 去掉生成段落(连同标记)、统一换行后的 SHA-256,取前 12 位十六进制。生成段落随代码变,不算译文要跟的改动。 */
+        /** SHA-256 of README.md with the generated sections (including their markers) removed and line endings normalized, first 12 hex digits. Generated sections change with the code and are not changes a translation has to follow. */
         fun fingerprint(readme: String): String {
             val text = GENERATED.replace(readme.replace("\r\n", "\n"), "")
             return MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }.take(12)
@@ -81,7 +82,7 @@ class ReadmeTranslationsTest {
 
         private val IMAGE = Regex("""<img\s[^>]*\bsrc="([^"]+)"|!\[[^\]]*]\(([^)\s]+)""")
 
-        /** [text] 里的本地图片,按所在文件 [path](相对仓库根目录)的目录解析成仓库里的路径,各语言的相对写法不同也能比。 */
+        /** Local images in [text], resolved to repository paths from the directory of the file [path] (relative to the repository root), so they compare even when each language writes the relative path differently. */
         private fun localImages(text: String, path: String): Set<String> {
             val dir = File(path).parentFile
             return IMAGE.findAll(prose(text).joinToString("\n")).map { it.groupValues[1].ifEmpty { it.groupValues[2] } }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.ui
 
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -23,7 +24,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
 
-/** 语音模型目录页:系统模型和能力徽章可见,添加/编辑/删除自己的模型可用。 */
+/** Voice model catalog page: system models and capability badges are visible; adding/editing/deleting your own models works. */
 @RunWith(AndroidJUnit4::class)
 class VoiceCatalogScreenTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -65,17 +66,17 @@ class VoiceCatalogScreenTest {
         show()
         compose.onNodeWithTag("voice-catalog-add").performClick()
 
-        // 两个必填项都空:各自在字段下方报一次,底部不再重复
+        // Both required fields empty: each reports once under its own field, and the bottom does not repeat it
         click("voice-catalog-save-unverified")
         compose.onNodeWithTag("voice-catalog-service-name-error").assertExists()
         compose.onNodeWithTag("voice-catalog-model-id-error").assertExists()
 
-        // 填上账号名称:这一项的红字随之消失,另一项仍然提示
+        // Fill in the account name: that field's red text goes away, the other field still shows its hint
         compose.onNodeWithTag("voice-catalog-service-name").performTextInput("本地服务")
         compose.onNodeWithTag("voice-catalog-service-name-error").assertDoesNotExist()
         compose.onNodeWithTag("voice-catalog-model-id-error").assertExists()
 
-        // 再填上模型 ID,全部通过
+        // Then fill in the model ID, and everything passes
         compose.onNodeWithTag("voice-catalog-model-id").performTextInput("test-model")
         click("voice-catalog-save-unverified")
         compose.onNodeWithTag("voice-catalog-model-id-error").assertDoesNotExist()
@@ -112,7 +113,7 @@ class VoiceCatalogScreenTest {
         click("voice-catalog-save-unverified")
         compose.onNodeWithText("测试模型X").assertExists()
 
-        // Delete:确认文案点名该模型并说明不可恢复
+        // Delete: the confirmation text names the model and says it cannot be restored
         click("voice-model-delete-$modelId")
         compose.onNodeWithText("将从本机移除「测试模型X」及其全部能力，且无法恢复。").assertExists()
         compose.onNodeWithTag("voice-catalog-delete-confirm").performClick()

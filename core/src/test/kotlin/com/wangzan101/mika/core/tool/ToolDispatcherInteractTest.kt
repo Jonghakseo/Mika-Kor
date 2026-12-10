@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.tool
 
 import com.wangzan101.mika.core.agent.AgentLoop
@@ -70,7 +71,7 @@ class ToolDispatcherInteractTest {
         assertEquals("true", t.interact("""{"action":"key","key":"Control+A"}""").s("ok"))
         assertEquals(listOf(
             "hover Ref(ref=@e1, snapshotId=$sid)",
-            // 0–999 按最近一屏(1080×2400)换成 view 像素
+            // 0–999 converted to view pixels using the most recent screen (1080×2400)
             "hover Xy(x=540, y=0)",
             "drag Ref(ref=@e1, snapshotId=$sid) Xy(x=1079, y=2399) 5",
             "drag Xy(x=0, y=0) Ref(ref=@e2, snapshotId=$sid) 10",
@@ -113,7 +114,7 @@ class ToolDispatcherInteractTest {
     @Test fun phoneSnapshotsAreRefusedOnTheWeb() = runTest {
         val web = FakeWebPort()
         val t = toolDispatcher(FakeScreen(), web = web)
-        // 手机的编号交给网页的工具:不交给端口,说明它是手机的
+        // A phone ref given to a web tool: not passed to the port, and the result says it belongs to the phone
         val phoneSid = t.execute(call("phone_observe")).content.s("snapshotId")
         t.execute(call("web_navigate", """{"url":"https://shop.example.com/cart"}"""))
         val r = t.interact("""{"action":"hover","ref":"@e1","snapshotId":"$phoneSid"}""")
@@ -145,7 +146,7 @@ class ToolDispatcherInteractTest {
         val (t, sid) = onWeb(web, stableRefs = true)
         assertEquals("true", t.interact("""{"action":"drag","ref":"@e1","snapshotId":"$sid","toRef":"@e2"}""").s("ok"))
         assertEquals("drag Ref(ref=@e1, snapshotId=wt1-1) Ref(ref=@e2, snapshotId=wt1-1) 10", web.calls.last())
-        // 退役的编号不交给端口,hover/drag 也保留 stabilizer 给出的原因
+        // Retired refs aren't passed to the port; hover/drag also keep the reason the stabilizer gave
         assertPointRefCause(t, "@e9", sid, "ref_retired")
         assertEquals("ref_expired", t.interact("""{"action":"select","ref":"@e9","snapshotId":"$sid","option":"x"}""").s("error"))
         assertTrue(web.calls.last().startsWith("drag"))
@@ -185,9 +186,9 @@ class ToolDispatcherInteractTest {
         assertTrue(log.toString(), log.any { "web_interact(select 「上海」 选择文件) 生效" in it })
     }
 
-    // ---------- 不可逆确认 ----------
+    // ---------- Irreversible confirmation ----------
 
-    /** 购物车页,屏上有应付金额:这里命中不可逆判定的动作都要花钱,询问时要先同意(只有花钱才问)。 */
+    /** Shopping cart page with an amount due on screen: any action here that hits the irreversibility judgment costs money, and asking requires approval first (it asks only when money is spent). */
     private fun shop(vararg e: UiElement) = FakeWebPort().apply { elements = e.toList() + total }
     private val total = UiElement("@e9", "text", "合计 ¥25", 300, 1700, listOf(0, 800, 600, 860), null, false, false, false)
     private val field = UiElement("@e1", "edit", "留言", 500, 500, listOf(0, 400, 999, 600), null, true, true, false, focused = true)
@@ -204,7 +205,7 @@ class ToolDispatcherInteractTest {
         return m.result(3)
     }
 
-    // 在留言框里回车是发送:发消息不花钱,屏上有金额也直接做
+    // Enter in a comment box is sending: sending a message costs nothing, so it's done directly even with an amount on screen
     @Test fun enterInAFieldSendsWithoutAsking() = runTest {
         for (key in listOf("Enter", "Control+Enter")) {
             val web = shop(field)
@@ -253,13 +254,13 @@ class ToolDispatcherInteractTest {
     }
 
     @Test fun commandKeysNeedConfirmation() = runTest {
-        // 焦点在「删除」上按删除键;页面本身(没有焦点元素)上按退格
+        // Delete key with focus on "删除" (Delete); Backspace on the page itself (no focused element)
         for ((elements, key) in listOf(listOf(focusedTrash) to "Delete", listOf(trash) to "Backspace", listOf(focusedTrash) to "d")) {
             val web = shop(*elements.toTypedArray())
             assertEquals(key, "confirmation_required", gated(web, """{"action":"key","key":"$key"}""").s("error"))
             assertTrue(web.calls.none { it.startsWith("combo") })
         }
-        // 输入框里是编辑;页面本身上没声明的字母放行
+        // In an input field it's editing; undeclared letters on the page itself are let through
         assertEquals("true", gated(shop(field, trash), """{"action":"key","key":"Delete"}""").s("ok"))
         assertEquals("true", gated(shop(trash), """{"action":"key","key":"d"}""").s("ok"))
     }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.plugin
 
 import com.wangzan101.mika.core.learn.skills.PLUGIN_KIND
@@ -12,7 +13,7 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** 仓库里的飞书示例要和当前阶段的校验规则一致:P1a 能装,工具版/连接器版留给后续阶段。 */
+/** The Feishu sample in the repository must match the current phase's validation rules: P1a installs; the tool and connector versions are left for later phases. */
 class PluginSampleTest {
     @get:Rule val tmp = TemporaryFolder()
 

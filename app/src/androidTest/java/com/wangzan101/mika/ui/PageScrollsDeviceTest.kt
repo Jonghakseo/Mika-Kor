@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import androidx.compose.material3.Text
@@ -31,8 +32,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 在一处切页显示的页面从子页回来停在原来的位置:和设置页一个结构,切页的一方持有 [PageScrolls],各页从里面取自己的。
- * 列表页的行都带说明:简约列表里说明收到卡片下面当脚注,晚一帧才出来,页面首帧偏矮,停在底部附近时带着的位置会被截短。
+ * A page that switches between subpages in one place comes back from a subpage at its original position: the same structure as the settings page, where the switching side holds [PageScrolls] and each page takes its own from it.
+ * The rows of the list page all have descriptions: in the compact list the descriptions go below the card as footnotes and show up one frame later, so the page is too short in its first frame, and when it was left near the bottom the carried-back position gets cut short.
  */
 @RunWith(AndroidJUnit4::class)
 class PageScrollsDeviceTest {
@@ -68,7 +69,7 @@ class PageScrollsDeviceTest {
         }
     }
 
-    /** 这一行的屏幕纵坐标。滚出屏幕的行被裁剪后坐标是 0,所以先确认它真在屏幕里,免得两边都是 0 空过。 */
+    /** The row's vertical screen coordinate. A row scrolled off screen is clipped and has coordinate 0, so first confirm it really is on screen, so that both sides being 0 doesn't pass vacuously. */
     private fun topOf(row: String): Float =
         compose.awaitOne(row).fetchSemanticsNode().boundsInRoot.top.also { assertTrue("$row 要在屏幕里", it > 0f) }
 
@@ -81,7 +82,7 @@ class PageScrollsDeviceTest {
         assertEquals(before, topOf(row), 1f)
     }
 
-    // 停在最底:返回的首帧卡片脚注还没出来,带着的位置被偏小的上限截短,要等上限长回来再放回去
+    // Stopped at the very bottom: in the first frame after returning, the card footnotes aren't there yet, so the carried position would be cut short by the too-small limit; wait for the limit to grow back, then restore it
     @Test fun aPageScrolledToTheBottomComesBackWhereItWas() {
         show { PageScrolls() }
         compose.onNodeWithTag("end").performScrollTo()
@@ -96,7 +97,7 @@ class PageScrollsDeviceTest {
         roundTrip("第 ${ROWS / 2} 行")
     }
 
-    // 换界面语言、进程被回收后页面重建:位置经 PageScrolls.Saver 存下来,重建后接上。停在底部,重建的首帧同样被截短
+    // The page is rebuilt after a UI language change or after the process is reclaimed: the position is saved via PageScrolls.Saver and picked up after the rebuild. Stopped at the bottom, the first frame of the rebuild is cut short the same way
     @Test fun positionsComeBackAfterThePageIsRebuilt() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent { Screens(rememberSaveable(saver = PageScrolls.Saver) { PageScrolls() }) }
@@ -112,7 +113,7 @@ class PageScrollsDeviceTest {
     }
 
     private companion object {
-        /** 够长,手机竖屏上要滚好几屏。 */
+        /** Long enough to take several screens of scrolling on a phone in portrait. */
         const val ROWS = 30
     }
 }

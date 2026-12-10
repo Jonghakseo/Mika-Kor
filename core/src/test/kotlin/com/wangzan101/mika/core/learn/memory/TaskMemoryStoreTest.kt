@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.memory
 
 import org.junit.Assert.assertEquals
@@ -58,9 +59,9 @@ class TaskMemoryStoreTest {
         val s = TaskMemoryStore(p, clock = { now }, ids = { "id${++seq}" })
         assertFalse(s.available)
         assertTrue(s.items.value.isEmpty())
-        assertFalse(s.add(task("new"))) // 前两次读都失败,拒绝写入
+        assertFalse(s.add(task("new"))) // The first two reads both failed, so the write is refused
         assertEquals(0, p.saves)
-        // 第三次读到了:原有的还在,新的加在后面
+        // The third read succeeds: the existing items are still there, and the new one is appended
         assertTrue(s.add(task("new")))
         assertTrue(s.available)
         assertEquals(listOf("old", "new"), p.stored.map { it.id })
@@ -72,7 +73,7 @@ class TaskMemoryStoreTest {
             override fun save(items: List<TaskMemory>) = Unit
         }
         val s = TaskMemoryStore(p, clock = { now }, ids = { "id${++seq}" })
-        s.clearAll() // 清除不依赖读到文件
+        s.clearAll() // Clearing doesn't depend on reading the file
         assertTrue(s.available)
         assertTrue(s.items.value.isEmpty())
     }

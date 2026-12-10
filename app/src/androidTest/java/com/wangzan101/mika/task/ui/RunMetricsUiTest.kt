@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task.ui
 
 import com.wangzan101.mika.ChineseUi
@@ -17,7 +18,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 「查看过程」顶上的小结一行和开发者选项里的运行统计页(不用真机任务)。 */
+/** The summary line at the top of "See how it went" and the run statistics page in Developer options (no on-device task). */
 @RunWith(AndroidJUnit4::class)
 class RunMetricsUiTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()

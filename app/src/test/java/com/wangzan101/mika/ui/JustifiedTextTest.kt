@@ -1,28 +1,29 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 中文两端对齐只在字与字之间摊间距,决定「哪里能摊」的是 [cjkGapRanges]。 */
+/** Chinese justification spreads spacing only between characters; [cjkGapRanges] decides "where it may spread". */
 class JustifiedTextTest {
     private fun ranges(text: String) = cjkGapRanges(text, 0, text.length)
 
     @Test
     fun gapsBetweenHanCharacters() {
-        // 四个字之间有 3 个相邻字对
+        // Four characters have 3 adjacent character pairs
         assertEquals(listOf(0..0, 1..1, 2..2), ranges("中文字数"))
     }
 
     @Test
     fun noGapsAroundPunctuation() {
-        // 「，」两侧不摊:中文标点自带全角空隙,再拉就散了
+        // No spreading on either side of "，": Chinese punctuation has a built-in full-width gap, and stretching it further makes the text fall apart
         assertEquals(listOf(0..0), ranges("中文，字"))
     }
 
     @Test
     fun noGapsAroundLatinAndDigits() {
         assertEquals(emptyList<IntRange>(), ranges("App123"))
-        // 汉字与英文相邻处也不摊,英文单词内部更不能被拉开
+        // No spreading where a Chinese character meets English either, let alone inside an English word
         assertEquals(emptyList<IntRange>(), ranges("读PDF"))
         assertEquals(listOf(1..1), ranges("a中文b"))
     }
@@ -34,7 +35,7 @@ class JustifiedTextTest {
 
     @Test
     fun surrogatePairsStayWhole() {
-        // 扩展 B 区的字是代理对,区间不能劈开
+        // Extension B characters are surrogate pairs; a range must not split them
         val text = "𠀀𠀁" // 𠀀𠀁
         assertEquals(listOf(0..1), ranges(text))
     }

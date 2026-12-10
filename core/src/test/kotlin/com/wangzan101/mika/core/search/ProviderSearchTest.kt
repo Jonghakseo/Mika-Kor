@@ -14,7 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** SearXNG、Jina、Exa 几家的请求形状、解析和出错时的说法。 */
+/** Request shapes, parsing and error wording for SearXNG, Jina and Exa. */
 class ProviderSearchTest {
     private fun ok(body: String) = MockResponse().setResponseCode(200).setHeader("Content-Type", "application/json").setBody(body)
 
@@ -87,7 +87,7 @@ class ProviderSearchTest {
 
     @Test fun jinaNoResults422IsAnEmptySuccess() = withServer(
         MockResponse().setResponseCode(422).setBody(
-            // 真机实测的零命中返回
+            // Zero-hit response measured on a real device
             """{"data":null,"code":422,"name":"AssertionFailureError","status":42206,"message":"No search results available for query zq site:example.invalid","readableMessage":"AssertionFailureError: No search results available for query zq site:example.invalid"}""",
         ),
     ) { server ->
@@ -132,7 +132,7 @@ class ProviderSearchTest {
         assertEquals(5L, (ExaSearch("k", client, server.url("/search")).search("q", 5) as WebSearchResult.Failure).retryAfterSeconds)
     }
 
-    // ---------- 共用 ----------
+    // ---------- Shared ----------
 
     @Test fun providersNeedTheRightFields() {
         assertEquals(WebSearchProvider.Google, WebSearchProvider.entries.first())

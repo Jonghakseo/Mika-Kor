@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.mcp
 
 import com.wangzan101.mika.core.miniapp.ActionResult
@@ -35,7 +36,7 @@ import java.io.File
 import java.time.ZoneOffset
 import kotlin.random.Random
 
-/** 电脑经 MCP 直接用小应用：真的存储和库，只假宿主。 */
+/** A computer uses mini apps directly over MCP: real storage and database, only the host is fake. */
 class McpMiniAppToolsTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -43,7 +44,7 @@ class McpMiniAppToolsTest {
     private val saver by lazy { MiniAppSaver(store, { _, _ -> emptyList() }, ZoneOffset.UTC) }
     private val port by lazy { LocalMiniAppPort(store, saver, NoHost, ZoneOffset.UTC) { _, _ -> } }
     private val tools by lazy { McpTaskTools(RemoteTaskService(FakeRemoteTasks()), miniapps = port) }
-    /** 带装包的：和 App 里的导入一样清绑定、经保存器的 install，来源记导入。 */
+    /** With package install: like import in the app, clears bindings, goes through the saver's install, and the origin is recorded as imported. */
     private val install: suspend (PackageContent) -> InstallResult = { c ->
         InstallResult(saver.install(MiniAppPackage.stripBindings(c.manifest), c.files, AppOrigin.Imported, c.meta.note))
     }
@@ -80,10 +81,10 @@ class McpMiniAppToolsTest {
         assertEquals("1", app["tables"]!!.jsonObject.s("entries"))
         assertTrue("used_at_ms" in app && "updated_at_ms" in app)
         assertEquals("false", app.s("imported"))
-        // 对话绑定、改进建议是本机的事，不给电脑
+        // Conversation bindings and improvement suggestions are local matters, not given to the computer
         assertFalse(r.toString().contains("conv-x"))
 
-        // 只读、不改手机：annotations 照 readOnly
+        // Read-only, doesn't change the phone: annotations follow readOnly
         val defs = tools.definitions().associateBy { it.jsonObject.s("name") }
         fun readOnly(n: String) = defs.getValue(n).jsonObject["annotations"]!!.jsonObject.s("readOnlyHint")
         assertEquals("true", readOnly(McpMiniAppTools.LIST))
@@ -102,7 +103,7 @@ class McpMiniAppToolsTest {
     @Test fun runWritesWithMcpSource() = runTest {
         val l = ledger()
         val r = tools.call(McpMiniAppTools.RUN, args("""{"id":"$l","action":"add","params":{"amount":30,"note":"午饭"}}"""))
-        // 和 miniapp_run 一样的样子
+        // Same shape as miniapp_run
         assertEquals("true", r.s("ok"))
         assertEquals("账本", r.s("app"))
         assertEquals("insert", r.s("op"))
@@ -111,7 +112,7 @@ class McpMiniAppToolsTest {
         val src = port.query(l, null, "SELECT _source FROM entries", none, forModel = true) as ActionResult.Rows
         assertEquals(JsonPrimitive("mcp"), src.rows.single().single())
 
-        // 参数不对：端口的拒绝原样给，不抛
+        // Wrong params: the port's refusal is given as is, no throw
         val bad = tools.call(McpMiniAppTools.RUN, args("""{"id":"$l","action":"add"}"""))
         assertEquals("false", bad.s("ok"))
         assertEquals("bad_params", bad.s("error"))
@@ -177,7 +178,7 @@ class McpMiniAppToolsTest {
 
     @Test fun pausedRefusesRunButStillListsAndQueries() = runTest {
         val l = ledger()
-        // 暂停 Mika：电脑是远程的 Agent，不是用户自己在手机上手动记，写入和其他会动手机的工具一样拒
+        // Mika paused: the computer is a remote agent, not the user recording by hand on the phone, so writes are refused like other tools that act on the phone
         val pausedTools = McpTaskTools(RemoteTaskService(FakeRemoteTasks(), paused = PauseFlag { true }), miniapps = port)
         try {
             pausedTools.call(McpMiniAppTools.RUN, args("""{"id":"$l","action":"add","params":{"amount":30}}"""))
@@ -195,12 +196,12 @@ class McpMiniAppToolsTest {
         val bare = McpTaskTools(RemoteTaskService(FakeRemoteTasks()), miniapps = null)
         for (n in listOf(McpMiniAppTools.LIST, McpMiniAppTools.QUERY, McpMiniAppTools.RUN, McpMiniAppTools.SAVE)) assertFalse(n, bare.has(n))
         assertEquals(McpTaskTools(FakeRemoteTasks()).tools.size, bare.tools.size)
-        // 列出、查询、跑动作、写法、打开、保存；没给装包的就没有导入
+        // List, query, run action, authoring guide, open, save; without a package installer there is no import
         assertEquals(bare.tools.size + 6, tools.tools.size)
         assertFalse(tools.has(McpMiniAppTools.IMPORT))
         assertTrue(importing.has(McpMiniAppTools.IMPORT))
     }
-    /** 服务端每次请求现问一次端口：总开关关着（给 null）时这些工具不出现，开了马上出现。 */
+    /** The server asks for the port fresh on each request: while the master switch is off (null given) these tools don't appear, and appear as soon as it's on. */
     @Test fun endpointsOfferTheToolsOnlyWhileThePortIsThere() {
         var on = false
         val endpoints = com.wangzan101.mika.core.remote.RemoteEndpoints(FakeRemoteTasks(), "test", miniapps = { port.takeIf { on } })
@@ -215,13 +216,13 @@ class McpMiniAppToolsTest {
         for (n in listOf(McpMiniAppTools.LIST, McpMiniAppTools.QUERY, McpMiniAppTools.RUN)) assertTrue(n, listed.contains(n))
     }
 
-    // ---- 电脑上的编程助手写小应用 ----
+    // ---- A coding assistant on the computer writes a mini app ----
 
     private suspend fun call(name: String, a: String, t: McpTaskTools = tools) = t.call(name, args(a))
 
     private suspend fun guide(): JsonObject = tools.call(McpMiniAppTools.AUTHORING, none)
 
-    /** 写法里的账本例子原样当保存参数，新建一个。 */
+    /** The ledger example in the authoring guide is used as is as save args, creating a new one. */
     private suspend fun savedLedger(): String {
         val example = guide()["examples"]!!.jsonArray.map { it.jsonObject }.single { it.s("name") == "ledger" }
         val r = tools.call(McpMiniAppTools.SAVE, example["save"]!!.jsonObject)
@@ -233,13 +234,13 @@ class McpMiniAppToolsTest {
         val r = guide()
         assertEquals("true", r.s("ok"))
         val text = r.s("guide")
-        // 技能正文，去掉了头部
+        // Skill body, with the header removed
         assertTrue(text.contains("app.json"))
         assertFalse(text.startsWith("---"))
         assertFalse(text.contains("aliases:"))
-        // 手机上的工具名换成哪个 MCP 工具，写在前面
+        // Which MCP tool each phone tool name maps to is written up front
         for (n in listOf(McpMiniAppTools.SAVE, McpMiniAppTools.OPEN, McpMiniAppTools.IMPORT)) assertTrue(n, r.s("mcp").contains(n))
-        // 技能列出的例子都在，每个都是完整的保存参数
+        // All examples listed by the skill are there, and each is a complete set of save args
         val listed = Regex("examples/([a-z0-9-]+)\\.json").findAll(text).map { it.groupValues[1] }.toSet()
         val examples = r["examples"]!!.jsonArray.map { it.jsonObject }
         assertEquals(listed, examples.map { it.s("name") }.toSet())
@@ -255,7 +256,7 @@ class McpMiniAppToolsTest {
     @Test fun everyExampleSavesAsAnOwnAppThatListsAndRuns() = runTest {
         guide()["examples"]!!.jsonArray.map { it.jsonObject }.forEach { e ->
             val r = tools.call(McpMiniAppTools.SAVE, e["save"]!!.jsonObject)
-            // 和 miniapp_save 一样的样子
+            // Same shape as miniapp_save
             assertEquals(e.s("name"), "true", r.s("ok"))
             assertEquals("true", r.s("created"))
             assertEquals("1", r.s("version"))
@@ -263,7 +264,7 @@ class McpMiniAppToolsTest {
         }
         val apps = tools.call(McpMiniAppTools.LIST, none)["apps"]!!.jsonArray.map { it.jsonObject }
         assertEquals(3, apps.size)
-        // 电脑上写的算用户自己的，不标导入；新建的不绑对话
+        // Written on the computer counts as the user's own, not marked as imported; newly created ones are not bound to a conversation
         apps.forEach { assertEquals("false", it.s("imported")); assertEquals(null, store.entry(it.s("id"))!!.conversationId) }
         val l = apps.single { it.s("name") == "账本" }.s("id")
         assertEquals("true", call(McpMiniAppTools.RUN, """{"id":"$l","action":"add","params":{"amount":30}}""").s("ok"))
@@ -296,26 +297,26 @@ class McpMiniAppToolsTest {
             assertEquals(toString(), "false", s("ok")); assertEquals(code, s("error")); assertEquals("true", s("recoverable"))
             assertTrue(s("message").isNotBlank())
         }
-        // 版本对不上
+        // Version doesn't match
         call(McpMiniAppTools.SAVE, """{"id":"$l","baseVersion":7,"note":"x"}""").failed("miniapp_conflict")
-        // 清单检查：逐条原话
+        // Manifest check: each message verbatim
         val bad = call(McpMiniAppTools.SAVE, """{"id":"$l","baseVersion":1,"note":"x",
             "manifestPatch":[{"op":"add","path":"/actions/bad","value":{"title":"坏","kind":"insert","table":"nope"}}]}""")
         bad.failed("miniapp_invalid")
         assertTrue(bad.s("message"), bad.s("message").contains("nope"))
-        // 查找替换对不上
+        // Find-and-replace doesn't match
         call(McpMiniAppTools.SAVE, """{"id":"$l","baseVersion":1,"note":"x",
             "files":[{"path":"ui/index.html","edits":[{"find":"不存在的字","replace":"y","expect":1}]}]}""").failed("miniapp_invalid")
-        // 会丢数据：先拒，电脑端问过用户带 confirmDestructive 再存
+        // Would lose data: refused first; the computer side asks the user, then saves with confirmDestructive
         val drop = """"id":"$l","baseVersion":1,"note":"去掉备注","manifestPatch":[{"op":"remove","path":"/tables/entries/columns/note"}]"""
         val refused = call(McpMiniAppTools.SAVE, "{$drop}")
         refused.failed("miniapp_needs_confirm")
         assertTrue(refused.s("message").contains("entries.note"))
         val ok = call(McpMiniAppTools.SAVE, """{$drop,"confirmDestructive":true}""")
         assertEquals(ok.toString(), "2", ok.s("version"))
-        // 新建缺清单
+        // Creating new without a manifest
         call(McpMiniAppTools.SAVE, """{"note":"x","files":[{"path":"ui/index.html","content":"<p></p>"}]}""").failed("miniapp_invalid")
-        // 参数本身的形状不对是工具错误
+        // A wrong shape of the args themselves is a tool error
         for (a in listOf("""{"id":"$l"}""", """{"note":"x","files":[{"nope":1}]}""", """{"note":"x","baseVersion":"1"}""", """{"note":"x","manifest":[]}""")) {
             try {
                 call(McpMiniAppTools.SAVE, a)
@@ -347,9 +348,9 @@ class McpMiniAppToolsTest {
         val app = importing.call(McpMiniAppTools.LIST, none)["apps"]!!.jsonArray.single().jsonObject
         assertEquals(r.s("id"), app.s("id"))
         assertEquals("true", app.s("imported"))
-        // 同一个包再导入一次是另一个新小应用
+        // Importing the same package again gives another new mini app
         assertTrue(call(McpMiniAppTools.IMPORT, """{"package":"${packed()}"}""", importing).s("id") != r.s("id"))
-        // 导入后照样能当新版本改
+        // After import it can still be edited as a new version
         val edit = call(McpMiniAppTools.SAVE, """{"id":"${r.s("id")}","baseVersion":1,"note":"改名",
             "manifestPatch":[{"op":"replace","path":"/name","value":"我的账本"}]}""", importing)
         assertEquals(edit.toString(), "2", edit.s("version"))
@@ -378,7 +379,7 @@ class McpMiniAppToolsTest {
                 assertEquals(PauseFlag.REMOTE_MESSAGE, e.message)
             }
         }
-        // 读写法、打开照常
+        // Reading the authoring guide and opening work as usual
         assertEquals("true", paused.call(McpMiniAppTools.AUTHORING, none).s("ok"))
     }
 }

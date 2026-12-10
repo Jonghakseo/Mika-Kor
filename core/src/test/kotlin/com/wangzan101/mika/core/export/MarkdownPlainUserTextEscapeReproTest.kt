@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.export
 
 import com.wangzan101.mika.core.export.markdown.MarkdownExportBackend
@@ -9,9 +10,9 @@ import java.io.File
 import java.io.InputStream
 
 /**
- * 用户正文的字面文字整段经 [MarkdownExportBackend] 写进导出的 .md 时,
- * 行首的 -、+、N.、N) 与成对 ~~、整行 === 曾被原样放行,
- * 被渲染器解释成无序/有序列表、删除线和 setext 标题,导出文件与对话原文不符。
+ * When the user's literal body text was written as a whole into the exported .md through [MarkdownExportBackend],
+ * leading -, +, N., N) as well as paired ~~ and whole-line === used to pass through unchanged,
+ * and the renderer read them as unordered/ordered lists, strikethrough and setext headings, so the exported file did not match the conversation.
  */
 class MarkdownPlainUserTextEscapeReproTest {
     @Test fun userLiteralListMarkersStrikethroughAndSetextSurviveEscaped() = kotlinx.coroutines.runBlocking {

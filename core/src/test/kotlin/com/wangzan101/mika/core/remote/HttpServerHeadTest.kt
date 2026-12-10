@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.remote
 
 import okhttp3.OkHttpClient
@@ -76,7 +77,7 @@ class HttpServerHeadTest {
         socket.connect(InetSocketAddress(loopback, port), 2_000)
         socket.soTimeout = 2_000
         socket.getOutputStream().write(request.toByteArray(Charsets.ISO_8859_1))
-        // 读取至连接关闭，同时验证 HEAD 没有正文和后续 GET 的完整响应。
+        // Reads until the connection closes, checking both that HEAD has no body and that the following GET gets a complete response.
         socket.getInputStream().bufferedReader(Charsets.UTF_8).readText()
     }
 }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import android.app.UiAutomation
@@ -45,7 +46,7 @@ import com.wangzan101.mika.chat.ui.draft
 import com.wangzan101.mika.settings.ui.models.edit
 import com.wangzan101.mika.settings.ui.models.use
 
-/** 真实对话页与任务服务;脚本模型延迟取消收尾,让消息稳定停在尚未交给模型的阶段。 */
+/** Real chat screen and task service; the scripted model delays the cancel wrap-up so the message reliably stays at the stage where it has not been handed to the model yet. */
 @RunWith(AndroidJUnit4::class)
 class SteerEditingDeviceTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -157,7 +158,7 @@ class SteerEditingDeviceTest {
         shot("processed-menu")
     }
 
-    // 电脑追加的插话只归当前任务:手机上长按只有复制、引用、选择文字,撤回也被拒,照常交给模型
+    // A steer added from the computer belongs only to the current task: long-pressing it on the phone offers only Copy, Quote and Select text, withdrawing is refused too, and it is handed to the model as usual
     @Test fun remoteSteersOfferNoWithdrawOrEdit() {
         val started = app.remoteTasks.start("请核对今天的资料", conversation)
         val task = (started as com.wangzan101.mika.core.remote.StartOutcome.Started).task

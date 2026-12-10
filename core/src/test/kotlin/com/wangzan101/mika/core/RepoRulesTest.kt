@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core
 
 import org.junit.Assert.assertTrue
@@ -6,9 +7,9 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * 仓库规则里能机械检查的部分（原先写在 CLAUDE.md、CONTRIBUTING 里的文字）。失败信息说明规则本身和怎么改。
- * 存量例外冻结在各条的 baseline 里：只拦新增，不要求一次改完旧的。
- * 工作目录是 core/，仓库根是上一级。
+ * The parts of the repository rules that can be checked mechanically (text that used to live in CLAUDE.md and CONTRIBUTING). Failure messages state the rule itself and how to fix it.
+ * Existing exceptions are frozen in each rule's baseline: only new violations are blocked; old ones need not all be fixed at once.
+ * The working directory is core/; the repository root is one level up.
  */
 class RepoRulesTest {
     private val root = File("..").canonicalFile
@@ -19,7 +20,7 @@ class RepoRulesTest {
     private fun kt(dir: File) = dir.walkTopDown().filter { it.isFile && it.extension == "kt" }
     private fun resource(name: String) = File(root, "core/src/test/resources/repo-rules/$name").readLines().filter { it.isNotBlank() }.toSet()
 
-    /** 整行注释不算代码。 */
+    /** Whole-line comments do not count as code. */
     private fun codeLines(f: File) = f.readLines().withIndex().filterNot { (_, l) ->
         val t = l.trim(); t.startsWith("//") || t.startsWith("*") || t.startsWith("/*")
     }
@@ -28,9 +29,9 @@ class RepoRulesTest {
         assertTrue("找不到源码目录（工作目录应为 core/）", app.isDirectory && core.isDirectory)
     }
 
-    // ── 目录 ──
+    // ── Directories ──
 
-    /** 仓库根：交付给用户的配套程序放 companions/，开发脚本放 tools/，设计稿放 docs/design/。新的顶层目录或文件要先想清楚归哪。 */
+    /** Repository root: companion programs shipped to users go in companions/, dev scripts in tools/, design drafts in docs/design/. Think first about where a new top-level directory or file belongs. */
     @Test fun repoRootHoldsOnlyKnownEntries() {
         val allowed = setOf(
             ".gitattributes", ".github", ".gitignore", "LICENSE", "NOTICE", "README.en.md", "README.md",
@@ -50,7 +51,7 @@ class RepoRulesTest {
         assertTrue("docs/design/ 下只用 specs、plans、prototypes、acceptance 四个目录：\n" + bad.joinToString("\n"), bad.isEmpty())
     }
 
-    /** 页面（@Composable 的 XxxScreen）放在所属功能包的 ui/ 子包里，不放功能包根目录，也不平铺在全局 ui/ 根目录。 */
+    /** Pages (@Composable XxxScreen) go in the ui/ subpackage of the feature package they belong to, not in the feature package root, and not flat in the global ui/ root. */
     @Test fun pagesLiveInFeatureUiPackages() {
         val baseline = setOf(
             "capsule/CapsuleCardParts.kt",
@@ -66,7 +67,7 @@ class RepoRulesTest {
         assertTrue("页面要放进所属功能包的 ui/ 子包（如 settings/ui/、chat/ui/）；全局 ui/ 根目录只放共用的东西：\n" + bad.joinToString("\n"), bad.isEmpty())
     }
 
-    /** core 新代码先放进已有的组，不随手新开只有一两个文件的顶层包。 */
+    /** New core code goes into an existing group first; do not casually open a new top-level package with only one or two files. */
     @Test fun coreHasNoTinyTopLevelPackages() {
         val baseline = setOf("capability", "personal")
         val bad = core.listFiles()!!.filter { it.isDirectory && it.name !in baseline }
@@ -74,9 +75,9 @@ class RepoRulesTest {
         assertTrue("core 新开的顶层包文件太少 $bad：先放进已有的组（agent、run、tool、cap、screen、safety、learn、model、device……）", bad.isEmpty())
     }
 
-    // ── 清单组件 ──
+    // ── Manifest components ──
 
-    /** 系统里存着清单组件的全名（无障碍服务、磁贴、通知监听……），改名或挪包会让用户已开的授权失效。 */
+    /** The system stores the full names of manifest components (accessibility service, tiles, notification listener ...); renaming them or moving packages invalidates permissions the user has already granted. */
     @Test fun manifestComponentsKeepTheirNames() {
         val golden = resource("manifest-components.txt")
         val now = manifestComponents()
@@ -101,9 +102,9 @@ class RepoRulesTest {
         }.toSet()
     }
 
-    // ── 品牌适配 ──
+    // ── Brand adaptation ──
 
-    /** 按品牌适配统一经过 core/device/DeviceProfile 认厂商族，认不出走通用做法；别处不再各自维护品牌名单。 */
+    /** Brand-specific adaptation always goes through core/device/DeviceProfile to identify the vendor family; unrecognized ones take the generic approach. Nowhere else keeps its own brand list. */
     @Test fun vendorNamesOnlyInDeviceProfile() {
         val brand = Regex(""""(?i)(xiaomi|redmi|poco|oppo|oneplus|realme|vivo|iqoo|honor|huawei|samsung|nubia|redmagic|meizu|zte|motorola|lenovo|asus|tecno|infinix|transsion|hyperos|miui|coloros|oxygenos|magicos|originos|funtouch|harmonyos|emui|one ?ui|flyme)"""")
         val home = File(core, "device/DeviceProfile.kt").canonicalFile
@@ -114,9 +115,9 @@ class RepoRulesTest {
             bad.joinToString("\n"), bad.isEmpty())
     }
 
-    // ── 模型服务商 ──
+    // ── Model providers ──
 
-    /** 新增服务商要先审：主流可信、用户真有需求、不是借项目曝光引流；小众服务商和三方中转、聚合平台不收。 */
+    /** New providers are reviewed first: mainstream and trustworthy, a real user need, not using the project's exposure to draw traffic; niche providers and third-party relays or aggregator platforms are not accepted. */
     @Test fun providerPresetsAreReviewed() {
         val golden = resource("providers.txt")
         val src = File(app, "settings/ProviderPresets.kt").readText()
@@ -130,9 +131,9 @@ class RepoRulesTest {
         assertTrue("服务商预设去掉了 $gone：确认后从 providers.txt 里删掉对应行", gone.isEmpty())
     }
 
-    // ── 第三方署名 ──
+    // ── Third-party attribution ──
 
-    /** 文件头写明来自外部项目的源文件，必须在 licenses/THIRD_PARTY_NOTICES.md 里登记（写出完整路径或所在目录）。 */
+    /** Source files whose header states they come from an external project must be registered in licenses/THIRD_PARTY_NOTICES.md (with the full path or the containing directory). */
     @Test fun adaptedFilesAreListedInNotices() {
         val notices = File(root, "licenses/THIRD_PARTY_NOTICES.md").readText()
         val listed = Regex("`([^`\\s]+)`").findAll(notices).map { it.groupValues[1] }.filter { '/' in it }.toList()
@@ -155,7 +156,7 @@ class RepoRulesTest {
         assertTrue("THIRD_PARTY_NOTICES.md 里的路径不存在（文件挪过？）：\n" + bad.joinToString("\n"), bad.isEmpty())
     }
 
-    /** 受 git 管的文件；没有 git（比如源码包）时跳过目录类检查。 */
+    /** Files tracked by git; without git (for example a source tarball) the directory checks are skipped. */
     private fun gitFiles(): List<String>? = runCatching {
         val p = ProcessBuilder("git", "ls-files").directory(root).redirectErrorStream(true).start()
         val out = p.inputStream.bufferedReader().readLines()

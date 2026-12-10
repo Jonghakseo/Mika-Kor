@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.channel
 
 import com.wangzan101.mika.cap.sandbox.JVM_GATE
@@ -18,7 +19,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
 
-/** 四个渠道共用的收图规则和重连退避。 */
+/** Image intake rules and reconnect backoff shared by the four channels. */
 class ChannelImagePolicyTest {
     @get:Rule val tmp = TemporaryFolder()
     private val peer = ChannelPeer("discord", "owner", "channel")

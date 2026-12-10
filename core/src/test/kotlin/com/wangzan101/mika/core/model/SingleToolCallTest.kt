@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model
 
 import kotlinx.coroutines.test.runTest
@@ -16,8 +17,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * 调用方声明每轮只执行一个工具调用时,三种协议都请求关掉并行调用;没声明、没带工具时不发;
- * 服务端 400 点名不认这个字段时去掉重发,这个模型之后都不带。
+ * When the caller declares only one tool call per turn, all three protocols request parallel calls off; not sent when undeclared or without tools;
+ * when the server's 400 names this field as unknown, drop it and resend, and this model never carries it afterwards.
  */
 class SingleToolCallTest {
     private lateinit var server: MockWebServer

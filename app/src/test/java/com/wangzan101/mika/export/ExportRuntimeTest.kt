@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.export
 
 import com.wangzan101.mika.core.export.AssetKind
@@ -87,7 +88,7 @@ class ExportRuntimeTest {
     @Test fun previewDocumentListsTooLargeAsset() = runBlocking {
         val root = kotlin.io.path.createTempDirectory().toFile()
         try {
-            // 比单个附件的上限 50 MB 多 1 字节。
+            // 1 byte over the 50 MB limit for a single attachment.
             val source = FakeSource("answer", linkedMapOf("big.bin" to ByteArray((50 shl 20) + 1)))
             val processor = ExportProcessor(ExportLabels.English, "test", "en", root)
 

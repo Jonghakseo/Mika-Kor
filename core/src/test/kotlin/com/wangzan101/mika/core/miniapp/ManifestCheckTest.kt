@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import com.wangzan101.mika.core.miniapp.MiniAppSamples.LEDGER_JSON
@@ -6,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 清单检查：设计稿的账本示例通过；每类错误给出一句带路径的说明。 */
+/** Manifest check: the design doc's ledger example passes; each kind of error gives one message with a path. */
 class ManifestCheckTest {
     private val ledger = parseManifest(LEDGER_JSON).getOrThrow()
     private val files = setOf("ui/index.html")
@@ -42,14 +43,14 @@ class ManifestCheckTest {
         assertEquals(listOf("actions.x.table: no table \"entry\""), ManifestCheck.issues(bad, files))
     }
 
-    /** insert 的 params 漏了必填又没缺省值的列：不给被拒为必填、给了被拒为未知参数，这个动作一次也写不进去。 */
+    /** An insert's params missing a required column without a default: not giving it is rejected as required, giving it is rejected as an unknown param, so this action can never write. */
     @Test fun insertParamsMustCoverRequiredColumns() {
         val add = ledger.actions.getValue("add")
         assertEquals(
             listOf("actions.add.params: required column \"amount\" has no default and is not a param"),
             ManifestCheck.issues(ledger.copy(actions = ledger.actions + ("add" to add.copy(params = listOf("note", "category")))), files),
         )
-        // 有缺省值的必填列不用收：引擎拿缺省值填
+        // A required column with a default need not be accepted: the engine fills in the default
         val withDefault = ledger.copy(tables = mapOf("entries" to TableDecl(entries.columns + ("amount" to entries.columns.getValue("amount").copy(default = JsonPrimitive(0))))))
         assertEquals(emptyList<String>(), ManifestCheck.issues(withDefault.copy(actions = ledger.actions + ("add" to add.copy(params = listOf("note", "category")))), files))
     }
@@ -186,7 +187,7 @@ class ManifestCheckTest {
         )
     }
 
-    /** fill 照 then 动作收参数的规则查：动作没收的列、引擎自己填的内部列交过去每次写入都被拒，存的时候就指出来。 */
+    /** fill is checked against the rules of what params the then action accepts: columns the action doesn't accept, or internal columns the engine fills itself, would get every write rejected, so this is pointed out at save time. */
     @Test fun feedFillMustBeParamsOfThen() {
         val bank = ledger.feeds.single()
         val add = ledger.actions.getValue("add").copy(params = listOf("amount", "note"))
@@ -199,7 +200,7 @@ class ManifestCheckTest {
             listOf("feeds.bank.fill: \"_source\" is filled in automatically", "feeds.bank.fill: \"_id\" is filled in automatically"),
             ManifestCheck.issues(ledger.copy(feeds = listOf(internal)), files),
         )
-        // 删、改要 _id 指行，fill 里给 _id 引擎照收
+        // Delete and edit need _id to point at the row; the engine accepts _id given in fill
         val remove = bank.copy(then = "remove", fill = mapOf("_id" to JsonPrimitive(1)))
         assertEquals(emptyList<String>(), ManifestCheck.issues(ledger.copy(feeds = listOf(remove)), files))
     }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.i18n
 
 import org.junit.Assert.assertEquals
@@ -6,12 +7,12 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * 「图片模型」页(`role_image*`、`image_*`、`tool_image*`、`tool_share_image`)的文案,在每种非英语语言里都要有译文:
- * 条目数和占位符都对得上、内容却是英文原文的时候,[StringResourcesTest] 查不出来,9 个语言目录曾整页留着英文。
- * 各语言本来就拼写相同的条目列在 [sameSpelling] 里。
+ * The text of the "Image model" page (`role_image*`, `image_*`, `tool_image*`, `tool_share_image`) must be translated in every non-English language:
+ * when the entry count and placeholders match but the content is the English original, [StringResourcesTest] cannot catch it, and 9 language folders once kept the whole page in English.
+ * Entries spelled the same in a given language anyway are listed in [sameSpelling].
  */
 class ImageModelPageTranslationTest {
-    /** 图片模型页要翻的条目;通用缩写 `image_protocol`(API)和产品名 `image_protocol_openai` 不在其中。 */
+    /** Entries to translate on the image model page; the generic abbreviation `image_protocol` (API) and the product name `image_protocol_openai` are not among them. */
     private val names = setOf(
         "role_image", "role_image_what", "image_hint", "image_enable", "image_enable_note", "image_provider",
         "image_no_providers", "image_model_name", "image_protocol_gemini", "image_supports_edit", "image_limits",
@@ -31,12 +32,12 @@ class ImageModelPageTranslationTest {
         "values-tr" to Locale.forLanguageTag("tr"),
         "values-ar" to Locale.forLanguageTag("ar"),
         "values-fa" to Locale.forLanguageTag("fa"),
-        // 印尼语的资源文件夹沿用安卓的旧语言代码 in
+        // The Indonesian resource folder keeps Android's old language code in
         "values-in" to Locale.forLanguageTag("id"),
         "values-vi" to Locale.forLanguageTag("vi"),
     )
 
-    /** 条目名 to 可以与英文拼写相同的语言文件夹。 */
+    /** Entry name to the language folders that may be spelled the same as English. */
     private val sameSpelling = mapOf(
         "image_model_name" to setOf("values-tr", "values-in"),
     )

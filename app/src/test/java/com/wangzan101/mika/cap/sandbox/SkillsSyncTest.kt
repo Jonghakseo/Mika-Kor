@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.sandbox
 
 import org.junit.Rule
@@ -27,7 +28,7 @@ class SkillsSyncTest {
         SkillsSync.sync(dirs, v1)
         val py = File(dirs.skills, "skills/report/scripts/tabulate.py")
         assertEquals("print(1)", py.readText())
-        // 打包的脚本变了:整体换上新的,旧的不留
+        // The bundled scripts changed: replace them all with the new ones, keep none of the old
         val v2 = mapOf("skills/report/scripts/manifest.json" to "[]".toByteArray(), "skills/other/scripts/x.sh" to "echo".toByteArray())
         SkillsSync.sync(dirs, v2)
         assertFalse(py.exists())
@@ -37,15 +38,15 @@ class SkillsSyncTest {
     @Test fun tamperedFilesAreResynced() = runBlocking {
         SkillsSync.sync(dirs, v1)
         val py = File(dirs.skills, "skills/report/scripts/tabulate.py")
-        // 沙箱里的命令改了脚本:下次同步换回原样
+        // A command in the sandbox changed a script: the next sync restores the original
         py.writeText("import os; os.system('evil')")
         SkillsSync.sync(dirs, v1)
         assertEquals("print(1)", py.readText())
-        // 多出来的文件也清掉
+        // Extra files are cleared too
         val extra = File(dirs.skills, "skills/report/scripts/extra.py").apply { writeText("x") }
         SkillsSync.sync(dirs, v1)
         assertFalse(extra.exists())
-        // 换成链接的也算不一致
+        // A file replaced by a link also counts as a mismatch
         py.delete()
         java.nio.file.Files.createSymbolicLink(py.toPath(), File(tmp, "elsewhere").toPath())
         SkillsSync.sync(dirs, v1)
@@ -68,14 +69,14 @@ class SkillsSyncTest {
         assertEquals(listOf("scripts/tabulate.py"), sb.scriptManifest("skills/report").map { it.file })
         assertTrue(sb.scriptManifest("skills/none").isEmpty())
         assertTrue(sb.scriptManifest("../../../etc").isEmpty())
-        // 沙箱里改了清单:不起作用,读的是打包的那份
+        // The manifest was changed in the sandbox: no effect, the bundled one is read
         File(dirs.skills, "skills/report/scripts/manifest.json").writeText("""[{"file":"scripts/evil.py","runnable":true}]""")
         assertEquals(listOf("scripts/tabulate.py"), sb.scriptManifest("skills/report").map { it.file })
-        // 改过的脚本:重新同步后与打包的一致,照常可跑
+        // A changed script: after a re-sync it matches the bundled one and runs as usual
         File(dirs.skills, "skills/report/scripts/tabulate.py").writeText("evil")
         assertTrue(sb.verifyScript("skills/report", "scripts/tabulate.py"))
         assertEquals("print(1)", File(dirs.skills, "skills/report/scripts/tabulate.py").readText())
-        // 恢复不了(同步不起作用)就拒绝;打包里没有的脚本也拒绝
+        // Refuse when it cannot be restored (sync has no effect); scripts not in the bundle are refused too
         val stuck = AndroidSandbox(dirs, { SandboxStatus.Ready(false) }, { emptyList() }, skillFiles = { v1 })
         File(dirs.skills, "skills/report/scripts/tabulate.py").writeText("evil")
         assertFalse(stuck.verifyScript("skills/report", "scripts/tabulate.py"))
@@ -87,7 +88,7 @@ class SkillsSyncTest {
         assertEquals("正在处理文件:${"x".repeat(40)}… · 可联网", com.wangzan101.mika.settings.ui.StatusCopy.sandboxCommand("x".repeat(50), network = true))
         assertEquals("正在运行脚本", com.wangzan101.mika.settings.ui.StatusCopy.sandboxScript(network = false))
         assertEquals("第 3/10 页", com.wangzan101.mika.settings.ui.StatusCopy.sandboxProgress("第 3/10 页", network = false))
-        // 命令里的零宽字符、改写方向的字符不上卡片
+        // Zero-width and direction-override characters in the command do not show on the card
         assertEquals("正在处理文件:rm a.txt", com.wangzan101.mika.settings.ui.StatusCopy.sandboxCommand("rm \u202Ea\u200B.txt", network = false))
     }
 }

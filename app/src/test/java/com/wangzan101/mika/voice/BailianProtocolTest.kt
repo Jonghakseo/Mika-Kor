@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice
 
 import kotlinx.serialization.json.Json
@@ -10,7 +11,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 百炼实时语音识别的 run-task 协议;消息样例照官方文档的格式。 */
+/** The run-task protocol of Bailian real-time speech recognition; message samples follow the format in the official docs. */
 class BailianProtocolTest {
     private fun obj(s: String) = Json.parseToJsonElement(s).jsonObject
 
@@ -38,7 +39,7 @@ class BailianProtocolTest {
         val finish = obj(p.closing().single()).getValue("header").jsonObject
         assertEquals("finish-task", finish.getValue("action").jsonPrimitive.content)
         assertEquals(taskId, finish.getValue("task_id").jsonPrimitive.content)
-        // 每次会话一个新任务
+        // Each session is a new task
         assertFalse(BailianProtocol("fun-asr-realtime").opening().single().contains(taskId))
     }
 
@@ -69,11 +70,11 @@ class BailianProtocolTest {
         assertEquals(LiveAsrUpdate.Text("", "好"), p.read(result(1, "好", end = false)))
         assertEquals(LiveAsrUpdate.Text("", "好，我知道"), p.read(result(1, "好，我知道", end = false)))
         assertEquals(LiveAsrUpdate.Text("好，我知道了。", ""), p.read(result(1, "好，我知道了。", end = true)))
-        // 心跳不改文字
+        // A heartbeat does not change the text
         assertEquals(LiveAsrUpdate.None, p.read(result(0, "", end = false, heartbeat = true)))
         assertEquals(LiveAsrUpdate.Text("好，我知道了。", "明天"), p.read(result(2, "明天", end = false)))
         assertEquals(LiveAsrUpdate.Text("好，我知道了。明天见。", ""), p.read(result(2, "明天见。", end = true)))
-        // 定下的句子不被迟到的中间结果改回去
+        // A settled sentence is not reverted by a late interim result
         assertEquals(LiveAsrUpdate.None, p.read(result(1, "好", end = false)))
         assertEquals(
             LiveAsrUpdate.Ended("好，我知道了。明天见。"),
@@ -117,7 +118,7 @@ class BailianProtocolTest {
         assertEquals("wss://llm-abc123.ap-southeast-1.maas.aliyuncs.com/api-ws/v1/inference", BailianRegion.Singapore.endpoint("llm-abc123"))
     }
 
-    // 业务空间 ID 拼进主机名:没带 llm- 前缀时补上,只收字母、数字和连字符
+    // The workspace ID goes into the host name: add the llm- prefix when missing, and accept only letters, digits and hyphens
     @Test fun workspaceIdsAreNormalized() {
         assertEquals("", BailianProtocol.workspace("  "))
         assertEquals("llm-abc123", BailianProtocol.workspace(" LLM-abc123 "))

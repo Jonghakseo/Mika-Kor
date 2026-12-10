@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.phonedata
 
 import com.wangzan101.mika.core.assembly.toolDispatcher
@@ -12,7 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 相册里找到的照片按 id 直接进本对话的工作区,不经图库界面。 */
+/** Photos found in the gallery go straight into this conversation's workspace by id, without going through the gallery UI. */
 class CopyMediaToWorkspaceTest {
     private val port = object : PhoneDataPort {
         override suspend fun read(kind: String, args: JsonObject) = buildJsonObject {

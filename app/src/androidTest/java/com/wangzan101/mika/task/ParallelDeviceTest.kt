@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.cap.phone.shell.AudioMuteLedger
@@ -31,15 +32,15 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * 真机测试:两个对话的任务同时跑,各占一块虚拟屏(座位数按默认的 2 个)。
- * 需要安卓 14+、内置助手在运行、Mika 无障碍服务已开启。脚本模型按开始顺序分给两个任务。
+ * On-device test: tasks of two conversations run at the same time, each on its own virtual display (with the default 2 seats).
+ * Requires Android 14+, the built-in helper running and Mika's accessibility service enabled. Scripted models are assigned to the two tasks in start order.
  */
 @RunWith(AndroidJUnit4::class)
 class ParallelDeviceTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var shell: IMikaShell
     private val models = listOf(ScriptedModel(), ScriptedModel())
-    /** 按对话分脚本模型:起标题等也会向工厂要模型,按调用次数分会错位;同一对话(同一会话号)始终拿同一个。 */
+    /** Scripted models are assigned per conversation: titling and the like also ask the factory for a model, so assigning by call count would get out of step; the same conversation (same session ID) always gets the same one. */
     private val bySession = java.util.concurrent.ConcurrentHashMap<String, ScriptedModel>()
     private lateinit var priorFlags: SpeedFlags
 
@@ -50,7 +51,7 @@ class ParallelDeviceTest {
         DeviceSupport.service()
         sh("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
         val flags = FeatureFlags.get(context)
-        // 杀进程测试的第二次运行:第一次被杀时没跑收尾,开关还开着;要还原成第一次开始前记下的,不是此刻的
+        // Second run of the process-kill test: when the first run was killed it didn't wrap up and the flags are still on; restore them to what was recorded before the first run started, not to the current ones
         priorFlags = killRecord.takeIf { it.exists() }?.let { runCatching { SpeedFlags.parse(JSONObject(it.readText()).getString(FLAGS_KEY)) }.getOrNull() }
             ?: flags.speedFlags()
         testTasks.modelFactory = { _, session ->
@@ -75,7 +76,7 @@ class ParallelDeviceTest {
         context.packageManager.resolveActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS), 0)?.activityInfo?.packageName
             ?: error("no clock app handles ACTION_SHOW_ALARMS")
 
-    /** 开一个新对话的任务,等它的模型第一次被调到;返回对话编号。 */
+    /** Starts a task in a new conversation and waits until its model is called for the first time; returns the conversation ID. */
     private fun startTask(goal: String, model: ScriptedModel): String {
         val before = DeviceTaskState.conversationId.value
         TaskService.start(context, goal)
@@ -93,7 +94,7 @@ class ParallelDeviceTest {
         return run.state.value.takeIf { it is TaskState.Succeeded || it is TaskState.Failed || it is TaskState.Cancelled }
     }
 
-    /** 两个任务同时跑在两块屏上,都能做完;期间用户的主屏不受影响。 */
+    /** Two tasks run at the same time on two displays and both finish; the user's main screen is unaffected meanwhile. */
     @Test
     fun twoTasksRunOnTwoDisplays() {
         val mainBefore = DeviceSupport.mainScreenState(shell)
@@ -112,7 +113,7 @@ class ParallelDeviceTest {
         assertNotEquals(displayA, displayB)
         assertTrue(shell.topTaskId(displayA) >= 0)
         assertTrue(shell.topTaskId(displayB) >= 0)
-        // 两块屏各自操作,主屏的焦点与最上面的任务都不变
+        // Each display is operated on its own; the main screen's focus and topmost task stay unchanged
         a.feed("phone_back")
         b.feed("phone_back")
         assertEquals(3, a.awaitCall().number)
@@ -127,7 +128,7 @@ class ParallelDeviceTest {
         assertFalse("Mika display left behind", "mika-agent" in sh("dumpsys display"))
     }
 
-    /** 两个任务都要开设置:后开的那个拿到 app_in_use_by_other_task,不把设置从第一个任务手里抢走。 */
+    /** Both tasks want to open Settings: the one that opens later gets app_in_use_by_other_task and doesn't take Settings away from the first task. */
     @Test
     fun sameAppSecondTaskGetsConflictError() {
         val (a, b) = models
@@ -149,12 +150,12 @@ class ParallelDeviceTest {
     }
 
     /**
-     * Review Focus 5:两个任务进行中 Mika 进程被杀,下次启动两个包的 PLAY_AUDIO 都恢复,Mika 的虚拟屏都不在了。
-     * 测试跑在 Mika 进程里,杀进程会连测试一起结束,所以分两次运行,中间由外面杀进程:
-     * 第一次布置好、在 files/parallel-kill-test.json 留下记录(两个包原来的 PLAY_AUDIO 和开始前的开关),然后等着;
-     * 看到记录出现后在开发机上跑 `adb shell am force-stop <Mika 包名>`(这次报崩溃)。
-     * 第二次(进程重新拉起,启动时做恢复)按记录检查,并把开关还原成记录里的(第一次被杀时没跑收尾)。
-     * 注意:force-stop 会把 Mika 从已开启的无障碍服务里去掉(系统行为),第二次运行前要重新开启。
+     * Review Focus 5: the Mika process is killed while two tasks are running; on the next start PLAY_AUDIO is restored for both packages, and none of Mika's virtual displays remain.
+     * The test runs in the Mika process, and killing the process ends the test with it, so it runs twice, with the process killed from outside in between:
+     * the first run sets things up, leaves a record in files/parallel-kill-test.json (both packages' original PLAY_AUDIO and the flags from before the start), then waits;
+     * once the record appears, run `adb shell am force-stop <Mika package name>` on the dev machine (this run reports a crash).
+     * The second run (the process is started again and does recovery at startup) checks against the record and restores the flags to the recorded ones (the first run didn't wrap up when it was killed).
+     * Note: force-stop removes Mika from the enabled accessibility services (system behaviour); turn it on again before the second run.
      */
     private val killRecord get() = File(context.filesDir, "parallel-kill-test.json")
 
@@ -172,7 +173,7 @@ class ParallelDeviceTest {
                 }
                 assertFalse("Mika display left behind", "mika-agent" in sh("dumpsys display"))
             } finally {
-                // 收尾里也会还原;这里先还原,断言失败时开关也不留着开
+                // The wrap-up restores them too; restore here first so the flags aren't left on when an assertion fails
                 FeatureFlags.get(context).setSpeed(priorFlags)
             }
             return
@@ -190,8 +191,8 @@ class ParallelDeviceTest {
         assertEquals(AudioMuteLedger.MUTED_MODE, pollUntil(5_000) { shell.getAudioMode(SETTINGS)?.takeIf { it == AudioMuteLedger.MUTED_MODE } })
         assertEquals(AudioMuteLedger.MUTED_MODE, pollUntil(5_000) { shell.getAudioMode(clock)?.takeIf { it == AudioMuteLedger.MUTED_MODE } })
         record.writeText(prior.toString())
-        // 进程内放到后台的自杀命令不会执行(随测试的 shell 会话一起结束),只能由外面结束:
-        // 看到记录文件出现后在开发机上跑 adb shell am force-stop <包名>。等不到就清掉记录、按失败收尾
+        // A suicide command put in the background from inside the process won't run (it ends together with the test's shell session), so it can only be ended from outside:
+        // once the record file appears, run adb shell am force-stop <package name> on the dev machine. If that never happens, clear the record and finish as a failure
         Thread.sleep(KILL_WAIT_MS)
         record.delete()
         error("Mika was not killed: run `adb shell am force-stop ${context.packageName}` after ${record.name} appears, then rerun this test")

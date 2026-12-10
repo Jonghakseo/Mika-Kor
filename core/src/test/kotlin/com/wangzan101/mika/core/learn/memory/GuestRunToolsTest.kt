@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.memory
 
 import com.wangzan101.mika.core.agent.AgentLoop
@@ -14,7 +15,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 群里不是主人在说话(只聊天)的一轮:即使调用方把主人的记忆递进来,也只剩不碰主人数据的通用工具,没有任何屏。 */
+/** A turn in a group where it is not the owner speaking (chat only): even if the caller passes the owner's memory in, only general tools that do not touch the owner's data are left, with no screen at all. */
 class GuestRunToolsTest {
     private val owner = RunSpec(RunId("r"), "goal", "c")
     private fun names(d: ToolDispatcher) = d.definitions().map { it.name }.toSet()

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.ondevice
 
 import com.wangzan101.mika.i18n.AppLanguage
@@ -35,7 +36,7 @@ class OnDeviceAutoTest {
     private fun installed(vararg ids: String): (VoicePackEntry) -> Boolean = { it.id in ids }
 
     @Test fun autoUsesRecommendedPack() {
-        // 两个都装了:按识别语言推荐的那个优先,不按清单顺序
+        // Both installed: the one recommended for the recognition language comes first, not manifest order
         assertEquals("whisper", OnDeviceAuto.pick("tr-TR", AppLanguage.English, catalog, installed("sense", "whisper"))?.id)
         assertEquals("dolphin", OnDeviceAuto.pick("vi-VN", AppLanguage.English, catalog, installed("sense", "dolphin"))?.id)
     }
@@ -45,7 +46,7 @@ class OnDeviceAutoTest {
     }
 
     @Test fun autoFallsBackToAnyPack() {
-        // 推荐的(sense)没装:用清单里第一个装了的
+        // The recommended one (sense) is not installed: use the first installed one in the manifest
         assertEquals("whisper", OnDeviceAuto.pick("zh-CN", AppLanguage.SimplifiedChinese, catalog, installed("dolphin", "whisper"))?.id)
     }
 

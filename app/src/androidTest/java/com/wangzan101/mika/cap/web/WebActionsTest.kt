@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.cap.web
 
 import android.os.SystemClock
@@ -26,7 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.coroutines.resume
 
-/** 真机测试:网页上的点击、打字、清空、滚动、后退都走真实输入,并诚实回读。不需要内置助手,不碰主屏。 */
+/** Real-device test: taps, typing, clearing, scrolling and going back on web pages all use real input and read back honestly. Does not need the built-in helper and does not touch the main screen. */
 @RunWith(AndroidJUnit4::class)
 class WebActionsTest {
     private val instr = InstrumentationRegistry.getInstrumentation()
@@ -140,7 +141,7 @@ class WebActionsTest {
         val st = status()
         assertFalse(st, st.contains("inputs=0 "))
         assertTrue(st, st.endsWith("text=你好 Mika\""))
-        // 再打一次是替换,不是接在后面
+        // Typing again replaces the text instead of appending to it
         val s2 = screen.snapshot()
         assertEquals(Verification.MATCH, (screen.typeText(s2.ref("#editor"), s2.snapshotId, "第二次") as ActionResult.Ok).verification)
         assertTrue(status().endsWith("text=第二次\""))
@@ -263,7 +264,7 @@ class WebActionsTest {
         assertEquals(fixture("inputs.html"), s.web!!.url)
         assertEquals("inputs", s.web!!.title)
         assertEquals("t1", s.web!!.tabId)
-        // 端口自己为核实读的屏不登记编号,模型手里的编号仍可用
+        // Screens the port reads itself for verification do not register refs, so the refs the model holds stay usable
         screen.peek()
         assertTrue(screen.tapRef(s.ref("#noop"), s.snapshotId) is ActionResult.Ok)
     }

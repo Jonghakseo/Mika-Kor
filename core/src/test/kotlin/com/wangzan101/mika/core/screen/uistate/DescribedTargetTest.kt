@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.uistate
 
 import com.wangzan101.mika.core.testing.button
@@ -61,7 +62,7 @@ class DescribedTargetTest {
 
     @Test fun substringOnlyMatchesActionableElements() {
         val els = listOf(label("@e1", "请先阅读用户协议"), button("@e2", "同意用户协议并继续", y = 300))
-        // 「用户协议」只是正文里的一段:包含这一层只认能点的
+        // "用户协议" (User Agreement) is only a span in body text: this containment tier only accepts clickable elements
         assertEquals("@e2", (DescribedTarget.match(els, ElementQuery("用户协议")) as DescribedMatch.Found).element.ref)
         assertEquals(DescribedMatch.None, DescribedTarget.match(listOf(els[0]), ElementQuery("用户协议")))
     }

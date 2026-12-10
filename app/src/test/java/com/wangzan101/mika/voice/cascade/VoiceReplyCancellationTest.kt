@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.cascade
 
 import com.wangzan101.mika.core.agent.Turn
@@ -122,7 +123,7 @@ class VoiceReplyCancellationTest {
             session.talk()
             runCurrent()
             // Queue a replacement, then interrupt it before its coroutine can start.
-            // 用打字回复当替补:开场白在出声前不让对方开口打断(见 CascadeVoiceSession.greeting),当不了被撤掉的那条。
+            // A typed reply serves as the replacement: the greeting can't be interrupted by the other side before it is heard (see CascadeVoiceSession.greeting), so it can't serve as the withdrawn one.
             session.sendUserText("typed")
             session.talk()
             runCurrent()

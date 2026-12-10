@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.miniapp
 
 import com.wangzan101.mika.core.miniapp.MiniAppSamples.LEDGER_JSON
@@ -15,7 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
 
-/** 数据来源的核心规则（设计稿 §9）：定时、网页条件变成计划，通知按包名和正则取参数，轻量模型抽取的提示与解析。 */
+/** Core rules of data sources (design doc §9): schedule and web-page conditions become plans, notifications pick params by package name and regex, the prompt and parsing for light-model extraction. */
 class FeedsTest {
     private val zone = ZoneId.of("Asia/Shanghai")
     private val now = 1_764_460_800_000L // 2025-11-30T08:00+08:00
@@ -79,8 +80,8 @@ class FeedsTest {
     }
 
     /**
-     * 计划页给人看的标题是数据来源自己的名字，不是给无人在场的 Run 的 goal（那里带着 miniapp_run 的固定收尾和小应用 id）；
-     * 「属于 <小应用名>」计划页另外标。不是数据来源的计划、清单读不到、清单里已经没有这条数据来源时为 null，照旧显示 goal。
+     * The human-facing title on the plans page is the data source's own name, not the goal for the unattended Run (which carries miniapp_run's fixed ending and the mini app id);
+     * "belongs to <mini app name>" is labelled separately on the plans page. null for plans that are not data sources, when the manifest can't be read, or when the manifest no longer has this data source; the goal is shown as before.
      */
     @Test fun planTitleIsTheFeedTitleNotTheRunGoal() {
         val manifest = ledger.copy(feeds = ledger.feeds + feed(FeedOn(schedule = ScheduleOn(dailyAt = listOf("09:00")))))
@@ -92,21 +93,21 @@ class FeedsTest {
     }
 
     /**
-     * 数据来源的 Run 在对话里给人看的那句：数据来源自己的名字；清单里找不到这条数据来源时退回它自己写的 goal（去掉
-     * `miniapp.feed_goal` 的固定收尾和小应用 id）。不是数据来源的 goal 为 null，照旧显示 goal。
+     * The line shown to people in the conversation for a data source's Run: the data source's own name; when the manifest doesn't have this data source, falls back to the goal it wrote itself (without
+     * the fixed ending of `miniapp.feed_goal` and the mini app id). null for a goal that isn't a data source's; the goal is shown as before.
      */
     @Test fun runTitleIsTheFeedTitleThenItsOwnGoal() {
         val manifest = ledger.copy(feeds = ledger.feeds + feed(FeedOn(schedule = ScheduleOn(dailyAt = listOf("09:00")))))
         val goal = Feeds.goal("a-1a2b", manifest.feeds.last())
         assertEquals("每天看价格", Feeds.runTitle("a-1a2b", manifest, goal))
-        // 清单读不到、清单里已经没有这条：退回它自己写的 goal，不带内部英文和 id
+        // Manifest can't be read, or no longer has this one: falls back to the goal it wrote itself, without the internal English and id
         assertEquals("看看今天的价格", Feeds.runTitle("a-1a2b", null, goal))
         assertEquals("看看今天的价格", Feeds.runTitle("a-1a2b", ledger, goal))
-        // 不是数据来源的 goal（条件检查的目标、用户自己说的话）：null
+        // A goal that isn't a data source's (a condition check's goal, what the user said themselves): null
         assertNull(Feeds.runTitle("a-1a2b", manifest, "现价低于 100 元时告诉我"))
     }
 
-    /** 数据来源自己写的 goal：去掉固定收尾；没有固定收尾的原样返回。 */
+    /** The data source's own goal: drop the fixed ending; returned as is when there is no fixed ending. */
     @Test fun ownGoalDropsTheFixedEnding() {
         assertEquals("看看今天的价格", Feeds.ownGoal(Feeds.goal("a-1a2b", feed(FeedOn(schedule = ScheduleOn(everyMinutes = 30))))))
         assertEquals("午饭 35", Feeds.ownGoal("午饭 35"))
@@ -132,7 +133,7 @@ class FeedsTest {
         val eat = Feeds.matchNotice(listOf(feed to FeedState()), "p", "消费12元吃饭", ledger).single()
         assertEquals(JsonPrimitive("吃饭"), eat.params["category"])
         assertEquals(JsonPrimitive("自动"), eat.params["note"])
-        // 没参与匹配的组不覆盖 fill
+        // Groups that didn't take part in the match don't override fill
         val other = Feeds.matchNotice(listOf(feed to FeedState()), "p", "消费12元", ledger).single()
         assertEquals(JsonPrimitive("其他"), other.params["category"])
     }
@@ -153,10 +154,10 @@ class FeedsTest {
     @Test fun boundAppsComeFromTheFeedStateFirst() {
         val declared = bank.copy(on = FeedOn(notification = bank.on.notification!!.copy(apps = listOf("declared.bank"))))
         val pairs = { state: FeedState -> listOf(declared to state) }
-        // 用户绑定的包优先
+        // Packages bound by the user take precedence
         assertEquals(1, Feeds.matchNotice(pairs(FeedState(apps = listOf("cmb.pb"))), "cmb.pb", bankText, ledger).size)
         assertEquals(0, Feeds.matchNotice(pairs(FeedState(apps = listOf("cmb.pb"))), "declared.bank", bankText, ledger).size)
-        // 没绑定时用清单里写的
+        // When not bound, the ones written in the manifest are used
         assertEquals(1, Feeds.matchNotice(pairs(FeedState()), "declared.bank", bankText, ledger).size)
         assertEquals(0, Feeds.matchNotice(pairs(FeedState()), "cmb.pb", bankText, ledger).size)
     }
@@ -167,12 +168,12 @@ class FeedsTest {
     }
 
     @Test fun incompleteHitWhenRequiredMissing() {
-        // 正则命中但必填的 amount 没取到
+        // The regex matches but the required amount isn't captured
         val feed = bank.copy(on = FeedOn(notification = NotificationOn(match = "消费(?<amount>\\d+)?")))
         val hit = Feeds.matchNotice(listOf(feed to FeedState()), "p", "您有一笔消费，详情见 App", ledger).single()
         assertNull(hit.params["amount"])
         assertFalse(hit.complete)
-        // 取到了但是空白也不算
+        // Captured but blank doesn't count either
         val blank = bank.copy(on = FeedOn(notification = NotificationOn(match = "消费(?<amount>\\s*)元")))
         assertFalse(Feeds.matchNotice(listOf(blank to FeedState()), "p", "消费 元", ledger).single().complete)
     }
@@ -185,9 +186,9 @@ class FeedsTest {
         assertTrue(prompt, open >= 0 && close > open)
         val inside = prompt.substring(open, close)
         assertTrue(inside.contains("您的快递已到"))
-        // 正文里的结束标记被转义，提前合不上
+        // The closing marker in the body is escaped, so it can't close early
         assertEquals(1, Regex("</untrusted>").findAll(prompt).count())
-        // 列出动作参数：类型、必填
+        // Lists the action params: type, required
         assertTrue(prompt, prompt.contains("- code* (text)"))
         assertTrue(prompt, prompt.contains("- place (text)"))
         assertTrue(prompt, prompt.contains("- picked (bool)"))
@@ -201,7 +202,7 @@ class FeedsTest {
     }
 
     @Test fun extractedValuesFillOnlyMissingParams() {
-        // 正则取到了 code，没取到 place；模型给的 code 不盖正则的，place 补上，表里没有的键丢掉
+        // The regex captured code but not place; the code given by the model doesn't override the regex's, place is filled in, and keys not in the table are dropped
         val feed = parcel.feeds.single()
         val hit = Feeds.matchNotice(listOf(feed to FeedState()), "p", "取件码 8-2-1034", parcel).single()
         val extracted = buildJsonObject { put("code", "9-9-9999"); put("place", "东门驿站"); put("evil", "x") }
@@ -213,8 +214,8 @@ class FeedsTest {
     }
 
     /**
-     * 写了 ai 时「没取全」也包括选填的列（真机验收 E11：取件地点从来没补过）：insert 收的列里没人给、也没有缺省值的都算缺，
-     * 补上了就不再缺；有缺省值（picked、at）的不算缺。
+     * When ai is set, "not fully captured" also covers optional columns (on-device acceptance E11: the pickup place was never filled in): any column the insert accepts that nobody gave and has no default counts as missing,
+     * and once filled it is no longer missing; ones with a default (picked, at) don't count as missing.
      */
     @Test fun optionalColumnsWithoutADefaultCountAsMissing() {
         val feed = parcel.feeds.single()
@@ -222,7 +223,7 @@ class FeedsTest {
         assertTrue(hit.complete)
         assertEquals(listOf("place"), hit.missing)
         assertEquals(emptyList<String>(), Feeds.fillExtracted(hit, buildJsonObject { put("place", "东门驿站") }, parcel).missing)
-        // fill 给了的也不缺
+        // Ones given by fill are not missing either
         val filled = feed.copy(fill = mapOf("place" to JsonPrimitive("东门")))
         assertEquals(emptyList<String>(), Feeds.matchNotice(listOf(filled to FeedState()), "p", "取件码 8-2-1034", parcel).single().missing)
     }
@@ -232,7 +233,7 @@ class FeedsTest {
         val hit = Feeds.matchNotice(listOf(feed to FeedState()), "p", "您有一笔消费", ledger).single()
         assertFalse(hit.complete)
         assertTrue(Feeds.fillExtracted(hit, buildJsonObject { put("amount", 12) }, ledger).complete)
-        // 模型给的空白、null 不算取到
+        // Blank or null from the model doesn't count as captured
         assertFalse(Feeds.fillExtracted(hit, buildJsonObject { put("amount", " ") }, ledger).complete)
         assertFalse(Feeds.fillExtracted(hit, buildJsonObject { put("note", "x") }, ledger).complete)
     }

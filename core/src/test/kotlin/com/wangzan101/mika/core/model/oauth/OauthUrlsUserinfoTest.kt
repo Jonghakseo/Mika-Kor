@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model.oauth
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** OauthUrls 的注释说 userinfo 一律拒绝;只写了密码、没写用户名时也不能例外。 */
+/** The comment on OauthUrls says userinfo is always rejected; no exception when only a password is given without a username. */
 class OauthUrlsUserinfoTest {
     private val hosts = setOf("auth.x.ai")
 

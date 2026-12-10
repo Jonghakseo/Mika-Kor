@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.cascade
 
 import com.wangzan101.mika.calls.VolcRealtimeEvent
@@ -201,13 +202,13 @@ class CascadeVoiceSessionTest {
         val (session, _) = session(ScriptBrain { _, ctx -> ctx.say("One.") }, listen, bargeIn = false, echoTailMs = 600)
         session.talk(400)
         advanceUntilIdle()
-        // 按送出时长估的已经播完,播放端说还有 1 秒没播出去
+        // By the estimate from the duration sent it has finished playing, but the playback side says 1 second has not played yet
         advanceTimeBy(2_000)
         session.playbackPending(1_000)
         session.talk(600)
         runCurrent()
         assertEquals(1, listen.started)
-        // 真正播完、再过回声尾巴:对方开口照常听
+        // Actually finished playing, plus the echo tail: when the other side speaks, listen as usual
         advanceTimeBy(1_000 + 600 + 1)
         session.talk(600)
         runCurrent()
@@ -221,7 +222,7 @@ class CascadeVoiceSessionTest {
         val (session, events) = session(ScriptBrain { _, ctx -> ctx.say("One.") }, listen, echoTailMs = 600)
         session.talk(400)
         advanceUntilIdle()
-        advanceTimeBy(1_200) // 1 秒的回复已播完,还在回声尾巴里
+        advanceTimeBy(1_200) // The 1-second reply has finished playing, still within the echo tail
         events.clear()
         session.talk(600)
         runCurrent()
@@ -292,7 +293,7 @@ class CascadeVoiceSessionTest {
         advanceUntilIdle()
         assertFalse(events.any { it is VolcRealtimeEvent.AssistantInterrupted })
         val said = events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta }
-        // 开场白照常说完,回复排在后面
+        // The greeting is finished as usual; the reply queues after it
         assertEquals(listOf("Hello, this is Mika.", "Reply."), said)
         session.close()
     }
@@ -306,7 +307,7 @@ class CascadeVoiceSessionTest {
         runCurrent()
         session.talk(400)
         advanceTimeBy(1_500)
-        // 开场白 4 秒的声音已经全部送出,才播了半秒;这时才听出对方那句话
+        // All 4 seconds of greeting audio have been sent, only half a second has played; only now is the other side's sentence recognized
         assertTrue(events.any { it is VolcRealtimeEvent.AssistantAudioEnded })
         listen.deliver()
         advanceUntilIdle()
@@ -317,7 +318,7 @@ class CascadeVoiceSessionTest {
         )
         val said = events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta }
         assertEquals(listOf("Hello, this is Mika.", "Reply."), said)
-        // 对方这时再插话,照旧停下
+        // If the other side cuts in now, stop as before
         events.clear()
         session.talk(600)
         runCurrent()
@@ -368,7 +369,7 @@ class CascadeVoiceSessionTest {
         session.talk(400)
         advanceUntilIdle()
         assertTrue(midway.isCompleted)
-        // 正在说的时候来了一条汇报:不打断这句,排在后面。
+        // A report arrives while speaking: don't interrupt this sentence, queue it after.
         assertTrue(session.sendNotice("The booking is done."))
         advanceUntilIdle()
         assertTrue(brain.notices.isEmpty())
@@ -408,13 +409,13 @@ class CascadeVoiceSessionTest {
     fun `a notice waits while the user is still speaking`() = runTest {
         val brain = ScriptBrain { text, ctx -> ctx.say("You said $text.") }
         val (session, events) = session(brain, FakeListen("hello"))
-        // 用户开口了、还没说完:汇报不插进来
+        // The user has started talking and isn't done: the report does not cut in
         session.talk(400, silenceMs = 0)
         advanceUntilIdle()
         assertTrue(session.sendNotice("The booking is done."))
         advanceUntilIdle()
         assertTrue(brain.notices.isEmpty())
-        // 说完了:先回这句话,再说汇报
+        // Done talking: reply to this first, then give the report
         session.talk(0, silenceMs = 700)
         advanceUntilIdle()
         assertEquals(
@@ -434,7 +435,7 @@ class CascadeVoiceSessionTest {
         advanceTimeBy(1_000)
         runCurrent()
         assertEquals(listOf("First. Second. Third."), brain.notices)
-        // 用户插话:正在说的这条算没说出去,排着的那条还排着
+        // The user cuts in: the one being spoken counts as not said, the queued one stays queued
         session.talk(600)
         advanceUntilIdle()
         assertEquals(listOf("first" to false, "later" to true), ends)
@@ -485,7 +486,7 @@ class CascadeVoiceSessionTest {
         advanceUntilIdle()
         assertEquals(listOf("One."), streamed)
         assertEquals(listOf("Two.", "Three."), synthesized)
-        // 流式的那句分两块到,文字只出一次
+        // The streamed sentence arrives in two chunks; the text appears only once
         assertEquals(listOf("One.", "Two.", "Three."), events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta })
         assertEquals(3 * 24_000 * 2, events.filterIsInstance<VolcRealtimeEvent.Audio>().sumOf { it.pcm.size })
         session.close()

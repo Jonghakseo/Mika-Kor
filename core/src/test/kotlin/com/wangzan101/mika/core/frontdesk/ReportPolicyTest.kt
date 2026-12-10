@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.frontdesk
 
 import com.wangzan101.mika.core.agent.FailKind
@@ -63,11 +64,11 @@ class ReportPolicyTest {
         assertTrue(short.shouldReport(DeskEvent.Progress("t1", "在找")))
     }
 
-    /** 没人在看时:开始、排队、进度不发通知;收尾和前置条件才发。 */
+    /** When nobody is watching: starting, queueing and progress do not notify; finishing and prerequisites do. */
     @Test
     fun onlyEndingsAndPrerequisitesNotify() {
-        // 回答、确认、接管任务自己会发带按钮的「需要你处理」通知,前台兜底只写回会话,不再发第二条;
-        // 前置条件任务不另发提醒,由前台发这一条。
+        // Answer, confirm and takeover tasks send their own "Needs you" notification with buttons, so the front desk's catch-all only writes back to the conversation and does not send a second one;
+        // prerequisite tasks do not send a reminder of their own, so the front desk sends this one.
         val quiet = listOf(
             DeskEvent.Started("t1"), DeskEvent.Queued("t1", 2), DeskEvent.Progress("t1", "打开设置"),
             DeskEvent.NeedsAnswer("t1", "选哪家?", null),
@@ -84,7 +85,7 @@ class ReportPolicyTest {
         loud.forEach { assertTrue(it.toString(), ReportPolicy.notifies(it)) }
     }
 
-    /** [ReportPolicy.saysEnding] 和 [ReportPolicy.shouldReport] 对每种结局的判断一致。 */
+    /** [ReportPolicy.saysEnding] and [ReportPolicy.shouldReport] agree on every outcome. */
     @Test
     fun saysEndingMatchesWhatTheDeskReports() {
         val ends = listOf(TaskState.Succeeded("好了"), TaskState.Failed("没成", FailKind.Environment), TaskState.Cancelled)

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.trigger
 
 import org.junit.Assert.assertEquals
@@ -25,12 +26,12 @@ class ConditionOutcomeTest {
         assertEquals(ConditionOutcome.VALUE_MAX, long.value!!.length)
     }
 
-    // evidence 是 JSON null 时当作没有,不是字符串 "null"
+    // evidence as JSON null counts as absent, not as the string "null"
     @Test fun nullEvidenceIsAbsent() {
         assertEquals(ConditionOutcome.Checked(true, null), ConditionOutcome.parse("""{"met":true,"evidence":null}"""))
     }
 
-    // 观测值进计划页和下一次的提示:换行、制表合成一个空格,去掉方向控制等格式字符
+    // The observed value goes into the plan page and the next prompt: newlines and tabs collapse into one space, and format characters such as direction controls are removed
     @Test fun observedValueIsFlattenedAndStripped() {
         assertEquals("最低 ¥620 (含税)", (ConditionOutcome.parse("{\"met\":true,\"value\":\"最低\\n¥620\\t(含税)\"}") as ConditionOutcome.Checked).value)
         assertEquals("620", (ConditionOutcome.parse("{\"met\":true,\"value\":\"\\u202E620\\u200B\"}") as ConditionOutcome.Checked).value)
@@ -39,14 +40,14 @@ class ConditionOutcomeTest {
         assertEquals(null, (ConditionOutcome.parse("""{"met":true,"value":[1]}""") as ConditionOutcome.Checked).value)
     }
 
-    // 按字符截断:emoji 不会被切成半个
+    // Truncated by characters: an emoji is never cut in half
     @Test fun observedValueIsCutByCharactersNotCodeUnits() {
         val v = (ConditionOutcome.parse("{\"met\":true,\"value\":\"${"😀".repeat(100)}\"}") as ConditionOutcome.Checked).value!!
         assertEquals(ConditionOutcome.VALUE_MAX, v.codePointCount(0, v.length))
         assertFalse(Character.isHighSurrogate(v.last()))
     }
 
-    // 依据同样按字符截断:截断处落在 emoji 中间时不留下半个代理对
+    // The evidence is truncated by characters too: when the cut lands in the middle of an emoji, no half surrogate pair is left
     @Test fun evidenceIsCutByCharactersNotCodeUnits() {
         val e = (ConditionOutcome.parse("{\"met\":true,\"evidence\":\"${"a".repeat(499)}${"😀".repeat(3)}\"}") as ConditionOutcome.Checked).evidence!!
         assertEquals(500, e.codePointCount(0, e.length))

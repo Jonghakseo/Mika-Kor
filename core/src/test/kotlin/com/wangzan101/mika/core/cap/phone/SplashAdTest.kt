@@ -37,7 +37,7 @@ class SplashAdTest {
     @Test fun picksSmallSkipButtonOrUnlabelledSkipIdOnTheLaunchedApp() {
         assertEquals("跳过 3", SplashAd.pick(scan(node("点击跳转详情页", listOf(100, 850, 900, 900)), node("跳过 3")), "com.shop")?.text)
         assertEquals("com.shop:id/tt_splash_skip_btn", SplashAd.pick(scan(node("", id = "com.shop:id/tt_splash_skip_btn")), "com.shop")?.id)
-        // 别的 App 的窗口、大按钮都不点
+        // Windows of other apps and big buttons are not tapped
         assertNull(SplashAd.pick(scan(node("跳过"), pkg = "com.other"), "com.shop"))
         assertNull(SplashAd.pick(scan(node("跳过", listOf(0, 800, 999, 999))), "com.shop"))
     }
@@ -48,7 +48,7 @@ class SplashAdTest {
         assertEquals(890 * 1079 / 999, t.x)
     }
 
-    /** 开屏先是 logo,再出广告,点掉之后到首页。[clickWorks] 为 false 时无障碍点击不认,只能手势点。 */
+    /** The splash shows a logo first, then an ad, and after the ad is dismissed, the home page. When [clickWorks] is false, accessibility clicks are ignored and only gesture taps work. */
     private class Memory : SplashMemory {
         val saved = mutableMapOf<String, List<String>>()
         override fun ids(pkg: String) = saved[pkg].orEmpty()
@@ -58,7 +58,7 @@ class SplashAdTest {
     private class SplashScreen(private val frames: MutableList<Frame>, private val ocr: List<VisibleTextLine>? = null, private val clickWorks: Boolean = true,
         override val splashMemory: SplashMemory = SplashMemory.None) :
         ScreenPort by FakeScreen() {
-        /** 每轮查找带来的记住的 id。 */
+        /** The remembered ids passed with each round of lookup. */
         val asked = mutableListOf<List<String>>()
         val clicks = mutableListOf<Int>()
         val taps = mutableListOf<String>()
@@ -105,7 +105,7 @@ class SplashAdTest {
     }
 
     @Test fun launchStillSucceedsWhenReadingTheScreenTextFails() = runTest {
-        // 识字出错:App 已经打开了,只是没跳成
+        // Text recognition fails: the app is already open, it just wasn't skipped
         val s = object : ScreenPort by SplashScreen(mutableListOf(frame(content = 1))) {
             override suspend fun readVisibleText(): List<VisibleTextLine>? = throw IllegalStateException("text recognition failed")
         }
@@ -123,7 +123,7 @@ class SplashAdTest {
     }
 
     @Test fun backgroundWatchEndsQuietlyWhenABlockedAppComesToTheFront() = runTest {
-        // 盯着的时候前台换成了用户禁用的 App:端口拒绝,盯的协程不能把异常抛给没人接的作用域
+        // While watching, the foreground switches to an app the user blocked: the port refuses, and the watching coroutine must not throw the exception into a scope that nobody handles
         var probes = 0
         val port = com.wangzan101.mika.core.screen.uistate.AppAccessScreenPort(
             SplashScreen(mutableListOf(frame(content = 40))),
@@ -155,7 +155,7 @@ class SplashAdTest {
     @Test fun aTapThatLandsInAnotherAppIsNotRemembered() = runTest {
         val memory = Memory()
         val s = SplashScreen(mutableListOf(frame(node("跳过", id = "com.shop:id/ad_banner"))), splashMemory = memory)
-        // 点完到了别的 App(点到的是广告本身)
+        // After the tap it ended up in another app (it tapped the ad itself)
         launch(object : ScreenPort by s {
             var tapped = false
             override suspend fun clickSkip(key: Int): Boolean { tapped = true; return true }
@@ -171,7 +171,7 @@ class SplashAdTest {
         val start = testScheduler.currentTime
         backgroundScope.launch { kotlinx.coroutines.delay(60); changes.emit(Unit) }
         wake.next(1_000)
-        // 60 毫秒时界面变了就醒,不等满一秒(醒来后可能再补一小段最短间隔)
+        // Wakes when the UI changes at 60 ms, without waiting a full second (after waking it may add a short minimum gap)
         assertTrue(testScheduler.currentTime - start <= 60 + SplashAdSkipper.MIN_GAP_MS)
         wake.close()
     }

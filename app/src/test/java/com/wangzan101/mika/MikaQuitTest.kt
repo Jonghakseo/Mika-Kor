@@ -1,10 +1,11 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class MikaQuitTest {
-    /** 完全退出时 Mika 的每一格任务都收掉（主界面和各个小应用另起的那一格），某一格收不掉也接着收后面的。 */
+    /** On a full quit every one of Mika's tasks is closed (the main screen and the separate one each mini app starts); if one cannot be closed, the rest are still closed. */
     @Test fun quitClosesEveryTaskEvenIfOneFails() {
         val closed = mutableListOf<String>()
         closeAllTasks(listOf("main", "miniapp:app-5922", "miniapp:app-129e")) { task ->

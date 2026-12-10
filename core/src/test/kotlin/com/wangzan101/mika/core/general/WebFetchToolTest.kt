@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.general
 
 import com.wangzan101.mika.core.assembly.toolDispatcher
@@ -73,7 +74,7 @@ class WebFetchToolTest {
         assertEquals(1, fetch.calls.size)
     }
 
-    /** 页面超过直接抓取的上限时只拿到开头:照常给这部分,并告诉模型剩下的要用浏览器读。 */
+    /** When a page exceeds the direct-fetch limit only its beginning is fetched: give that part as usual, and tell the model the rest must be read with the browser. */
     @Test fun aCutPageSaysTheRestNeedsTheBrowser() = runTest {
         val fetch = FakeFetch(WebFetchResult.Success(WebPage("https://example.com/", "https://example.com/", "T", "beginning", cut = true)))
         val result = toolDispatcher(FakeScreen(), webFetch = fetch).execute(call("""{"url":"https://example.com/"}"""), ActionPass()).content

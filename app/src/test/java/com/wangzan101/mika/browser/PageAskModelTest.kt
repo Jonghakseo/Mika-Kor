@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser
 
 import com.wangzan101.mika.core.agent.GateReason
@@ -24,7 +25,7 @@ class PageAskModelTest {
         assertEquals(PageAskMode.Card, PageAskModel.mode(running, open = false))
         assertEquals(PageAskMode.Card, PageAskModel.mode(paused, open = false))
         assertEquals(PageAskMode.Panel, PageAskModel.mode(running, open = true))
-        // 结束了又收起来:回到输入条
+        // Ended and collapsed: back to the input bar
         assertEquals(PageAskMode.Bar, PageAskModel.mode(TaskState.Cancelled, open = false))
     }
 

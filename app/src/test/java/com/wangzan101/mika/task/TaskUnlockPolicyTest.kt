@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.run.ChannelPeer
@@ -13,7 +14,7 @@ import org.junit.Test
 class TaskUnlockPolicyTest {
     private val peer = ChannelPeer(WechatChannel.ID, "owner", "thread")
 
-    /** 只有 [unlocking] 里的渠道声明能解锁,判定交给 [check];别的渠道一律 null。 */
+    /** Only channels in [unlocking] declare they can unlock, with the decision left to [check]; every other channel gives null. */
     private fun channels(vararg unlocking: String, check: (ChannelPeer) -> Boolean): (String) -> ((ChannelPeer) -> Boolean)? =
         { id -> check.takeIf { id in unlocking } }
 
@@ -37,7 +38,7 @@ class TaskUnlockPolicyTest {
         }
     }
 
-    /** 能否解锁看渠道自己的声明,不看渠道 id 是不是某几个写死的值:任何声明了的渠道都按自己的授权走。 */
+    /** Whether a channel can unlock depends on its own declaration, not on whether its id is one of a few hard-coded values: any channel that declares it follows its own authorization. */
     @Test fun anyDeclaringChannelAuthorizesByItsOwnPermission() {
         for (id in listOf(WechatChannel.ID, TelegramChannel.ID, "future-channel")) {
             val channelPeer = ChannelPeer(id, "owner", "thread")
@@ -64,7 +65,7 @@ class TaskUnlockPolicyTest {
         assertTrue(requireNotNull(nextTask).invoke())
     }
 
-    /** Ui 任务跟着本机开关走:判定 lambda 每次调用都重查,不缓存开跑那一刻的值。 */
+    /** Ui tasks follow the local switch: the decision lambda re-checks on every call instead of caching the value from when the run started. */
     @Test fun uiTasksFollowTheLocalUnlockSwitchInRealTime() {
         var on = true
         var checks = 0
@@ -80,7 +81,7 @@ class TaskUnlockPolicyTest {
         assertEquals(4, checks)
     }
 
-    /** Mcp 任务只跟远程开关走:本机开关开着也不算;远程开关开着时判定每次重查。 */
+    /** Mcp tasks follow only the remote switch: the local switch being on doesn't count; while the remote switch is on, the decision re-checks every time. */
     @Test fun mcpTasksFollowTheRemoteUnlockSwitch() {
         assertNull(taskUnlockAuthorization(RunOrigin.Mcp, null, localUnlockEnabled = { true },
             remoteUnlockEnabled = { false }, channelUnlock = noChannel))

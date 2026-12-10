@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.ui
 
 import org.junit.Assert.assertEquals
@@ -12,7 +13,7 @@ class NavStackTest {
         assertFalse(nav.canGoBack)
         assertFalse(nav.back())
 
-        // 侧栏进记忆,返回回到对话;从设置进记忆,返回回到设置
+        // Memory opened from the sidebar goes back to the conversation; memory opened from settings goes back to settings
         nav.push(Route.Memory)
         assertTrue(nav.back())
         assertEquals(Route.Chat, nav.current)
@@ -76,7 +77,7 @@ class NavStackTest {
         assertFalse(nav.reopenDrawer)
     }
 
-    // 通话页:正在通话时再点通话回到它(上面压着的页退掉);挂断时它从栈里抽走,压在下面也一样
+    // Call page: tapping call again during a call returns to it (pages stacked above are popped); on hang-up it is pulled out of the stack, even when it is buried below
     @Test fun callPageComesBackAndLeaves() {
         val nav = NavStack()
         nav.bringToTop(Route.VoiceCall)

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.device.shell
 
 import com.wangzan101.mika.core.device.shell.HelperHandoff.Reject
@@ -43,7 +44,7 @@ class HelperHandoffTest {
             listOf("setsid", "app_process", "/system/bin", "--nice-name=com.example.app:helper", HelperHandoff.HELPER_CLASS, "com.example.app", "10123", "ab,cd"),
             args,
         )
-        // 和经 adbd 起的命令是同一个入口、同样的参数(口令都不进命令行)
+        // Same entry point and same arguments as the command started via adbd (the token never goes into the command line)
         val viaAdbd = HelperHandoff.command("/data/app/base.apk", "com.example.app", 10_123, "ab,cd")
         assertTrue(viaAdbd.contains("${HelperHandoff.HELPER_CLASS} 'com.example.app' 10123 'ab,cd'"))
     }
@@ -63,7 +64,7 @@ class HelperHandoffTest {
         assertEquals(1, written.size)
         val stale = gate.usbNonce()
         assertTrue(written[0].contains(stale))
-        // 解除配对:助手一直不在,也要重写,新脚本里是新口令,旧的不再认
+        // Unpairing: even if the helper was never there, it must be rewritten; the new script has a new token and the old one is no longer accepted
         gate.clear()
         assertEquals(2, written.size)
         assertFalse(written[1].contains(stale))
@@ -119,9 +120,9 @@ class HelperHandoffTest {
         val next = g.accept(launch)
         assertNotNull(next)
         assertNotEquals(launch, next)
-        // 用过就不认了
+        // Once used it is no longer accepted
         assertNull(g.accept(launch))
-        // 换发的口令也只能用一次
+        // A reissued token can also be used only once
         val after = g.accept(next)
         assertNotNull(after)
         assertNull(g.accept(next))
@@ -132,7 +133,7 @@ class HelperHandoffTest {
         val g = nonces()
         val resume = g.accept(g.issueLaunch())!!
         val launch = g.issueLaunch()
-        // 旧助手先交接:新起的那个口令作废,它会被拒绝并自己退出
+        // The old helper hands over first: the newly started one's token is voided, so it is refused and exits by itself
         assertNotNull(g.accept(resume))
         assertNull(g.accept(launch))
 
@@ -146,7 +147,7 @@ class HelperHandoffTest {
     fun resumeNonceSurvivesProcessRestart() {
         val store = MemStore()
         val resume = nonces(store).accept(nonces(store).issueLaunch())
-        // 新进程:新对象读同一份存储
+        // New process: a new object reads the same storage
         assertNotNull(nonces(store).accept(resume))
     }
 
@@ -178,7 +179,7 @@ class HelperHandoffTest {
 
     @Test
     fun launchNonceFromTheFutureIsNotTrusted() {
-        // 记录的签发时间晚于现在(比如重启后时钟从零开始):当作过期
+        // The recorded issue time is later than now (e.g. after a reboot the clock starts from zero): treat it as expired
         val store = MemStore()
         val launch = nonces(store).issueLaunch()
         now -= 1
@@ -221,7 +222,7 @@ class HelperHandoffTest {
         assertNull(HelperHandoff.certPin(null))
     }
 
-    // ---------- 用电脑经 USB 启动 ----------
+    // ---------- Starting from a computer over USB ----------
 
     private val apk = "/data/app/~~x/com.wangzan101.mika-y/base.apk"
     private val scriptPath = "/storage/emulated/0/Android/data/com.wangzan101.mika/files/usb-start.sh"
@@ -232,7 +233,7 @@ class HelperHandoffTest {
             "adb tcpip 5555; sleep 3; adb wait-for-device; adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/usb-start.sh",
             HelperHandoff.usbCommand(scriptPath),
         )
-        // 别的用户的存储照实际路径写
+        // Other users' storage is written with the actual path
         assertEquals(
             "adb shell sh /storage/emulated/10/Android/data/com.wangzan101.mika/files/usb-start.sh",
             HelperHandoff.usbScriptCommand("/storage/emulated/10/Android/data/com.wangzan101.mika/files/usb-start.sh"),
@@ -243,7 +244,7 @@ class HelperHandoffTest {
     fun usbScriptStartsTheSameHelperDetachedWithTheNonceOnStdin() {
         val script = HelperHandoff.usbScript(apk, "com.wangzan101.mika", 10234, "ab'cd", "f00d", scriptPath)
         assertTrue(script.startsWith("#!/system/bin/sh\n"))
-        // 和无线调试同一个入口、同样的参数;指纹里的单引号转义好;忽略挂断信号、另起会话、放到后台、输出丢掉
+        // Same entry point and same arguments as Wireless debugging; single quotes in the fingerprint escaped properly; ignore the hangup signal, start a new session, put it in the background, discard output
         assertTrue(
             script,
             script.contains(
@@ -251,13 +252,13 @@ class HelperHandoffTest {
                     "com.wangzan101.mika.shell.HelperMain 'com.wangzan101.mika' 10234 'ab'\\''cd' >/dev/null 2>&1 &)",
             ),
         )
-        // 口令只在变量里,经内建 echo 走管道,不进命令行参数
+        // The token is only in a variable and goes through a pipe via the built-in echo, never into command-line arguments
         assertTrue(script.contains("\nn='f00d'\n"))
         assertEquals(1, script.split("f00d").size - 1)
-        // 只有 shell 身份才起;APK 不在(更新过)就请用户先打开 Mika
+        // Start only under the shell identity; if the APK is missing (updated), ask the user to open Mika first
         assertTrue(script.contains("if [ \"\$(id -u)\" != \"2000\" ]; then"))
         assertTrue(script.contains("if [ ! -f '$apk' ]; then"))
-        // 等 setsid 生效再返回,并说清结果和怎么确认
+        // Wait for setsid to take effect before returning, and state the result and how to confirm it
         assertTrue(script.contains("\nsleep 2\n"))
         assertTrue(script.contains("if pidof 'com.wangzan101.mika:helper' >/dev/null 2>&1; then"))
         assertTrue(script.contains("Mika helper starting... Open Mika to confirm"))
@@ -271,7 +272,7 @@ class HelperHandoffTest {
         assertTrue(script.contains("On most phones it keeps running after you unplug the cable"))
         assertTrue(script.contains("if phone control stopped after unplugging, plug in and run this command again"))
         assertFalse(script.contains("It keeps running after you unplug the cable."))
-        // 新提示不换启动机制,口令仍只出现一次
+        // The new prompt does not change the start mechanism; the token still appears only once
         assertTrue(script.contains("nohup setsid app_process"))
         assertEquals(1, script.split("f00d").size - 1)
     }
@@ -302,12 +303,12 @@ class HelperHandoffTest {
     fun usbNonceIsReusedWhileFreshAndHandsOffOnce() {
         val g = nonces()
         val usb = g.usbNonce()
-        // 重写脚本时还新:沿用,电脑正在跑的那份不作废
+        // Still fresh when the script is rewritten: reuse it, so the copy the computer is running is not voided
         wall += HandoffNonces.USB_TTL_MS / 2
         assertEquals(usb, g.usbNonce())
         assertTrue(g.matches(usb))
         assertNotNull(g.accept(usb))
-        // 用过就作废;下一份脚本是新口令
+        // Voided once used; the next script gets a new token
         assertNull(g.accept(usb))
         assertNotEquals(usb, g.usbNonce())
     }
@@ -339,11 +340,11 @@ class HelperHandoffTest {
     fun usbNonceSurvivesARebootButNotAnotherHandoff() {
         val store = MemStore()
         val usb = nonces(store).usbNonce()
-        // 重启后开机计时归零,墙上时钟照走:脚本照样能用
+        // After a reboot the uptime clock resets to zero while the wall clock keeps going: the script still works
         now = 0
         val g = nonces(store)
         assertTrue(g.matches(usb))
-        // 无线调试那边起的助手先被收下:脚本里的口令作废
+        // The helper started from the Wireless debugging side is accepted first: the token in the script is voided
         assertNotNull(g.accept(g.issueLaunch()))
         assertFalse(g.matches(usb))
         assertNull(store.slots.usb)

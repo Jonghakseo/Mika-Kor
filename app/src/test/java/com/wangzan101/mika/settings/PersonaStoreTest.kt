@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import org.junit.Assert.assertEquals
@@ -46,7 +47,7 @@ class PersonaStoreTest {
         assertEquals(2, store(dir).personas.value.size)
     }
 
-    /** 选项跟着人格存下来,复制、改名都带着;只有选项、没写指令的人格也能存。 */
+    /** Options are stored with the persona and carried along by duplicate and rename; a persona with only options and no instructions can be saved too. */
     @Test fun styleIsStoredAndCarriedByUpdateAndDuplicate() {
         val dir = tmp.newFolder("p")
         val s = store(dir)
@@ -61,7 +62,7 @@ class PersonaStoreTest {
         assertEquals(changed.style, s.duplicate(p.id).getOrThrow().style)
     }
 
-    /** 加选项之前存的文件没有 style:照常读出来,选项全是默认。 */
+    /** Files saved before options existed have no style: they load as usual, with all options at their defaults. */
     @Test fun filesWrittenBeforeOptionsStillLoad() {
         val dir = tmp.newFolder("p")
         File(dir, "personas.json").writeText(
@@ -73,7 +74,7 @@ class PersonaStoreTest {
         assertTrue(p.style.isDefault)
     }
 
-    /** 不认识的选项取值(以后的版本、手改的文件)按默认读;文件不被改名成 .bad,别的人格也还在。 */
+    /** Unknown option values (from future versions, hand-edited files) read as the default; the file is not renamed to .bad, and the other personas remain. */
     @Test fun unknownOptionValuesLoadAsDefaultInsteadOfInvalidatingTheFile() {
         val dir = tmp.newFolder("p")
         File(dir, "personas.json").writeText(
@@ -87,7 +88,7 @@ class PersonaStoreTest {
         assertEquals(listOf("personas.json"), dir.list()!!.toList())
     }
 
-    /** 设置里选的在用的那一套:记得住,只能指向列表里有的,删掉它就回到没有在用的。 */
+    /** The persona in use chosen in settings: remembered, can only point to one in the list, and deleting it goes back to none in use. */
     @Test fun activePersonaPersistsAndClearsWhenDeleted() {
         val dir = tmp.newFolder("p")
         val s = store(dir)
@@ -100,10 +101,10 @@ class PersonaStoreTest {
         assertTrue(s.setActive(a.id))
         assertEquals(a, s.active())
         assertEquals(a.id, store(dir).activeId.value)
-        // 改内容不动在用的;在用的拿到的是改完的那份
+        // Editing content doesn't change which one is in use; the one in use is the edited version
         val renamed = s.update(a.copy(name = "A2")).getOrThrow()
         assertEquals(renamed, store(dir).active())
-        // 删别的不影响;删在用的,同一次写盘里清掉
+        // Deleting another one has no effect; deleting the one in use clears it in the same disk write
         assertTrue(s.delete(b.id))
         assertEquals(a.id, s.activeId.value)
         assertTrue(s.delete(a.id))
@@ -112,7 +113,7 @@ class PersonaStoreTest {
         assertTrue(s.setActive(null))
     }
 
-    /** 旧文件没有 active;手改的文件里 active 指向不存在的人格:都当没有在用的,文件照常读。 */
+    /** Old files have no active; in a hand-edited file active points to a persona that doesn't exist: both count as none in use, and the file loads as usual. */
     @Test fun missingOrDanglingActiveMeansNothingInUse() {
         val old = tmp.newFolder("old")
         File(old, "personas.json").writeText("""{"version":1,"personas":[{"id":"a","name":"A","prompt":"x"}]}""")
@@ -124,11 +125,11 @@ class PersonaStoreTest {
         assertEquals(listOf("personas.json"), dangling.list()!!.toList())
     }
 
-    /** 人格页直接改在用的那一套:还没有时第一次改动才建一套并设为在用;改完等于默认的不建。 */
+    /** Editing the persona in use directly on the persona page: when there is none yet, only the first change creates one and puts it in use; if the result equals the default, none is created. */
     @Test fun editActiveCreatesOnTheFirstRealChangeThenUpdatesInPlace() {
         val dir = tmp.newFolder("p")
         val s = store(dir)
-        // 点了本来就选着的「默认」:什么都不留
+        // Tapping "Default", which was already selected: nothing is kept
         s.editActive("我的风格") { it.copy(style = it.style.copy(base = PersonaStyle.Base.Default)) }.getOrThrow()
         assertTrue(s.personas.value.isEmpty())
         assertNull(s.activeId.value)
@@ -146,13 +147,13 @@ class PersonaStoreTest {
         assertEquals(PersonaStyle(base = PersonaStyle.Base.Crisp, emoji = PersonaStyle.Level.Less), store(dir).active()?.style)
         assertEquals(1, s.personas.value.size)
 
-        // 再点一次已经选着的档位:不写、不涨修订号
+        // Tapping an already selected level again: no write, no revision bump
         val same = s.editActive("不会用到") { it.copy(style = it.style.copy(emoji = PersonaStyle.Level.Less)) }.getOrThrow()
         assertEquals(2, same.revision)
         assertEquals(second.updatedAt, same.updatedAt)
     }
 
-    /** 存着几套、但没有在用的(从按对话绑定的旧版升级上来就是这样):第一次改动新建一套并选用,原有的不动。 */
+    /** Several stored but none in use (which is what an upgrade from the old per-conversation binding looks like): the first change creates a new one and selects it, the existing ones are untouched. */
     @Test fun editActiveWithSavedPersonasButNoneInUseAddsANewOneAndLeavesTheRestAlone() {
         val dir = tmp.newFolder("p")
         val s = store(dir)
@@ -166,7 +167,7 @@ class PersonaStoreTest {
         assertEquals(2, s.personas.value.size)
     }
 
-    /** 称呼跟着人格存;只改称呼也算真的改动(会建一套并在用);带符号、太长的称呼存不进去。 */
+    /** The nickname is stored with the persona; changing only the nickname also counts as a real change (creates one and puts it in use); nicknames with symbols or too long can't be saved. */
     @Test fun nicknameIsStoredAndValidated() {
         val dir = tmp.newFolder("p")
         val s = store(dir)
@@ -177,13 +178,13 @@ class PersonaStoreTest {
         assertTrue(s.editActive("x") { it.copy(nickname = "Kaguya!") }.isFailure)
         assertTrue(s.editActive("x") { it.copy(nickname = "字".repeat(17)) }.isFailure)
         assertEquals("Kaguya", s.active()?.nickname)
-        // 清空就是默认的 Mika;这一套别的也都是默认,就什么都不改了
+        // Clearing means the default Mika; everything else in this one is default too, so nothing changes at all
         val cleared = s.editActive("x") { it.copy(nickname = "") }.getOrThrow()
         assertEquals("Mika", cleared.assistant)
         assertTrue(cleared.changesNothing)
     }
 
-    /** 称呼填的就是 Mika、别的全默认:等于没改,不建。旧文件没有 nickname:按 Mika。 */
+    /** Nickname set to Mika with everything else default: same as no change, nothing created. Old files without nickname: treated as Mika. */
     @Test fun defaultNicknameChangesNothing() {
         val dir = tmp.newFolder("p")
         val s = store(dir)
@@ -193,7 +194,7 @@ class PersonaStoreTest {
         assertEquals("Mika", store(dir).get("a")?.assistant)
     }
 
-    /** 新建的一套直接在用;改名只动名称;复制的名称由界面给、不是在用的。 */
+    /** A newly created one is in use right away; rename changes only the name; a duplicate's name is given by the UI, and it is not in use. */
     @Test fun createRenameAndDuplicate() {
         val dir = tmp.newFolder("p")
         val s = store(dir)
@@ -214,7 +215,7 @@ class PersonaStoreTest {
         assertEquals(40, s.duplicate(long.id) { "$it 副本" }.getOrThrow().name.length)
     }
 
-    /** 最多 20 套:到了上限,新建、复制、第一次改动都不再加。 */
+    /** At most 20: at the limit, create, duplicate and the first change no longer add one. */
     @Test fun thereIsAnUpperLimitOnHowManyAreKept() {
         val s = store(tmp.newFolder("p"))
         repeat(PersonaStore.MAX_PERSONAS) { assertTrue(s.add("P$it", "", "x").isSuccess) }
@@ -267,7 +268,7 @@ class PersonaStoreTest {
         assertFalse(PersonaStore.isValidId(null))
     }
 
-    /** 测试里用到的上限,和 PersonaPrompt 的常量对上;改名时只改这里一处。 */
+    /** Limits used in the tests, matching PersonaPrompt's constants; a rename only needs changing here. */
     private object PersonaPromptLimit {
         const val NAME = com.wangzan101.mika.core.prompt.PersonaPrompt.MAX_NAME
         const val CHARS = com.wangzan101.mika.core.prompt.PersonaPrompt.MAX_PROMPT_CHARS

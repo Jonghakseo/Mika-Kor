@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice
 
 import com.wangzan101.mika.core.model.ModelError
@@ -16,7 +17,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** WebSocket 连接:请求头只带给它的那些,文字和二进制回应都按文字读,握手被拒不带出服务端原话。只连本机的 MockWebServer。 */
+/** WebSocket connection: the request carries only the headers given to it, both text and binary responses are read as text, and a rejected handshake does not pass on the server's verbatim reply. Only connects to the local MockWebServer. */
 class LiveAsrTransportTest {
     private fun withServer(block: suspend (MockWebServer, OkHttpClient) -> Unit) = runBlocking {
         val server = MockWebServer(); val client = OkHttpClient()

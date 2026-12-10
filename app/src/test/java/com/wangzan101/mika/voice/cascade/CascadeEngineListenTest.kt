@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.cascade
 
 import android.content.ContextWrapper
@@ -27,7 +28,7 @@ class CascadeEngineListenTest {
         catalog.setPhoneVoice(engine = null, stt = pack, tts = null, ttsVoice = "")
         val engine = CascadeEngine(ContextWrapper(null), voiceTestEnvironment(catalog))
 
-        // 逐字生成的语音包通话不用(出字太慢),和只用手机自带识别一样得到「没有听写模型」
+        // Voice packs that generate word by word are not used in calls (output too slow), which gives "no listening model" just like using only the phone's built-in recognition
         assertNull(engine.listenRef(CallUse.InApp))
         assertNull(engine.listenRef(CallUse.Phone))
         assertEquals(StandardBlocker.NoListenModel, engine.blocker(CallUse.InApp))
@@ -35,7 +36,7 @@ class CascadeEngineListenTest {
     }
 
     @Test fun callsListenWithWholeSentencePacks() {
-        // 一次出整句的语音包(SenseVoice 一族)通话能用:语音输入选它,或 AI 电话自己选它都行
+        // Voice packs that output a whole sentence at once (the SenseVoice family) work in calls: either chosen for voice input, or chosen by the AI call itself
         val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true)
         catalog.installVoicePack(testPackEntry("sense"))
         val pack = OnDeviceCatalog.ref("sense")

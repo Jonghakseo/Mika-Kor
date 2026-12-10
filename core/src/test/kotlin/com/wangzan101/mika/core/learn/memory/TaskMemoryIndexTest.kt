@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.memory
 
 import com.wangzan101.mika.core.miniapp.PageValues
@@ -50,7 +51,7 @@ class TaskMemoryIndexTest {
         assertEquals(9L, h.createdAt)
     }
 
-    /** 任务记忆的目标照原样存(页面值的标记留着);搜的时候按原字比,跨过模板和页面值交界的词照样搜得到。 */
+    /** The goal of a task memory is stored as is (page-value markers kept); search compares the raw characters, so a word that spans the boundary between template and page value is still found. */
     @Test fun keywordSpanningAPageValueStillMatches() {
         val stored = task("a", goal = "帮我查" + PageValues.mark("牛奶") + "的价格")
         assertEquals(listOf("a"), TaskMemoryIndex(listOf(stored)).search("查牛奶的", null, null, 10).map { it.id })

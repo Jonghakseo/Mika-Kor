@@ -33,7 +33,7 @@ class WebSearchSettingsTest {
         googleSearch: () -> WebSearch? = { null },
     ) = WebSearchSettings(prefs, identityCipher, groundingStatus, googleSearch)
 
-    /** 升级前只存了 enabled、endpoint、api_key_encrypted。 */
+    /** Before the upgrade only enabled, endpoint and api_key_encrypted were stored. */
     private fun legacy(prefs: MemoryPrefs, endpoint: String, key: String) {
         prefs.edit().putBoolean("enabled", true).putString("endpoint", endpoint)
             .putString("api_key_encrypted", Base64.getEncoder().encodeToString(key.toByteArray())).commit()
@@ -80,7 +80,7 @@ class WebSearchSettingsTest {
         assertEquals(WebSearchProvider.Exa, config.provider)
         assertEquals("exa-key", config.current.apiKey)
         assertTrue(settings(prefs).service() is ExaSearch)
-        // 保存后写成新的样子,旧的两个键删掉
+        // After saving it is written in the new form, and the two old keys are deleted
         settings(prefs).set(config)
         assertNull(prefs.getString("endpoint", null))
         assertNull(prefs.getString("api_key_encrypted", null))
@@ -166,7 +166,7 @@ class WebSearchSettingsTest {
 
     @Test fun ollamaSearchesAndReadsPagesThroughOllamaFirst() {
         val prefs = MemoryPrefs()
-        // 没开或选的别家:读网页直接取
+        // Not enabled, or another provider chosen: web pages are fetched directly
         assertTrue(settings(prefs).fetch() is DirectFetch)
         settings(prefs).set(WebSearchConfig(true, WebSearchProvider.Ollama, mapOf(WebSearchProvider.Ollama to WebSearchEntry(apiKey = "ollama-key"))))
         assertTrue(settings(prefs).service() is OllamaSearch)

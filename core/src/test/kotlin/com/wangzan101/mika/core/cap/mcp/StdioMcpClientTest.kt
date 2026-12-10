@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.mcp
 
 import kotlinx.coroutines.async
@@ -102,7 +103,7 @@ class StdioMcpClientTest {
                             }) else put("result", result)
                         }
                         synchronized(fromServer) {
-                            // 先发一条和这次调用同 id 的服务端请求,再发真正的回复
+                            // First send a server request with the same id as this call, then the real reply
                             if (pingBeforeCallResult && method == "tools/call") {
                                 fromServer.write("{\"jsonrpc\":\"2.0\",\"id\":$id,\"method\":\"ping\"}\n".toByteArray())
                             }
@@ -115,7 +116,7 @@ class StdioMcpClientTest {
             }
         }
 
-        /** 模拟进程退出:输出流关闭。 */
+        /** Simulates the process exiting: the output stream closes. */
         fun crash() { runCatching { fromServer.close() } }
 
         override fun close() {
@@ -182,14 +183,14 @@ class StdioMcpClientTest {
         val launched = mutableListOf<FakeProcess>()
         val launcher = McpStdioLauncher { _, _, _ -> FakeProcess().also { launched += it } }
         suspend fun connect() = StdioMcpEndpoint.connect("local", listOf("fake-server"), launcher, "test", timeoutSec = 600).getOrThrow()
-        // 不重连时:进程退出后的调用立即失败,不等满 600 秒
+        // Without reconnecting: a call after the process exits fails immediately, without waiting the full 600 seconds
         val raw = connect()
         launched.last().crash()
         while (raw.alive) kotlinx.coroutines.delay(10)
         val failed = raw.call("search", buildJsonObject {})
         assertTrue(failed.isError)
         raw.close()
-        // 任务里用的连接:下一次调用先重新启动、握手,再发
+        // The connection used in tasks: the next call first restarts and handshakes, then sends
         val first = connect()
         val endpoint = ResilientMcpEndpoint(first) { connect() }
         try {

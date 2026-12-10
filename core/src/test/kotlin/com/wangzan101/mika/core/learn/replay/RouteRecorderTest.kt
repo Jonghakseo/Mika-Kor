@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.replay
 
 import com.wangzan101.mika.core.miniapp.PageValues
@@ -27,7 +28,7 @@ class RouteRecorderTest {
     private fun result(step: Int, tool: String, json: String, callId: String = "c$step") =
         RunEvent.ToolResult(step.toLong(), step, tool, json, true, null, callId = callId)
 
-    /** 一次核查通过的成功运行;[middle] 插在动作之间。 */
+    /** A successful run that passed the check; [middle] is inserted between the actions. */
     private fun run(vararg middle: RunEvent, typed: String = "今天天气不错", typedResult: String = """{"ok":true,"typed":6,"secret":false,"verification":"match"}""",
                     goal: String = this.goal) = listOf(
         RunEvent.TaskStarted(0, goal, "m"),
@@ -40,7 +41,7 @@ class RouteRecorderTest {
         *middle,
         target(4, "phone_type_text", """{"ref":"@e9","snapshotId":"s2","text":"$typed"}""", field, before = editor, after = Anchors("com.notes", listOf("保存"))),
         result(4, "phone_type_text", typedResult),
-        // 另一次调用的结果(同一步号)不能拿来配对
+        // The result of another call (same step number) must not be used for pairing
         result(4, "phone_type_text", """{"ok":true,"secret":false}""", callId = "other"),
         RunEvent.Verifier(5, "pass", "{}"),
         RunEvent.TaskEnded(6, "succeeded", "写好了"),
@@ -56,14 +57,14 @@ class RouteRecorderTest {
         assertEquals(listOf("phone_launch_app", "phone_tap", "phone_type_text"), r.steps.map { it.tool })
         assertEquals(listOf("com.notes"), r.packages)
         assertEquals(99, r.lastUsedMs)
-        // 编号是一次读屏内的,路线里只留选择器
+        // Refs are valid within one screen read only; the route keeps only the selector
         val tap = Json.parseToJsonElement(r.steps[1].argsJson).jsonObject
         assertFalse("ref" in tap); assertFalse("snapshotId" in tap)
         assertEquals(newBtn, r.steps[1].target)
     }
 
     @Test fun runsThatUsedTheBrowserAreNotRecorded() {
-        // 网页任务:用过 web_navigate,之后在网页上点的是共用的 tap,也不记
+        // Web task: web_navigate was used, and the later taps on the web page are the shared tap, also not recorded
         val events = run(
             RunEvent.ModelReply(3, 3, "", "web_navigate", "{}", null, null, null),
             result(3, "web_navigate", """{"ok":true,"surface":"web"}"""),
@@ -72,7 +73,7 @@ class RouteRecorderTest {
     }
 
     @Test fun onlySucceededRunsMakeRoutes() {
-        // 办没办成由调用方按 LearnGate 判;没跑核查的运行照样记得下
+        // Whether it got done is judged by the caller via LearnGate; a run without a check can still be recorded
         assertNotNull(RouteRecorder.record(goal, run().filter { it !is RunEvent.Verifier }, 1, TOOLS))
         val ended = run().map { if (it is RunEvent.TaskEnded) RunEvent.TaskEnded(6, "failed", "x") else it }
         assertNull(RouteRecorder.record(goal, ended, 1, TOOLS))
@@ -88,7 +89,7 @@ class RouteRecorderTest {
     }
 
     @Test fun typedTextNotASlotMeansNoRoute() {
-        // 不在原话里、太短、在原话里出现不止一次、被更长的槽吞掉:都不记
+        // Not in the user's words, too short, appears more than once in the user's words, swallowed by a longer slot: none are recorded
         assertNull(RouteRecorder.record(goal, run(typed = "日记"), 1, TOOLS))
         assertNull(RouteRecorder.record("写个a", run(typed = "a", goal = "写个a"), 1, TOOLS))
         val twice = "写今天天气不错,今天天气不错"
@@ -106,9 +107,9 @@ class RouteRecorderTest {
         assertEquals(2, r.slots)
         val tap = r.steps.first { it.target?.role == "button" && it.target.resourceId == null }
         assertEquals(memo.copy(name = "{1}"), tap.target)
-        // 模型写的 target 描述不存
+        // The target description written by the model is not stored
         assertFalse("target" in Json.parseToJsonElement(tap.argsJson).jsonObject)
-        // 一个字的名字碰巧在原话里:没法可靠绑槽,不记
+        // A one-character name happens to be in the user's words: can't bind a slot reliably, not recorded
         val one = Selector("button", "写", null, listOf(0, 0, 1, 1), 0)
         assertNull(RouteRecorder.record(goal, run(target(3, "phone_tap", "{}", one, callId = "w"), result(3, "phone_tap", """{"ok":true,"changed":true}""", callId = "w")), 1, TOOLS))
     }
@@ -137,7 +138,7 @@ class RouteRecorderTest {
             RunEvent.ToolResult(3, 3, "request_confirmation", """{"ok":false,"error":"payment_requires_takeover"}""", null, null),
             RunEvent.ModelReply(3, 3, "", "web_navigate", "{}", null, null, null),
             target(3, "web_interact", "{}"),
-            // 用过沙箱的做法:路线只记屏幕操作
+            // An approach that used the sandbox: routes only record screen operations
             RunEvent.ToolResult(3, 3, "run_command", """{"ok":true,"exitCode":0}""", null, null),
             RunEvent.ModelReply(3, 3, "", "share_file", "{}", null, null, null),
         )
@@ -147,13 +148,13 @@ class RouteRecorderTest {
 
     @Test fun passwordInputMeansNoRoute() {
         assertNull(RouteRecorder.record(goal, run(typedResult = """{"ok":true,"typed":6,"secret":true}"""), 1, TOOLS))
-        // 端口没说不是密码框:按是处理
+        // The port didn't say it isn't a password field: treat it as one
         assertNull(RouteRecorder.record(goal, run(typedResult = """{"ok":true,"typed":6}"""), 1, TOOLS))
         assertNull(RouteRecorder.record(goal, run(typed = "***"), 1, TOOLS))
         val shielded = RunEvent.ToolResult(3, 3, "phone_observe", """{"ok":true,"currentApp":"com.notes","protected":true}""", null, null)
         assertNull(RouteRecorder.record(goal, run(shielded), 1, TOOLS))
         assertNull(RouteRecorder.record(goal, run(target(3, "phone_back", "{}", protected = true, callId = "p")), 1, TOOLS))
-        // 密码框核对按调用配对:配不上就不记
+        // The password-field check pairs by call: if it can't be paired, it's not recorded
         val unpaired = run().map { if (it is RunEvent.ActionTarget && it.tool == "phone_type_text") it.copy(callId = "nobody") else it }
         assertNull(RouteRecorder.record(goal, unpaired, 1, TOOLS))
     }
@@ -164,7 +165,7 @@ class RouteRecorderTest {
             if (it is RunEvent.ActionTarget && it.tool == "phone_tap") it.copy(before = noisy, after = Anchors("com.notes", listOf("今天天气不错", "新笔记"))) else it
         }
         val tap = RouteRecorder.record(goal, events, 1, TOOLS)!!.steps[1]
-        // 数字、目标自己、含输入值的字都不当锚点
+        // Numbers, the target itself, and text containing the typed value are not used as anchors
         assertEquals(listOf("备忘录"), tap.before.texts)
         assertEquals(listOf("新笔记"), tap.after.texts)
         assertTrue(RouteAnchors.stable("全部笔记"))
@@ -180,12 +181,12 @@ class RouteRecorderTest {
         val gap = RunEvent.ActionTarget(3, 3, "phone_back", "{}", null, Anchors(null, emptyList()), Anchors(null, emptyList()), true, "c3.2",
             source = "batch", incomplete = true)
         assertNull(RouteRecorder.record(goal, run(gap), 1, TOOLS))
-        // 批里取到了目标的子步和单步一样记
+        // A sub-step in a batch whose target was captured is recorded like a single step
         val sub = RunEvent.ActionTarget(3, 3, "phone_back", "{}", null, editor, editor, true, "c3.2", source = "batch")
         assertEquals(listOf("phone_launch_app", "phone_tap", "phone_back", "phone_type_text"), RouteRecorder.record(goal, run(sub, result(3, "phone_back", """{"ok":true,"changed":true}""", "c3.2")), 1, TOOLS)!!.steps.map { it.tool })
     }
 
-    /** 小应用页面填进来的值带着一对看不见的标记:按原字记,模板里不留标记,打字说的同一句也对得上。 */
+    /** Values filled in by a mini app page carry a pair of invisible markers: recorded by raw characters, the template keeps no markers, and the same sentence typed by hand matches too. */
     @Test fun pageAskedGoalRecordsAPlainTemplate() {
         val asked = "在备忘录里写" + PageValues.mark("今天天气不错")
         val r = RouteRecorder.record(asked, run(goal = asked), 1, TOOLS)!!
@@ -193,7 +194,7 @@ class RouteRecorderTest {
         assertEquals(listOf("明天下雨"), RouteSlots.extract(r, "在备忘录里写明天下雨"))
     }
 
-    /** 没成槽的页面值留在模板里照样标着(模板要交给选路线的模型);按原字比,打字说的同一句照样对得上、同一个模板照样算同一条。 */
+    /** A page value that didn't become a slot stays marked in the template (the template is given to the route-choosing model); compared by raw characters, the same sentence typed by hand still matches, and the same template still counts as the same route. */
     @Test fun pageValueLeftInTheTemplateStaysMarked() {
         val asked = PageValues.mark("网页标题") + "在备忘录里写" + PageValues.mark("今天天气不错")
         val r = RouteRecorder.record(asked, run(goal = asked), 1, TOOLS)!!

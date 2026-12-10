@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.backup
 
 import java.io.File
@@ -16,7 +17,7 @@ class StorageUsageTest {
             File(externalRuns, "b.png").writeBytes(ByteArray(200))
             val conv = File(root, "conversations").apply { mkdirs() }
             File(conv, "c.json").writeBytes(ByteArray(100))
-            // 指向别处的链接不算进来
+            // Links pointing elsewhere are not counted
             Files.createSymbolicLink(File(conv, "link").toPath(), runs.toPath())
 
             val out = StorageUsage.measure(
@@ -46,7 +47,7 @@ class StorageUsageTest {
         try {
             val conv = File(root, "files/conversations").apply { mkdirs() }
             File(conv, "c.json").writeBytes(ByteArray(100))
-            // 没单列的目录(比如新加的功能):不在任何一项里,应进「其他」
+            // A directory not listed separately (e.g. a newly added feature): not in any item, so it should go into "Other"
             File(root, "files/new-feature").apply { mkdirs() }.let { File(it, "big.bin").writeBytes(ByteArray(700)) }
 
             val out = StorageUsage.measure(mapOf(StorageItem.CONVERSATIONS to listOf(conv)), roots = listOf(root))

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.capsule
 
 import android.app.UiAutomation
@@ -27,7 +28,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.abs
 
-/** 真实的两个浮层窗口:收起后无障碍节点消失还不够,系统画布上也不能留下半张卡片。 */
+/** The two real overlay windows: after collapsing, it is not enough that the accessibility nodes disappear; no half card may remain on the system canvas either. */
 @RunWith(AndroidJUnit4::class)
 class CapsuleWindowDeviceTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -47,12 +48,12 @@ class CapsuleWindowDeviceTest {
             flags.setCapsuleHideAtEdge(false)
             flags.setCapsuleSlots(CapsuleLauncher.DEFAULT)
             flags.setCapsuleMode(CapsuleMode.Always)
-            instrumentation.runOnMainSync { app.capsule.resume() } // 胶囊控制器只在主线程上动窗口
+            instrumentation.runOnMainSync { app.capsule.resume() } // The capsule controller only touches windows on the main thread
             DeviceSupport.startTestActivity(Display.DEFAULT_DISPLAY, GestureTapTestActivity::class.java)
             assertNotNull("test page did not open", pollUntil(5_000) { findText(service, "taps:0") })
-            Thread.sleep(300) // 等页面进入动画结束,再记录用于判断残帧的静态基准
+            Thread.sleep(300) // Wait for the page's enter animation to end, then record the static baseline used to detect leftover frames
             assertNotNull("idle capsule did not appear", pollUntil(15_000) { find(service, CapsuleCopy.IDLE) })
-            Thread.sleep(3_500) // 等胶囊入场动效(约 272ms)结束并走完空闲淡出(CapsuleFade.IDLE_MS=3s,alpha 1→0.4);否则基准是全不透明,而关卡片耗时>3s 时胶囊已淡出,会被误判成残帧
+            Thread.sleep(3_500) // Wait for the capsule's entry animation (about 272ms) to end and the idle fade to finish (CapsuleFade.IDLE_MS=3s, alpha 1→0.4); otherwise the baseline is fully opaque, and when closing the card takes >3s the capsule has already faded, which would be misjudged as a leftover frame
             val baseline = screenshot()
 
             openCardFromArc(service, tr(R.string.recommendations_title))
@@ -76,12 +77,12 @@ class CapsuleWindowDeviceTest {
             flags.setCapsuleHideAtEdge(oldHideAtEdge)
             flags.setCapsuleMode(oldMode)
             flags.setQuitRequested(oldQuit)
-            instrumentation.runOnMainSync { app.capsule.resume() } // 胶囊控制器只在主线程上动窗口
+            instrumentation.runOnMainSync { app.capsule.resume() } // The capsule controller only touches windows on the main thread
             instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
         }
     }
 
-    /** 展开后的卡片要落到完整几何:整张在屏内、水平居中、高度到位,不停在半开的缩放上(#323 第 1 点)。 */
+    /** The opened card must reach its full geometry: entirely on screen, horizontally centered, full height, not stuck at a half-open scale (#323 point 1). */
     @Test fun openedCardReachesFullCenteredGeometry() {
         val service = DeviceSupport.service()
         val oldMode = flags.capsuleMode()
@@ -93,13 +94,13 @@ class CapsuleWindowDeviceTest {
             flags.setCapsuleHideAtEdge(false)
             flags.setCapsuleSlots(CapsuleLauncher.DEFAULT)
             flags.setCapsuleMode(CapsuleMode.Always)
-            instrumentation.runOnMainSync { app.capsule.resume() } // 胶囊控制器只在主线程上动窗口
+            instrumentation.runOnMainSync { app.capsule.resume() } // The capsule controller only touches windows on the main thread
             DeviceSupport.startTestActivity(Display.DEFAULT_DISPLAY, GestureTapTestActivity::class.java)
             assertNotNull("test page did not open", pollUntil(5_000) { findText(service, "taps:0") })
             assertNotNull("idle capsule did not appear", pollUntil(15_000) { find(service, CapsuleCopy.IDLE) })
             openCardFromArc(service, tr(R.string.capsule_arc_ask_screen))
 
-            // 参照 = 测试页窗口(铺满主屏可用区);卡片窗口 = 里面有收起按钮(×)的那个浮层窗口
+            // Reference = the test page window (filling the main screen's usable area); card window = the overlay window that contains the collapse button (×)
             val screen = windowBounds(service) { it.text?.toString() == "taps:0" } ?: error("test page window not found")
             val card = pollUntil(5_000) { windowBounds(service) { it.contentDescription?.toString() == CardCopy.COLLAPSE } }
                 ?: error("card window not found")
@@ -116,12 +117,12 @@ class CapsuleWindowDeviceTest {
             flags.setCapsuleHideAtEdge(oldHideAtEdge)
             flags.setCapsuleMode(oldMode)
             flags.setQuitRequested(oldQuit)
-            instrumentation.runOnMainSync { app.capsule.resume() } // 胶囊控制器只在主线程上动窗口
+            instrumentation.runOnMainSync { app.capsule.resume() } // The capsule controller only touches windows on the main thread
             instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
         }
     }
 
-    /** 开启「贴边自动隐藏」后,初次出现与熄屏唤醒重新出现都应直接保持贴边半圆与闲置透明度,不再先弹出完整图标 3 秒。 */
+    /** With "Auto-hide at screen edge" on, both the first appearance and the reappearance after the screen wakes should stay as the edge half-circle at idle opacity, instead of first popping out the full icon for 3 seconds. */
     @Test fun edgeAutoHideStaysTuckedOnAppearAndScreenWake() {
         val service = DeviceSupport.service()
         val oldMode = flags.capsuleMode()
@@ -156,7 +157,7 @@ class CapsuleWindowDeviceTest {
             val (initialHidden, initialAlpha) = readTuckState()
             assertTrue("capsule should appear tucked at edge without waiting 3s", initialHidden)
             assertEquals(CapsuleIdleOpacity.P40.alpha, initialAlpha, 0.001f)
-            // 贴边半圆和一颗共用同一块窗口(整块在屏幕外,只露半圆),所以量的是半圆自己的节点,不是窗口
+            // The edge half-circle and the ball share the same window (the whole window is off screen, only the half-circle shows), so measure the half-circle's own node, not the window
             val edgeNode = pollUntil(5_000) { find(service, revealLabel) }
                 ?: error("edge capsule reveal node not found on appear")
             val edgeBounds = android.graphics.Rect().also(edgeNode::getBoundsInScreen)
@@ -198,8 +199,8 @@ class CapsuleWindowDeviceTest {
     }
 
     /**
-     * 点胶囊现在先展开扇形,再点扇形里的 [entry] 进卡片。两个用例都挑不弹键盘的入口(「打字」会弹,键盘会搅乱残帧比对和卡片高度):
-     * 残帧用「常用任务」(卡片按内容高,不截屏);几何用「问这一屏」(对话卡片,固定满高)。
+     * Tapping the capsule now opens the arc first; then tap [entry] in the arc to get the card. Both cases pick shortcuts that do not bring up the keyboard ("Type" does, and the keyboard would disturb the leftover-frame comparison and the card height):
+     * leftover frames use "Saved tasks" (card height follows content, no screenshot); geometry uses "Ask about this screen" (chat card, fixed full height).
      */
     private fun openCardFromArc(service: ScreenAccessibility, entry: String) {
         assertTrue("idle capsule was not clickable", click(service, CapsuleCopy.IDLE))
@@ -208,7 +209,7 @@ class CapsuleWindowDeviceTest {
         assertNotNull("card did not open", pollUntil(5_000) { find(service, CardCopy.COLLAPSE) })
     }
 
-    /** 第一个有节点满足 [match] 的窗口的屏幕边界;没有为 null。浮层窗口不经 uiautomator,只有自己服务看得见。 */
+    /** Screen bounds of the first window that has a node matching [match]; null if none. Overlay windows do not go through uiautomator; only our own service can see them. */
     private fun windowBounds(service: ScreenAccessibility, match: (AccessibilityNodeInfo) -> Boolean): android.graphics.Rect? {
         for (window in service.windowsOn(Display.DEFAULT_DISPLAY)) {
             val root = window.root ?: continue
@@ -227,7 +228,7 @@ class CapsuleWindowDeviceTest {
         return null
     }
 
-    /** 自己服务的浮层也在窗口列表里;只找用户看得见的节点,不可见窗口里的旧 Compose 树不算。 */
+    /** Our own service's overlays are also in the window list; only look for nodes the user can see; old Compose trees in invisible windows do not count. */
     private fun find(service: ScreenAccessibility, description: String): AccessibilityNodeInfo? {
         for (window in service.windowsOn(Display.DEFAULT_DISPLAY)) {
             val root = window.root ?: continue
@@ -257,7 +258,7 @@ class CapsuleWindowDeviceTest {
     private fun click(service: ScreenAccessibility, description: String): Boolean =
         find(service, description)?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
 
-    /** 页面中段的像素;避开状态栏、顶部胶囊和底部导航条。 */
+    /** Pixels in the middle of the page; avoids the status bar, the capsule at the top and the bottom navigation bar. */
     private fun screenshot(): IntArray {
         val bitmap = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot()
         try {

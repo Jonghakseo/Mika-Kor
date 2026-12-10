@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui
 
 import com.wangzan101.mika.R
@@ -7,9 +8,9 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * 界面文字里写的「设置 › … › …」要是设置里真实的一条路:每一段都是该语言里的页面名,
- * 顺序和 [SettingsSearchIndex] 登记的位置一致(首页上的分组名不算一层,不写)。
- * 设置改了分组、改了名字而提示文字没跟上,这里会失败。13 种语言都查。
+ * A "Settings › … › …" written in UI text must be a real path in settings: every segment is a page name in that language,
+ * in the order registered in [SettingsSearchIndex] (group names on the home page are not a level and are not written).
+ * If settings change grouping or names and the hint text doesn't follow, this fails. All 13 languages are checked.
  */
 class SettingsPathTextsTest {
     @Test
@@ -19,7 +20,7 @@ class SettingsPathTextsTest {
             val texts = ResFileTexts(folder, locale)
             val label = { id: Int -> texts.string(id, emptyArray()) }
             val pageTitles = SettingsSearchIndex.entries.map { it.title }.toSet()
-            // 每个条目从设置首页点进去经过的页面名(分组名不是页面,跳过)
+            // Page names each entry passes through from the settings home (group names are not pages, skipped)
             val routes = SettingsSearchIndex.entries.map { e -> (e.path.filter { it in pageTitles } + e.title).map(label) }.toSet()
             val known = routes.flatten().toSet().sortedByDescending { it.length }
             val root = label(R.string.settings_title) + SEP
@@ -32,7 +33,7 @@ class SettingsPathTextsTest {
                     val segments = mutableListOf<String>()
                     var problem: String? = null
                     while (true) {
-                        if (text.startsWith("%", pos)) { segments.clear(); break } // 由代码填进去的名字,不在这里查
+                        if (text.startsWith("%", pos)) { segments.clear(); break } // Names filled in by code are not checked here
                         val hit = known.firstOrNull { text.startsWith(it, pos) }
                         if (hit == null) { problem = "「${text.substring(pos).take(20)}」不是设置里的页面名"; break }
                         segments += hit
@@ -56,10 +57,10 @@ class SettingsPathTextsTest {
     private companion object {
         const val SEP = " › "
 
-        /** 这些写的是安卓系统「设置」里的路径,不是 Mika 的设置。 */
+        /** These write paths in the Android system "Settings", not Mika's settings. */
         val SYSTEM_SETTINGS_PATHS = setOf("notif_footer", "heads_up_path", "phone_step_dev_body", "phone_trouble_dev")
 
-        /** 页面名后面可以紧跟着字的语言:中日文词间不空格,韩文、土耳其文把助词/词尾直接接在名字后面。 */
+        /** Languages where text may follow a page name directly: Chinese and Japanese have no spaces between words, and Korean and Turkish attach particles/suffixes straight to the name. */
         val GLUED_LANGUAGES = setOf("values-zh", "values-b+zh+Hant", "values-ja", "values-ko", "values-tr")
 
         val LANGUAGES = listOf(
