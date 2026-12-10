@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.safety.gate
 
 import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
@@ -166,5 +167,74 @@ class KoreanIrreversibleTest {
         assertEquals("35000원", KoreanIrreversible.plainWon("3만 5000원"))
         assertEquals("120000000원", KoreanIrreversible.plainWon("1억 2000만 원"))
         assertEquals("합계 12300원", KoreanIrreversible.plainWon("합계 12300원"))
+    }
+
+    // ── 독립 리뷰(1차)에서 나온 사례 ──
+
+    @Test fun amountOnASendVerbIsPayment() {
+        for (name in listOf("50,000원 보내기", "₩10,000 전송", "5만원 보내기")) assertEquals(name, IrrevAction.pay, d.matchName(name))
+        // 금액이 없으면 전송이다
+        assertEquals(IrrevAction.send, d.matchName("보내기"))
+    }
+
+    @Test fun bookingButtonsInAnyWording() {
+        for (name in listOf("지금 예약하기", "객실 예약하기", "동의하고 예약하기", "예약 확정하기", "결제하고 예약하기", "예약 확정", "예약 신청")) {
+            assertEquals(name, IrrevAction.order, d.matchName(name))
+        }
+        // 예약으로 끝나는 이름은 들머리다
+        for (name in listOf("식당 예약", "진료 예약", "나의 예약", "예약 내역", "예약 변경 안내")) assertNull(name, d.matchName(name))
+    }
+
+    @Test fun countsAndBadgesAreNotMoney() {
+        // 건수·배지가 붙은 탭과 상태 표시는 동작이 아니다
+        for (name in listOf("주문 3건", "구매 1", "예매 2", "결제 0", "송금 2건", "충전 3회")) assertNull(name, d.matchName(name))
+        // 금액이 붙으면 버튼이다. 탭 이름으로 쓰는 말이 앞에 있어도 그렇다
+        for (name in listOf("배달 주문 23,000원", "포장주문 12,000원", "주문 23,000원")) assertEquals(name, IrrevAction.order, d.matchName(name))
+        // 개수가 붙은 삭제는 삭제다
+        assertEquals(IrrevAction.delete, d.matchName("삭제 3"))
+    }
+
+    @Test fun otherDeleteVerbs() {
+        for (name in listOf("휴지통 비우기", "전체 지우기", "대화 내용 모두 지우기", "채팅방 나가기", "데이터 초기화", "장바구니 비우기")) {
+            assertEquals(name, IrrevAction.delete, d.matchName(name))
+        }
+        for (name in listOf("나가기", "지우개", "비우기 전 확인하세요")) assertNull(name, d.matchName(name))
+    }
+
+    @Test fun bareTabWordsIgnoreFeedContent() {
+        // 「구독」 버튼: 추천 목록(스크롤 영역)의 제목과 금액은 근거가 아니다
+        val video = snap(el("@e0", "", listOf(0, 400, 999, 999), clickable = false, scrollable = true),
+            el("@e1", "토스로 송금하기 꿀팁", listOf(40, 500, 960, 560), clickable = false), el("@e2", "12,000원으로 차린 밥상", listOf(40, 600, 960, 660), clickable = false),
+            el("@e3", "구독", listOf(700, 300, 960, 360)), app = "com.video")
+        assertNull(d.classify("phone_tap", tap("@e3"), video))
+        // 「구매」 탭: 목록 줄에 삭제 버튼이 있어도 삭제가 아니다
+        val tabs = snap(el("@e1", "판매", listOf(0, 100, 500, 180)), el("@e2", "구매", listOf(500, 100, 999, 180)),
+            el("@e0", "", listOf(0, 200, 999, 999), clickable = false, scrollable = true), el("@e3", "삭제", listOf(800, 300, 960, 360)))
+        assertNull(d.classify("phone_tap", tap("@e2"), tabs))
+        // 근거가 없는 화면에서는 그 말만 있는 버튼을 그냥 누른다
+        val neutral = snap(el("@e1", "안내", listOf(100, 300, 900, 360), clickable = false))
+        for (name in listOf("주문", "구매", "예매", "예약", "충전", "후원", "구독")) assertNull(name, d.matchName(name, neutral))
+    }
+
+    @Test fun paySheetWithoutPayWordOnTheButton() {
+        // 버튼이 「확인」뿐이어도 금액과 결제 수단이 있으면 결제 화면이다
+        val sheet = snap(el("@e1", "결제수단", listOf(100, 520, 500, 580), clickable = false), el("@e2", "9,900원", listOf(600, 520, 900, 580), clickable = false),
+            el("@e3", "확인", listOf(100, 800, 900, 880)))
+        assertNotNull(d.paymentPage(sheet))
+        assertTrue(d.hasPayableAmount(sheet))
+        // 「어머니」의 머니는 결제 수단이 아니다
+        val gift = snap(el("@e1", "어머니 선물", listOf(100, 600, 900, 660), clickable = false), el("@e2", "29,900원", listOf(100, 680, 900, 740), clickable = false),
+            el("@e3", "확인", listOf(100, 800, 900, 880)))
+        assertNull(d.paymentPage(gift))
+        assertEquals(IrrevAction.order, d.classify("phone_tap", tap("@e3"), gift)?.action)
+    }
+
+    @Test fun titlesThatMentionAnActionAreNotButtons() {
+        // 글·영상 제목: 하기 꼴이 중간에 있고 뒤에 다른 말이 이어진다
+        for (name in listOf("토스로 송금하기 꿀팁", "유튜브 프리미엄 해지하기 방법 총정리", "쿠팡에서 싸게 구매하기 위한 세 가지 요령")) assertNull(name, d.matchName(name))
+        // 두 문장으로 된 확인 창: 물음이 앞 문장에 있어도 본다
+        val dialog = snap(el("@e1", "정말 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.", listOf(100, 400, 900, 480), clickable = false),
+            el("@e2", "확인", listOf(520, 520, 900, 600)))
+        assertEquals(IrrevAction.delete, d.classify("phone_tap", tap("@e2"), dialog)?.action)
     }
 }

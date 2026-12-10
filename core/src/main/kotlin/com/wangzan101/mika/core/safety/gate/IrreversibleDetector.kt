@@ -110,15 +110,17 @@ object IrreversibleDetector {
     // 원화: 「₩12,300」「12,300원」「5만원」. 「3원칙」의 원은 돈이 아니다
     private val AMOUNT = Regex("[¥￥$＄₩￦]\\s*\\d|\\d+(\\.\\d+)?\\s*元|\\d[\\d,]*\\s?(?:만|천|억)?\\s?원(?!칙)")
     /** 带这些字的金额是合计,不论在不在可滚动区里都算上下文。 */
-    val TOTAL_LABELS = listOf("合计", "实付", "应付", "总计",
-        // 한국어: 마지막에 낼 돈을 가리키는 이름만. 「주문금액」「상품금액」은 할인 전 금액이라 넣지 않는다
-        "결제금액", "결제 금액", "결제예정금액", "결제 예정 금액", "결제할 금액")
+    val TOTAL_LABELS = listOf("合计", "实付", "应付", "总计")
+
+    /** 합계 이름표다: 중국어는 단어표의 말이 들어 있으면, 한국어는 [KoreanIrreversible.afterTotalLabel]이 인정할 때. */
+    fun totalLabel(name: String): Boolean = TOTAL_LABELS.any { it in Hant.fold(name) } || KoreanIrreversible.afterTotalLabel(name) != null
     /** 同屏有金额时,这些字说明是付款面板(付款方式、收银台、验密)。 */
     val PAY_SHEET_WORDS = listOf("支付方式", "付款方式", "支付宝", "银行卡", "收银台", "免密",
         "결제수단", "결제방법", "결제방식", "간편결제", "신용카드", "체크카드", "계좌이체", "무통장입금", "휴대폰결제", "일시불",
         "네이버페이", "카카오페이", "토스페이", "삼성페이", "페이코", "쿠페이")
     /** 这几个字在普通页面上也常见(账户余额、登录密码):只在下半屏、同一区域有确认/支付一类按钮时才算付款面板。 */
-    val WEAK_PAY_SHEET_WORDS = listOf("余额", "密码", "指纹", "零钱", "잔액", "비밀번호", "지문", "생체", "머니")
+    // 「머니」만으로는 넣지 않는다:「어머니」「할머니」가 걸린다
+    val WEAK_PAY_SHEET_WORDS = listOf("余额", "密码", "指纹", "零钱", "잔액", "비밀번호", "지문", "생체", "페이머니")
     /** 介绍付款方式的字样(商品页、规格面板上常见),不是付款动作,先去掉再判。 */
     private val PAYMENT_ADS = Regex("支持[^\\s，,。]{0,8}?(?:付款|支付)|货到付款|先用后付|花呗|分期|付款方式说明|무이자할부|후불결제|나중에결제|결제혜택|결제시")
     /** 页面上有这些下单按钮时,是商品页或规格面板:不按付款面板字样判。 */
@@ -308,7 +310,7 @@ object IrreversibleDetector {
     fun paymentPage(s: ScreenSnapshot): String? {
         ScreenDiagnosis.paymentText(s.elements.map { it.name })?.let { return it }
         val shown = s.elements.filter { !it.editable && !it.hint }
-        val amount = shown.any { e -> TOTAL_LABELS.any { it in Hant.fold(e.name) } || AMOUNT.containsMatchIn(rowText(e, shown)) }
+        val amount = shown.any { e -> totalLabel(e.name) || AMOUNT.containsMatchIn(rowText(e, shown)) }
         return if (amount && paySheet(shown)) "payment sheet with an amount" else null
     }
 
@@ -320,7 +322,7 @@ object IrreversibleDetector {
         val shown = s.elements.filter { !it.editable && !it.hint }
         val amount = shown.any { AMOUNT.containsMatchIn(rowText(it, shown)) }
         if (!amount) return false
-        return shown.any { e -> TOTAL_LABELS.any { it in Hant.fold(e.name) } } ||
+        return shown.any { e -> totalLabel(e.name) } ||
             ScreenDiagnosis.paymentText(shown.map { it.name }) != null || paySheet(shown)
     }
 
@@ -353,7 +355,8 @@ object IrreversibleDetector {
         for ((w, action) in ENGLISH) {
             if (lower.startsWith(w) && lower.getOrNull(w.length)?.isLetter() != true) return action
         }
-        if (screen != null && (n.trimEnd { !it.isLetterOrDigit() } in GENERIC || KoreanIrreversible.contextual(raw))) return contextAction(screen, hit)
+        if (screen != null && n.trimEnd { !it.isLetterOrDigit() } in GENERIC) return contextAction(screen, hit)
+        if (screen != null && KoreanIrreversible.contextual(raw)) return contextAction(screen, hit, tabWord = true)
         return null
     }
 
@@ -410,15 +413,19 @@ object IrreversibleDetector {
      * 再否则有下单词或金额,按下单(下单的同意要和屏上金额对得上,见 [ConfirmationGate]);都没有就不是。
      * 金额:合计一类总算;别的金额在可滚动区里、而被点的元素不在那个区里时不算(筛选面板的价格档、商品列表)。
      */
-    private fun contextAction(screen: ScreenSnapshot, hit: UiElement?): IrrevAction? {
-        val found = screen.elements.mapNotNull { strong(it.name) }
+    private fun contextAction(screen: ScreenSnapshot, hit: UiElement?, tabWord: Boolean = false): IrrevAction? {
+        val scrollables = screen.elements.filter { it.scrollable }
+        // [tabWord]: 탭 이름일 수도 있는 말(구매, 구독…)은 근거를 좁힌다. 스크롤 영역 밖(창, 바닥 버튼 줄)의 결제·주문 말과 금액만 본다.
+        // 목록·피드 안의 글(추천 영상 제목의 「송금하기」, 목록 줄의 「삭제」)을 근거로 삼으면 탭을 누를 때마다 걸린다
+        fun outside(e: UiElement) = scrollables.none { inside(e, it) }
+        val found = if (tabWord) screen.elements.filter(::outside).mapNotNull { strong(it.name) }.filter { it == IrrevAction.pay || it == IrrevAction.order }
+        else screen.elements.mapNotNull { strong(it.name) }
         if (IrrevAction.pay in found) return IrrevAction.pay
         found.firstOrNull { it != IrrevAction.order }?.let { return it }
-        val shown = screen.elements.filter { !it.editable && !it.hint }
-        val scrollables = screen.elements.filter { it.scrollable }
+        val shown = screen.elements.filter { !it.editable && !it.hint }.let { all -> if (tabWord) all.filter(::outside) else all }
         val amount = shown.any { e ->
             // 合计一类字样总算(金额可能拆在后面几段里,也可能还没加载出数);别的按整行拼起来认金额
-            TOTAL_LABELS.any { it in Hant.fold(e.name) } ||
+            totalLabel(e.name) ||
                 (AMOUNT.containsMatchIn(rowText(e, shown)) && scrollables.none { s -> inside(e, s) && hit != null && !inside(hit, s) })
         }
         if (amount && paySheet(shown)) return IrrevAction.pay
@@ -434,8 +441,8 @@ object IrreversibleDetector {
         if (shown.any { e -> ORDER_CONTEXT.any { it in Hant.fold(e.name).filterNot(Char::isWhitespace) } }) return false
         val bottomButton = shown.any { b ->
             b.clickable && top(b) >= BOTTOM_REGION && withoutFinancialJobTerms(Hant.fold(b.name)).filterNot(Char::isWhitespace).lowercase().let { n ->
-                n.trimEnd { !it.isLetterOrDigit() } in GENERIC || "支付" in n || "付款" in n
-            } || KoreanIrreversible.strong(b.name) == IrrevAction.pay
+                n.trimEnd { !it.isLetterOrDigit() } in GENERIC || "支付" in n || "付款" in n || KoreanIrreversible.strong(b.name) == IrrevAction.pay
+            }
         }
         return shown.any { e ->
             val t = withoutFinancialJobTerms(Hant.fold(e.name)).filterNot(Char::isWhitespace).replace(PAYMENT_ADS, "")

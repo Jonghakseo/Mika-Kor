@@ -258,4 +258,22 @@ class ConfirmationGateTest {
         assertEquals(Permit.Allowed, approved(order("39,900원")).permits(Irreversible(IrrevAction.order, "구매하기"), product, 2))
         assertTrue(approved(order("3,000원")).permits(Irreversible(IrrevAction.order, "구매하기"), product, 2) is Permit.Mismatch)
     }
+
+    // 혜택·조건 문구의 「결제금액」은 합계 이름표가 아니다: 승인한 주문이 그 때문에 막히면 안 된다
+    @Test fun koreanBenefitCopyIsNotATotalLabel() {
+        fun order(amount: String?) = ConfirmationRequest(IrrevAction.order, "무선 이어폰", "주문", amount, "com.shop")
+        val hit = Irreversible(IrrevAction.order, "주문하기")
+        val sheet = ScreenSnapshot("s", "com.shop", listOf(
+            el("무선 이어폰", top = 200), el("N페이 결제금액의 1% 적립", top = 260), el("결제금액 5만원 이상 무료배송", top = 320),
+            el("총 결제금액 39,900원", top = 420), el("주문하기", top = 900),
+        ), 1080, 2400)
+        assertEquals(Permit.Allowed, approved(order("39,900원")).permits(hit, sheet, 2))
+        assertTrue(approved(order("5만원")).permits(hit, sheet, 2) is Permit.Mismatch)
+        // 이름표와 금액이 따로 있는 줄, 괄호 설명이 붙은 이름표
+        val split = ScreenSnapshot("s", "com.shop", listOf(
+            el("무선 이어폰", top = 200), el("상품금액 45,000원", top = 300), el("최종 결제 금액 (부가세 포함) 39,900원", top = 420), el("주문하기", top = 900),
+        ), 1080, 2400)
+        assertEquals(Permit.Allowed, approved(order("39,900원")).permits(hit, split, 2))
+        assertTrue(approved(order("45,000원")).permits(hit, split, 2) is Permit.Mismatch)
+    }
 }

@@ -193,7 +193,7 @@ class ConfirmationGate {
         val shown = s.elements.filter { !it.editable && !it.hint }
         val scrollables = s.elements.filter { it.scrollable }
         fun outside(e: UiElement) = scrollables.none { inside(e, it) }
-        val labels = shown.filter { e -> TOTAL_LABELS.any { it in Hant.fold(e.name) } }
+        val labels = shown.filter { e -> IrreversibleDetector.totalLabel(e.name) }
         if (labels.isNotEmpty()) {
             val totals = labels.map { it to totalOf(it, shown) }
             if (totals.any { it.second == null }) return false
@@ -209,7 +209,8 @@ class ConfirmationGate {
 
     /** 合计标签后面的金额:先看它自己,再把同一行右边的几段按横向顺序拼上去看。 */
     private fun totalOf(label: UiElement, shown: List<UiElement>): BigDecimal? {
-        fun after(text: String) = TOTAL_LABELS.mapNotNull { w -> text.indexOf(w).takeIf { it >= 0 }?.let { text.substring(it + w.length) } }
+        fun after(text: String) = (TOTAL_LABELS.mapNotNull { w -> text.indexOf(w).takeIf { it >= 0 }?.let { text.substring(it + w.length) } } +
+            listOfNotNull(KoreanIrreversible.afterTotalLabel(text)))
             .firstNotNullOfOrNull { amounts(it).firstOrNull() }
         return after(Hant.fold(label.name)) ?: after(Hant.fold(IrreversibleDetector.rowText(label, shown)))
     }

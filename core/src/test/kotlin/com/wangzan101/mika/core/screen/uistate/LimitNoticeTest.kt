@@ -46,4 +46,13 @@ class LimitNoticeTest {
         val faq = screen("고객센터", "지원 횟수를 초과했습니다 라고 나와요")
         assertNull(LimitNotice.find(faq, screen("고객센터", "지원 횟수를 초과했습니다 라고 나와요", "펼치기")))
     }
+
+    /** 한도·횟수라는 말이 있어도 이미 다 썼다는 말이 아니면 한도 안내가 아니다. */
+    @Test fun koreanDescriptionsOfLimitsAreNotNotices() {
+        val before = screen("요금제")
+        for (t in listOf("횟수 제한 없이 다 사용하세요", "한도 소진 시 자동충전", "횟수 제한 없이 모두 사용 가능")) {
+            assertNull(t, LimitNotice.find(before, screen("요금제", t)))
+        }
+        assertEquals("이번 달 한도가 모두 소진되었습니다", LimitNotice.find(before, screen("요금제", "이번 달 한도가 모두 소진되었습니다")))
+    }
 }
