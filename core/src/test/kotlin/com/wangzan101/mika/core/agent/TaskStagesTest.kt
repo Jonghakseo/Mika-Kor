@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.assembly.toolDispatcher
@@ -158,5 +159,26 @@ class TaskStagesTest {
         tracker.reported(2)
         tracker.reported(1)
         assertEquals(2, tracker.current!!.number)
+    }
+
+    /** 한국향 포크: 한국어 과제에서는 한국어 단계 이름(두 음절)이 접힌 표시에 나온다. 목록에 없는 말은 원본과 같이 나오지 않는다. */
+    @Test fun koreanPlanShowsReviewedKoreanLabelsOnTheChip() = runTest {
+        val tracker = stages("이번 주말 부산 여행 준비해 줘")
+        tracker.planIfNeeded("이번 주말 부산 여행 준비해 줘", FakeModel(answerReply(
+            """[{"goal":"KTX 좌석 조회","label":"조회"},{"goal":"숙소 가격 비교","label":"비교"},{"goal":"일정 정리","label":"홍길동"}]""")))
+        assertEquals("1/3 조회", tracker.current!!.compact)
+        tracker.reported(2)
+        assertEquals("2/3 비교", tracker.current!!.compact)
+        tracker.reported(3)
+        assertEquals("3/3", tracker.current!!.compact)
+        // 지시문에 적은 한국어 이름은 모두 두 음절이라 표시 칸(7자)에 들어간다
+        val prompt = com.wangzan101.mika.core.prompt.Prompts.role("task_stages")
+        val listed = Regex("Korean labels: ([^.]+)\\.").find(prompt)!!.groupValues[1].split(", ").map(String::trim)
+        assertTrue(listed.toString(), listed.size >= 10 && listed.all { it.length == 2 && it.all { c -> c in '\uAC00'..'\uD7A3' } })
+        for (label in listed) {
+            val one = stages("확인해 줘")
+            one.planIfNeeded("확인해 줘", FakeModel(answerReply("""[{"goal":"첫 단계","label":"$label"},{"goal":"둘째 단계","label":"$label"}]""")))
+            assertEquals(label, "1/2 $label", one.current!!.compact)
+        }
     }
 }

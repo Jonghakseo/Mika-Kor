@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.learn.knowledge.KnowledgeEntry
@@ -112,7 +113,9 @@ class TaskStages(private val changed: () -> Unit = {}) {
 }
 
 private val actionLabels = setOf("查票", "订票", "退票", "改签", "查址", "选店", "攻略", "比价", "搜索", "筛选", "核对",
-    "整理", "汇总", "预订", "记录", "规划", "查询", "对比", "Tickets", "Book", "Refund", "Find", "Check", "Compare", "Save", "Plan", "Summarize")
+    "整理", "汇总", "预订", "记录", "规划", "查询", "对比", "Tickets", "Book", "Refund", "Find", "Check", "Compare", "Save", "Plan", "Summarize",
+    // 한국향 포크: 한국어 이름. 지시문(prompts/roles/task_stages.md)의 Korean labels와 같아야 한다. 접힌 표시가 7자까지라 두 음절로 둔다
+    "조회", "예매", "환불", "변경", "주소", "선택", "후기", "비교", "검색", "필터", "확인", "정리", "요약", "예약", "기록", "계획", "저장")
 
 private data class App(val pkg: String, val name: String, val label: String, val aliases: List<String> = emptyList())
 private val commonApps = listOf(
