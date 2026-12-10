@@ -564,7 +564,7 @@ REST 和长连接都经 `NetProxy`。
   「看图定位已验证」(`Capabilities.groundingVerified`)在设置 › 开发者选项里改,作用在当前看图模型那条配置上(`ProviderStore.setVisionGroundingVerified`),没有看图模型时不显示。
   API Key 用密钥库加密保存(`app/settings/KeyCipher.kt`)。
 - **服务商预设**(`app/settings/ProviderPresets.kt`):预填接口类型、地址和能力初值,模型名和 Key 用户填。
-  国内:DeepSeek、通义千问、Kimi、智谱、硅基流动、火山方舟(豆包,模型名可填模型 ID 或接入点 `ep-…`)、MiniMax(国内站 `api.minimax.cn`)、阶跃星辰、腾讯混元(TokenHub `tokenhub.tencentmaas.com`)、百度千帆(`qianfan.baidubce.com/v2`);国外:OpenRouter、OpenCode Go、Anthropic、Gemini、OpenAI、xAI、Mistral、Groq、Cloudflare Workers AI;自己机器上跑的:Ollama、LM Studio;最后是「自定义」。
+  这个分支(Mika-Kor)去掉了原版的中国服务商预设,现在有:OpenAI、Anthropic、Gemini、OpenRouter、xAI、Mistral、Groq、Cloudflare Workers AI、OpenDesign Go、OpenCode Go;自己机器上跑的:Ollama、LM Studio;最后是「自定义」(去掉的那些服务商仍可在这里填地址接入)。
   「OpenAI」的接口类型是 Responses(`ProviderConfig.Kind.OpenAiResponses`):官方文档写明新的主力模型调用工具必须走 Responses,Chat Completions 带工具会被拒;列模型同样是 `GET /models`。
   其余都是 OpenAI 兼容。
   Cloudflare Workers AI 的地址中带 `{account_id}` 占位符(`https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1`),`ProviderPreset.urlEditable` 为真允许用户把 account ID 填进地址,未替换时提示用户修改。
@@ -859,3 +859,5 @@ REST 和长连接都经 `NetProxy`。
 - **内容**:遍历整个 `filesDir` 和 `shared_prefs`;不带沙箱、文件库附件、语音包、通话录音、运行截图和个人助手的回放(太大或换机无用,语音包恢复后重新下载)。
   用安卓密钥库加密的文件(各渠道的账号、MCP 访问令牌、远程网关配对、设备解锁凭据、外部 MCP 服务器密钥、代理设置、环境变量等)导出时解成明文,导入时先完整校验、再用新安装的密钥重新加密。
 - **导入**:比当前版本新的 App 导出的备份拒绝导入;导出前把各小应用库写回主文件,导入后重新排定时任务的闹钟,并恢复界面语言;导入完成后重启 App。
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

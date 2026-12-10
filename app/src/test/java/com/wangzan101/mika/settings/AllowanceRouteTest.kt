@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.model.chatgpt.ChatGptAuth
@@ -11,12 +12,8 @@ import org.junit.Test
 
 class AllowanceRouteTest {
     @Test fun everyBuiltInConnectionHasAnAllowanceRouteOrLocalExplanation() {
-        val sources = mapOf(
-            "DeepSeek" to AllowanceSource.DeepSeek,
-            "Kimi" to AllowanceSource.Kimi,
-            "硅基流动" to AllowanceSource.SiliconFlow,
-            "OpenRouter" to AllowanceSource.OpenRouter,
-        )
+        // 한국향 포크: 잔액을 직접 물어볼 수 있는 서비스는 OpenRouter만 남았다(원본의 중국 서비스 세 곳은 뺐다)
+        val sources = mapOf("OpenRouter" to AllowanceSource.OpenRouter)
         for (preset in ProviderPresets.all.filter { it.baseUrl.isNotEmpty() }) {
             val route = AllowanceRoute.forProvider(Provider("p", preset.label, preset.kind, preset.baseUrl))
             assertEquals(preset.label, sources[preset.label], route.source)
@@ -33,16 +30,23 @@ class AllowanceRouteTest {
     }
 
     @Test fun onlyRecognizedOfficialAddressesCanUseTheSavedKey() {
-        assertEquals(AllowanceSource.DeepSeek, route("https://api.deepseek.com/v1/").source)
-        assertEquals(AllowanceSource.Kimi, route("https://api.moonshot.cn/v1/").source)
+        assertEquals(AllowanceSource.OpenRouter, route("https://openrouter.ai/api/v1/").source)
         for (url in listOf(
-            "https://api.deepseek.com.example.test/v1", "https://api.deepseek.com/proxy", "http://api.deepseek.com",
-            "https://api.deepseek.com:8443", "https://proxy@api.deepseek.com", "https://api.deepseek.com?proxy=1",
-            "https://api.deepseek.com#proxy", "https://openrouter.ai/api/v1/other", "http://127.0.0.1:8080/v1",
+            "https://openrouter.ai.example.test/api/v1", "https://openrouter.ai/api/v1/other", "http://openrouter.ai/api/v1",
+            "https://openrouter.ai:8443/api/v1", "https://proxy@openrouter.ai/api/v1", "https://openrouter.ai/api/v1?proxy=1",
+            "https://openrouter.ai/api/v1#proxy", "https://openrouter.ai/proxy", "http://127.0.0.1:8080/v1",
         )) {
             assertEquals(url, AllowanceRoute(), route(url))
         }
         assertTrue(route("http://192.168.1.10:11434/v1", name = "Ollama").selfHosted)
+    }
+
+    /** 한국향 포크: 프리셋에서 뺀 서비스의 공식 주소를 사용자 지정으로 넣어도, 저장된 키로 잔액을 묻거나 사용량 페이지를 띄우지 않는다. */
+    @Test fun removedProvidersHaveNoAllowanceRoute() {
+        for (url in listOf("https://api.deepseek.com", "https://api.deepseek.com/v1", "https://api.moonshot.cn/v1", "https://api.siliconflow.cn/v1",
+            "https://dashscope.aliyuncs.com/compatible-mode/v1", "https://ark.cn-beijing.volces.com/api/v3")) {
+            assertEquals(url, AllowanceRoute(), route(url))
+        }
     }
 
     @Test fun accountLoginSelectsTheCorrectUsagePageAndSharesOnlyTheOpenRouterKeyQuery() {
@@ -60,6 +64,6 @@ class AllowanceRouteTest {
             AllowanceRoute.forProvider(openRouter.copy(signIn = ProviderStore.OPENROUTER_SIGN_IN)))
     }
 
-    private fun route(url: String, name: String = "DeepSeek", kind: ProviderConfig.Kind = ProviderConfig.Kind.OpenAiCompat) =
+    private fun route(url: String, name: String = "Example", kind: ProviderConfig.Kind = ProviderConfig.Kind.OpenAiCompat) =
         AllowanceRoute.forProvider(Provider("p", name, kind, url))
 }

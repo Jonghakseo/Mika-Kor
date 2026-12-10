@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="welcome_title">سلام، من میکا هستم</string>
     <string name="welcome_lead">دستیار شخصی شما در گوشی.\nبگویید چه کاری انجام دهم تا آن را در پس‌زمینه انجام دهم.</string>
@@ -71,7 +72,7 @@
     <string name="model_example_gemini">مثلاً gemini-flash-latest</string>
     <string name="model_example_anthropic">مثلاً claude-sonnet-4-5</string>
     <string name="model_example_openai">مثلاً gpt-5-mini</string>
-    <string name="model_example_compat">مثلاً deepseek-chat</string>
+    <string name="model_example_compat">مثلاً mistral-large-latest</string>
     <string name="model_example_grok">مثلاً grok-4</string>
     <string name="model_probe_not_found">مدل «%1$s» وجود ندارد. شناسهٔ کامل مدل را از مستندات ارائه‌دهنده وارد کنید (%2$s).</string>
     <string name="model_probe_no_tools_pick">%1$s ابزار را فراخوانی نکرد. میکا برای انجام کارها به مدلی نیاز دارد که بتواند ابزارها را فراخوانی کند؛ مدل اصلی دیگری انتخاب کنید.</string>

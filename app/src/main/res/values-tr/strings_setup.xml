@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="welcome_title">Merhaba, ben Mika</string>
     <string name="welcome_lead">Telefonunuzdaki kişisel asistanınız.\nBana ne yapacağımı söyleyin, arka planda halledeyim.</string>
@@ -71,7 +72,7 @@
     <string name="model_example_gemini">örn. gemini-flash-latest</string>
     <string name="model_example_anthropic">örn. claude-sonnet-4-5</string>
     <string name="model_example_openai">örn. gpt-5-mini</string>
-    <string name="model_example_compat">örn. deepseek-chat</string>
+    <string name="model_example_compat">örn. mistral-large-latest</string>
     <string name="model_example_grok">örn. grok-4</string>
     <string name="model_probe_not_found">\“%1$s\” modeli yok. Sağlayıcının dokümanlarındaki tam model kimliğini girin (%2$s).</string>
     <string name="model_probe_no_tools_pick">%1$s aracı çağırmadı. Mika\'nın işleri halletmek için araç çağırabilen bir modele ihtiyacı var; başka bir ana model seçin.</string>

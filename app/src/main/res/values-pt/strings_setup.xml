@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="welcome_title">Oi, eu sou o Mika</string>
     <string name="welcome_lead">Seu assistente pessoal no celular.\nDiga o que fazer e eu resolvo em segundo plano.</string>
@@ -71,7 +72,7 @@
     <string name="model_example_gemini">ex.: gemini-flash-latest</string>
     <string name="model_example_anthropic">ex.: claude-sonnet-4-5</string>
     <string name="model_example_openai">ex.: gpt-5-mini</string>
-    <string name="model_example_compat">ex.: deepseek-chat</string>
+    <string name="model_example_compat">ex.: mistral-large-latest</string>
     <string name="model_example_grok">ex.: grok-4</string>
     <string name="model_probe_not_found">O modelo “%1$s” não existe. Digite o ID completo do modelo que consta na documentação do provedor (%2$s).</string>
     <string name="model_probe_no_tools_pick">%1$s não chamou a ferramenta. O Mika precisa de um modelo que chame ferramentas para resolver as coisas; escolha outro modelo principal.</string>

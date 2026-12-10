@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 """Rebuild core/src/main/resources/models/catalog.json from models.dev (MIT).
 
 Only the providers Mika ships presets for are kept, keyed by the preset's base URL,
@@ -15,17 +16,6 @@ from pathlib import Path
 
 # preset base URL (ProviderPresets.kt) -> models.dev provider ids; earlier ids win
 PRESETS = {
-    "https://api.deepseek.com": ["deepseek"],
-    "https://dashscope.aliyuncs.com/compatible-mode/v1": ["alibaba-cn", "alibaba"],
-    "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1": ["alibaba-token-plan-cn", "alibaba-cn"],
-    "https://api.moonshot.cn/v1": ["moonshotai-cn", "moonshotai"],
-    "https://open.bigmodel.cn/api/paas/v4": ["zhipuai"],
-    "https://open.bigmodel.cn/api/coding/paas/v4": ["zhipuai-coding-plan", "zhipuai"],
-    "https://api.siliconflow.cn/v1": ["siliconflow-cn", "siliconflow"],
-    "https://ark.cn-beijing.volces.com/api/v3": ["volcengine"],
-    "https://api.minimax.cn/v1": ["minimax-cn", "minimax"],
-    "https://api.stepfun.com/v1": ["stepfun"],
-    "https://tokenhub.tencentmaas.com/v1": ["tencent-tokenhub"],
     "https://openrouter.ai/api/v1": ["openrouter"],
     "https://opencode.ai/zen/go/v1": ["opencode-go"],
     "https://api.anthropic.com": ["anthropic"],

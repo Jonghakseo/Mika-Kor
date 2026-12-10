@@ -107,10 +107,12 @@ class ModelSetupViewModelTest {
         }
     }
 
-    // 한국향 포크에서는 목록의 첫 서비스가 OpenAI다. 아래 테스트들은 처음 뜨는 폼이 DeepSeek(OpenAI 호환)이라고 보고 쓰였으므로,
-    // 폼을 DeepSeek으로 맞춰 놓고 시작한다. 처음 뜨는 폼이 무엇인지는 [firstFormIsTheFirstPreset]이 따로 본다
+    // 한국향 포크에서는 목록의 첫 서비스가 OpenAI다. 아래 테스트들은 원본에서 처음 뜨는 폼이 OpenAI 호환 서비스(DeepSeek)라고 보고
+    // 쓰였다. 그 프리셋을 뺐으므로, 성질이 가장 비슷한 OpenAI 호환 프리셋(Groq: 이미지 입력 없음, 모델 낱말 없음)으로 폼을 맞춰 놓고
+    // 시작한다. 둘째 서비스로 쓰이던 중국 서비스 프리셋 자리에는 OpenRouter를 쓴다. 모델 이름은 지어낸 것이다.
+    // 처음 뜨는 폼이 무엇인지는 [firstFormIsTheFirstPreset]이 따로 본다
     private fun TestScope.vm(s: ProviderStore = store()) =
-        ModelSetupViewModel(s, backgroundScope, io = StandardTestDispatcher(testScheduler)).also { it.selectPreset("DeepSeek") }
+        ModelSetupViewModel(s, backgroundScope, io = StandardTestDispatcher(testScheduler)).also { it.selectPreset("Groq") }
 
     @Test fun firstFormIsTheFirstPreset() = runTest {
         val fresh = ModelSetupViewModel(store(), backgroundScope, io = StandardTestDispatcher(testScheduler))
@@ -118,10 +120,10 @@ class ModelSetupViewModelTest {
         assertEquals("OpenAI", fresh.state.value.form.preset)
     }
 
-    private val deepseekUrl = "https://api.deepseek.com"
-    private val qwenUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1"
-    private val deepseek = ModelListResult.Ok(
-        listOf(ListedModel("deepseek-chat"), ListedModel("deepseek-reasoner"), ListedModel("deepseek-coder", toolCalls = false)),
+    private val groqUrl = "https://api.groq.com/openai/v1"
+    private val openRouterUrl = "https://openrouter.ai/api/v1"
+    private val groqModels = ModelListResult.Ok(
+        listOf(ListedModel("demo-chat"), ListedModel("demo-reasoner"), ListedModel("demo-coder", toolCalls = false)),
     )
 
     @Test fun migratedSpeechSelectionWritesCatalogWithoutLegacyDetection() = runTest {
@@ -356,7 +358,7 @@ class ModelSetupViewModelTest {
         val store = store()
         val first = store.connect("Relay", ProviderConfig.Kind.OpenAiCompat, "https://relay.test/v1", "k", listOf(ListedModel("a")))
         assertTrue(store.use(ModelRole.Main, first.id, "a", ProviderPresets.custom.capabilities))
-        listing[deepseekUrl] = deepseek
+        listing[groqUrl] = groqModels
         val vm = vm(store)
         vm.setApiKey("sk"); vm.testAndSave(); runCurrent()
         assertEquals(2, store.providers.value.size)
@@ -509,7 +511,7 @@ class ModelSetupViewModelTest {
 
     /** 第一家:列出模型就存下,再让推荐的那一个调用一次工具,通了当主模型。 */
     @Test fun testAndSaveProbesTheRecommendedModelForTheFirstMain() = runTest {
-        listing[deepseekUrl] = deepseek
+        listing[groqUrl] = groqModels
         val store = store()
         val vm = vm(store)
         runCurrent()
@@ -521,16 +523,16 @@ class ModelSetupViewModelTest {
         vm.testAndSave()
         assertEquals(ListState.Running, vm.state.value.form.test)
         runCurrent()
-        assertEquals(Triple(ProviderConfig.Kind.OpenAiCompat, deepseekUrl, "sk-1"), listCalls.single())
+        assertEquals(Triple(ProviderConfig.Kind.OpenAiCompat, groqUrl, "sk-1"), listCalls.single())
         val p = store.providers.value.single()
-        assertEquals("DeepSeek", p.name)
+        assertEquals("Groq", p.name)
         assertEquals(3, p.models?.size)
         assertEquals("sk-1", store.providerKey(p.id))
-        assertEquals(listOf("deepseek-chat"), built.map { it.first })
-        assertEquals("deepseek-chat", store.configFor(ModelRole.Main)?.model)
+        assertEquals(listOf("demo-chat"), built.map { it.first })
+        assertEquals("demo-chat", store.configFor(ModelRole.Main)?.model)
         assertEquals(1, store.list().size)
         val s = vm.state.value
-        assertEquals(setOf("deepseek-chat"), s.providers.single().verifiedModels)
+        assertEquals(setOf("demo-chat"), s.providers.single().verifiedModels)
         assertFalse("保存后表单收起", s.showForm)
         assertEquals("", s.form.apiKey)
         assertEquals(ListState.Idle, s.form.test)
@@ -539,7 +541,7 @@ class ModelSetupViewModelTest {
     }
 
     @Test fun failedTestShowsReasonAndSavesNothing() = runTest {
-        listing[deepseekUrl] = ModelListResult.Failed(ListFailure.Auth)
+        listing[groqUrl] = ModelListResult.Failed(ListFailure.Auth)
         val store = store()
         val vm = vm(store)
         vm.setApiKey("bad"); vm.testAndSave(); runCurrent()
@@ -655,15 +657,15 @@ class ModelSetupViewModelTest {
         vm.pick(ModelRole.Main, provider.id, " qwen3 ") { picked++ }
         vm.pickFallback(ModelRole.Main, 0, provider.id, "ignored-while-running") { picked++ }
         runCurrent()
-        vm.pickFallback(ModelRole.Main, 0, provider.id, "qwen-backup") { picked++ }
+        vm.pickFallback(ModelRole.Main, 0, provider.id, "qwen3-backup") { picked++ }
         runCurrent()
 
         assertEquals(2, picked)
         assertEquals("qwen3", store.configFor(ModelRole.Main)?.model)
-        assertEquals(listOf("qwen-backup"), store.list().filter { it.id in store.roles.value.mainFallbacks }.map { it.model })
-        assertEquals(setOf("qwen3", "qwen-backup"), store.provider(provider.id)?.typedModels)
-        assertEquals(setOf("qwen3", "qwen-backup"), store.provider(provider.id)?.verifiedModels)
-        assertEquals(listOf("qwen3", "qwen-backup"), built.map { it.first })
+        assertEquals(listOf("qwen3-backup"), store.list().filter { it.id in store.roles.value.mainFallbacks }.map { it.model })
+        assertEquals(setOf("qwen3", "qwen3-backup"), store.provider(provider.id)?.typedModels)
+        assertEquals(setOf("qwen3", "qwen3-backup"), store.provider(provider.id)?.verifiedModels)
+        assertEquals(listOf("qwen3", "qwen3-backup"), built.map { it.first })
         assertEquals(2, probes.size)
     }
 
@@ -690,11 +692,11 @@ class ModelSetupViewModelTest {
         assertEquals(listOf("backup"), vm.state.value.unverified(vm.state.value.providers.single()))
         assertEquals(listOf("gemini", "gemini"), built.map { it.first })
         // 有列表的服务商不提醒
-        listing[deepseekUrl] = deepseek
-        vm.openForm(); vm.selectPreset("DeepSeek"); vm.setApiKey("sk"); vm.testAndSave(); runCurrent()
-        val ds = vm.state.value.providers.first { it.name == "DeepSeek" }
-        vm.pick(ModelRole.Light, ds.id, "deepseek-coder"); runCurrent()
-        assertEquals(emptyList<String>(), vm.state.value.unverified(vm.state.value.providers.first { it.name == "DeepSeek" }))
+        listing[groqUrl] = groqModels
+        vm.openForm(); vm.selectPreset("Groq"); vm.setApiKey("sk"); vm.testAndSave(); runCurrent()
+        val ds = vm.state.value.providers.first { it.name == "Groq" }
+        vm.pick(ModelRole.Light, ds.id, "demo-coder"); runCurrent()
+        assertEquals(emptyList<String>(), vm.state.value.unverified(vm.state.value.providers.first { it.name == "Groq" }))
     }
 
     /** 明文 http:本机、局域网的不提示;别的地址提醒一句,照样能测试。 */
@@ -712,18 +714,18 @@ class ModelSetupViewModelTest {
     }
 
     @Test fun addingTwoProvidersInARowKeepsTheFirstMain() = runTest {
-        listing[deepseekUrl] = deepseek
-        listing[qwenUrl] = ModelListResult.Ok(listOf(ListedModel("qwen-vl", vision = true), ListedModel("qwen-max")))
+        listing[groqUrl] = groqModels
+        listing[openRouterUrl] = ModelListResult.Ok(listOf(ListedModel("other-vl", vision = true), ListedModel("other-max")))
         val store = store()
         val vm = vm(store)
         vm.setApiKey("sk"); vm.testAndSave(); runCurrent()
-        vm.pick(ModelRole.Main, store.providers.value.single().id, "deepseek-chat"); runCurrent()
+        vm.pick(ModelRole.Main, store.providers.value.single().id, "demo-chat"); runCurrent()
         val main = store.roles.value.main
         vm.openForm()
         assertTrue(vm.state.value.showForm)
-        vm.selectPreset("通义千问")
+        vm.selectPreset("OpenRouter")
         vm.setApiKey("qk"); vm.testAndSave(); runCurrent()
-        assertEquals(listOf("DeepSeek", "通义千问"), vm.state.value.providers.map { it.name })
+        assertEquals(listOf("Groq", "OpenRouter"), vm.state.value.providers.map { it.name })
         assertEquals(listOf("sk", "qk"), store.providers.value.map { store.providerKey(it.id) })
         assertEquals("第二家不改主模型", main, store.roles.value.main)
         assertEquals(1, store.list().size)
@@ -731,31 +733,31 @@ class ModelSetupViewModelTest {
     }
 
     @Test fun visionCanComeFromAnotherProvider() = runTest {
-        listing[deepseekUrl] = deepseek
-        listing[qwenUrl] = ModelListResult.Ok(listOf(ListedModel("qwen-max"), ListedModel("qwen-plain", toolCalls = false)))
+        listing[groqUrl] = groqModels
+        listing[openRouterUrl] = ModelListResult.Ok(listOf(ListedModel("other-max"), ListedModel("other-plain", toolCalls = false)))
         val store = store()
         val vm = vm(store)
         vm.setApiKey("sk"); vm.testAndSave(); runCurrent()
-        vm.pick(ModelRole.Main, store.providers.value.single().id, "deepseek-chat"); runCurrent()
-        vm.openForm(); vm.selectPreset("通义千问"); vm.setApiKey("qk"); vm.testAndSave(); runCurrent()
-        val qwen = vm.state.value.providers.first { it.name == "通义千问" }
+        vm.pick(ModelRole.Main, store.providers.value.single().id, "demo-chat"); runCurrent()
+        vm.openForm(); vm.selectPreset("OpenRouter"); vm.setApiKey("qk"); vm.testAndSave(); runCurrent()
+        val second = vm.state.value.providers.first { it.name == "OpenRouter" }
         // 选择页列出所有服务商的全部模型,不按能力过滤
         assertEquals(listOf(3, 2), vm.state.value.providers.map { vm.state.value.options(it).size })
-        vm.pick(ModelRole.Vision, qwen.id, "qwen-plain"); runCurrent()
+        vm.pick(ModelRole.Vision, second.id, "other-plain"); runCurrent()
         val vision = store.configFor(ModelRole.Vision)!!
-        assertEquals("qwen-plain", vision.model)
-        assertEquals(qwen.id, vision.providerId)
+        assertEquals("other-plain", vision.model)
+        assertEquals(second.id, vision.providerId)
         assertTrue("选了看图就记看图", vision.capabilities.vision)
         assertEquals("qk", store.apiKey(vision.id))
-        assertEquals("deepseek-chat", store.configFor(ModelRole.Main)?.model)
-        assertTrue(vm.state.value.picked(ModelRole.Vision, qwen.id, "qwen-plain"))
-        assertEquals(listOf(ModelRole.Vision), vm.state.value.rolesOf(qwen))
+        assertEquals("demo-chat", store.configFor(ModelRole.Main)?.model)
+        assertTrue(vm.state.value.picked(ModelRole.Vision, second.id, "other-plain"))
+        assertEquals(listOf(ModelRole.Vision), vm.state.value.rolesOf(second))
         // 用主模型:看图这一路用主模型,不再有单独的看图配置
         vm.choose(ModelRole.Vision, RoleChoice.SameAsMain); runCurrent()
-        assertEquals("deepseek-chat", store.configFor(ModelRole.Vision)?.model)
-        assertFalse(vm.state.value.picked(ModelRole.Vision, qwen.id, "qwen-plain"))
+        assertEquals("demo-chat", store.configFor(ModelRole.Vision)?.model)
+        assertFalse(vm.state.value.picked(ModelRole.Vision, second.id, "other-plain"))
         assertEquals(1, store.list().size)
-        assertEquals(emptyList<ModelRole>(), vm.state.value.rolesOf(qwen))
+        assertEquals(emptyList<ModelRole>(), vm.state.value.rolesOf(second))
         // 不用
         vm.choose(ModelRole.Vision, RoleChoice.Off); runCurrent()
         assertNull(store.configFor(ModelRole.Vision))
@@ -763,17 +765,17 @@ class ModelSetupViewModelTest {
     }
 
     @Test fun pickingMainMarksToolCallsAndSwitchesProvider() = runTest {
-        listing[deepseekUrl] = deepseek
+        listing[groqUrl] = groqModels
         val store = store()
         val vm = vm(store)
         vm.setApiKey("sk"); vm.testAndSave(); runCurrent()
         val p = store.providers.value.single()
-        vm.pick(ModelRole.Main, p.id, "deepseek-coder"); runCurrent()
+        vm.pick(ModelRole.Main, p.id, "demo-coder"); runCurrent()
         val main = store.configFor(ModelRole.Main)!!
-        assertEquals("deepseek-coder", main.model)
+        assertEquals("demo-coder", main.model)
         assertTrue(main.capabilities.toolCalls)
-        vm.pick(ModelRole.Main, p.id, "deepseek-chat"); runCurrent()
-        assertEquals("deepseek-chat", store.configFor(ModelRole.Main)?.model)
+        vm.pick(ModelRole.Main, p.id, "demo-chat"); runCurrent()
+        assertEquals("demo-chat", store.configFor(ModelRole.Main)?.model)
         assertEquals("没人用的配置删掉", 1, store.list().size)
     }
 
@@ -821,12 +823,12 @@ class ModelSetupViewModelTest {
     }
 
     @Test fun refreshFailureIsShownAndRemovingProviderDropsItsRoles() = runTest {
-        listing[deepseekUrl] = deepseek
+        listing[groqUrl] = groqModels
         val store = store()
         val vm = vm(store)
         vm.setApiKey("sk"); vm.testAndSave(); runCurrent()
         val p = store.providers.value.single()
-        listing[deepseekUrl] = ModelListResult.Failed(ListFailure.Network)
+        listing[groqUrl] = ModelListResult.Failed(ListFailure.Network)
         vm.refresh(p.id); runCurrent()
         assertEquals(ListState.Failed(ListFailure.Network.text), vm.state.value.listing[p.id])
         assertEquals("失败时保留原来的列表", 3, store.providers.value.single().models?.size)
@@ -882,11 +884,11 @@ class ModelSetupViewModelTest {
         val capped = vm.state.value.form.name
         assertEquals(ModelSetupViewModel.MAX_NAME, capped.codePointCount(0, capped.length))
         assertEquals("😀".repeat(ModelSetupViewModel.MAX_NAME), capped)
-        vm.setBaseUrl(deepseekUrl)
-        assertEquals("DeepSeek", vm.state.value.form.defaultName)
-        vm.selectPreset("DeepSeek")
+        vm.setBaseUrl(groqUrl)
+        assertEquals("Groq", vm.state.value.form.defaultName)
+        vm.selectPreset("Groq")
         assertEquals("", vm.state.value.form.name)
-        assertEquals("DeepSeek", vm.state.value.form.copy(name = "别的名字").providerName)
+        assertEquals("Groq", vm.state.value.form.copy(name = "别的名字").providerName)
     }
 
     /** 列模型出错时显示原因并打开手填；手填后再测试就试调用这个模型，通了即保存。 */
@@ -912,14 +914,14 @@ class ModelSetupViewModelTest {
 
     /** 列表里已有该模型时沿用目录记录。 */
     @Test fun typedModelThatIsListedIsNotMarkedTyped() = runTest {
-        listing[deepseekUrl] = deepseek
+        listing[groqUrl] = groqModels
         val store = store()
         val vm = vm(store)
-        vm.setApiKey("sk"); vm.setManual(true); vm.setModel("deepseek-reasoner"); vm.testAndSave(); runCurrent()
-        assertEquals(listOf("deepseek-reasoner"), built.map { it.first })
+        vm.setApiKey("sk"); vm.setManual(true); vm.setModel("demo-reasoner"); vm.testAndSave(); runCurrent()
+        assertEquals(listOf("demo-reasoner"), built.map { it.first })
         val p = store.providers.value.single()
         assertEquals(emptySet<String>(), p.typedModels)
-        assertEquals("deepseek-reasoner", store.configFor(ModelRole.Main)?.model)
+        assertEquals("demo-reasoner", store.configFor(ModelRole.Main)?.model)
         // 收起「手动填写」就不用填的那个
         vm.openForm(); vm.setApiKey("sk"); vm.setManual(true); vm.setModel("x"); vm.setManual(false)
         assertEquals("", vm.state.value.form.typedModel)
@@ -928,20 +930,20 @@ class ModelSetupViewModelTest {
     /** 选择页里有列表的那家也能手填;通了记为手填,刷新列表后还在,标「手填」。 */
     @Test fun pickerAllowsTypingAModelForAListedProvider() = runTest {
         val store = store()
-        val p = store.connect("DeepSeek", ProviderConfig.Kind.OpenAiCompat, deepseekUrl, "sk", deepseek.models)
+        val p = store.connect("Groq", ProviderConfig.Kind.OpenAiCompat, groqUrl, "sk", groqModels.models)
         val vm = vm(store)
         runCurrent()
-        vm.pick(ModelRole.Light, p.id, "deepseek-v9"); runCurrent()
-        assertEquals(setOf("deepseek-v9"), store.provider(p.id)?.typedModels)
-        assertEquals("存进文件", setOf("deepseek-v9"), store().provider(p.id)?.typedModels)
-        store.rememberModels(p.id, deepseek.models)
-        vm.pick(ModelRole.Light, p.id, "deepseek-chat"); runCurrent()
+        vm.pick(ModelRole.Light, p.id, "demo-v9"); runCurrent()
+        assertEquals(setOf("demo-v9"), store.provider(p.id)?.typedModels)
+        assertEquals("存进文件", setOf("demo-v9"), store().provider(p.id)?.typedModels)
+        store.rememberModels(p.id, groqModels.models)
+        vm.pick(ModelRole.Light, p.id, "demo-chat"); runCurrent()
         val options = vm.state.value.options(store.provider(p.id)!!)
-        assertTrue(options.single { it.id == "deepseek-v9" }.typed)
-        assertFalse(options.single { it.id == "deepseek-chat" }.typed)
+        assertTrue(options.single { it.id == "demo-v9" }.typed)
+        assertFalse(options.single { it.id == "demo-chat" }.typed)
         // 选列表里的不记为手填
-        vm.pick(ModelRole.Main, p.id, "deepseek-chat"); runCurrent()
-        assertEquals(setOf("deepseek-v9"), store.provider(p.id)?.typedModels)
+        vm.pick(ModelRole.Main, p.id, "demo-chat"); runCurrent()
+        assertEquals(setOf("demo-v9"), store.provider(p.id)?.typedModels)
     }
 
     // ---------- 不测试,直接保存 ----------
@@ -954,7 +956,7 @@ class ModelSetupViewModelTest {
         assertTrue("一次列模型都没调", listCalls.isEmpty())
         assertTrue("一次试调用都没有", built.isEmpty())
         val p = store.providers.value.single()
-        assertEquals("DeepSeek", p.name)
+        assertEquals("Groq", p.name)
         assertEquals("sk-1", store.providerKey(p.id))
         assertEquals(emptyList<ListedModel>(), p.models)
         assertEquals(emptySet<String>(), p.verifiedModels)
@@ -976,34 +978,34 @@ class ModelSetupViewModelTest {
         val vm = vm(store)
         vm.setApiKey("sk")
         vm.setManual(true)
-        vm.setModel("deepseek-v9")
+        vm.setModel("demo-v9")
         vm.saveWithoutTest()
         runCurrent()
         assertTrue(listCalls.isEmpty())
         val p = store.providers.value.single()
-        assertEquals(setOf("deepseek-v9"), p.typedModels)
+        assertEquals(setOf("demo-v9"), p.typedModels)
         assertNull(store.roles.value.main)
 
         val reloaded = store()
         val again = vm(reloaded)
-        again.pick(ModelRole.Main, p.id, "deepseek-v9")
+        again.pick(ModelRole.Main, p.id, "demo-v9")
         runCurrent()
 
-        assertEquals("deepseek-v9", reloaded.configFor(ModelRole.Main)?.model)
+        assertEquals("demo-v9", reloaded.configFor(ModelRole.Main)?.model)
         assertFalse(reloaded.provider(p.id)!!.savedUntested)
-        assertEquals(setOf("deepseek-v9"), reloaded.provider(p.id)!!.verifiedModels)
-        assertEquals(listOf("deepseek-v9"), built.map { it.first })
+        assertEquals(setOf("demo-v9"), reloaded.provider(p.id)!!.verifiedModels)
+        assertEquals(listOf("demo-v9"), built.map { it.first })
     }
 
     /** 已经有主模型时跳过测试存下另一家:主模型不变。 */
     @Test fun saveWithoutTestKeepsTheCurrentMainModel() = runTest {
-        listing[deepseekUrl] = deepseek
+        listing[groqUrl] = groqModels
         val store = store()
         val vm = vm(store)
         vm.setApiKey("sk-1"); vm.testAndSave(); runCurrent()
-        vm.pick(ModelRole.Main, store.providers.value.single().id, "deepseek-chat"); runCurrent()
+        vm.pick(ModelRole.Main, store.providers.value.single().id, "demo-chat"); runCurrent()
         val main = store.configFor(ModelRole.Main)
-        assertEquals("deepseek-chat", main?.model)
+        assertEquals("demo-chat", main?.model)
         vm.openForm(); vm.selectPreset(ProviderPresets.custom.label)
         vm.setBaseUrl("http://127.0.0.1:11434/v1"); vm.setManual(true); vm.setModel("local-model")
         vm.saveWithoutTest(); runCurrent()
@@ -1018,7 +1020,7 @@ class ModelSetupViewModelTest {
         vm.saveWithoutTest(); runCurrent()
         assertTrue(store.providers.value.isEmpty())
         vm.selectPreset(ProviderPresets.custom.label)
-        vm.setBaseUrl("api.deepseek.com")
+        vm.setBaseUrl("api.example.com")
         vm.setApiKey("sk")
         assertFalse("地址没写协议", vm.state.value.form.canSaveUntested)
         vm.saveWithoutTest(); runCurrent()
@@ -1157,20 +1159,20 @@ class ModelSetupViewModelTest {
 
     /** 已经测过的那家再跳过测试存一次:服务商不重复,Key 换成新的,已核实过的模型留着。 */
     @Test fun saveWithoutTestKeepsExistingProviderAndItsVerifiedModels() = runTest {
-        listing[deepseekUrl] = deepseek
+        listing[groqUrl] = groqModels
         val store = store()
         val vm = vm(store)
         vm.setApiKey("sk-1"); vm.testAndSave(); runCurrent()
         val p = store.providers.value.single()
-        store.markVerified(p.id, "deepseek-chat")
+        store.markVerified(p.id, "demo-chat")
         assertFalse(p.savedUntested)
-        // 저장하고 나면 폼이 목록의 첫 서비스로 돌아간다. 같은 서비스(DeepSeek)를 다시 넣는 경우를 보려면 다시 고른다
-        vm.openForm(); vm.selectPreset("DeepSeek"); vm.setApiKey("sk-2"); vm.saveWithoutTest(); runCurrent()
+        // 저장하고 나면 폼이 목록의 첫 서비스로 돌아간다. 같은 서비스(Groq)를 다시 넣는 경우를 보려면 다시 고른다
+        vm.openForm(); vm.selectPreset("Groq"); vm.setApiKey("sk-2"); vm.saveWithoutTest(); runCurrent()
         assertEquals("不重复添加", 1, store.providers.value.size)
         val after = store.provider(p.id)!!
         assertEquals("sk-2", store.providerKey(p.id))
-        assertEquals("列过的列表留着", listOf("deepseek-chat", "deepseek-reasoner", "deepseek-coder"), after.models!!.map { it.id })
-        assertEquals(setOf("deepseek-chat"), after.verifiedModels)
+        assertEquals("列过的列表留着", listOf("demo-chat", "demo-reasoner", "demo-coder"), after.models!!.map { it.id })
+        assertEquals(setOf("demo-chat"), after.verifiedModels)
         assertFalse("核实过的模型让这家不算没测过", after.savedUntested)
     }
 
@@ -1178,7 +1180,7 @@ class ModelSetupViewModelTest {
 
     /** 中间的换行原样留下,立刻标红,两个保存动作都不发请求、也不存。 */
     @Test fun newlineInTheKeyIsRejectedAndNotSaved() = runTest {
-        listing[deepseekUrl] = deepseek
+        listing[groqUrl] = groqModels
         val store = store()
         val vm = vm(store)
         vm.setApiKey("sk-ab\ncd")
@@ -1197,7 +1199,7 @@ class ModelSetupViewModelTest {
 
     /** `\r` 和 `\r\n` 同样留下,不改写,也不崩溃。 */
     @Test fun crlfInTheKeyIsRejectedAndDoesNotCrash() = runTest {
-        listing[deepseekUrl] = deepseek
+        listing[groqUrl] = groqModels
         val store = store()
         val vm = vm(store)
         vm.setApiKey("sk-ab\r\ncd")
@@ -1217,7 +1219,7 @@ class ModelSetupViewModelTest {
 
     /** 中文前缀留下,立刻标红,测试和直接保存都不发请求、也不存。改掉之后提示跟着消失。 */
     @Test fun chinesePrefixIsRejectedAndNotSaved() = runTest {
-        listing[deepseekUrl] = deepseek
+        listing[groqUrl] = groqModels
         val store = store()
         val vm = vm(store)
         vm.setApiKey("密钥：sk-abc123")
@@ -1266,7 +1268,7 @@ class ModelSetupViewModelTest {
 
     /** 零宽空格去掉后按普通 Key 用,不标成非法字符。 */
     @Test fun zeroWidthSpaceIsStrippedAndTreatedAsANormalKey() = runTest {
-        listing[deepseekUrl] = deepseek
+        listing[groqUrl] = groqModels
         val store = store()
         val vm = vm(store)
         vm.setApiKey("sk-\u200Babc")
@@ -1280,7 +1282,7 @@ class ModelSetupViewModelTest {
 
     /** 中间的普通空格不是非法字符:照旧拿去问服务商,失败走原来的「连接失败」。 */
     @Test fun spaceInsideTheKeyStillHitsTheProvider() = runTest {
-        listing[deepseekUrl] = ModelListResult.Failed(ListFailure.Auth)
+        listing[groqUrl] = ModelListResult.Failed(ListFailure.Auth)
         val store = store()
         val vm = vm(store)
         vm.setApiKey("sk-1 2")
@@ -1294,7 +1296,7 @@ class ModelSetupViewModelTest {
 
     /** 换 Key 走同一套:换行和中文前缀都不保存、也不重新列模型。零宽去掉后可以换。 */
     @Test fun changeKeyRefusesNewlinesAndIllegalCharacters() = runTest {
-        listing[deepseekUrl] = deepseek
+        listing[groqUrl] = groqModels
         val store = store()
         val vm = vm(store)
         vm.setApiKey("sk"); vm.testAndSave(); runCurrent()
@@ -1314,7 +1316,7 @@ class ModelSetupViewModelTest {
 
     /** 列模型时头值仍抛异常:收成失败,不打掉协程,也不把异常原文(可能含 Key)露出去。 */
     @Test fun listingExceptionDoesNotCrashAndHidesTheHeaderValue() = runTest {
-        listing[deepseekUrl] = deepseek
+        listing[groqUrl] = groqModels
         val store = store()
         val vm = vm(store)
         vm.setApiKey("sk"); vm.testAndSave(); runCurrent()

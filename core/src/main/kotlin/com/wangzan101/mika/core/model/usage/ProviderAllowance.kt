@@ -1,10 +1,10 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.model.usage
 
 import com.wangzan101.mika.core.model.HttpSupport
 import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.headerOrReject
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -16,9 +16,7 @@ import java.util.concurrent.TimeUnit
 
 /** 查询地址固定在官方服务上，配置里的 Base URL 只用于选择服务商。 */
 enum class AllowanceSource(internal val url: String) {
-    DeepSeek("https://api.deepseek.com/user/balance"),
-    Kimi("https://api.moonshot.cn/v1/users/me/balance"),
-    SiliconFlow("https://api.siliconflow.cn/v1/user/info"),
+    // 한국향 포크: 원본에 있던 중국 서비스 세 곳의 잔액 조회는 그 프리셋과 함께 뺐다
     OpenRouter("https://openrouter.ai/api/v1/key"),
 }
 
@@ -54,28 +52,8 @@ class ProviderAllowanceClient(http: OkHttpClient) {
             null
         } ?: throw ModelError.BadResponse()
         return when (source) {
-            AllowanceSource.DeepSeek -> deepSeek(root)
-            AllowanceSource.Kimi -> {
-                if (root.text("code") != "0") throw ModelError.BadResponse()
-                ProviderAllowance.Balance(listOf(AllowanceMoney(root.data().amount("available_balance"), "CNY")))
-            }
-            AllowanceSource.SiliconFlow -> {
-                if (root.text("status") != "true" || root.text("code") != "20000") throw ModelError.BadResponse()
-                ProviderAllowance.Balance(listOf(AllowanceMoney(root.data().amount("totalBalance"), "CNY")))
-            }
             AllowanceSource.OpenRouter -> openRouter(root.data())
         }
-    }
-
-    private fun deepSeek(root: JsonObject): ProviderAllowance.Balance {
-        val balances = root["balance_infos"] as? JsonArray ?: throw ModelError.BadResponse()
-        if (balances.isEmpty()) throw ModelError.BadResponse()
-        return ProviderAllowance.Balance(balances.map {
-            val item = it as? JsonObject ?: throw ModelError.BadResponse()
-            val currency = item.text("currency")?.takeIf { code -> code.matches(Regex("[A-Z]{3}")) }
-                ?: throw ModelError.BadResponse()
-            AllowanceMoney(item.amount("total_balance"), currency)
-        })
     }
 
     private fun openRouter(data: JsonObject): ProviderAllowance.KeyLimit {

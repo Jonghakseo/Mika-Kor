@@ -102,7 +102,7 @@ Mika 不带模型，用你自己选的模型服务商：填一把 API Key，或�
 
 打开 **设置 › 模型 › Token 用量**。顶部按已配置的服务商显示当前额度，下方可以按日期查看本机记录的历史 Token 用量。
 
-DeepSeek、Kimi 和硅基流动显示账户余额。OpenRouter 显示当前 Key 剩余可支出金额，点该行可在 OpenRouter 查看账户余额。ChatGPT 等服务商可点「管理用量」打开官方页面。点「刷新」可以重新查询当前额度。
+OpenRouter 显示当前 Key 剩余可支出金额，点该行可在 OpenRouter 查看账户余额。ChatGPT 等服务商可点「管理用量」打开官方页面。点「刷新」可以重新查询当前额度。
 
 ## 思考强度
 
@@ -178,3 +178,5 @@ Mika 的 ChatGPT“退出登录”会保留注册的 `client_id`，供同一个�
 5. 重新选择各用途的模型，再发一条简短请求验证。取得模型列表只能证明登录／列模型成功，不能代替实际调用测试。
 
 这条路径用于更换账号／工作区，不是绕过工作区访问控制。若新建连接后仍被拒绝，请确认账号有该工作区的访问权限，或联系工作区管理员；反馈时提供错误代码和 Mika 版本，遮掉邮箱、授权码及令牌。
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

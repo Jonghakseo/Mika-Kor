@@ -124,9 +124,9 @@ class LiveRunTest {
         if (key != null) {
             val model = args.getString("liveModel") ?: error("liveModel missing")
             val id = args.getString("liveId") ?: model
-            // 한국향 포크: 목록의 첫 프리셋이 OpenAI로 바뀌었다. 주소를 안 줬을 때의 기본은 전과 같이 DeepSeek으로 둔다
-            // (아래에서 OpenAI 호환 방식으로 저장하는데, OpenAI의 주소는 그 방식으로 도구 호출을 받지 않는다)
-            val fallback = ProviderPresets.all.first { it.label == "DeepSeek" }
+            // 한국향 포크: 주소를 안 줬을 때의 기본은 OpenRouter다. 원본의 기본이던 중국 서비스 프리셋을 뺐고, 목록의 첫 프리셋(OpenAI)은
+            // 아래에서 저장하는 OpenAI 호환 방식으로 도구 호출을 받지 않아 기본으로 쓸 수 없다. 다른 서비스로 돌리려면 liveBaseUrl을 준다
+            val fallback = ProviderPresets.all.first { it.label == "OpenRouter" }
             val baseUrl = args.getString("liveBaseUrl") ?: fallback.baseUrl
             // 能力按地址对得上的模板取(和在设置里选模板一样,含提示词缓存的方式)
             val preset = ProviderPresets.forBaseUrl(baseUrl) ?: fallback

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import org.junit.Assert.assertEquals
@@ -8,7 +9,7 @@ class ProviderKeySitesTest {
 
     @Test
     fun `已知服务商按主机名给出官方 Key 申请页`() {
-        assertEquals("https://platform.deepseek.com/api_keys", ProviderKeySites.forBaseUrl("https://api.deepseek.com"))
+        assertEquals("https://console.mistral.ai/api-keys", ProviderKeySites.forBaseUrl("https://api.mistral.ai/v1"))
         assertEquals("https://platform.openai.com/api-keys", ProviderKeySites.forBaseUrl("https://api.openai.com/v1"))
         assertEquals("https://aistudio.google.com/app/apikey", ProviderKeySites.forBaseUrl("https://generativelanguage.googleapis.com"))
         assertEquals("https://console.anthropic.com/settings/keys", ProviderKeySites.forBaseUrl("https://api.anthropic.com"))
@@ -18,18 +19,19 @@ class ProviderKeySitesTest {
     @Test
     fun `同一主机路径不同也认`() {
         // 自定义表单里手填了官方地址、路径和预设不一样,也按主机认出来
-        assertEquals("https://platform.deepseek.com/api_keys", ProviderKeySites.forBaseUrl("https://api.deepseek.com/v1"))
+        assertEquals("https://console.mistral.ai/api-keys", ProviderKeySites.forBaseUrl("https://api.mistral.ai"))
+        assertEquals("https://console.groq.com/keys", ProviderKeySites.forBaseUrl("https://api.groq.com/"))
     }
 
+    /** 한국향 포크: 프리셋에서 뺀 중국 서비스의 주소에는 키 발급 링크를 주지 않는다(원본에는 여기에 그 서비스들의 테스트가 있었다). */
     @Test
-    fun `同一主机上 Key 不同的接入按地址给各自的申请页`() {
-        // 火山方舟按量计费、Coding Plan、Agent Plan 同一个主机,Agent Plan 的专属 Key 在套餐页里拿
-        assertEquals("https://ark.volcengine.com/region:cn-beijing/openManagement?advancedActiveKey=model",
-            ProviderKeySites.forBaseUrl("https://ark.cn-beijing.volces.com/api/v3"))
-        assertEquals("https://ark.volcengine.com/region:cn-beijing/apikey",
-            ProviderKeySites.forBaseUrl("https://ark.cn-beijing.volces.com/api/coding/v3/"))
-        assertEquals("https://ark.volcengine.com/region:cn-beijing/subscription/agent-plan",
-            ProviderKeySites.forBaseUrl("https://ark.cn-beijing.volces.com/api/plan/v3"))
+    fun `뺀 서비스의 주소에는 링크를 주지 않는다`() {
+        for (url in listOf("https://api.deepseek.com", "https://api.deepseek.com/v1", "https://dashscope.aliyuncs.com/compatible-mode/v1",
+            "https://api.moonshot.cn/v1", "https://open.bigmodel.cn/api/paas/v4", "https://api.siliconflow.cn/v1",
+            "https://ark.cn-beijing.volces.com/api/v3", "https://ark.cn-beijing.volces.com/api/coding/v3/", "https://ark.cn-beijing.volces.com/api/plan/v3",
+            "https://api.minimax.cn/v1", "https://api.stepfun.com/v1", "https://tokenhub.tencentmaas.com/v1", "https://qianfan.baidubce.com/v2")) {
+            assertNull(url, ProviderKeySites.forBaseUrl(url))
+        }
     }
 
     @Test

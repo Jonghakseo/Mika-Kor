@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.proactive.ProactiveCall
@@ -881,14 +882,15 @@ class ProviderStoreTest {
     /** 预设改了默认上下文后,按旧默认存下的配置读入时跟上去;用户改过的和写了每模型窗口的不动(见 repairStaleContextDefaults)。 */
     @Test fun stalePresetWindowIsRepairedOnLoadButUserValuesAreNot() {
         val s = store()
-        val deepseek = s.connect("DeepSeek", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com", "k", listOf(ListedModel("deepseek-flash")))
+        // 한국향 포크: 원본은 DeepSeek 프리셋(기본 1M)으로 봤다. 그 프리셋을 빼서 기본이 64k가 아닌 다른 프리셋(Mistral, 128k)으로 본다
+        val mistral = s.connect("Mistral", ProviderConfig.Kind.OpenAiCompat, "https://api.mistral.ai/v1", "k", listOf(ListedModel("mistral-test-model")))
         val other = connected(s)
-        s.use(ModelRole.Main, deepseek.id, "deepseek-flash", none)
+        s.use(ModelRole.Main, mistral.id, "mistral-test-model", none)
         s.use(ModelRole.Light, other.id, "m1", none)
         // 用户给另一条配置单独写过窗口:不动
         assertTrue(s.setModelContext(s.configFor(ModelRole.Light)!!.id, ModelContextSettings(windowTokens = 32_000)))
         val reloaded = store()
-        assertEquals(1_000_000, reloaded.configFor(ModelRole.Main)!!.capabilities.contextTokens)
+        assertEquals(128_000, reloaded.configFor(ModelRole.Main)!!.capabilities.contextTokens)
         // 预设默认没变的(示例地址不对应任何预设)和用户写过的都不动
         assertEquals(64_000, reloaded.configFor(ModelRole.Light)!!.capabilities.contextTokens)
     }

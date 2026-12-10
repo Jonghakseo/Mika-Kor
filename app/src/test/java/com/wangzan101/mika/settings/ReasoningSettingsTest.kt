@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.model.*
@@ -135,13 +136,17 @@ class ReasoningSettingsTest {
         assertFalse(ReasoningOptions.of(compat, thinking)!!.fromProvider)
     }
 
-    // 预设里官方文档写明档位的兼容服务商(DeepSeek)按预设给;列表写明过的仍以列表为准,自定义地址照旧不猜
-    @Test fun presetLevelsFillInWhenTheListingDeclaresNone() {
+    /**
+     * 한국향 포크: 원본에는 추론 단계를 프리셋에 적어 둔 서비스가 하나(DeepSeek) 있었고, 여기서 그 단계가 쓰이는지 봤다.
+     * 그 프리셋을 빼서 지금은 단계를 적어 둔 프리셋이 없다. OpenAI 호환 서비스는 목록이 단계를 알려 주면 그대로,
+     * 알려 주지 않으면 손으로 고르는 공통 단계를 준다. 프리셋에 단계를 적는 장치(코드)는 남아 있고, 데이터가 없어 여기서 보지 못한다.
+     */
+    @Test fun compatibleProvidersWithoutListedLevelsGetTheManualLevels() {
         val s = store()
-        val p = s.connect("DeepSeek", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com", "k", listOf(ListedModel("deepseek-flash")))
-        s.use(ModelRole.Main, p.id, "deepseek-flash", caps)
+        val p = s.connect("Mistral", ProviderConfig.Kind.OpenAiCompat, "https://api.mistral.ai/v1", "k", listOf(ListedModel("mistral-test-model")))
+        s.use(ModelRole.Main, p.id, "mistral-test-model", caps)
         val options = ReasoningOptions.of(s.configFor(ModelRole.Main)!!, p.models!!.first())!!
-        assertEquals(listOf("none", "low", "high", "max"), options.levels)
+        assertEquals(listOf("none", "minimal", "low", "medium", "high", "xhigh", "max"), options.levels)
         assertFalse(options.fromProvider)
         // 档位进得了 setReasoningEffort 的校验,也到得了请求
         assertTrue(s.setReasoningEffort(ModelRole.Main, "none"))
@@ -155,26 +160,22 @@ class ReasoningSettingsTest {
         // 对不上预设的地址(第三方网关):给通用档位,入口不再整行消失
         val custom = ProviderConfig("c3", ProviderConfig.Kind.OpenAiCompat, "https://custom.example/v1", "m3", caps)
         assertFalse(ReasoningOptions.of(custom, ListedModel("m3"))!!.fromProvider)
+        // 프리셋에서 뺀 서비스의 주소도 이제 사용자 지정 주소와 같이 다뤄진다
+        val removed = ProviderConfig("c4", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com", "m4", caps)
+        assertEquals(options.levels, ReasoningOptions.of(removed, ListedModel("m4"))!!.levels)
     }
 
-    // DeepSeek 列表只写开着思考的强度(low / high / max),官方文档另写 none 关掉思考:读到列表后照样关得掉(#563)
-    @Test fun listedLevelsKeepTheDocumentedOffSwitch() {
-        val deepSeek = ListedModel("deepseek-flash", reasoningEfforts = listOf("low", "high", "max"))
-        val official = ProviderConfig("d1", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com", "deepseek-flash", caps)
-        val options = ReasoningOptions.of(official, deepSeek)!!
-        assertEquals(listOf("none", "low", "high", "max"), options.levels)
-        assertTrue(options.fromProvider)
-        // 地址写成 /v1、对不上预设时,以前整行没有,现在照列表给
-        val v1 = official.copy(baseUrl = "https://api.deepseek.com/v1")
-        assertEquals(listOf("low", "high", "max"), ReasoningOptions.of(v1, deepSeek)!!.levels)
-        // 列表已有 none、或这家文档没写 none、或列表说没有档位:都不补
-        assertEquals(listOf("none", "high"), ReasoningOptions.of(official, ListedModel("m", reasoningEfforts = listOf("none", "high")))!!.levels)
-        val agg = ProviderConfig("d2", ProviderConfig.Kind.OpenAiCompat, "https://agg.example/v1", "m", caps)
-        assertEquals(listOf("low"), ReasoningOptions.of(agg, ListedModel("m", reasoningEfforts = listOf("low")))!!.levels)
-        assertEquals(emptyList<String>(), ReasoningOptions.of(official, ListedModel("m", reasoningEfforts = emptyList()))!!.levels)
-        // 列表让这个模型走别的协议(这里是 Messages)时,OpenAI 兼容文档里的 none 不适用
-        val viaMessages = deepSeek.copy(endpoint = ModelEndpoint(ModelProtocol.Messages, "https://api.deepseek.com/anthropic", null))
-        assertEquals(listOf("low", "high", "max"), ReasoningOptions.of(official, viaMessages)!!.levels)
+    /** 목록이 알려 준 단계는 그대로 쓴다. 「끄기(none)」를 문서에 적어 둔 프리셋이 지금은 없어서 덧붙이는 것도 없다. */
+    @Test fun listedLevelsAreUsedAsListed() {
+        val model = ListedModel("m", reasoningEfforts = listOf("low", "high", "max"))
+        for (url in listOf("https://api.mistral.ai/v1", "https://api.deepseek.com", "https://agg.example/v1")) {
+            val config = ProviderConfig("d1", ProviderConfig.Kind.OpenAiCompat, url, "m", caps)
+            val options = ReasoningOptions.of(config, model)!!
+            assertEquals(url, listOf("low", "high", "max"), options.levels)
+            assertTrue(url, options.fromProvider)
+            assertEquals(listOf("none", "high"), ReasoningOptions.of(config, ListedModel("m", reasoningEfforts = listOf("none", "high")))!!.levels)
+            assertEquals(emptyList<String>(), ReasoningOptions.of(config, ListedModel("m", reasoningEfforts = emptyList()))!!.levels)
+        }
     }
 
     // Anthropic 列表写明的档位照给;只接受按预算思考的模型能思考但没有可选档位,也不接受档位

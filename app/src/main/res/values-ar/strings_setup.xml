@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="welcome_title">مرحبًا، أنا Mika</string>
     <string name="welcome_lead">مساعدك الشخصي على هاتفك.\nأخبرني بما تريد وسأنجزه في الخلفية.</string>
@@ -71,7 +72,7 @@
     <string name="model_example_gemini">مثال: gemini-flash-latest</string>
     <string name="model_example_anthropic">مثال: claude-sonnet-4-5</string>
     <string name="model_example_openai">مثال: gpt-5-mini</string>
-    <string name="model_example_compat">مثال: deepseek-chat</string>
+    <string name="model_example_compat">مثال: mistral-large-latest</string>
     <string name="model_example_grok">مثال: grok-4</string>
     <string name="model_probe_not_found">النموذج «%1$s» غير موجود. أدخل معرّف النموذج الكامل من وثائق المزوّد (%2$s).</string>
     <string name="model_probe_no_tools_pick">لم يستدعِ %1$s الأداة. يحتاج Mika إلى نموذج قادر على استدعاء الأدوات لإنجاز المهام؛ اختر نموذجًا رئيسيًا آخر.</string>

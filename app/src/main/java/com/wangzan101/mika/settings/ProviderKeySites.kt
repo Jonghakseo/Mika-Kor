@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -8,17 +9,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  */
 object ProviderKeySites {
     private val byHost: Map<String, String> = mapOf(
-        "api.deepseek.com" to "https://platform.deepseek.com/api_keys",
-        "dashscope.aliyuncs.com" to "https://bailian.console.aliyun.com/#/api-key",
-        "token-plan.cn-beijing.maas.aliyuncs.com" to "https://bailian.console.aliyun.com/cn-beijing/subscription/token-plan/personal",
-        "api.moonshot.cn" to "https://platform.moonshot.cn/console/api-keys",
-        "open.bigmodel.cn" to "https://bigmodel.cn/usercenter/proj-mgmt/apikeys",
-        "api.siliconflow.cn" to "https://cloud.siliconflow.cn/account/ak",
-        "ark.cn-beijing.volces.com" to "https://ark.volcengine.com/region:cn-beijing/openManagement?advancedActiveKey=model",
-        "api.minimax.cn" to "https://platform.minimaxi.com/user-center/basic-information/interface-key",
-        "api.stepfun.com" to "https://platform.stepfun.com/interface-key",
-        "tokenhub.tencentmaas.com" to "https://console.cloud.tencent.com/hunyuan/api-key",
-        "qianfan.baidubce.com" to "https://console.bce.baidu.com/qianfan/ais/console/apiKey",
         "openrouter.ai" to "https://openrouter.ai/settings/keys",
         "api.anthropic.com" to "https://console.anthropic.com/settings/keys",
         "generativelanguage.googleapis.com" to "https://aistudio.google.com/app/apikey",
@@ -30,15 +20,8 @@ object ProviderKeySites {
     )
 
     /**
-     * 同一主机上 Key 各不相同的几种接入(火山方舟按量计费和它的两种订阅套餐):按预设的地址认,先于主机名。
-     * Coding Plan 用方舟 API Key;Agent Plan 的专属 Key 在套餐页里拿。
+     * [baseUrl]에 맞는 공식 키 발급 페이지. 호스트 이름으로 찾고, 모르는 주소(잘못된 주소 포함)는 null이다.
+     * 한국향 포크: 원본에는 같은 호스트에서 프리셋마다 키가 다른 경우를 위한 표가 따로 있었다. 그 프리셋들을 빼면서 표도 뺐다.
      */
-    private val byPreset: Map<String, String> = mapOf(
-        "https://ark.cn-beijing.volces.com/api/coding/v3" to "https://ark.volcengine.com/region:cn-beijing/apikey",
-        "https://ark.cn-beijing.volces.com/api/plan/v3" to "https://ark.volcengine.com/region:cn-beijing/subscription/agent-plan",
-    )
-
-    /** [baseUrl] 对得上的官方 Key 申请页:先按预设地址,再按主机名;认不出(含地址不合法)为 null。 */
-    fun forBaseUrl(baseUrl: String): String? =
-        ProviderPresets.forBaseUrl(baseUrl)?.let { byPreset[it.baseUrl] } ?: byHost[baseUrl.trim().toHttpUrlOrNull()?.host]
+    fun forBaseUrl(baseUrl: String): String? = byHost[baseUrl.trim().toHttpUrlOrNull()?.host]
 }

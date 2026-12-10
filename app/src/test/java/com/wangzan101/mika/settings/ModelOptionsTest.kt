@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.model.Capabilities
@@ -66,8 +67,8 @@ class ModelOptionsTest {
             ListedModel("moonshot-v1"),
         )
         val options = ModelOptions.merge(listed, base)
-        val qwen = ProviderPresets.all.single { it.label == "通义千问" }.familyTokens
-        assertEquals(listOf("qwen"), qwen)
+        // 한국향 포크: 원본은 여기서 중국 서비스 프리셋의 모델 낱말을 꺼내 썼다. 그 프리셋을 빼서 낱말을 직접 준다(정렬 규칙을 보는 테스트다)
+        val qwen = listOf("qwen")
         assertEquals(
             listOf("qwen-plus", "qwen-max", "Other/Chat", "antdigital/Ling-3.1-flash", "moonshot-v1"),
             ModelOptions.candidates(options, qwen),
@@ -75,7 +76,8 @@ class ModelOptionsTest {
         assertEquals("qwen-plus", ModelOptions.defaultMain(options, qwen))
         // 认不出是哪家:接口明说能调用工具的在前,其余照列表顺序
         assertEquals(listOf("antdigital/Ling-3.1-flash", "qwen-plus", "qwen-max", "Other/Chat", "moonshot-v1"), ModelOptions.candidates(options))
-        assertEquals(qwen, ModelOptions.familyOf("https://dashscope.aliyuncs.com/compatible-mode/v1/"))
+        assertEquals(listOf("mistral"), ModelOptions.familyOf("https://api.mistral.ai/v1/"))
+        assertEquals(emptyList<String>(), ModelOptions.familyOf("https://dashscope.aliyuncs.com/compatible-mode/v1/"))
         assertEquals(emptyList<String>(), ModelOptions.familyOf("https://openrouter.ai/api/v1"))
     }
 

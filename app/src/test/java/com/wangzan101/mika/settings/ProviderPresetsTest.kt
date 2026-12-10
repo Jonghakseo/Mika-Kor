@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.i18n.ChineseTexts
@@ -5,7 +6,6 @@ import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.settings.ui.models.AddForm
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -48,9 +48,8 @@ class ProviderPresetsTest {
         assertEquals("Gemini", ProviderPresets.forHost(" https://generativelanguage.googleapis.com/v1beta/openai/ ")?.label)
         assertEquals("Anthropic", ProviderPresets.forHost("https://api.anthropic.com/v1")?.label)
         assertEquals("OpenAI", ProviderPresets.forHost("https://api.openai.com")?.label)
-        assertEquals("DeepSeek", ProviderPresets.forHost("https://api.deepseek.com/v1")?.label)
-        assertEquals("智谱", ProviderPresets.forHost("https://open.bigmodel.cn/api/paas/v4")?.label)
-        assertEquals("智谱 Coding Plan", ProviderPresets.forHost("https://open.bigmodel.cn/api/coding/paas/v4")?.label)
+        assertEquals("Mistral", ProviderPresets.forHost("https://api.mistral.ai/v1/chat/completions")?.label)
+        assertEquals("Groq", ProviderPresets.forHost("https://api.groq.com")?.label)
         assertNull(ProviderPresets.forHost("https://models.example.com/v1"))
         assertNull(ProviderPresets.forHost("http://127.0.0.1:11434/v1"))
         assertNull(ProviderPresets.forHost("not a url"))
@@ -60,20 +59,36 @@ class ProviderPresetsTest {
         }
     }
 
-    /** DeepSeek 的 V4 两个模型上下文都是 1M:窗口按旧默认 64k 时压缩频繁改写前缀,前缀缓存整段失效。 */
-    @Test fun deepSeekPresetUsesTheFullWindow() {
-        val deepseek = preset("DeepSeek")
-        assertEquals(1_000_000, deepseek.capabilities.contextTokens)
-        assertFalse(deepseek.capabilities.vision)
+    /**
+     * 한국향 포크: 원본의 중국 서비스 프리셋은 뺐다. 목록에 남은 것이 무엇인지 고정해 두고,
+     * 뺀 서비스의 주소가 프리셋으로 잡히지 않는지 본다. 그 주소들은 「사용자 지정」으로만 넣을 수 있다.
+     */
+    @Test fun chineseProvidersAreNotPresets() {
+        assertEquals(
+            listOf("OpenAI", "Anthropic", "Gemini", "OpenRouter", "xAI", "Mistral", "Groq", "Cloudflare Workers AI",
+                "OpenDesign Go", "OpenCode Go", "Ollama", "LM Studio", ProviderPresets.custom.label),
+            ProviderPresets.all.map { it.label },
+        )
+        for (url in listOf(
+            "https://api.deepseek.com", "https://dashscope.aliyuncs.com/compatible-mode/v1",
+            "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1", "https://api.moonshot.cn/v1",
+            "https://open.bigmodel.cn/api/paas/v4", "https://open.bigmodel.cn/api/coding/paas/v4", "https://api.siliconflow.cn/v1",
+            "https://ark.cn-beijing.volces.com/api/v3", "https://ark.cn-beijing.volces.com/api/coding/v3",
+            "https://ark.cn-beijing.volces.com/api/plan/v3", "https://api.minimax.cn/v1", "https://api.stepfun.com/v1",
+            "https://tokenhub.tencentmaas.com/v1", "https://qianfan.baidubce.com/v2",
+        )) {
+            assertNull(url, ProviderPresets.forBaseUrl(url))
+            assertNull(url, ProviderPresets.forHost(url))
+        }
+        // 프리셋 이름에 한자가 없다(「사용자 지정」의 내부 이름은 화면에 나오지 않는다)
+        ProviderPresets.all.filter { it != ProviderPresets.custom }.forEach { p ->
+            assertFalse(p.label, Regex("[\\u4e00-\\u9fff]").containsMatchIn(p.label))
+        }
     }
 
-    /** 预置的思考档位只来自官方文档:DeepSeek 的 reasoning_effort 可能值是 none/low/high/max(none 关思考),别名不预置。 */
-    @Test fun reasoningLevelsAreCuratedAndOfficialOnly() {
-        assertEquals(listOf("none", "low", "high", "max"), preset("DeepSeek").reasoningLevels)
-        // 没核实的店家一律不预置,界面上照旧不出档位(见 ReasoningOptions)
-        ProviderPresets.all.filter { it.label != "DeepSeek" }.forEach { p ->
-            assertEquals(p.label, emptyList<String>(), p.reasoningLevels)
-        }
+    /** 추론 단계를 프리셋에 적어 둔 서비스는 지금 없다(원본에서는 DeepSeek 하나였다). 다시 적게 되면 ReasoningSettingsTest도 같이 본다. */
+    @Test fun noPresetDeclaresReasoningLevels() {
+        ProviderPresets.all.forEach { p -> assertEquals(p.label, emptyList<String>(), p.reasoningLevels) }
     }
 
     @Test fun openDesignGoUsesTheCompatibleEndpointAndRequiresTheUsersKey() {
@@ -86,44 +101,6 @@ class ProviderPresetsTest {
         assertTrue(form.keyRequired)
         assertFalse(form.canTest)
         assertTrue(form.copy(apiKey = "test-key").canTest)
-    }
-
-    /** Coding Plan 的 Key 和标准 API 不通用;地址要落在官方分开的 OpenAI 兼容端点上。 */
-    @Test fun codingPlanUsesItsOwnDocumentedEndpoint() {
-        val standard = preset("智谱")
-        val coding = preset("智谱 Coding Plan")
-        assertEquals("https://open.bigmodel.cn/api/coding/paas/v4", coding.baseUrl)
-        assertEquals(ProviderConfig.Kind.OpenAiCompat, coding.kind)
-        assertNotEquals(standard.baseUrl, coding.baseUrl)
-    }
-
-    /** 百炼 Token Plan 的 sk-sp- Key 只认它自己的地址:填进按量计费的地址会走错通道,预设要落在 Token Plan 的兼容端点上。 */
-    @Test fun bailianTokenPlanUsesItsOwnDocumentedEndpoint() {
-        val payg = preset("通义千问")
-        val plan = preset("阿里云百炼 Token Plan")
-        assertEquals("https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1", plan.baseUrl)
-        assertEquals(ProviderConfig.Kind.OpenAiCompat, plan.kind)
-        assertNotEquals(payg.baseUrl, plan.baseUrl)
-        assertEquals(plan, ProviderPresets.forHost("https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/models"))
-        assertEquals(payg, ProviderPresets.forHost("https://dashscope.aliyuncs.com/compatible-mode/v1"))
-    }
-
-    /**
-     * 火山方舟的两种订阅套餐(#1180)各有官方的 OpenAI 兼容地址,和按量计费的 /api/v3 分开(填错不扣套餐额度);
-     * 自定义里手填了哪个地址就建议对应的预设。
-     */
-    @Test fun arkPlansUseTheirOwnDocumentedEndpoints() {
-        val payg = preset("火山方舟")
-        val coding = preset("火山方舟 Coding Plan")
-        val agent = preset("火山方舟 Agent Plan")
-        assertEquals("https://ark.cn-beijing.volces.com/api/coding/v3", coding.baseUrl)
-        assertEquals("https://ark.cn-beijing.volces.com/api/plan/v3", agent.baseUrl)
-        assertEquals(ProviderConfig.Kind.OpenAiCompat, coding.kind)
-        assertEquals(ProviderConfig.Kind.OpenAiCompat, agent.kind)
-        assertEquals(coding, ProviderPresets.forHost("https://ark.cn-beijing.volces.com/api/coding/v3/"))
-        assertEquals(agent, ProviderPresets.forHost("https://ark.cn-beijing.volces.com/api/plan/v3/chat/completions"))
-        assertEquals(payg, ProviderPresets.forHost("https://ark.cn-beijing.volces.com/api/v3"))
-        assertEquals(agent, ProviderPresets.forBaseUrl("https://ark.cn-beijing.volces.com/api/plan/v3/"))
     }
 
     /** Cloudflare Workers AI 预设要求用户替换 {account_id}，地址可编辑，且能按模板匹配实际端点。 */
@@ -156,7 +133,8 @@ class ProviderPresetsTest {
     @Test fun forBaseUrlNormalizesHostCaseAndDefaultPortAndRejectsQueryOrFragment() {
         val go = preset("OpenCode Go")
         assertEquals(go, ProviderPresets.forBaseUrl("HTTPS://OPENCODE.AI:443/zen/go/v1/"))
-        assertNull(ProviderPresets.forBaseUrl("https://api.deepseek.com?x=1"))
-        assertNull(ProviderPresets.forBaseUrl("https://api.deepseek.com#x"))
+        assertEquals("Mistral", ProviderPresets.forBaseUrl("https://api.mistral.ai/v1")?.label)
+        assertNull(ProviderPresets.forBaseUrl("https://api.mistral.ai/v1?x=1"))
+        assertNull(ProviderPresets.forBaseUrl("https://api.mistral.ai/v1#x"))
     }
 }

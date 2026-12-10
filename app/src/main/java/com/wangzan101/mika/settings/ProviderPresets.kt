@@ -64,14 +64,14 @@ object ProviderPresets {
      */
     fun forHost(url: String): ProviderPreset? {
         val host = url.trim().toHttpUrlOrNull()?.host ?: return null
-        // 智谱的标准 API 和 Coding Plan 同主机不同路径；共同路径更多的是更具体的预设。
+        // 같은 호스트에 프리셋이 여럿이면 경로가 더 많이 겹치는 쪽을 고른다(지금 목록에는 호스트가 겹치는 프리셋이 없다)
         return all.filter { !it.selfHosted && it.baseUrl.isNotEmpty() && it.baseUrl.toHttpUrlOrNull()?.host == host }
             .maxByOrNull { pathOverlap(it.baseUrl, url) }
     }
 
     val all: List<ProviderPreset> = listOf(
-        // 한국향 포크: 한국에서 많이 쓰는 해외 서비스를 앞에 둔다(원본은 중국 서비스가 앞이었다). 처음 뜨는 입력 폼도 목록의 첫 서비스(OpenAI)다.
-        // 항목의 내용은 원본 그대로이고 순서만 바꿨다. README의 서비스 목록은 이 순서를 따른다
+        // 한국향 포크: 원본의 중국 서비스 프리셋 14개는 뺐다(docs/ko-fork/CHANGES.md의 R1). 남은 항목의 내용은 원본 그대로다.
+        // 처음 뜨는 입력 폼은 목록의 첫 서비스(OpenAI)이고, README의 서비스 목록도 이 순서를 따른다
         // 官方 API 走 Responses:新的主力模型调用工具必须用 Responses,Chat Completions 带工具会被拒。列模型同样是 GET /models
         ProviderPreset("OpenAI", ProviderConfig.Kind.OpenAiResponses, "https://api.openai.com/v1", caps(vision = true, context = 400_000), familyTokens = listOf("gpt")),
         ProviderPreset("Anthropic", ProviderConfig.Kind.Anthropic, "https://api.anthropic.com", caps(vision = true, context = 200_000), familyTokens = listOf("claude")),
@@ -83,37 +83,6 @@ object ProviderPresets {
         ProviderPreset("Groq", ProviderConfig.Kind.OpenAiCompat, "https://api.groq.com/openai/v1", caps(context = 128_000)),
         // Cloudflare Workers AI: OpenAI 兼容端点,地址中的 {account_id} 需替换为用户的 Cloudflare 账户 ID
         ProviderPreset("Cloudflare Workers AI", ProviderConfig.Kind.OpenAiCompat, "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1", caps(vision = true, context = 128_000), familyTokens = listOf("llama-3.3", "gpt-oss", "llama-4", "llama", "gemma", "mistral"), urlEditable = true),
-        // V4 起两个模型(deepseek-flash / deepseek-v4-pro)上下文都是 1M:窗口还按旧默认 64k 时,
-        // 压缩会频繁改写请求前缀,服务商的前缀缓存整段失效,同一任务的花费能差好几倍
-        // 思考档位按官方文档(create-chat-completion):reasoning_effort 可能的值是 none/low/high/max,
-        // none 关掉思考,其余开;省略时服务端默认 thinking 开。不填 minimal/medium/xhigh:官方说它们只是别名
-        ProviderPreset("DeepSeek", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com", caps(context = 1_000_000),
-            familyTokens = listOf("deepseek"), reasoningLevels = listOf("none", "low", "high", "max")),
-        // 这家的 OpenAI 兼容接口上,不少模型(如 qwen3.5 系列)只有显式缓存:不标就从不复用
-        ProviderPreset("通义千问", ProviderConfig.Kind.OpenAiCompat, "https://dashscope.aliyuncs.com/compatible-mode/v1", caps(caching = PromptCaching.Explicit), familyTokens = listOf("qwen")),
-        // 百炼 Token Plan(订阅套餐):Key 是 sk-sp- 开头,和按量计费的 Key、地址互不通用,必须配对使用;
-        // OpenAI 兼容地址见百炼 Token Plan 快速入门。一个 Key 能用千问、DeepSeek、Kimi、GLM 等,模型列不出时手填(如 qwen3.7-plus)
-        ProviderPreset("阿里云百炼 Token Plan", ProviderConfig.Kind.OpenAiCompat, "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1", caps(), familyTokens = listOf("qwen")),
-        ProviderPreset("Kimi", ProviderConfig.Kind.OpenAiCompat, "https://api.moonshot.cn/v1", caps(), familyTokens = listOf("kimi", "moonshot")),
-        ProviderPreset("智谱", ProviderConfig.Kind.OpenAiCompat, "https://open.bigmodel.cn/api/paas/v4", caps(), familyTokens = listOf("glm")),
-        // Coding Plan 的 Key 和标准 API 分开；OpenAI Chat Completion 专用地址见智谱的 Coding Plan 接入指南。
-        ProviderPreset("智谱 Coding Plan", ProviderConfig.Kind.OpenAiCompat, "https://open.bigmodel.cn/api/coding/paas/v4", caps(), familyTokens = listOf("glm")),
-        // 托管多家开源模型,能不能看图按模型定
-        ProviderPreset("硅基流动", ProviderConfig.Kind.OpenAiCompat, "https://api.siliconflow.cn/v1", caps()),
-        // 豆包:模型名填模型 ID 或推理接入点 ID(ep-…);这家不一定提供列模型接口,列不出时手填
-        ProviderPreset("火山方舟", ProviderConfig.Kind.OpenAiCompat, "https://ark.cn-beijing.volces.com/api/v3", caps(vision = true, context = 128_000), familyTokens = listOf("doubao")),
-        // 火山方舟的两种订阅套餐,地址和上面按量计费的分开(填成 /api/v3 不扣套餐额度、另外计费)。
-        // Coding Plan 用方舟 API Key;Agent Plan 是它的升级版(多了生图、视频、语音),用套餐页里的专属 Key,两种 Key 不通用。
-        // OpenAI 兼容地址见火山方舟文档「Coding Plan / Agent Plan 接入其他工具」。官方没写列模型接口,列不出时手填(如 ark-code-latest)
-        ProviderPreset("火山方舟 Coding Plan", ProviderConfig.Kind.OpenAiCompat, "https://ark.cn-beijing.volces.com/api/coding/v3", caps(context = 128_000), familyTokens = listOf("doubao")),
-        ProviderPreset("火山方舟 Agent Plan", ProviderConfig.Kind.OpenAiCompat, "https://ark.cn-beijing.volces.com/api/plan/v3", caps(context = 128_000), familyTokens = listOf("doubao")),
-        // 国内站;思考默认写在回复正文的 <think> 里,原样留在历史中
-        ProviderPreset("MiniMax", ProviderConfig.Kind.OpenAiCompat, "https://api.minimax.cn/v1", caps(vision = true, context = 200_000), familyTokens = listOf("minimax")),
-        ProviderPreset("阶跃星辰", ProviderConfig.Kind.OpenAiCompat, "https://api.stepfun.com/v1", caps(), familyTokens = listOf("step")),
-        // 混元的新模型在 TokenHub 上(旧的 api.hunyuan.cloud.tencent.com 不再上新模型)
-        ProviderPreset("腾讯混元", ProviderConfig.Kind.OpenAiCompat, "https://tokenhub.tencentmaas.com/v1", caps(context = 256_000), familyTokens = listOf("hunyuan")),
-        // Key 是控制台生成的 bce-v3/… 那一串,照 Bearer 发
-        ProviderPreset("百度千帆", ProviderConfig.Kind.OpenAiCompat, "https://qianfan.baidubce.com/v2", caps(), familyTokens = listOf("ernie")),
         ProviderPreset("OpenDesign Go", ProviderConfig.Kind.OpenAiCompat, "https://amr-link.open-design.ai/v1", caps()),
         // 订阅制,一个 Key 用多家模型;各模型走哪种协议、哪个地址由模型列表逐个写明,这里的接口类型只是没写明时的退路。
         // 每个请求都要带对话的会话号,不带就拒绝(HTTP 400)

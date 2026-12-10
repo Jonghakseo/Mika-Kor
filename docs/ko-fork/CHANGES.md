@@ -68,7 +68,7 @@
 | K12 | 기억에 사용자가 하지 않은 말이 끼어드는 것을 막는 장치의 한국어 동작 | 기록만 함(결정 필요) |
 | K13 | 호환성 자가 점검이 찾는 설정 검색 버튼의 한국어 이름 | 완료(기기 확인 필요) |
 | R1 | 동영상 생성의 중국 서비스 백엔드 제거 | 완료(기기 확인 필요) |
-| R2 | 모델 제공업체 프리셋에서 중국 서비스 14개 제거 | 진행 중 |
+| R2 | 모델 제공업체 프리셋에서 중국 서비스 14개 제거 | 완료(기기 확인 필요) |
 | R3 | DeepSeek 웹 검색 제거 | 예정 |
 | R4 | 예약 작업의 DeepSeek 할인 시간대 제거 | 예정 |
 | R5 | DeepSeek 요금표와 "작업 비용 표시" 설정 제거 | 예정 |
@@ -756,3 +756,37 @@ K6~K13을 커밋한 뒤, 코드를 쓰지 않은 리뷰어에게 읽기 전용�
   - 화면에서 "동영상 모델" 줄이 실제로 안 보이는지는 기기에서 보지 못했다.
   - 백엔드가 있을 때만 도는 선택 규칙(호환되는 서비스만 제시, 모델별 능력)은 코드에 남아 있지만 지금은 테스트할 백엔드가 없다. 원본의 그 테스트들은 뺐다.
   - README 번역본 12개는 문장에서 동영상 부분만 지웠다. 중국어·일본어·한국어·영어 말고는 그 언어를 아는 사람이 읽어 본 것이 아니다.
+
+### R2. 모델 제공업체 프리셋에서 중국 서비스 14개 제거
+
+- 달라진 점: 설정 › 모델 › 제공업체 추가의 목록에서 아래 14개를 뺐다. 화면에 한자 이름으로 나오던 것들이 대부분이다.
+  - DeepSeek
+  - 알리바바: 通义千问, 阿里云百炼 Token Plan
+  - Moonshot: Kimi
+  - Zhipu: 智谱, 智谱 Coding Plan
+  - SiliconFlow: 硅基流动
+  - 바이트댄스: 火山方舟, 火山方舟 Coding Plan, 火山方舟 Agent Plan
+  - MiniMax
+  - StepFun: 阶跃星辰
+  - 텐센트: 腾讯混元
+  - 바이두: 百度千帆
+- 남은 목록(13개): OpenAI, Anthropic, Gemini, OpenRouter, xAI, Mistral, Groq, Cloudflare Workers AI, OpenDesign Go, OpenCode Go, Ollama, LM Studio, 사용자 지정.
+- 프리셋에 딸려 있던 것도 같이 뺐다.
+  - 키 발급 페이지로 가는 링크(서비스 11곳의 주소)
+  - 잔액 조회(DeepSeek, Kimi, 硅基流动의 계정 잔액을 Mika가 직접 물어보던 것)와 사용량 페이지 링크. 잔액을 직접 물어보는 서비스는 OpenRouter만 남았다.
+  - 내장 모델 정보에서 그 서비스들의 항목(331개 모델). 서비스가 주는 목록에 없는 정보(컨텍스트 크기, 이미지 입력, 도구 호출)를 채우던 표다. 다른 서비스의 항목은 다시 내려받지 않고 그대로 뒀다.
+  - README의 제공업체 목록(생성 구간)
+- 문구: 모델 이름을 직접 넣을 때 보여 주는 예시가 "deepseek-chat"이었다. 13개 언어 모두 "mistral-large-latest"로 바꿨다.
+- 그대로인 것: 남은 프리셋의 내용과 순서. 프리셋에 추론 단계를 적어 두는 장치는 코드에 남아 있지만, 그것을 쓰던 프리셋이 DeepSeek 하나뿐이었어서 지금은 적어 둔 프리셋이 없다.
+- 뺀 서비스의 주소를 사용자 지정으로 넣으면: 연결과 대화는 된다(OpenAI 호환). 키 발급 링크, 잔액, 내장 모델 정보, 프리셋의 초깃값(컨텍스트 크기 등)은 따라오지 않는다. 이미 저장된 제공업체도 같은 식으로 동작한다.
+- 바뀐 파일
+  - app: `app/.../settings/ProviderPresets.kt`, `app/.../settings/ProviderKeySites.kt`, `app/.../settings/AllowanceRoute.kt`, 13개 언어 폴더의 `strings_setup.xml`
+  - core: `core/.../model/usage/ProviderAllowance.kt`, `core/src/main/resources/models/catalog.json`(JSON이라 수정 표시를 넣지 못했다)
+  - 도구·문서: `tools/models/refresh-catalog.py`, `README.md`와 `docs/readme/README.zh-CN.md`의 생성 구간, `docs/models.en.md`, `docs/models.md`, `docs/dev/architecture.md`
+  - 테스트: `ProviderPresetsTest.kt`, `ProviderKeySitesTest.kt`, `AllowanceRouteTest.kt`, `ModelOptionsTest.kt`, `ProviderStoreTest.kt`, `ReasoningSettingsTest.kt`, `ModelSetupViewModelTest.kt`, `ProviderAllowanceTest.kt`, `ModelFactsTest.kt`, 프리셋 검토 목록 `core/src/test/resources/repo-rules/providers.txt`(검사가 읽는 자료라 수정 표시를 넣지 못했다), 기기용 `LiveRunTest.kt`
+- 테스트를 어떻게 고쳤나
+  - 뺀 프리셋만을 위한 테스트(요금제별 주소, DeepSeek의 컨텍스트 크기와 추론 단계, 세 서비스의 잔액 형식)는 뺐다.
+  - 뺀 프리셋을 예로 들어 일반 규칙을 보던 테스트는 남은 프리셋으로 바꿨다. `ModelSetupViewModelTest.kt`는 DeepSeek 자리에 Groq, 通义千问 자리에 OpenRouter를 썼고, 이름과 주소 말고는 달라진 줄이 없는 것을 대조해 확인했다.
+  - 새로 넣은 것: 남은 프리셋 13개의 이름을 고정하는 테스트, 뺀 서비스의 주소 14개가 프리셋·키 발급 링크·잔액 경로·내장 모델 정보로 잡히지 않는지 보는 테스트.
+- 기기용 수용 테스트(`LiveRunTest.kt`)는 주소를 안 주면 DeepSeek 프리셋을 기본으로 썼다. OpenRouter로 바꿨다. 컴파일만 확인했다.
+- 기기 확인: 제공업체 추가 화면의 목록.

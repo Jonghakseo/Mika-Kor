@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="welcome_title">Xin chào, tôi là Mika</string>
     <string name="welcome_lead">Trợ lý cá nhân trên điện thoại của bạn.\nCứ nói việc cần làm, tôi sẽ xử lý ở chế độ nền.</string>
@@ -71,7 +72,7 @@
     <string name="model_example_gemini">vd: gemini-flash-latest</string>
     <string name="model_example_anthropic">vd: claude-sonnet-4-5</string>
     <string name="model_example_openai">vd: gpt-5-mini</string>
-    <string name="model_example_compat">vd: deepseek-chat</string>
+    <string name="model_example_compat">vd: mistral-large-latest</string>
     <string name="model_example_grok">vd: grok-4</string>
     <string name="model_probe_not_found">Mô hình “%1$s” không tồn tại. Nhập ID mô hình đầy đủ từ tài liệu của nhà cung cấp (%2$s).</string>
     <string name="model_probe_no_tools_pick">%1$s đã không gọi công cụ. Mika cần một mô hình gọi được công cụ để hoàn thành công việc; hãy chọn một mô hình chính khác.</string>
