@@ -91,13 +91,19 @@ enum class AsrLanguage(val code: String, val funAsrName: String) {
 /**
  * 拼文字:前后两段都是拉丁字母或数字时中间补一个空格,中文直接接上。
  * 한글도 띄어 쓰는 글자라 영문처럼 다룬다. 조각은 문장 단위로 오므로, 붙여 버리면 「안녕하세요오늘」처럼 두 문장의 낱말이 하나가 된다.
+ * 인식 서비스는 대개 문장부호를 붙여 주므로, 문장부호로 끝난 조각 뒤에 한글이 오는 경우도 띄운다(「안녕하세요.」「오늘」).
  */
 internal fun joinAsr(parts: List<String>): String = parts.filter(String::isNotEmpty).fold("") { acc, s ->
-    if (acc.isNotEmpty() && spacedLetter(acc.last()) && spacedLetter(s.first())) "$acc $s" else acc + s
+    val apart = acc.isNotEmpty() && ((spacedLetter(acc.last()) && spacedLetter(s.first())) || (acc.last() in SENTENCE_MARKS && hangul(s.first())))
+    if (apart) "$acc $s" else acc + s
 }
 
+private const val SENTENCE_MARKS = ".,?!…"
+
+private fun hangul(c: Char) = c in '\uAC00'..'\uD7A3'
+
 /** 띄어 쓰는 글자의 낱자(영문·숫자·한글 음절). 두 조각이 이런 글자로 맞닿으면 사이에 공백을 넣는다. */
-private fun spacedLetter(c: Char) = (c.isLetterOrDigit() && c.code < 128) || c in '\uAC00'..'\uD7A3'
+private fun spacedLetter(c: Char) = (c.isLetterOrDigit() && c.code < 128) || hangul(c)
 
 /** 边说边转的一次按住说话,由 [StreamingAsrSession] 跑;按住多久都行(边说边传、不攒整段录音)。 */
 internal class LiveSpeech(
