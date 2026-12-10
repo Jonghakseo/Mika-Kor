@@ -15,8 +15,8 @@ internal object KoreanNames {
         "당근" to listOf("에서", " 앱", "앱", " 어플", "어플", "에 "),
     )
 
-    /** 더 긴 낱말의 일부이기도 한 이름(「토스트」「프로토스」의 토스): 앞뒤가 낱말의 경계일 때만 건다. */
-    private val STEM = setOf("토스")
+    /** 더 긴 낱말의 일부이기도 한 이름(「토스트」「프로토스」의 토스, 「피에타」의 에타): 앞뒤가 낱말의 경계일 때만 건다. */
+    private val STEM = setOf("토스", "에타")
 
     /** 이름 바로 뒤에 붙어도 되는 조사와 말. */
     private val PARTICLES = listOf(

@@ -245,4 +245,30 @@ class KnowledgeStoreTest {
         assertTrue("toss" !in names("에토스와 파토스의 뜻 알려 줘"))
         assertEquals("viva.republica.toss", store.packageFor("토스"))
     }
+
+    /** 줄임말과 바뀐 이름으로 불러도 그 앱을 찾는다(휴대폰에 보이는 앱 이름과 사람들이 부르는 이름이 다른 앱들). */
+    @Test fun koreanNicknamesAndRenamedAppsFindTheApp() {
+        val store = KnowledgeStore(bundled)
+        fun first(text: String) = store.matchTask(text, 10).map { it.name }
+        assertTrue("nol" in first("야놀자에서 이번 주말 강릉 숙소 찾아 줘"))
+        assertTrue("starbucks-korea" in first("스벅에서 아이스 아메리카노 사이렌 오더로 주문해 줘"))
+        assertTrue("coupang-play" in first("쿠플에서 오늘 축구 중계 일정 알려 줘"))
+        assertTrue("bunjang" in first("번장에서 아이패드 미니 시세 알아봐 줘"))
+        assertTrue("everytime" in first("에타에서 오늘 시간표 알려 줘"))
+        assertTrue("naver-webtoon" in first("네웹에서 오늘 요일 웹툰 알려 줘"))
+        assertTrue("cgv" in first("CGV에서 주말 상영 시간표 보여 줘"))
+        assertTrue("samsung-wallet" in first("삼성페이에 등록된 카드 알려 줘"))
+        assertTrue("samsung-internet" in first("삼성 인터넷으로 이 주소 열어 줘"))
+        assertTrue("samsung-notes" in first("삼성 노트에 장 볼 것 적어 줘"))
+        assertTrue("samsung-health" in first("삼성 헬스에서 오늘 걸음 수 알려 줘"))
+        assertTrue("smartthings" in first("스마트싱스로 거실 에어컨 켜 줘"))
+        // 패키지: 이름이 바뀐 앱은 패키지가 그대로이고, CGV는 새 앱이 먼저다
+        assertEquals("com.cultsotry.yanolja.nativeapp", store.packageFor("야놀자"))
+        assertEquals("co.kr.cgv.cjcgv", store.packageFor("CGV"))
+        assertEquals("com.samsung.android.spay", store.packageFor("삼성페이"))
+        assertNotNull(store.byPackage("com.cgv.android.movieapp"))
+        // 「에타」가 다른 낱말 안에 든 것은 아니다
+        assertTrue("everytime" !in first("영화 피에타 줄거리 알려 줘"))
+        assertTrue("everytime" !in first("베타 테스트 일정 알려 줘"))
+    }
 }
