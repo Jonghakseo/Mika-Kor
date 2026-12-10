@@ -15,9 +15,10 @@ object BackAffordance {
         "뒤로", "뒤로가기", "뒤로 가기", "이전", "이전으로", "이전 화면", "위로 이동", "위로 탐색", "상위 메뉴로 이동",
     )
     // 不含 "back":它的子串会误伤 feedback/backup/background
-    // 한국어:「뒤로」「이전」만으로는 넣지 않는다.「10초 뒤로」(되감기),「이전 곡」「이전 페이지」가 걸린다
-    private val CONTAINS = listOf("返回", "后退", "回退", "向上导航", "previous", "navigate up",
-        "뒤로가기", "뒤로 가기", "위로 이동", "위로 탐색", "상위 메뉴로 이동")
+    private val CONTAINS = listOf("返回", "后退", "回退", "向上导航", "previous", "navigate up")
+    // 한국어는 이름이 이 말로 시작할 때만 본다(「뒤로가기 버튼」). 중간에 든 것은 다른 버튼이다:
+    // 「10초 뒤로 가기」(되감기),「맨 위로 이동」(목록 맨 위로). 「뒤로」「이전」만으로는 넣지 않는다:「이전 곡」「이전 페이지」가 걸린다
+    private val STARTS_KO = listOf("뒤로가기", "뒤로 가기", "위로 이동", "위로 탐색", "상위 메뉴로 이동")
     private val ICON_ROLES = setOf("ImageButton", "AppCompatImageButton", "ImageView", "Image")
     // 返回控件的资源 id 末段(去掉包名和 /id/ 前缀)
     private val RESOURCE_SEGMENTS = setOf("back", "navigate_up", "arrow_back", "btn_back", "toolbar_back", "action_bar_up")
@@ -38,7 +39,7 @@ object BackAffordance {
 
     private fun isBackLike(name: String): Boolean {
         val n = name.trim().lowercase()
-        return n.isNotEmpty() && CONTAINS.any { n.contains(it) }
+        return n.isNotEmpty() && (CONTAINS.any { n.contains(it) } || STARTS_KO.any { n.startsWith(it) })
     }
 
     private fun isBackResource(id: String?): Boolean {

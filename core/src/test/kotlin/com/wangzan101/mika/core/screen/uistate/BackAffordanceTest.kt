@@ -94,7 +94,7 @@ class BackAffordanceTest {
 
     /** 되감기, 이전 곡, 이전 페이지는 뒤로가기가 아니다. */
     @Test fun koreanSeekAndPagingLabelsAreNotBack() {
-        for (name in listOf("10초 뒤로", "이전 곡", "이전 페이지", "뒤로 감기")) {
+        for (name in listOf("10초 뒤로", "이전 곡", "이전 페이지", "뒤로 감기", "10초 뒤로 가기", "맨 위로 이동", "목록 맨 위로 이동")) {
             val list = listOf(el("@e1", name, role = "Button", clickable = true, centerX = 500, centerY = 1500))
             assertNull(name, BackAffordance.find(list, 1080, 2400))
         }

@@ -102,8 +102,10 @@ internal class SplashScan(
          * 系统按「包含、不分大小写」匹配文字和描述。每查一个词都要 App 主线程答一次(刚启动时它正忙,一次几十毫秒),
          * 所以每轮只查最常见的两个,其余的隔几轮查一次。
          */
-        val TEXTS = listOf("跳过", "skip", "건너뛰기")
-        val MORE_TEXTS = listOf("跳過", "关闭广告", "광고 닫기", "스킵")
+        // 한국향 포크: 매 차례 보는 두 낱말을 한국 앱에서 가장 흔한 것으로 바꿨다(원본은 「跳过」「skip」).
+        // 위에 적힌 대로 낱말 하나마다 앱의 메인 스레드가 한 번씩 답해야 해서, 셋으로 늘리지 않고 중국어는 몇 차례에 한 번 보는 쪽으로 옮겼다
+        val TEXTS = listOf("건너뛰기", "skip")
+        val MORE_TEXTS = listOf("跳过", "跳過", "关闭广告", "광고 닫기", "스킵")
         /** 常见广告 SDK 和 App 自己的跳过按钮 id(跳过按钮常常没字,只有 id)。 */
         val IDS = listOf("tt_splash_skip_btn", "skip", "skip_view", "skip_btn", "btn_skip", "tv_skip", "splash_skip", "ksad_splash_skip_view")
         /** 开屏页的树小,几十个节点就走完;大页面数满上限或走到这么多就停。 */
