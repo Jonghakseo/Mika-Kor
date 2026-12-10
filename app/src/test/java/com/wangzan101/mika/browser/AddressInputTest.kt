@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser
 
 import org.junit.Assert.assertEquals
@@ -108,5 +109,14 @@ class AddressInputTest {
         assertEquals(null, AddressInput.searchQuery("https://www.example.com/a/b"))
         assertEquals(null, AddressInput.searchQuery(SearchEngine.Bing.searchUrl("")))
         assertEquals(null, AddressInput.searchQuery(SearchEngine.Google.searchUrl("   ")))
+    }
+
+    @Test fun koreanEnginesBuildAndReadBackSearchUrls() {
+        assertEquals("https://search.naver.com/search.naver?query=%EB%82%A0%EC%94%A8", AddressInput.resolve("날씨", SearchEngine.Naver))
+        assertEquals("https://search.daum.net/search?q=%EB%82%A0%EC%94%A8", AddressInput.resolve("날씨", SearchEngine.Daum))
+        assertEquals("오늘 날씨", SearchEngine.Naver.queryOf(SearchEngine.Naver.searchUrl("오늘 날씨")))
+        assertEquals("오늘 날씨", SearchEngine.Daum.queryOf(SearchEngine.Daum.searchUrl("오늘 날씨") + "&w=tot"))
+        // 주소가 그 엔진의 검색 결과가 아니면 검색어를 읽지 않는다
+        assertEquals(null, SearchEngine.Naver.queryOf("https://www.naver.com/"))
     }
 }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser
 
 import org.junit.Assert.assertEquals
@@ -14,7 +15,7 @@ class SearchEngineStoreTest {
     @Test
     fun defaultsToBing() {
         val choices = SearchEngineStore(tmp.root).choices.value
-        assertEquals(SearchEngine.Bing, choices.selected)
+        assertEquals(SearchEngine.DEFAULT, choices.selected)
         assertEquals(emptyList<CustomSearchEngine>(), choices.custom)
     }
 
@@ -40,9 +41,9 @@ class SearchEngineStoreTest {
         val engine = custom()
         store.addCustom(engine)
         store.removeCustom(engine.id)
-        assertEquals(SearchEngine.Bing, store.choices.value.selected)
+        assertEquals(SearchEngine.DEFAULT, store.choices.value.selected)
         assertEquals(emptyList<CustomSearchEngine>(), store.choices.value.custom)
-        assertEquals(SearchEngine.Bing, SearchEngineStore(tmp.root).choices.value.selected)
+        assertEquals(SearchEngine.DEFAULT, SearchEngineStore(tmp.root).choices.value.selected)
     }
 
     @Test
@@ -62,7 +63,7 @@ class SearchEngineStoreTest {
     fun unknownOrBrokenFileFallsBackToBing() {
         File(tmp.root, "browser_search_engines.json").writeText("nope")
         val choices = SearchEngineStore(tmp.root).choices.value
-        assertEquals(SearchEngine.Bing, choices.selected)
+        assertEquals(SearchEngine.DEFAULT, choices.selected)
         assertEquals(emptyList<CustomSearchEngine>(), choices.custom)
     }
 
@@ -72,7 +73,15 @@ class SearchEngineStoreTest {
             """{"selected":"custom:bad","custom":[{"id":"custom:bad","name":"Bad","template":"https://x.example.com/?q="},{"id":"custom:ok","name":"OK","template":"https://x.example.com/?q=%s"}]}""",
         )
         val choices = SearchEngineStore(tmp.root).choices.value
-        assertEquals(SearchEngine.Bing, choices.selected)
+        assertEquals(SearchEngine.DEFAULT, choices.selected)
         assertEquals(listOf("OK"), choices.custom.map { it.displayName })
+    }
+
+    /** 한국향 포크의 기본 검색 엔진은 네이버다. 전에 Bing을 직접 고른 사람의 선택은 그대로 남는다. */
+    @Test fun defaultIsNaverAndAnExplicitBingChoiceSurvives() {
+        assertEquals(SearchEngine.Naver, SearchEngine.DEFAULT)
+        assertEquals(SearchEngine.Naver, SearchEngineStore(tmp.root).choices.value.selected)
+        SearchEngineStore(tmp.root).set(SearchEngine.Bing)
+        assertEquals(SearchEngine.Bing, SearchEngineStore(tmp.root).choices.value.selected)
     }
 }

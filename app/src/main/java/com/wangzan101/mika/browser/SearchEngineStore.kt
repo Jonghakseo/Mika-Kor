@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser
 
 import com.wangzan101.mika.core.workspace.AtomicFiles
@@ -20,7 +21,7 @@ data class SearchEngineChoices(val selected: SearchEngineSpec, val custom: List<
 
 /**
  * 用户在起始页选的搜索引擎和自定义的搜索引擎,下次打开还是这样。
- * 存在 App 私有目录的一个 JSON 文件里;文件不存在、坏了或认不出来时用 [SearchEngine.Bing]、没有自定义。
+ * 存在 App 私有目录的一个 JSON 文件里;文件不存在、坏了或认不出来时用 [SearchEngine.DEFAULT]、没有自定义。
  */
 class SearchEngineStore(dir: File) {
     private val file = File(dir, FILE)
@@ -51,13 +52,13 @@ class SearchEngineStore(dir: File) {
         val c = _choices.value
         val rest = c.custom.filterNot { it.id == id }
         if (rest.size == c.custom.size) return
-        val selected = if (c.selected.id == id) SearchEngine.Bing else c.selected
+        val selected = if (c.selected.id == id) SearchEngine.DEFAULT else c.selected
         _choices.value = SearchEngineChoices(selected, rest)
         save(_choices.value)
     }
 
     private fun load(): SearchEngineChoices {
-        if (!file.isFile) return SearchEngineChoices(SearchEngine.Bing, emptyList())
+        if (!file.isFile) return SearchEngineChoices(SearchEngine.DEFAULT, emptyList())
         return runCatching {
             val root = Json.parseToJsonElement(file.readText()) as? JsonObject ?: return@runCatching null
             val custom = (root["custom"] as? JsonArray)?.mapNotNull { e ->
@@ -68,8 +69,8 @@ class SearchEngineStore(dir: File) {
                 CustomSearchEngine.create(id, name, template)
             }.orEmpty().distinctBy { it.id }
             val selectedId = (root["selected"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-            SearchEngineChoices(custom.firstOrNull { it.id == selectedId } ?: SearchEngine.fromId(selectedId) ?: SearchEngine.Bing, custom)
-        }.getOrNull() ?: SearchEngineChoices(SearchEngine.Bing, emptyList())
+            SearchEngineChoices(custom.firstOrNull { it.id == selectedId } ?: SearchEngine.fromId(selectedId) ?: SearchEngine.DEFAULT, custom)
+        }.getOrNull() ?: SearchEngineChoices(SearchEngine.DEFAULT, emptyList())
     }
 
     private fun save(choices: SearchEngineChoices) {

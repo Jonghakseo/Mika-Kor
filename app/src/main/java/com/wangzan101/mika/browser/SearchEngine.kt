@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.browser
 
 import com.wangzan101.mika.R
@@ -36,8 +37,11 @@ sealed interface SearchEngineSpec {
  * 名字按界面语言取:品牌名多数语言照写,简中写「必应」「谷歌」「百度」。
  */
 enum class SearchEngine(override val id: String, private val nameRes: Int, private val prefix: String) : SearchEngineSpec {
-    Bing("bing", R.string.browser_engine_bing, "https://www.bing.com/search?q="),
+    // 한국향 포크: 네이버·다음을 더하고 네이버를 맨 앞에 둔다. 저장된 값은 id라서 순서를 바꿔도 기존 선택은 그대로다
+    Naver("naver", R.string.browser_engine_naver, "https://search.naver.com/search.naver?query="),
     Google("google", R.string.browser_engine_google, "https://www.google.com/search?q="),
+    Daum("daum", R.string.browser_engine_daum, "https://search.daum.net/search?q="),
+    Bing("bing", R.string.browser_engine_bing, "https://www.bing.com/search?q="),
     DuckDuckGo("duckduckgo", R.string.browser_engine_duckduckgo, "https://duckduckgo.com/?q="),
     Baidu("baidu", R.string.browser_engine_baidu, "https://www.baidu.com/s?wd=");
 
@@ -52,6 +56,9 @@ enum class SearchEngine(override val id: String, private val nameRes: Int, priva
     }
 
     companion object {
+        /** 고른 적이 없거나 저장된 값을 읽을 수 없을 때 쓰는 엔진. 원본은 Bing이었다. */
+        val DEFAULT: SearchEngine = Naver
+
         fun fromId(id: String?): SearchEngine? = entries.firstOrNull { it.id == id }
     }
 }

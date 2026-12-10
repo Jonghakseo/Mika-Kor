@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="browser_engine_bing">Bing</string>
     <string name="browser_engine_google">Google</string>
     <string name="browser_engine_duckduckgo">DuckDuckGo</string>
     <string name="browser_engine_baidu">Baidu</string>
+    <string name="browser_engine_naver">Naver</string>
+    <string name="browser_engine_daum">Daum</string>
     <string name="browser_engine_choose">Motor de búsqueda</string>
     <string name="browser_engine_custom_add">Motor de búsqueda personalizado</string>
     <string name="browser_engine_custom_name">Nombre</string>
