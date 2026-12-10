@@ -1,185 +1,187 @@
-# 19 个开放 PR 的功能域整合设计
+# Feature-area integration design for 19 open PRs
 
-日期：2026-11-25
-基线：`main` / `7ff1703f6`
-集成分支：`integration/pr-batch-2026-11-25`
+Date: 2026-11-25
+Baseline: `main` / `7ff1703f6`
+Integration branch: `integration/pr-batch-2026-11-25`
 
-## 1. 目标与原则
+## 1. Goals and principles
 
-这次工作不是把 19 个 PR 的 diff 依次叠加，而是把它们整理成语义完整、架构统一、可独立审查与回滚的功能提交。最终合入必须同时满足：
+This work is not about stacking the diffs of 19 PRs one after another, but about organising them into feature commits that are semantically complete, architecturally consistent, and can be reviewed and rolled back independently. The final merge must satisfy all of the following:
 
-- 功能完整：正常路径、失败路径、生命周期、持久化、兼容与恢复形成闭环。
-- 架构清晰：沿用当前 main 的分层与目录，不恢复旧包名、旧入口或已被取代的架构。
-- 可扩展：在两个以上 PR 交汇处建立明确接口与策略，不把某一服务商、系统版本或界面的特殊逻辑扩散为全局假设。
-- 可验证：先写能复现问题的测试，再实现；每组运行相关测试，最终运行完整 CI 与必要的设备验收。
-- 可回滚：按功能域保留独立提交，不把 19 个功能压成一个不可拆分的巨型提交。
-- 通用安卓：标准 API 为主路径，按公开能力检测适配，不引入品牌私有目标实现。
+- Functionally complete: the normal path, failure paths, lifecycle, persistence, compatibility and recovery form a closed loop.
+- Clear architecture: follow the layering and directories of the current main; do not bring back old package names, old entry points or architecture that has been superseded.
+- Extensible: where two or more PRs meet, establish explicit interfaces and policies; do not let special logic for one provider, OS version or screen spread into a global assumption.
+- Verifiable: write tests that reproduce the problem first, then implement; run the relevant tests for each group, and finally run the full CI and the necessary device acceptance.
+- Rollback-friendly: keep independent commits per feature area; do not squash 19 features into one giant commit that cannot be split.
+- Generic Android: standard APIs are the main path, adaptation is based on detecting public capabilities, and no brand-specific private implementations are introduced.
 
-不在本次范围内：#847、#846、#836、#818、#722、#677、#308、#294、#277；不重构无关模块；不为了“架构优美”另建大型框架。
+Out of scope for this round: #847, #846, #836, #818, #722, #677, #308, #294, #277; no refactoring of unrelated modules; no building a large framework just for "architectural elegance".
 
-## 2. 整合方式
+## 2. Integration approach
 
-### 已选方式：功能域集成分支
+### Chosen approach: feature-area integration branch
 
-从最新 main 建立隔离 worktree 和集成分支。每个功能域经过“语义设计 → 回归测试 → 完整实现 → 相关测试 → 独立代码审查”后提交到集成分支。全部功能完成后运行完整验证，再以一个保留功能提交的合并节点合入 main。
+Create an isolated worktree and integration branch from the latest main. Each feature area goes through "semantic design → regression tests → complete implementation → related tests → independent code review" and is then committed to the integration branch. After all features are done, run the full verification, then merge into main through a single merge commit that keeps the feature commits.
 
-不直接修改贡献者 fork，不逐个点击原 PR 的 Merge。原 PR 在整合版本合入前保持原状；合入后逐个注明对应功能提交并关闭为已整合。每个功能提交用 `Co-authored-by` 保留实际被吸收代码的原作者署名。
+Do not modify contributors' forks directly, and do not click Merge on the original PRs one by one. The original PRs stay as they are until the integrated version is merged; after the merge, each one is annotated with its corresponding feature commit and closed as integrated. Each feature commit uses `Co-authored-by` to keep the attribution of the original authors whose code was actually absorbed.
 
-### 未选方式
+### Approaches not chosen
 
-- 逐 PR 修复并合并：同一交汇处反复 rebase，容易把临时妥协带入 main。
-- 全部 squash 为一个提交：审查、归因与回滚边界太差。
-- 先合并再重构：会让中间版本处于已知缺陷状态，违背本次目标。
+- Fix and merge PR by PR: the same meeting points get rebased again and again, and temporary compromises easily get carried into main.
+- Squash everything into one commit: the boundaries for review, attribution and rollback are too poor.
+- Merge first, refactor later: the intermediate versions would be in a known-defective state, which goes against the goal of this round.
 
-## 3. 总体依赖与提交边界
+## 3. Overall dependencies and commit boundaries
 
-顺序如下；无依赖的小组可以并行调查和准备测试，但提交按此顺序进入集成分支：
+The order is as follows; small groups without dependencies can be investigated and have tests prepared in parallel, but commits enter the integration branch in this order:
 
-1. #826：标题与停止摘要语言。
-2. #297：HTML 会话导出。
-3. #306：按对话覆盖主模型/组。
-4. #827、#830、#854：设置与通用按钮/最近任务/搜索，分别保留三个功能提交。
-5. #859：胶囊贴边唤醒。
-6. #829、#849：系统 TTS 引擎与音色，再扩展 OpenAI 兼容语音和自建 ASR。
-7. #856、#852、#853：锁屏凭据、熄屏执行、计划 UI。
-8. #806：Light per-call 工具调用。（#808 已于 2026-11-27 关闭，不做定期压缩与固定输入上限，见 §4.8。）
-9. #804：完整暂停/恢复生命周期。
-10. #803、#811：通话后台待命，再补拨号与历史交互。
-11. #327：飞书多窗口渠道。
-12. #266：ADB 重连与只读读屏，按实际耦合决定是否保留两个提交。
+1. #826: title and stop summary language.
+2. #297: HTML conversation export.
+3. #306: per-conversation override of the main model/group.
+4. #827, #830, #854: settings and general buttons / recent tasks / search, kept as three separate feature commits.
+5. #859: capsule edge wake-up.
+6. #829, #849: system TTS engine and voice, then extend OpenAI-compatible speech and self-hosted ASR.
+7. #856, #852, #853: screen lock credential, screen-off execution, plan UI.
+8. #806: Light per-call tool calling. (#808 was closed on 2026-11-27; no periodic compaction and no fixed input cap, see §4.8.)
+9. #804: complete pause/resume lifecycle.
+10. #803, #811: background call standby, then dialing and history interactions.
+11. #327: Feishu multi-window channel.
+12. #266: ADB reconnection and read-only screen reading; whether to keep two commits is decided by the actual coupling.
 
-#306 先于 #806，避免模型路由和对话覆盖在旧结构上返工；#856 先于 #852/#853，确保锁屏分类只有一套语义；#829 先于 #849，确保语音配置与音色选择基于同一个目录模型。
+#306 comes before #806 to avoid reworking model routing and conversation overrides on the old structure; #856 comes before #852/#853 to ensure there is only one set of semantics for lock screen classification; #829 comes before #849 to ensure that voice configuration and voice selection are based on the same catalog model.
 
-## 4. 各功能域设计
+## 4. Design per feature area
 
-### 4.1 标题与停止摘要（#826）
+### 4.1 Title and stop summary (#826)
 
-- 语言作为显式参数从 App 语言环境传入核心，不以设备默认语言冒充用户语言。
-- `null`/`system` 的兼容路径定义清楚；不能根据一段示例文本构造伪 language tag。
-- 标题长度按文字体系处理，保留现有清理、超时和 fallback。
-- 停止摘要头部本地化集中在一个函数，覆盖全角标点、已有译文和中文不变。
-- 验收：语言指令、fallback、空标题、混合文字、各支持语言测试与 prompt golden。
+- The language is passed into core as an explicit parameter from the app's locale; the device's default language is not passed off as the user's language.
+- The compatibility path for `null`/`system` is clearly defined; a fake language tag must not be constructed from a sample piece of text.
+- Title length is handled per writing system, keeping the existing cleanup, timeout and fallback.
+- Localisation of the stop summary header is concentrated in one function, covering full-width punctuation, existing translations and Chinese staying unchanged.
+- Acceptance: language instruction, fallback, empty title, mixed scripts, tests for each supported language, and the prompt golden file.
 
-### 4.2 HTML 导出（#297）
+### 4.2 HTML export (#297)
 
-- 仅移植真正的 P2 增量，接入当前 Export registry、快照和资产管线。
-- HTML 后端保持默认转义、URL scheme 白名单、严格 CSP；WebView 默认关闭 JS、file/content 访问与 DOM storage。
-- 预览导航、AssetLoader 根目录、取消与销毁清理集中处理，不复制旧 P1。
-- 验收：恶意 Markdown/URL/文件名、附件、取消、销毁、选中快照与当前全语言。
+- Port only the genuine P2 increment, wired into the current Export registry, snapshots and asset pipeline.
+- The HTML backend keeps escaping by default, a URL scheme allowlist and a strict CSP; the WebView by default disables JS, file/content access and DOM storage.
+- Preview navigation, the AssetLoader root directory, and cleanup on cancel and destroy are handled in one place; the old P1 is not copied.
+- Acceptance: malicious Markdown/URLs/file names, attachments, cancel, destroy, the selected snapshot, and all current languages.
 
-### 4.3 对话级模型覆盖（#306）
+### 4.3 Conversation-level model override (#306)
 
-- 对话设置存储是对话覆盖的唯一持久化来源；缺省表示跟随全局。
-- `TaskEnvironment` 在运行开始时生成不可变快照；运行中修改只影响下一次任务。
-- 分支对话在创建时复制来源对话的覆盖快照，之后不随来源对话联动；定时和渠道任务在每次启动时读取其所属对话的当前覆盖。
-- Light/Vision 的 SameAsMain 指向该对话实际生效的主模型，而不是绕过对话覆盖回全局主模型；覆盖被删除或失效时回退全局。
-- 验收：新对话、运行中切换、重开、分支、定时、覆盖删除与模型 chip。
+- Conversation settings storage is the single persisted source of conversation overrides; absence means following the global setting.
+- `TaskEnvironment` produces an immutable snapshot when a run starts; changes during a run only affect the next task.
+- A branched conversation copies the source conversation's override snapshot when it is created and does not follow the source conversation afterwards; scheduled and channel tasks read the current override of the conversation they belong to each time they start.
+- SameAsMain for Light/Vision points to the main model actually in effect for that conversation, rather than bypassing the conversation override and going back to the global main model; when the override is deleted or becomes invalid, it falls back to the global setting.
+- Acceptance: new conversation, switching during a run, reopening, branching, scheduled, override deletion, and the model chip.
 
-### 4.4 设置与按钮（#827、#830、#854）
+### 4.4 Settings and buttons (#827, #830, #854)
 
-- #827 优先用局部布局解决胶囊和卡片按钮问题；确需修改全局按钮组件时，保持原有默认视觉契约，长文本能力通过显式参数启用。
-- #830 用公开 `ActivityManager.AppTask.setExcludeFromRecents`；设置写入、系统调用和 UI 状态必须一致，失败不能静默显示成功。启动与恢复时重新应用。
-- #854 搜索条目是稳定数据模型，匹配、排序、高亮与导航分离；只登记真实可打开的页面，能力不可用时遵循现有可见性。
-- 三个功能保持独立提交，不把搜索、最近任务和胶囊样式混成一个“设置改进”。
-- 验收：越南语及全部语言、长文本、大字体、小屏、深层导航、返回滚动位置、最近任务隐藏/恢复。
+- #827 prefers local layout changes to fix the capsule and card button issues; where the global button component really has to change, keep its existing default visual contract, and enable long-text support through an explicit parameter.
+- #830 uses the public `ActivityManager.AppTask.setExcludeFromRecents`; the settings write, the system call and the UI state must agree, and a failure must not silently show as success. Reapply on launch and on resume.
+- #854: search entries are a stable data model, with matching, ranking, highlighting and navigation kept separate; only pages that can really be opened are registered, and when a capability is unavailable the existing visibility rules apply.
+- The three features stay as independent commits; search, recent tasks and capsule styling are not mixed into one "settings improvements".
+- Acceptance: Vietnamese and all languages, long text, large fonts, small screens, deep navigation, scroll position on return, hiding/restoring in recent tasks.
 
-### 4.5 胶囊唤醒（#859）
+### 4.5 Capsule wake-up (#859)
 
-- 胶囊外观身份包含运行身份，而非只比较 Running/Failed 等视觉字段。
-- 熄屏前后、服务实例替换、任务 A 结束且任务 B 开始时，收起/展开状态由同一状态机决定。
-- 测试清理与偏好恢复互不影响，shell cleanup 失败不能污染后续测试。
-- 验收：同外观不同 run、贴边自动隐藏、唤醒、服务重建和透明度恢复。
+- The capsule's appearance identity includes the run identity, instead of only comparing visual fields such as Running/Failed.
+- Before and after screen-off, when the service instance is replaced, and when task A ends and task B starts, the collapsed/expanded state is decided by the same state machine.
+- Test cleanup and preference restoration do not affect each other, and a shell cleanup failure must not pollute subsequent tests.
+- Acceptance: different runs with the same appearance, auto-hide at the edge, wake-up, service rebuild, and opacity restoration.
 
-### 4.6 语音引擎、音色与端点（#829、#849）
+### 4.6 Speech engines, voices and endpoints (#829, #849)
 
-- 引擎包名、音色名、识别语言和模型 ID 是不同类型，不用一个全局字符串隐含多种状态。
-- 系统 TTS 引擎选择通过现有 Voice catalog/adapter 注入；引擎枚举与音色查询有超时、释放和默认引擎回退。
-- 音色设置结果必须检查；模型切换与清音色按事务顺序执行：模型切换成功后才能修改对应音色，失败保留旧模型与旧音色。
-- OpenAI 兼容端点支持 http/https、显式 base path 和非默认端口；默认端口在比较与 ID 中规范化。query、fragment、userinfo 一律拒绝，不猜测其语义。已合法保存的配置保持原 ID 和凭据映射；必须修正的非法配置使用显式、可测试的迁移，不把 Key 静默指向另一 endpoint。
-- STT/TTS/Realtime 各自保存模型与音色配置，适配器按能力读取，不把 Realtime 限制扩散到普通 TTS。
-- 新服务商仍执行项目的主流可信审查；本组主要扩展现有协议，不引入三方聚合平台。
-- 验收：引擎失败、音色失败、模型切换写失败、HTTP 局域网、带路径/端口地址、Key 读取、识别语言、资源释放及真机合成。
+- Engine package names, voice names, recognition languages and model IDs are different types; one global string is not used to imply several kinds of state.
+- System TTS engine selection is injected through the existing Voice catalog/adapter; engine enumeration and voice queries have timeouts, release, and fallback to the default engine.
+- The result of setting a voice must be checked; model switching and clearing the voice run in transactional order: the corresponding voice may only be changed after the model switch succeeds, and on failure the old model and old voice are kept.
+- OpenAI-compatible endpoints support http/https, an explicit base path and non-default ports; default ports are normalised in comparisons and in IDs. query, fragment and userinfo are always rejected, without guessing their meaning. Configurations already saved legitimately keep their original ID and credentials mapping; invalid configurations that must be corrected use an explicit, testable migration, and the key is never silently pointed at another endpoint.
+- STT/TTS/Realtime each save their own model and voice configuration, and adapters read them according to capability; Realtime limits do not spread to regular TTS.
+- New providers still go through the project's mainstream trust review; this group mainly extends existing protocols and does not introduce third-party aggregator platforms.
+- Acceptance: engine failure, voice failure, model switch write failure, HTTP on the local network, addresses with a path/port, key reading, recognition language, resource release, and on-device synthesis.
 
-### 4.7 锁屏、熄屏执行与计划（#856、#852、#853）
+### 4.7 Lock screen, screen-off execution and plans (#856, #852, #853)
 
-- 凭据识别保持纯函数和保守分类：PIN、密码、SIM PIN、pattern 分开；资源 ID 只是证据之一，不以“旁边有数字键盘”覆盖声明的文字密码类型。
-- `TaskGate` 明确区分 phone 与 web/sandbox 的锁屏策略：web/sandbox 任务可在锁屏/熄屏时启动和继续；phone 任务必须先满足解锁策略，否则等待用户，不在锁屏后盲目操作。
-- 非安全锁屏只在用户已授权无人值守解锁时 wake/dismiss；PIN/密码必须有有效凭据和对应授权，失败有界重试后等待用户；pattern、SIM PIN 和无法分类的凭据界面始终交还给用户，不自动尝试。
-- CPU 唤醒使用有所有权的 lease：任务、后台工作流和 alarm dispatch 分别持有，全部结束后释放；保留网页不能无意延长任务 CPU lease。
-- 无障碍晚绑定、wake/dismiss 重试有统一有界等待，不使用各处临时 delay 堆积。
-- 计划编辑器的草稿是唯一事实来源：隐藏条件不能等于关闭但仍保存；相对时间使用点击时的 now；12/24 小时制、时区和跨年使用同一格式化策略。
-- 凭据 Dialog 自己的 window 必须设置安全标志；开关失败要可见；新计划聊天在尚未物化时仍可打开。
-- 验收：PIN/密码/SIM、锁屏 web/phone、Doze、进程重建、唤醒锁释放、凭据防截屏、隐藏条件、相对时间、跨年时区及真实 instrumentation。
+- Credential recognition stays a pure function with conservative classification: PIN, password, SIM PIN and pattern are kept apart; a resource ID is only one piece of evidence, and "there is a numeric keypad next to it" does not override a declared text password type.
+- `TaskGate` clearly distinguishes the lock screen policy for phone versus web/sandbox: web/sandbox tasks can start and continue while the screen is locked/off; phone tasks must first satisfy the unlock policy, otherwise they wait for the user, and never operate blindly behind the lock screen.
+- A non-secure lock screen is woken/dismissed only when the user has authorised unattended unlocking; PIN/password requires a valid credential and the corresponding authorisation, and after bounded retries on failure it waits for the user; pattern, SIM PIN and credential screens that cannot be classified are always handed back to the user, with no automatic attempts.
+- CPU wake-ups use owned leases: tasks, background workflows and alarm dispatch each hold their own, and they are released once all have ended; a retained web page must not unintentionally extend a task's CPU lease.
+- Late binding of the accessibility service and wake/dismiss retries use one unified bounded wait, rather than ad-hoc delays piled up in various places.
+- The plan editor's draft is the single source of truth: hiding a condition must not equal turning it off while still saving it; relative times use the now at the moment of the tap; 12/24-hour format, time zones and crossing the year use the same formatting policy.
+- The credential Dialog's own window must set the secure flag; a toggle failure must be visible; a new plan's chat can still be opened before it has been materialised.
+- Acceptance: PIN/password/SIM, web/phone on the lock screen, Doze, process recreation, wake lock release, screenshot protection for credentials, hidden conditions, relative times, crossing the year and time zones, and real instrumentation.
 
-### 4.8 Light 工具调用（#806）；不做定期压缩与固定输入上限（#808 已关闭）
+### 4.8 Light tool calling (#806); no periodic compaction and no fixed input cap (#808 closed)
 
-- 强制工具调用、输出上限是单次调用选项，不放在整个 Light client 上；纯文本 Light 调用不受影响。
-- Provider 显式声明 forced-tool/max-token 能力及不支持时的降级；400/422 fallback 不吞掉真实错误。
-- 重试合并两次 usage；`task_progress` 伪调用与第一个实际动作分开验证；privileged/最终总结/插话审查路由保持一致。
-- 2026-11-27 决定：不做 #808 的每 15 步定期压缩，也不加统一的 100k 输入上限，#808 已关闭。原因：定期改写历史会改变请求前缀，令 provider 的 prompt cache 失效；Mika 保持请求前缀只追加，只在接近上下文窗口时按大小压缩，这一行为不变。现有按轮数折叠（`compactionEveryRounds`）与大小触发的压缩维持现状。
-- 每次真实请求重新计算需要变化的 prompt transform，overflow retry 与普通 retry 不混用陈旧状态。
-- 验收：所有 provider、不支持 forced tools、纯文本 Light、重试 usage 及与 #306 的组合。
+- Forced tool calling and the output cap are per-call options, not set on the whole Light client; plain-text Light calls are not affected.
+- Providers explicitly declare their forced-tool/max-token capabilities and how they degrade when unsupported; the 400/422 fallback does not swallow real errors.
+- Retries merge the usage of both attempts; the `task_progress` pseudo-call is verified separately from the first real action; privileged / final summary / steer review routing stays consistent.
+- Decided on 2026-11-27: we do not do #808's periodic compaction every 15 steps, nor add a unified 100k input cap; #808 has been closed. Reason: periodically rewriting history changes the request prefix and invalidates the provider's prompt cache; Mika keeps the request prefix append-only and only compacts by size when close to the context window, and this behaviour does not change. The existing per-round folding (`compactionEveryRounds`) and size-triggered compaction stay as they are.
+- Each real request recomputes the prompt transforms that need to change; overflow retries and regular retries do not share stale state.
+- Acceptance: all providers, unsupported forced tools, plain-text Light, retry usage, and the combination with #306.
 
-### 4.9 暂停与恢复（#804）
+### 4.9 Pause and resume (#804)
 
-- 持久化 paused 是唯一权威状态，当前引擎状态只是投影；Shizuku、watchdog、repair、pairing 和通知都读取同一策略。
-- 每个异步交接点重新检查 paused，包括已通过启动 guard 但尚未交付 Binder 的连接。
-- 暂停覆盖运行任务、helper、辅助功能、无线调试及自动恢复；恢复保留配对材料，不把暂停变成解绑。
-- 暂停时取消正在执行和已排队的副作用任务；新定时触发记录为因暂停未执行，不在恢复后补跑。渠道新消息返回明确的暂停状态，不形成恢复后自动执行的隐藏队列。恢复只重新开放后续新工作。
-- UI 文案只承诺实际暂停的能力，不把生命周期暂停描述成银行级安全隔离。
-- 验收：连接中暂停、迟到 handoff、传输方式切换、进程重启、辅助功能与无线调试恢复。
-- 电脑侧（CLI / MCP / HTTP）会动手机的请求统一经 `PauseFlag.refuseRemote()` 回 `UNAVAILABLE` 与暂停说明；对话页与悬浮胶囊（含前台模型）在发送处拦下并提示。
-- TODO：桌面配套程序（`companions/`）目前只读（`CompanionApi` 只有 GET），没有要拦的写入口；以后加写入口时必须走 `refuseRemote()`，让桌面端也收到同一句暂停说明，而不是静默失败。
+- The persisted paused state is the single authoritative state, and the current engine state is only a projection; Shizuku, the watchdog, repair, pairing and notifications all read the same policy.
+- Every asynchronous handover point rechecks paused, including connections that have passed the startup guard but have not yet delivered the Binder.
+- Pause covers running tasks, the helper, the accessibility service, Wireless debugging and automatic recovery; resume keeps the pairing material, and pausing never turns into unbinding.
+- When paused, side-effecting tasks that are running or queued are cancelled; new scheduled triggers are recorded as not run because of the pause and are not run late after resuming. New channel messages get an explicit paused status back, and no hidden queue is formed that would run automatically after resuming. Resuming only reopens new work from then on.
+- UI copy only promises the capabilities that are actually paused, and does not describe the lifecycle pause as bank-grade security isolation.
+- Acceptance: pausing while connecting, late handoff, switching transport, process restart, recovery of the accessibility service and Wireless debugging.
+- On the computer side (CLI / MCP / HTTP), requests that would act on the phone all go through `PauseFlag.refuseRemote()` and return `UNAVAILABLE` with the pause explanation; the chat screen and the floating capsule (including the front desk model) block at the point of sending and show a notice.
+- TODO: the desktop companion apps (`companions/`) are currently read-only (`CompanionApi` only has GET), so there is no write entry point to block; when a write entry point is added later, it must go through `refuseRemote()` so that the desktop side also receives the same pause explanation instead of failing silently.
 
-### 4.10 通话（#803、#811）
+### 4.10 Calls (#803, #811)
 
-- 后台待命使用公开 JobScheduler/通知/权限机制。用户启用状态在重启和权限暂时丢失后保留，权限恢复时可自动重新武装；显式停止会取消后续自动恢复，直到用户再次启用。完全退出遵循现有退出语义，不暗中复活。
-- 通知路由只展开现有设置页，不建立第二套后台状态机。
-- 拨号盘光标/选区、删除、清空撤销与历史筛选是 UI 状态逻辑，不改变 SIM、外呼复核与锁屏外呼边界。
-- 验收：Doze、重启、权限变化、显式停止、真实拨号、选区退格、清空撤销和筛选重置。
+- Background standby uses the public JobScheduler/notification/permission mechanisms. The user's enabled state is kept across reboots and temporary loss of permissions, and can automatically re-arm when the permission comes back; an explicit stop cancels later automatic recovery until the user enables it again. A full quit follows the existing quit semantics and does not secretly come back to life.
+- Notification routing only opens the existing settings page; no second background state machine is built.
+- Dial pad cursor/selection, delete, undoing clear, and history filtering are UI state logic and do not change the boundaries for SIM, outgoing call review, and outgoing calls from the lock screen.
+- Acceptance: Doze, reboot, permission changes, explicit stop, real dialing, backspace with a selection, undoing clear, and filter reset.
 
-### 4.11 飞书多窗口（#327）
+### 4.11 Feishu multi-window (#327)
 
-- 复用当前 `Channel`、Outbox、RunInbox、TaskCenter 与持久化去重，不建立第二执行器。
-- 窗口选择只是路由信息；回复、追加、取消同时核对主人、窗口和运行编号，过期 nonce 不作用于新任务。
-- 本地/定时等其他来源只读，只有飞书创建的窗口允许飞书控制；付款与接管仍回手机。
-- 旧绑定迁移保持原渠道所有权：原来由飞书创建的会话迁移为一个飞书所有的默认窗口并保留选择；本地或其他来源会话只读，不因绑定迁移获得飞书控制权。默认窗口被删除后，旧按钮与控制一律拒绝，用户必须显式新建或选择窗口。
-- 旧绑定迁移、卡片明文、私聊限制、结果不明不重发保持明确。
-- 验收：多窗口并行/排队、过期按钮、删除窗口、主人边界、切网、锁屏、重启、真实卡片回调。
+- Reuse the current `Channel`, Outbox, RunInbox, TaskCenter and persisted deduplication; no second executor is built.
+- Window selection is only routing information; replies, additions and cancels all cross-check the owner, the window and the run ID together, and an expired nonce does not act on a new task.
+- Other sources such as local or scheduled are read-only; only windows created by Feishu can be controlled from Feishu; payment and takeover still go back to the phone.
+- Migration of old bindings keeps the original channel ownership: a conversation originally created by Feishu migrates into one Feishu-owned default window and keeps its selection; conversations from local or other sources are read-only and do not gain Feishu control because of the binding migration. After the default window is deleted, old buttons and controls are always rejected, and the user must explicitly create or select a window.
+- Old binding migration, plaintext in cards, the private chat restriction, and not resending when the result is uncertain all stay explicit.
+- Acceptance: multiple windows in parallel/queued, expired buttons, deleting a window, the owner boundary, network switching, lock screen, reboot, and real card callbacks.
 
-### 4.12 ADB 重连与只读读屏（#266）
+### 4.12 ADB reconnection and read-only screen reading (#266)
 
-- ADB server 端口、stale endpoint 后有界扫描、候选验证沿用当前 `core/src/main/kotlin/com/wangzan101/mika/core/device/adb/`，不恢复旧包。
-- 只读读屏走 shell UID 与 UiAutomation 公开能力，遮蔽密码、限制节点和深度，不压制无障碍服务。
-- 两项能力只有在共享连接生命周期确有必要时保留一个提交，否则分别提交。
-- 验收：非默认 server、拒绝后有界扫描、USB 拔插、虚拟屏 display id、密码不泄露与连续遥测。
+- The ADB server port, the bounded scan after a stale endpoint, and candidate verification stay in the current `core/src/main/kotlin/com/wangzan101/mika/core/device/adb/`; the old package is not brought back.
+- Read-only screen reading uses the shell UID and the public capabilities of UiAutomation, masks passwords, limits nodes and depth, and does not suppress the accessibility service.
+- The two capabilities are kept as one commit only if sharing the connection lifecycle is really necessary; otherwise they are committed separately.
+- Acceptance: non-default server, bounded scan after rejection, USB unplug/replug, virtual display display id, no password leaks, and continuous telemetry.
 
-## 5. 测试与审查门槛
+## 5. Test and review gates
 
-每个功能提交前：
+Before each feature commit:
 
-1. 用回归测试复现原 PR 的问题；先确认测试在旧实现上失败。
-2. 跑受影响的 core/app/CLI/relay 测试、资源检查与编译。
-3. 做独立代码审查，检查正确性、架构、项目规则与无关改动；发现的问题修复后复审。
-4. 更新对应架构/用户文档，不保留过期依赖说明。
+1. Reproduce the original PR's problem with a regression test; first confirm that the test fails on the old implementation.
+2. Run the affected core/app/CLI/relay tests, resource checks and compilation.
+3. Do an independent code review, checking correctness, architecture, project rules and unrelated changes; fix the problems found, then review again.
+4. Update the corresponding architecture/user documentation, and do not keep outdated dependency descriptions.
 
-最终合入前：
+Before the final merge:
 
-- 运行与 GitHub CI 等价的完整本地验证。
-- 能自动化的设备测试必须实际执行，而不只编译；无法执行的真实设备/外部服务验收必须明确列为未验证，不能宣称完成。
-- 锁屏、语音、暂停、通话、飞书、ADB 的真实路径没有验收证据时，不直接合入 main。
-- 最终审查完整提交序列和累计 diff，确认没有夹带生成物、密钥、旧目录回退或无关格式化。
+- Run full local verification equivalent to GitHub CI.
+- Device tests that can be automated must actually be executed, not just compiled; real device/external service acceptance that cannot be executed must be explicitly listed as unverified and cannot be claimed as done.
+- When there is no acceptance evidence for the real paths of lock screen, voice, pause, calls, Feishu and ADB, do not merge directly into main.
+- Finally review the complete commit sequence and the cumulative diff, confirming there are no generated artifacts, keys, rollbacks to old directories or unrelated formatting sneaked in.
 
-## 6. 当前验证资源与限制
+## 6. Current verification resources and limits
 
-- 已检测到一台可连接的安卓设备，可用于测试构建验收；实际安装和会改变系统设置的用例需先说明影响，使用测试数据，不读取或使用真实凭据。
-- 本机当前没有 `go`，relay 构建与测试暂时无法启动；合入前必须补齐该工具并跑通，不记为已通过。
-- 真实模型服务、第三方 TTS、SIM/通话和飞书测试租户的可用凭据尚未确认。可以用本地假服务和 instrumentation 完成的部分先完成；真实外部路径没有证据时明确保留为未验证，不伪造验收结论。
+- One connectable Android device has been detected and can be used for test build acceptance; for actual installs and cases that change system settings, explain the impact first, use test data, and do not read or use real credentials.
+- This machine currently has no `go`, so the relay build and tests can't be run for now; the tool must be installed and they must pass before merging, and until then they are not recorded as passed.
+- Usable credentials for real model services, third-party TTS, SIM/calls and a Feishu test tenant have not been confirmed yet. The parts that can be done with local fake services and instrumentation are done first; real external paths without evidence are explicitly kept as unverified, and no acceptance conclusions are fabricated.
 
-## 7. 合并、署名与回滚
+## 7. Merging, attribution and rollback
 
-- 功能提交保持原子性；提交信息说明行为、架构和验证，并附实际贡献者的 `Co-authored-by`。
-- 最终使用保留功能提交的 merge commit，不做全量 squash。
-- 合入后再关闭 19 个原 PR，评论指向对应功能提交；不在整合中途关闭。
-- 任一功能需要回滚时，优先 revert 对应功能提交，避免影响同批其他能力。
-- 若 main 在整合期间前进，定期 rebase 集成分支并重跑受影响测试；不以强行覆盖 main 的方式解决冲突。
+- Feature commits stay atomic; commit messages describe behaviour, architecture and verification, and carry `Co-authored-by` for the actual contributors.
+- The final merge uses a merge commit that keeps the feature commits, not a full squash.
+- Only after the merge are the 19 original PRs closed, with comments pointing to the corresponding feature commits; they are not closed midway through the integration.
+- When any feature needs to be rolled back, prefer reverting the corresponding feature commit, to avoid affecting the other capabilities in the same batch.
+- If main moves forward during the integration, periodically rebase the integration branch and rerun the affected tests; conflicts are not resolved by force-overwriting main.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

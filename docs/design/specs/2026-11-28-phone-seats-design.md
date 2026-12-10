@@ -1,82 +1,84 @@
-# 手机座位：聊天不受限，只限制同时操作手机的任务
+# Phone seats: chat is unrestricted; only tasks operating the phone at the same time are limited
 
-日期：2026-11-28 · 相关：#839
+Date: 2026-11-28 · Related: #839
 
-## 为什么
+## Why
 
-发布版现在「一个任务在跑，别的全锁」：侧栏别的对话点不进、新建按钮没反应，别的对话发消息只能等前一个做完。根子是限制挂错了层——
-真正有限的是操作手机的资源（虚拟屏、焦点、内存），但现在按「任务」算名额，纯聊天、查网页、跑沙箱的任务也占掉唯一的名额。
+The release build currently does "while one task is running, everything else is locked": other conversations in the sidebar can't be opened, the new-chat button does nothing, and messages sent in other conversations can only wait until the previous task finishes. The root cause is that the limit sits on the wrong layer:
+what is really limited is the resources for operating the phone (virtual display, focus, memory), but slots are currently counted per "task", so tasks that only chat, look up web pages or run in the sandbox also take up the only slot.
 
-目标：聊天、切换对话、查看、新建随时都能做，不同对话的任务能同时进行；只有「同时操作手机 App」按设备能力限量，不够时在用到手机的那一步等，并说清在等什么。
+Goal: chatting, switching conversations, viewing and creating new chats are possible at any time, and tasks in different conversations can run at the same time; only "operating phone apps at the same time" is limited according to device capability, and when there isn't enough, the task waits at the step that uses the phone and says clearly what it is waiting for.
 
-## 现在的样子（读代码确认过）
+## How it works now (confirmed by reading the code)
 
-- 手机是用到才接的：任务开始不连手机，第一次要操作 App 时才连内置助手、建虚拟屏（`task/RunPhoneStage.kt` 的 `LazyPhoneScreen` / `LazyAgentDisplay`）。不碰手机的任务从头到尾不建屏。
-- 手机层已有资源级的等待和互斥：第二块屏建失败时任务进 `Held(queued(WAITING_DISPLAY))`，等别的屏放掉再建；同一个 App 两个任务不能同时开（`TaskRegistry.reserve`）；剪贴板锁、主屏接管队列（`ResourceScheduler`）。
-- 两道「按任务算」的闸：
-  1. 登记处名额：`TaskRegistry.tryStart` 里 `running.size < limit().max`；`TaskService.limit()` 在开关 `parallelTasks` 关着时恒为 1。开关只在调试版、性能版的开发者选项里能开。
-  2. 聊天页串行模式：`ChatSession.parallel()` 为假时，`ChatViewModel` 把服务的任务状态不分对话直接套在当前页上（`taskState.collect { … live.onState(s) }`），所以忙碌时只能锁住切换和新建（`canSwitch()`）。开了并行时走的是按对话跟进的路径（`shownTask` + `ChatLiveFollow.follow/unpark/parkLive`），切走、切回、新建都支持。
+- The phone is connected only when needed: a task doesn't connect to the phone when it starts; the built-in helper is connected and the virtual display created only the first time it needs to operate an app (`LazyPhoneScreen` / `LazyAgentDisplay` in `task/RunPhoneStage.kt`). A task that never touches the phone never creates a display from start to finish.
+- The phone layer already has resource-level waiting and mutual exclusion: when creating a second display fails, the task enters `Held(queued(WAITING_DISPLAY))` and waits for another display to be released before creating it again; two tasks can't open the same app at the same time (`TaskRegistry.reserve`); there are also the clipboard lock and the main screen takeover queue (`ResourceScheduler`).
+- Two gates that "count per task":
+  1. Registry slots: `running.size < limit().max` in `TaskRegistry.tryStart`; `TaskService.limit()` is always 1 when the `parallelTasks` switch is off. The switch can only be turned on in the developer options of debug and perf builds.
+  2. Serial mode on the chat screen: when `ChatSession.parallel()` is false, `ChatViewModel` applies the service's task state directly to the current page without distinguishing conversations (`taskState.collect { … live.onState(s) }`), so while busy it can only lock switching and creating new chats (`canSwitch()`). With parallel on, it takes the per-conversation following path (`shownTask` + `ChatLiveFollow.follow/unpark/parkLive`), which supports switching away, switching back and creating new chats.
 
-## 目标 / 不做 / 反目标
+## Goals / not doing / anti-goals
 
-目标
-- 不同对话的任务随时能开、同时进行；聊天页切换、查看、新建一直可用。
-- 「操作手机」按座位限量，座位数按设备能力定；没座位时任务在第一次要用手机的地方停下等，界面和通知写明「等另一个任务用完手机」。
-- 发布版、调试版行为一致，去掉 `parallelTasks` 实验开关。
+Goals
+- Tasks in different conversations can start at any time and run at the same time; switching, viewing and creating new chats on the chat screen are always available.
+- "Operating the phone" is limited by seats, with the number of seats set by device capability; when there is no seat, the task stops and waits at the first place it needs the phone, and the UI and notification say "Waiting for another task to finish with the phone".
+- Release and debug builds behave the same, and the `parallelTasks` experimental switch is removed.
 
-不做
-- 同一个对话里同时跑两件事（仍一次一件，后来的话照旧排队）。
-- 同一工作区（同一项目）的任务互斥规则不动（`sameWorkspaceActive`）。
-- 让等人的任务把座位借出去（已定：一直留着，见下）。
-- 「忙碌时只读浏览」这类单独的小补丁——本设计做完后不再需要；PR #928（点灰掉的入口弹提示）随之关闭不合并。
+Not doing
+- Running two things at the same time in the same conversation (still one at a time; later messages are queued as before).
+- The mutual exclusion rule for tasks in the same workspace (same project) is unchanged (`sameWorkspaceActive`).
+- Letting a task that is waiting for a person lend out its seat (decided: it keeps the seat the whole time, see below).
+- Separate small patches such as "read-only browsing while busy": no longer needed once this design is done; PR #928 (show a hint when a greyed-out entry point is tapped) is closed accordingly without merging.
 
-反目标（技术上能跑也算失败）
-- 两个任务抢同一块屏或同一焦点，互相点乱。
-- 手机被任务解锁后，因为别的不碰手机的任务还在跑而迟迟不回锁。
-- 任务一声不响地卡在等待里，用户看不出在等什么。
-- 发布版用户升级后，已有的单任务流程（发消息、接管、确认、通知）出现回退。
+Anti-goals (count as failures even if they technically work)
+- Two tasks fighting over the same display or the same focus and messing up each other's taps.
+- After a task unlocks the phone, the phone takes a long time to lock again because another task that doesn't touch the phone is still running.
+- A task silently stuck waiting, with the user unable to see what it is waiting for.
+- After release-build users upgrade, the existing single-task flows (sending messages, takeover, confirmation, notifications) regress.
 
-## 方案比较
+## Options compared
 
-A. **座位挂在「建虚拟屏」这一步（采用）**：登记处只留宽的总数上限；第一次要操作 App、准备建屏时取座位，取不到就等。复用现有懒建屏和 `WAITING_DISPLAY` 等待；界面统一走并行路径。
-改动集中、行为直观；代价是并行界面路径要成为所有用户的默认，需要认真真机回归。
+A. **Attach seats to the "create virtual display" step (adopted)**: the registry keeps only a loose overall limit; a seat is taken the first time the task needs to operate an app, when it is about to create a display, and if none is available it waits. Reuses the existing lazy display creation and the `WAITING_DISPLAY` wait; the UI uses the parallel path for everyone.
+Changes are concentrated and the behavior is intuitive; the cost is that the parallel UI path becomes the default for all users, which needs careful regression testing on real devices.
 
-B. 登记前判断任务「会不会用手机」再决定占不占名额：任务开始时不知道会不会用手机（模型中途才决定），猜错要么误挡聊天、要么超发。不采用。
+B. Decide before registering whether a task "will use the phone" and only then whether it takes a slot: when a task starts it isn't known whether it will use the phone (the model decides midway); a wrong guess either blocks chat by mistake or over-allocates. Not adopted.
 
-C. 保留现有按任务算的名额，只把发布版的默认上限调高：纯聊天仍然会被操作手机的任务挡住，安卓 14 以下仍然一次一个，没解决问题。不采用。
+C. Keep the existing per-task slots and only raise the release build's default limit: pure chat would still be blocked by tasks operating the phone, and below Android 14 it would still be one at a time, so the problem isn't solved. Not adopted.
 
-## 设计（已定的部分）
+## Design (decided parts)
 
-**登记处**
-- `limit()` 不再看 `parallelTasks`：总数上限是一个常量，比如 4（低内存设备 2），只为防内存和请求量失控；到上限时照旧进容量队列，状态写「同时进行的任务已满，等其中一个做完」。
-- 同一对话、同一工作区的规则不变。
+**Registry**
+- `limit()` no longer looks at `parallelTasks`: the overall limit is a constant, for example 4 (2 on low-memory devices), only to keep memory and request volume from getting out of control; when the limit is reached, the task enters the capacity queue as before, with the status "The maximum number of tasks running at once has been reached; waiting for one of them to finish".
+- The rules for the same conversation and the same workspace are unchanged.
 
-**手机座位**
-- 座位数 = 设备能力：安卓 14 以下或低内存为 1（虚拟屏没有独立焦点 / 内存紧）；其余按设置里的「同时操作手机的任务」，1–3，默认 2。即现在的 `ParallelCapability.detect`，含义从「任务数」改为「座位数」。
-- **取座位的时机：任务第一次碰手机的那一步**（实现者判断：建造者检查时提出）。`AndroidSelfPort` 只在 Mika 自己的界面里导航、发通知，不碰手机屏，不占座位（写计划时读代码确认）。任何经 `LazyPhoneScreen` 接手机的工具都算——打开 App、系统命令、事件工具——即在 `connectPhone` 的第一步、过手机关卡（`TaskGate` 的 `onPhone` 分支，含无人值守解锁）和建虚拟屏之前取。这样解锁、主屏上的动作、建屏都在座位之内，安卓 14 以下（座位为 1）不会出现两个任务同时动主屏。代价：只跑一条系统命令的任务也占座位到收尾，接受。
-- 查和占在登记处同一把锁里做（同 `reserve(pkg)` 的写法），避免两个任务同时通过检查。座位记在登记处（谁持有、谁在等），不再用 `displayId >= 0` 推断。
-- 取不到座位：发布 `Held(queued(…))`，文案写明是哪个对话占着，如「等「<对话标题>」用完手机」，点通知、胶囊或聊天页上的这一行能跳到那个对话（实现者判断：等待不限时，所以要让人知道去哪儿处理）。挂起等待，有座位放出时按等待先后唤醒，取到后照常往下走。等待不设超时（和接手等待一致），可被取消、暂停正常打断。
-- **座位一直留到任务结束**（用户已定）：任务停下来等用户回答、等接手时不放座位——它屏上开着的 App 和进度都在这块屏上。屏被释放（任务收尾）时座位一起放。
-- 第二块屏建失败：不再设进程级永久闩（`secondDisplayFailed`）。这次照现有逻辑等别的屏放掉再建；之后的任务照常按座位数尝试，失败一次就再等一次。
+**Phone seats**
+- Number of seats = device capability: 1 below Android 14 or on low memory (virtual displays have no independent focus / memory is tight); otherwise the "Phone tasks at once" value in settings, 1–3, default 2. This is the current `ParallelCapability.detect`, with its meaning changed from "number of tasks" to "number of seats".
+- **When to take a seat: at the step where the task touches the phone for the first time** (implementer's judgment: raised during the builder's check). `AndroidSelfPort` only navigates within Mika's own UI and posts notifications; it doesn't touch the phone screen and doesn't take a seat (confirmed by reading the code while writing the plan). Any tool that connects to the phone through `LazyPhoneScreen` counts (opening an app, system commands, event tools), i.e. the seat is taken at the first step of `connectPhone`, before passing the phone gate (the `onPhone` branch of `TaskGate`, including unattended unlock) and before creating the virtual display. That way unlocking, actions on the main screen and display creation are all inside the seat, and below Android 14 (one seat) two tasks never move the main screen at the same time. Cost: a task that only runs one system command also holds a seat until it finishes; accepted.
+- Checking and taking are done under the same lock in the registry (written the same way as `reserve(pkg)`), so that two tasks can't pass the check at the same time. Seats are recorded in the registry (who holds one, who is waiting), and are no longer inferred from `displayId >= 0`.
+- When no seat is available: publish `Held(queued(…))`, with text saying which conversation holds it, such as "Waiting for "<conversation title>" to finish with the phone"; tapping this line in the notification, the capsule or the chat screen jumps to that conversation (implementer's judgment: the wait has no time limit, so people need to know where to go to deal with it). It suspends and waits; when a seat is released, waiters are woken in the order they started waiting, and once it gets a seat it continues as usual. The wait has no timeout (same as the takeover wait), and can be interrupted normally by cancel or pause.
+- **A seat is kept until the task ends** (decided by the user): when a task stops to wait for the user's answer or for a takeover, it doesn't release its seat, because the apps it has open and its progress are all on this display. When the display is released (the task finishes), the seat is released with it.
+- Failure to create a second display: there is no longer a process-wide permanent latch (`secondDisplayFailed`). This time, following the existing logic, wait for another display to be released before creating it; later tasks still try according to the number of seats, and each failure just waits again.
 
-**回锁只看用手机的任务**（实现者判断：建造者检查时提出）
-- 现在任务解锁手机后，回锁要等登记处里「所有任务」都结束（`TaskRelockOps` 的 `runsRemain`）。以前一次只有一个任务，两者等价；并行后若照旧，一个长聊天任务会让手机一直解锁着，是安全倒退。
-- 改为只看持有座位或正在等座位的任务：它们都结束了就照常回锁。纯聊天任务不延长解锁时间。
-- 屏幕常亮（`KeepAwake`）本来就是每个任务自己拿、自己放，只有交接给容量队列里的下一个时多拿一会儿，不跨任务延长，不改（写计划时读代码确认）。
+**Relocking only looks at tasks that use the phone** (implementer's judgment: raised during the builder's check)
+- Currently, after a task unlocks the phone, relocking waits until "all tasks" in the registry have ended (`runsRemain` in `TaskRelockOps`). When only one task ran at a time, the two were equivalent; with parallel tasks, keeping it as is would let one long chat task keep the phone unlocked the whole time, which is a security regression.
+- Change it to look only at tasks that hold a seat or are waiting for one: once they have all ended, relock as usual. Pure chat tasks don't extend the unlocked time.
+- The keep-screen-on hold (`KeepAwake`) is already taken and released by each task itself; it is held a little longer only when handing over to the next task in the capacity queue, and it doesn't extend across tasks; unchanged (confirmed by reading the code while writing the plan).
 
-**其他依赖开关的地方一律按「并行」走**
-- `TaskRun.parallel` 恒为真：打开 App 前查别的任务是否在用（`checkOtherTasks`）、接管队列变化时刷新通知、结果通知用各自的编号而不是共用的 `ID_RESULT`。
-- 聊天页：`ChatSession.parallel()` 恒为真并删掉串行分支——`switchTo`/`openConversation`/新建/`act` 的串行路径、`ChatSendOps` 里「等前一个任务做完再开始」那段、`ChatViewModel` 里不分对话套状态的那条 collect；`canSwitch()` 恒为真，侧栏和顶栏不再有灰掉的入口。
-- 设置：去掉开发者选项里的「不同对话同时进行」；「任务运行」页的「同时进行的任务」改为「同时操作手机的任务」，所有版本都显示，设备能力不够时照旧写原因并锁在 1。`FeatureFlags` 里的 `parallelTasks` 字段删除（读旧存储时忽略）。
+**Everything else that depends on the switch always takes the "parallel" path**
+- `TaskRun.parallel` is always true: before opening an app, check whether another task is using it (`checkOtherTasks`), refresh the notification when the takeover queue changes, and result notifications use their own IDs rather than the shared `ID_RESULT`.
+- Chat screen: `ChatSession.parallel()` is always true and the serial branches are deleted: the serial paths of `switchTo`/`openConversation`/new chat/`act`, the "wait for the previous task to finish before starting" part of `ChatSendOps`, and the collect in `ChatViewModel` that applies state without distinguishing conversations; `canSwitch()` is always true, and the sidebar and top bar no longer have greyed-out entry points.
+- Settings: remove "Run different conversations at the same time" from the developer options; on the "Task running" page, "Tasks running at once" becomes "Phone tasks at once", shown in all builds; when device capability isn't enough, it still states the reason and is locked at 1 as before. The `parallelTasks` field in `FeatureFlags` is deleted (ignored when reading old storage).
 
-## 留给实现者决定
+## Left to the implementer
 
-- 总数上限的具体值（4 / 低内存 2 是建议）。
-- 座位等待的实现方式（锁 + 条件等待，或现有的轮询 `delay` 写法）和唤醒顺序的细节，只要先等先得、可取消。
-- 等座位时画中画、胶囊、通知各自怎么显示——沿用现有 `Held(queued(…))` 的展示即可。
-- 串行路径删除后相关测试的调整。
+- The exact value of the overall limit (4 / 2 on low memory is the suggestion).
+- How the seat wait is implemented (lock + condition wait, or the existing polling `delay` style) and the details of wake-up order, as long as it is first come first served and cancellable.
+- How picture-in-picture, the capsule and notifications each display while waiting for a seat: reusing the existing display of `Held(queued(…))` is enough.
+- Adjusting the related tests after the serial path is deleted.
 
-## 风险与验证
+## Risks and verification
 
-- 最大风险是并行界面路径此前只在调试版、性能版用过，现在成为所有人的默认。验收要在真机上覆盖：单任务的完整流程（发消息、提问回答、确认、接管、取消、通知、画中画）不回退；两个对话一个聊天一个操作手机同时进行；两个都要手机时第二个停在「等「…」用完手机」，第一个收尾后自动接上；座位为 1 的设备上同样成立；锁屏时手机任务解锁、收尾后即使另一个聊天任务还在跑也照常回锁。
-- 手头测试机是安卓 14，座位为 1 的路径要用设置把座位调成 1 来模拟；安卓 14 以下真机没有，单元测试覆盖 `detect` 和座位分配。
+- The biggest risk is that the parallel UI path has so far only been used in debug and perf builds, and now becomes everyone's default. Acceptance must cover on real devices: no regression in the full single-task flow (sending messages, asking and answering questions, confirmation, takeover, cancel, notifications, picture-in-picture); two conversations running at the same time, one chatting and one operating the phone; when both need the phone, the second stops at "Waiting for "…" to finish with the phone" and continues automatically after the first finishes; the same holds on a device with one seat; with the screen locked, the phone task unlocks, and after it finishes the phone relocks as usual even if another chat task is still running.
+- The test phone at hand is Android 14, so the one-seat path has to be simulated by setting the seats to 1 in settings; there is no real device below Android 14, so unit tests cover `detect` and seat allocation.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

@@ -1,115 +1,117 @@
-# 悬浮胶囊：点开是一圈扇形入口，有急事变提醒
+# Floating capsule: tap it to open an arc of shortcuts; when something is urgent it becomes a notice
 
-日期：2026-11-29 · 原型：`docs/design/prototypes/2026-11-29-capsule-launcher.html`（看 A 扇形）
+Date: 2026-11-29 · Prototype: `docs/design/prototypes/2026-11-29-capsule-launcher.html` (see A, the arc)
 
-## 为什么
+## Why
 
-现在点胶囊是展开一张聊天卡片：顶上一句、下面输入框，想做别的事要先认出卡片里的小字链接。用户觉得这个样式过时了。胶囊应该是 Mika 在别的 App 里的**快捷入口**：点一下，常用的几件事就摆在手边，一下就能点到；有急事时它不再是入口，而是一条提醒，点它直接去处理。
+Today, tapping the capsule expands a chat card: one line at the top, a composer below, and to do anything else you first have to spot the small text links in the card. Users find this style dated. In other apps the capsule should be Mika's **shortcut**: one tap and the few things you do often are right at hand, one more tap away; when something is urgent it stops being a shortcut and becomes a notice, and tapping it takes you straight to handling it.
 
-参考过 fork（yangzhanyu1994/Mika）的四分之一圆弧菜单：方向对，但那边出过按钮重叠、崩溃后回滚，而且每个按钮一个浮层窗口，在无障碍浮层上风险大。我们只借「扇形」这个形状，入口和实现自己定。
+We looked at the quarter-circle menu in a fork (yangzhanyu1994/Mika): the direction is right, but over there buttons overlapped and a crash led to a rollback, and each button is its own overlay window, which is risky on accessibility service overlays. We borrow only the "arc" shape; the shortcuts and the implementation are our own.
 
-## 现在的样子（读代码确认过）
+## How it works today (confirmed by reading the code)
 
-- 胶囊和卡片都是经无障碍服务加的浮层窗口（`cap/phone/a11y/OverlayHost`），不需要「显示在其他应用上层」权限；`CapsuleController` 管两块窗口：胶囊本身、`panelWindow`（卡片）。
-- 手势（`CapsuleGestures.kt`、DoubleTap.kt，后者已随本设计删掉）：
-  - 单击：等双击时限过去才算单击，然后 `expand()` 展开卡片。空闲时是空闲卡片，有提醒角标时先把提醒写进今天的提醒对话再展开。
-  - 双击：`previewScreen()` 截当前屏放进卡片预览，问这一屏。
-  - 长按：按住说话（`CapsuleTalkOps.beginTalk`），松手发出。
-- 急事：`CapsuleKind.needsYou`（要接管、要确认、要回答、要你动一下手）时胶囊变橙、展开成一行字（pill），点它展开卡片，卡片里是那件事。
-- 卡片里已有的动作：语音通话（`voiceChat`）、隐藏胶囊（`hideCapsule`，等于把胶囊模式设成关，弹一句怎么找回来）。
-- 「常用任务」在 `settings/RecommendedTasks.kt`（`RecommendedTaskStore`）：一条有标题、提示词，可带待填字段（`fillIn`）。
+- The capsule and the card are both overlay windows added through the accessibility service (`cap/phone/a11y/OverlayHost`), so they do not need the "Display over other apps" permission; `CapsuleController` manages two windows: the capsule itself and `panelWindow` (the card).
+- Gestures (`CapsuleGestures.kt`, DoubleTap.kt; the latter has been removed along with this design):
+  - Single tap: it counts as a single tap only after the double-tap timeout has passed, then `expand()` expands the card. When idle, this is the idle card; when there is a notice badge, the notice is first written into today's notice conversation and then the card expands.
+  - Double tap: `previewScreen()` captures the current screen into the card preview, to ask about this screen.
+  - Long press: hold to talk (`CapsuleTalkOps.beginTalk`), sent on release.
+- Urgent things: on `CapsuleKind.needsYou` (take over, confirm, answer, or you need to do something by hand) the capsule turns orange and expands into a line of text (the capsule); tapping it expands the card, and the card shows that thing.
+- Actions the card already has: voice call (`voiceChat`), hide the capsule (`hideCapsule`, which equals setting the capsule mode to off, with a one-line hint on how to get it back).
+- "Saved tasks" live in `settings/RecommendedTasks.kt` (`RecommendedTaskStore`): each has a title and a prompt, and may carry fields to fill in (`fillIn`).
 
-## 目标 / 不做 / 反目标
+## Goals / non-goals / anti-goals
 
-目标
-- 点一下胶囊，扇形展开一圈入口，再点一下就到想做的事。
-- 有急事时，胶囊直接是提醒；点它去处理那件事，不经过扇形。
-- 有任务在跑或刚办完时，扇形里多一个「看进度 / 看结果」，不用另找。
-- 入口可以在设置里换、排序。
+Goals
+- Tap the capsule once and an arc of shortcuts fans out; one more tap gets you to what you want to do.
+- When something is urgent, the capsule is the notice itself; tapping it takes you to handle that thing, without going through the arc.
+- When a task is running or has just finished, the arc has an extra "See progress / See result" shortcut, so you do not have to look for it elsewhere.
+- Shortcuts can be swapped and reordered in settings.
 
-不做
-- B 贴边竖排、C 小面板：用户已选 A，不做也不留开关。
-- 卡片本身（聊天卡片、进度卡片、结果卡片、接管条）的样子和逻辑不动；扇形只是换了进去的路。
-- fork 的动画球体（CapsuleOrb）、任务边缘光（TaskEdgeLight）不搬。
-- 不新增权限，不用「显示在其他应用上层」。
+Non-goals
+- B (vertical column along the edge) and C (small panel): the user already chose A; we neither build them nor keep a switch for them.
+- The cards themselves (chat card, progress card, result card, takeover bar) keep their look and logic; the arc only changes the way in.
+- The fork's animated orb (CapsuleOrb) and task edge light (TaskEdgeLight) are not ported.
+- No new permissions, and no "Display over other apps".
 
-反目标（技术上能跑也算失败）
-- 扇形按钮互相压住、点到下面的 App，或在屏幕边缘被切掉。
-- 有急事时，急事被扇形盖住或要多点一下才看到。
-- 点一下胶囊明显比现在慢。
-- 胶囊隐藏后用户找不回来。
-- 现有能力消失：问这一屏、按住说话、语音通话、隐藏，原来能做的升级后都还能做。
+Anti-goals (count as failure even if technically working)
+- Arc buttons covering each other, taps going through to the app below, or buttons cut off at the screen edge.
+- When something is urgent, the urgent thing being covered by the arc or needing an extra tap to be seen.
+- Tapping the capsule being noticeably slower than today.
+- The user being unable to get the capsule back after hiding it.
+- Existing capabilities disappearing: ask about this screen, hold to talk, voice call, hide; everything that worked before still works after the upgrade.
 
-## 方案比较
+## Options compared
 
-A. **扇形（采用，用户已选）**：入口沿胶囊所在那一边，按圆弧排开，图标在弧上、文字标签在图标靠屏幕内侧。最像「从胶囊里长出来」，单手拇指好够；代价是入口多时弧要拉长，会暂时盖住屏幕中间一块内容。
+A. **Arc (adopted, chosen by the user)**: shortcuts are laid out along an arc on the side where the capsule sits, icons on the arc and text labels on the screen-inward side of the icons. It looks most like "growing out of the capsule" and is easy to reach with one thumb; the cost is that with more shortcuts the arc gets longer and temporarily covers a patch of content in the middle of the screen.
 
-B. 贴边竖排：入口在胶囊旁边排成一竖列。更紧凑整齐，但看着像普通菜单，用户觉得不对味。不采用。
+B. Vertical column along the edge: shortcuts in a vertical column next to the capsule. More compact and tidy, but it looks like an ordinary menu, and the user felt it was not right. Not adopted.
 
-C. 小面板：点开是一个带格子的小卡片。和现在的卡片差不多，就是用户说的「过时」。不采用。
+C. Small panel: tapping opens a small card with a grid. Much like today's card, which is exactly what the user called "dated". Not adopted.
 
-实现上另比较过：每个按钮一个浮层窗口（fork 的做法）——窗口多、层级和触摸难管，fork 在这上面出过问题。不采用；见下「窗口」。
+On the implementation side we also compared: one overlay window per button (the fork's approach): many windows, with layering and touch hard to manage, and the fork ran into problems with it. Not adopted; see "Window" below.
 
-## 设计（已定的部分）
+## Design (decided parts)
 
-**入口（点开胶囊后，从上到下）**
+**Shortcuts (after opening the capsule, top to bottom)**
 
-| 位置 | 入口 | 什么时候有 | 点了去哪 |
+| Position | Shortcut | When it appears | Where tapping goes |
 |---|---|---|---|
-| 1 | 状态：看进度 · 〈任务名〉 · 3/7 / 看结果 · 〈任务名〉 · 办好了 | 有任务在跑，或刚办完、结果还在停留期内 | 现在点胶囊会展开的那张卡片（进度 / 结果） |
-| 2 | 问这一屏（最突出） | 一直有 | 现在双击做的事：截屏放进卡片预览，等你说要问什么 |
-| 3 | 说话 | 一直有（语音输入设成不用时不显示） | 点一下开始听，说完自动发出（同现在读屏的 `toggleTalk`） |
-| 4 | 打字 | 一直有 | 现在单击展开的那张卡片，输入框直接拿到焦点 |
-| 5 | 常用任务 | 一直有 | 一个小列表，列出常用任务；没待填的点了直接发出，有待填的先在卡片里填 |
-| 6 | 隐藏（颜色最淡） | 一直有 | 现在的 `hideCapsule`：胶囊模式设成关，提示从快捷设置磁贴或设置里找回 |
+| 1 | Status: See progress · <task name> · 3/7 / See result · <task name> · Done | A task is running, or has just finished and its result is still within the dwell period | The card that tapping the capsule expands today (progress / result) |
+| 2 | Ask about this screen (most prominent) | Always | What double tap does today: capture the screen into the card preview and wait for you to say what to ask |
+| 3 | Talk | Always (not shown when voice input is set to not used) | Tap once to start listening; sent automatically when you finish speaking (same as today's screen-reader `toggleTalk`) |
+| 4 | Type | Always | The card that a single tap expands today, with the composer focused right away |
+| 5 | Saved tasks | Always | A small list of saved tasks; tapping one without fields to fill in sends it right away, one with fields to fill in is filled in on the card first |
+| 6 | Hide (faintest color) | Always | Today's `hideCapsule`: set the capsule mode to off, with a hint to get it back from the Quick Settings tile or settings |
 
-- 2–5 是「固定四个」，可以在设置里换（见下）；1 和 6 不能换。
-- **固定四个发给谁（用户已定）**：没有任务在进行时照现在，发进空闲卡片跟着的那段对话。有任务在进行时（在跑、等条件、等你），**另开一个新对话**，和那个任务同时进行，不插进、不打断它；那个任务只从状态入口进。新对话能不能马上动手机，按手机座位的规则（`docs/design/specs/2026-11-28-phone-seats-design.md`）走。设置里换上的「某一条常用任务」也一样。
-- 「打字」打开的是聊天卡片，从不打开后台网页那张卡片（那张没有输入框）。
-- 状态入口同时有好几件事时，只显示胶囊此刻说的那一件（`CapsuleModel` 挑出来的那件），和现在点胶囊看到的一致。
-- 状态入口按胶囊此刻的样子换说法（我的判断：审阅时提出，现有每种状态都要有路可走，又不让扇形超过 6 个）：
-  - 在跑、等条件（`Running`、`Held`）：看进度 · 〈任务名〉。
-  - 办好了、没办成、已停止（`Done`、`Failed`、`Cancelled`）：看结果 · 〈任务名〉 · 〈办好了 / 没办成 / 已停止〉。
-  - 后台网页在跑（`KeptPage`）：看后台网页。
-  - 有值得提醒的通知（`Notice`）：看提醒 · N 条。点了走现在的路：写进今天的提醒对话，再打开。
-  - 都没有：不显示。
-- 文字跟随 App 语言，走现有翻译流程。
+- 2–5 are "your four shortcuts" and can be swapped in settings (see below); 1 and 6 cannot be swapped.
+- **Where your four shortcuts send to (decided by the user)**: when no task is in progress, same as today: into the conversation the idle card is attached to. When a task is in progress (running, waiting for a condition, waiting for you), **a new conversation is opened**, running alongside that task, without being inserted into or interrupting it; that task is reached only from the status shortcut. Whether the new conversation can operate the phone right away follows the phone seat rules (`docs/design/specs/2026-11-28-phone-seats-design.md`). The same holds for "a particular saved task" swapped in through settings.
+- "Type" opens the chat card, never the background web page card (that one has no composer).
+- When the status shortcut has several things at once, it shows only the one the capsule is showing at this moment (the one `CapsuleModel` picks), consistent with what you see today when tapping the capsule.
+- The status shortcut changes its wording with the capsule's current state (my judgment: raised in review; every existing state needs a way in, without letting the arc exceed 6 shortcuts):
+  - Running or waiting for a condition (`Running`, `Held`): See progress · <task name>.
+  - Done, didn't work out, stopped (`Done`, `Failed`, `Cancelled`): See result · <task name> · <Done / Didn't work out / Stopped>.
+  - A background web page is running (`KeptPage`): See background page.
+  - There are notifications worth reminding you about (`Notice`): See reminders · N. Tapping takes today's path: write them into today's notice conversation, then open it.
+  - None of these: not shown.
+- Text follows the app language and goes through the existing translation process.
 
-**急事**
-- `needsYou` 时胶囊照现在的样子变成提醒（橙色、一行字）。这时点它**直接**展开那件事的卡片，不出扇形。
-- 扇形开着时来了急事：扇形收起，胶囊变成提醒。
+**Urgent things**
+- On `needsYou` the capsule turns into a notice as it does today (orange, one line of text). Tapping it then expands that thing's card **directly**, without showing the arc.
+- An urgent thing arrives while the arc is open: the arc collapses and the capsule turns into the notice.
 
-**手势**
-- 单击：马上展开扇形，不再等双击时限；扇形开着时再点胶囊或点外面，收起。
-- **双击去掉（用户已定）**：问这一屏改成单击后在扇形里点。DoubleTap 和它的等待一起拿掉。
-- 长按：按住说话，和现在一样（设置里可关，关了长按什么都不做）。
-- 拖动、贴边半圆、全屏隐藏、快捷设置磁贴：行为不变。贴边半圆时第一下照旧只恢复成完整胶囊。
+**Gestures**
+- Single tap: the arc expands immediately, no longer waiting for the double-tap timeout; with the arc open, tapping the capsule again or tapping outside collapses it.
+- **Double tap removed (decided by the user)**: ask about this screen becomes a tap in the arc after a single tap. DoubleTap goes, together with its wait.
+- Long press: hold to talk, same as today (can be turned off in settings; when off, a long press does nothing).
+- Dragging, the edge half-circle, hiding in fullscreen, the Quick Settings tile: behavior unchanged. In the edge half-circle state, the first tap still only restores the full capsule, as before.
 
-**扇形的样子**
-- 跟胶囊停在哪边走：停右边向左展开，停左边镜像。
-- 胶囊靠近屏幕顶部或底部时，弧整体往屏幕里挪，保证每个按钮都在屏幕内、不压状态栏和导航栏。
-- 入口 5 个和 6 个时弧长不同（原型里 5 个半径 124、跨 150°，6 个半径 165、跨 160°，按 dp 换算）；按钮之间、标签和相邻按钮之间不重叠。
-- 扇形展开时胶囊本身让开（淡出），点入口打开卡片时同理，卡片收起后胶囊回来。
-- 背后不加遮罩，下面的 App 照常可见；展开 / 收起有短动效，减少动态效果打开时直接出现。
-- 深色、浅色都要看得清（按钮有自己的底色，不靠下面的内容）。
+**How the arc looks**
+- It follows the side where the capsule rests: on the right it fans out to the left, on the left it is mirrored.
+- When the capsule is near the top or bottom of the screen, the whole arc moves inward so every button stays on screen and does not cover the status bar or navigation bar.
+- The arc length differs for 5 and 6 shortcuts (in the prototype, 5 use radius 124 spanning 150°, 6 use radius 165 spanning 160°, converted to dp); buttons do not overlap each other, and labels do not overlap neighboring buttons.
+- While the arc is open the capsule itself gets out of the way (fades out); likewise when a shortcut opens a card, and the capsule comes back after the card collapses.
+- No scrim behind it; the app below stays visible as usual; opening / collapsing has a short animation, and with reduce motion turned on it simply appears.
+- Readable in both dark and light (buttons have their own background color and do not rely on the content below).
 
-**窗口**
-- 扇形画在**一块**浮层窗口里，不是每个按钮一块。窗口只盖扇形所在的那片区域；点到这片区域里按钮以外的地方，和点外面一样收起扇形，不把这一下传给下面的 App。
-- 读屏（TalkBack）下扇形是一组按钮，按从上到下的顺序读，每个按钮读出标签全文（含状态入口的任务名和进度）。
+**Window**
+- The arc is drawn in **one** overlay window, not one per button. The window covers only the area where the arc is; tapping inside that area but outside a button collapses the arc just like tapping outside, and the tap is not passed to the app below.
+- Under the screen reader (TalkBack), the arc is a group of buttons read from top to bottom, and each button reads out its full label (including the status shortcut's task name and progress).
 
-**设置 › 悬浮胶囊 › 点开胶囊后的入口**（新增一页）
-- 固定四个可以拖动排序，每个都可以换成候选里的一个：新对话、语音通话、教 Mika、打开 Mika、某一条常用任务（直接发出那一条）。
-- 状态入口和隐藏标为「自动出现」，不能换也不能删。
-- 开关「长按胶囊直接说话」，默认开。
+**Settings > Floating capsule > Capsule shortcuts** (a new page)
+- Your four shortcuts can be dragged to reorder, and each can be swapped for one of the candidates: New chat, Voice call, Teach Mika, Open Mika, a particular saved task (sends that one directly).
+- The status shortcut and Hide are marked "Shows up on its own" and can be neither swapped nor removed.
+- Switch "Hold capsule to talk", on by default.
 
-## 留给实现者
+## Left to the implementer
 
-- 扇形的动效曲线、时长，按钮和标签的具体尺寸，按 Mika 现有设计取。
-- 扇形窗口用现有 `panelWindow` 还是另开一块，读代码后定，只要满足上面「窗口」两条。
-- 常用任务小列表用卡片还是扇形旁的小弹层，按实现成本定，样子参考原型。
-- 状态入口的进度数字（3/7）从现有 `CapsuleRun` 能拿到什么就显示什么，拿不到就只写「看进度 · 〈任务名〉」。
+- The arc's animation curve and duration, and the exact sizes of buttons and labels, follow Mika's existing design.
+- Whether the arc window reuses the existing `panelWindow` or is a separate window is decided after reading the code, as long as it meets the two "Window" points above.
+- Whether the small saved-task list is a card or a small popup next to the arc is decided by implementation cost; use the prototype for the look.
+- The progress number in the status shortcut (3/7) shows whatever the existing `CapsuleRun` can provide; if it cannot, write only "See progress · <task name>".
 
-## 验收
+## Acceptance
 
-- 单元测试：入口列表怎么拼（有无任务、跑着 / 办完、语音关、换过入口）、急事时不出扇形、扇形开着来急事收起。
-- 真机：左右两边、屏幕顶 / 中 / 底、5 个和 6 个入口、深浅色、TalkBack、减少动态效果；每个入口点进去对；点扇形空白处收起且不点到下面的 App；隐藏后能从磁贴和设置找回。
+- Unit tests: how the shortcut list is assembled (with or without a task, running / finished, voice off, shortcuts swapped), no arc when something is urgent, the arc collapses when something urgent arrives while it is open.
+- On a real device: left and right sides, top / middle / bottom of the screen, 5 and 6 shortcuts, dark and light, TalkBack, reduce motion; every shortcut goes to the right place; tapping blank space in the arc collapses it without tapping the app below; after hiding, the capsule can be brought back from the tile and from settings.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

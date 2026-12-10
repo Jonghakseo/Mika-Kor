@@ -1,29 +1,31 @@
-# 自定义 logo（第一步：App 内与悬浮窗）
+# Custom logo (step one: inside the app and the floating window)
 
-## 意图
+## Intent
 
-现在 Mika 的 logo 是写死的。让用户换成自己喜欢的图，从简单到复杂：这一步只做 App 内和悬浮胶囊；桌面图标、App 名称以后再说。
+Mika's logo is currently hard-coded. Let users replace it with an image they like, going from simple to complex: this step covers only the inside of the app and the floating capsule; the home screen icon and the app name come later.
 
-## 目标 / 不做的
+## Goals / not doing
 
-- 目标：用户在设置里从相册选一张图，App 内用到 Mika 标志的地方和悬浮胶囊当场换成这张图；可以恢复默认。
-- 不做：桌面图标（安卓不允许运行时换成任意图，以后在「预置几款」和「固定快捷方式」两条路里选）、通知栏小图标（系统要求单色剪影）、App 名称。称呼已有，在「人格 › 称呼」，界面文字跟随称呼是后续工作。
-- 不做：手动拖动裁剪的界面。
+- Goal: in settings the user picks an image from the photo gallery, and the places inside the app that use the Mika mark, plus the floating capsule, switch to that image immediately; the default can be restored.
+- Not doing: the home screen icon (Android does not allow switching it to an arbitrary image at runtime; later we will choose between two routes, "a few preset icons" and "pinned shortcuts"), the small notification bar icon (the system requires a monochrome silhouette), the app name. A nickname already exists, under Persona > Nickname; making UI text follow the nickname is follow-up work.
+- Not doing: a screen for manual drag-to-crop.
 
-## 做法
+## Approach
 
-照搬「背景图片」（`ui/theme/SkinImage.kt`）的路子，没有别的合适做法：
+Copy the path taken by "Background image" (`ui/theme/SkinImage.kt`); there is no other suitable approach:
 
-- **入口**：设置 ›「语言与外观」，背景图片下面加一组「Logo」。没换过时一行「选一张图」；换过后「换一张」「恢复默认」，带小预览。
-- **选图与存储**：系统相册选图（`PickVisualMedia.ImageOnly`），居中裁成正方形，缩到 512px，重新编码存 `files/logo/logo.webp`（不带 EXIF）。读不出图就提示失败，原来的不动。
-- **版本与刷新**：`FeatureFlags` 存一个 logo 版本号（0 = 默认），并提供变化流；导入成功换新版本，恢复默认置 0 并删文件。界面跟着版本号重新读图，悬浮胶囊同进程，当场刷新。
-- **跟着换的地方**：`ui/components/Logo.kt` 里的 logo 组件（胶囊、胶囊卡片、侧栏、个人助理页都走它）、空对话星云中心（`chat/ui/AppNebula.kt`）、欢迎页（`setup/ui/WelcomeScreen.kt`）。有自定义图用它，没有用原图 `app/src/main/res/drawable-nodpi/mika_launcher_art.png`。
-- **保持原 logo**：关于页（`about/ui/AboutScreen.kt`），按用户要求始终用原 logo。
+- **Entry point**: Settings > Language & appearance, add a "Logo" group below Background image. When it has never been changed, one row "Choose from photos"; after it has been changed, "Choose another image" and "Use the default logo", with a small preview.
+- **Picking and storage**: pick from the system photo picker (`PickVisualMedia.ImageOnly`), center-crop to a square, scale down to 512px, re-encode and store as `files/logo/logo.webp` (without EXIF). If the image can't be read, show a failure message and leave the existing one untouched.
+- **Version and refresh**: `FeatureFlags` stores a logo version number (0 = default) and provides a change flow; a successful import bumps to a new version, restoring the default sets it to 0 and deletes the file. The UI re-reads the image when the version number changes; the floating capsule runs in the same process and refreshes immediately.
+- **Places that switch along with it**: the logo component in `ui/components/Logo.kt` (the capsule, the capsule card, the sidebar and the Personal Assistant page all go through it), the center of the nebula in an empty conversation (`chat/ui/AppNebula.kt`), the welcome page (`setup/ui/WelcomeScreen.kt`). If there is a custom image it is used; otherwise the original image `app/src/main/res/drawable-nodpi/mika_launcher_art.png`.
+- **Keep the original logo**: the About page (`about/ui/AboutScreen.kt`) always uses the original logo, as the user asked.
 
-## 测试
+## Tests
 
-只写证明可用的几条：导入后读到新图、恢复默认后回到原图。真机看一眼悬浮胶囊换了没有。
+Write only the few that prove it works: after import the new image is read, after restoring the default it goes back to the original image. On a real device, take a look at whether the floating capsule switched.
 
-## 留给实现的
+## Left to the implementation
 
-预览的具体样式、字符串措辞（各语言）、缓存解码图的方式（参照 `SkinImage` 的进程内单份缓存）。
+The exact style of the preview, the string wording (in each language), how the decoded image is cached (follow `SkinImage`'s single in-process cache).
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

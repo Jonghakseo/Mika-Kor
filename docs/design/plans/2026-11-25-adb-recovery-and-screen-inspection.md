@@ -36,7 +36,7 @@
 **Files:**
 - Modify: `companions/mika/scripts/mika_cli.py`, `companions/mika/scripts/mika_desk/__init__.py`, `companions/mika/tests/test_mika_cli.py`, Desk tests
 - Modify: `core/src/main/kotlin/com/wangzan101/mika/core/device/adb/LocalPortScan.kt`, `AdbConnectPort.kt`
-- Modify: `docs/dev/architecture.md`, `docs/cli.md`, `docs/cli.en.md`; optionally normalize CRLF only in `CryptoTest.kt` vector loading
+- Modify: `docs/dev/architecture.md`, `docs/cli.en.md`, `docs/cli.en.md`; optionally normalize CRLF only in `CryptoTest.kt` vector loading
 - Test: create `core/src/test/kotlin/com/wangzan101/mika/core/device/adb/AdbScanBudgetRegressionTest.kt`; extend `LocalPortScanTest.kt`, `AdbConnectPortTest.kt`
 
 **Interfaces:**
@@ -56,7 +56,7 @@
 
 **Files:**
 - Create: `app/src/main/java/com/wangzan101/mika/cap/phone/shell/ScreenInspectMain.java`
-- Modify: `companions/mika/scripts/mika_cli.py`, `companions/mika/tests/test_mika_cli.py`, `docs/cli.md`, `docs/cli.en.md`
+- Modify: `companions/mika/scripts/mika_cli.py`, `companions/mika/tests/test_mika_cli.py`, `docs/cli.en.md`, `docs/cli.en.md`
 - Test: create `app/src/androidTest/java/com/wangzan101/mika/cap/phone/shell/ScreenInspectMainTest.java`
 
 **Interfaces:**
@@ -82,3 +82,5 @@
 - [ ] **Review the whole branch independently.** A fresh reviewer checks the cumulative diff, cross-feature pause/model/channel interactions and all Review Focus items. Resolve findings and rerun affected tests before final integration.
 - [ ] **Integrate without losing commit boundaries.** If remote main advanced, rebase this branch onto it and rerun affected verification. Use the branch-finishing workflow from the main checkout to create one `--no-ff` merge commit; do not switch this linked worktree to main and do not squash the functional sequence.
 - [ ] **Close the source PRs only after integration.** Comment on each of the 19 source PRs with its corresponding functional commit and verification evidence, then close it as integrated. Do not modify contributor forks or close any source PR midway.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

@@ -1,77 +1,79 @@
-# 应用内实时语音通话 · 设计(全量一次做齐)
+# In-app realtime voice call · design (the full scope, done in one go)
 
-日期:2026-11-22
-状态:待批准
-调研底稿:会话内调研笔记(同源参考实现 PR 全链精读 + 本仓库引擎层比对;笔记不入库,结论已全部落入本规格)
+Date: 2026-11-22
+Status: awaiting approval
+Research basis: in-session research notes (a close reading of the whole PR chain of a same-origin reference implementation + a comparison with this repository's engine layer; the notes are not checked in, and all conclusions have been carried into this spec)
 
-## 意图与为什么
+## Intent and why
 
-在 App 内与助手实时语音对话,**并且能语音办事**:全双工、可打断、可免提、前台服务保活;用户说的事经严格安全闸交给既有任务体系执行,进度在通话面板滚动,结果由模型复述;通话文字落回会话。
-引擎层(`VolcRealtimeClient`/`CallPlaybackQueue`/`CallInputPacer`/`PcmRecorder`/`PlaybackTickets`/`CallVoiceProfileStore`)本仓库已有且比参考实现更新——**不移植对方客户端**(那是我们旧引擎的分叉,移植等于降级);增量集中在壳、安全闸、路由与 UI,约 1,600–1,900 行新码 + 600–800 行测试。
-用户已拍板:不分期,一次做齐;worktree 隔离执行。
+Talk with the assistant in real time by voice inside the app, **and be able to get things done by voice**: full duplex, interruptible, hands-free capable, kept alive by a foreground service; what the user asks for passes a strict safety gate and is handed to the existing task system to run, progress scrolls in the call panel, and the model restates the result; the call's text is written back to the conversation.
+The engine layer (`VolcRealtimeClient`/`CallPlaybackQueue`/`CallInputPacer`/`PcmRecorder`/`PlaybackTickets`/`CallVoiceProfileStore`) already exists in this repository and is newer than the reference implementation's: **we do not port the other side's client** (it is a fork of our old engine, and porting it would be a downgrade); the increment is concentrated in the shell, the safety gate, routing and the UI, about 1,600–1,900 lines of new code + 600–800 lines of tests.
+The user has decided: no phasing, do it all at once; execute in an isolated worktree.
 
-## 验收(全部门槛)
+## Acceptance (all are gates)
 
-1. JVM 全绿:安全闸全分支、状态机迁移、协议帧(假服务)、路由决策、转写聚合、回声守卫、背压。
-2. androidTest 冒烟:通话页全链(连接→听→播音→打断→挂断→重试→上限)+ 权限拒绝路径 + 假任务执行路由。
-3. **真机音频矩阵(硬门槛)**:扬声器/听筒/蓝牙耳机 × 打断/回声;VOICE_COMMUNICATION 可用性与 AEC;isSilenced;热插拔;来电中断;焦点被抢;锁屏行为;回声守卫误拦/漏拦实测。
-4. **语音办事全链路真机验证**:说一句话→执行→状态行→复述;防误执行(伪造 function_call、回声冒充指令、跨轮重放)全部不生效。
+1. JVM all green: every branch of the safety gate, state machine transitions, protocol frames (fake service), routing decisions, transcript aggregation, echo guard, backpressure.
+2. androidTest smoke: the whole chain of the call page (connect → listen → play audio → interrupt → hang up → retry → limit) + the permission-denied path + routing of a fake task execution.
+3. **Real-device audio matrix (hard gate)**: speaker/earpiece/Bluetooth headset × interruption/echo; VOICE_COMMUNICATION availability and AEC; isSilenced; hot-plugging; interruption by an incoming call; focus being taken; lock screen behavior; measured false blocks/misses of the echo guard.
+4. **Real-device verification of the full get-things-done-by-voice chain**: say one sentence → execute → status line → restatement; none of the attempts at mistaken execution (forged function_call, echo posing as a command, cross-turn replay) takes effect.
 
-## 功能语义(UX 全链路)
+## Functional semantics (full UX chain)
 
-- **入口**:聊天输入栏听筒按钮(与按住说话共存,进通话模式);悬浮胶囊菜单「语音聊天」显式 intent 直开。前置 = 实时语音凭据已配置(复用 AI 电话配置)+ 麦克风权限。系统数字助手入口与我们 IA 不同,本规格不做。
-- **权限流**:通话面板里用户点按钮才请求 RECORD_AUDIO(不自动弹);拒绝后按钮变「去设置」跳应用详情页,ON_RESUME 重查;凭据缺失时按钮跳实时语音配置页。
-- **接通**:Connecting(可取消)→ 等界面 RESUMED(3 秒未回前台报「请回到前台」)→ 麦克风型前台服务拿租约 → 申请音频焦点 → 开麦校验(首块 3 秒内非空且未被系统静音)→ 扬声器起播 → 本地两音提示音 → 每次会话只播一次问候语 → 「已连接」绿点 + mm:ss 计时 + 红色挂断钮。
-- **对话**:用户说话 → 服务端 VAD 出转写 → 模型被提示词约束:对每段完整话语只调一个 `mika_request` 工具并沉默 → App 侧严格校验后交给既有聊天/工作入口执行 → 进度以短状态行滚动(最多 12 行,不含坐标/日程标题等细节)→ 结果作为 function result 回模型 → 模型只复述结果一次。面板有文字输入框,打字与说话同路。
-- **打断(barge-in)**:用户一开口(服务端 speech_started)→ 播放队列代次作废 + AudioTrack pause/flush/play + 取消尚未完成的本地任务(不声称撤销已生效操作)。
-- **免提**:Android 12+ `setCommunicationDevice`(有线/蓝牙耳机优先于听筒;没有私密听音设备时留扬声器),更老系统用 speakerphone 开关;选中态读系统实际通信设备,热插拔经 AudioDeviceCallback 刷新;挂断恢复原音频模式。
-- **结束**:挂断钮 / 通知栏挂断 / 来电(MODE_IN_CALL/RINGTONE 或电话功能忙 → busy 错误)/ 静默挂断(通话里设定的分钟数没有新内容——没人说话、没人打字、Mika 没说话、任务没进展——就挂断,显示「X 分钟没有动静，通话已结束」,不自动重试;「通话方式」里可选 2 / 5 / 10 分钟、自定义 1–120 分钟或不自动挂断,默认 5 分钟;到点前 30 秒 Mika 先问一句还在不在,这句提醒本身不算新内容;没有总时长上限,AI 电话不受它管)/ 页面 ON_STOP 且不允许后台时收起。通话双方文字在 finally 里 NonCancellable 批量写回发起会话。
-- **通话和对话的关系**(2026-11-24 定):对话是主链路,通话只是对话里的一段。
-  - **聊天页**是完整的对话:通话里每说完一轮就存进当前对话(轮次带 `callId`),和打字的轮次一样一句句排开;这一段前后各一行浅色小字「📞 语音通话 · 9:41」「通话结束 · 3:12」(静默挂断的写「太久没说话」)。一句话没说的通话只留一行「语音通话 · 0:05 · 没有说话」,按接通时刻排进对话。
-  - **通话页**只显示这一通:每次打开都从空白开始,顶部一行「上次通话 · 9:41 ›」点了回聊天里那一段。
-  - **通话记录**:通话页右上角 ⋯ →「通话记录」列出这个对话的每一通(接通时刻、时长、没说话的注明),点一条回到聊天里那一通的开头并亮一下,不另开回放页;⋯ 里还有「通话设置」进「通话方式」。
-  - 记录存在对话旁边的 `<对话>.json.calls`(接通时记一条、挂断时补上结束和原因),删对话一起删。
-  - **通话页是普通的一页**:进页面栈,返回键 / 收起钮退到上一页,通话继续;此时其余每一页顶上有一条绿条「通话中 · 回到通话」和计时,点了回通话页。从通话页点任务卡进任务时间线,返回回到通话页。
-- **错误 UX**:鉴权、连接超时、断连、限流、服务商错误、麦克风无输入、音频焦点失败、播放失败,各占一条独立文案 + 就地重试(attempt++ 重跑整个连接流程)。
+- **Entry points**: an earpiece button in the chat input bar (coexists with hold to talk, enters call mode); the floating capsule menu's "Voice chat" opens it directly via an explicit intent. Preconditions = realtime voice credentials configured (reuses the AI calls configuration) + microphone permission. The system digital assistant entry point differs from our IA and is not covered by this spec.
+- **Permission flow**: RECORD_AUDIO is requested only when the user taps the button in the call panel (no automatic prompt); after a denial the button becomes "Open settings" and jumps to the app details page, rechecking on ON_RESUME; when credentials are missing the button jumps to the realtime voice configuration page.
+- **Connecting**: Connecting (cancellable) → wait for the UI to be RESUMED (if it is not back in the foreground within 3 seconds, report "please return to the foreground") → the microphone-type foreground service takes a lease → request audio focus → mic check (first chunk within 3 seconds, non-empty and not silenced by the system) → speaker starts playing → a local two-tone prompt sound → the greeting is played only once per session → "Connected" green dot + mm:ss timer + red hang-up button.
+- **Conversation**: the user speaks → server-side VAD produces a transcript → the model is constrained by the prompt: for each complete utterance it calls exactly one `mika_request` tool and stays silent → after strict validation on the app side, the request is handed to the existing chat/work entry point to run → progress scrolls as short status lines (at most 12 lines, without details such as coordinates or calendar event titles) → the result goes back to the model as a function result → the model restates the result only once. The panel has a text input field; typing and speaking take the same path.
+- **Interruption (barge-in)**: as soon as the user starts speaking (server-side speech_started) → the playback queue's generation is invalidated + AudioTrack pause/flush/play + local tasks not yet finished are cancelled (without claiming to undo operations that have already taken effect).
+- **Hands-free**: Android 12+ `setCommunicationDevice` (wired/Bluetooth headsets take priority over the earpiece; when there is no private listening device it stays on the speaker), older systems use the speakerphone switch; the selected state reads the system's actual communication device, hot-plugging refreshes via AudioDeviceCallback; hanging up restores the original audio mode.
+- **Ending**: the hang-up button / hang-up in the notification / an incoming call (MODE_IN_CALL/RINGTONE or telephony busy → busy error) / idle hang-up (when there is nothing new for the number of minutes set for calls (nobody speaking, nobody typing, Mika not speaking, no task progress), it hangs up and shows "No activity for X min — call ended", with no automatic retry; in "Call mode" one can choose 2 / 5 / 10 minutes, a custom 1–120 minutes, or never hang up automatically, default 5 minutes; 30 seconds before the time is up Mika first asks whether you are still there, and this reminder itself does not count as new content; there is no cap on total duration, and AI calls are not governed by it) / the page goes ON_STOP while background is not allowed, and the call is closed. The text of both sides of the call is batch-written back to the originating conversation in a finally block under NonCancellable.
+- **Relationship between calls and conversations** (decided 2026-11-24): the conversation is the main chain; a call is only a segment within a conversation.
+  - **The chat screen** is the complete conversation: each turn said in a call is saved into the current conversation as soon as it finishes (the turn carries a `callId`), laid out sentence by sentence just like typed turns; the segment is preceded and followed by a line of light small text, "📞 Voice call · 9:41" and "Call ended · 3:12" (an idle hang-up says "went quiet"). A call in which nothing was said leaves only one line, "Voice call · 0:05 · nothing said", placed in the conversation by the time it connected.
+  - **The call page** shows only this one call: it starts blank every time it opens, with a line at the top, "Last call · 9:41 ›", which when tapped goes back to that segment in the chat.
+  - **Call history**: the ⋯ at the top right of the call page → "Call history" lists every call in this conversation (connect time, duration, a note on calls where nothing was said); tapping one goes back to the start of that call in the chat and highlights it briefly, without opening a separate playback page; ⋯ also has "Call settings", which leads to "Call mode".
+  - Records are stored next to the conversation in `<conversation>.json.calls` (one entry is recorded on connect, and the end and reason are filled in on hang-up); deleting the conversation deletes them too.
+  - **The call page is an ordinary page**: it goes onto the page stack, the back key / Collapse button goes back to the previous page, and the call continues; meanwhile every other page has a green bar at the top, "On a call · back to the call", with the timer, which when tapped goes back to the call page. Tapping a task card on the call page enters the task's run timeline, and going back returns to the call page.
+- **Error UX**: authentication, connection timeout, disconnection, rate limiting, provider error, no microphone input, audio focus failure and playback failure each get their own message + in-place retry (attempt++ reruns the whole connection flow).
 
-## 音频管线与全双工(既定事实,照此实现)
+## Audio pipeline and full duplex (established facts, implement accordingly)
 
-麦克风 AudioRecord(16k mono PCM16,320 采样/20ms 块)→ WebSocket(实时双工服务,STT+LLM+TTS 全在服务端)→ 下行 24k mono PCM16 → 环形播放队列 → AudioTrack(USAGE_VOICE_COMMUNICATION / CONTENT_TYPE_SPEECH,MODE_STREAM,非阻塞写)。VAD 完全在服务端,客户端不做本地 VAD、不做 push-to-talk。上下行独立协程;录音 `Channel<ShortArray>(100)` 背压,连接建立期最多攒 5 秒,溢出即失败绝不静默丢采样;上行 20ms 帧按绝对 deadline pacing;播放队列上限 20 秒(#695 教训),下行单包 ≤1 秒。提示音:本地合成 720/960Hz 正弦各 65ms 淡入淡出包络,直接写播放轨,不计入电平。
+Microphone AudioRecord (16k mono PCM16, 320 samples/20ms chunks) → WebSocket (realtime duplex service, STT+LLM+TTS all on the server) → downlink 24k mono PCM16 → ring playback queue → AudioTrack (USAGE_VOICE_COMMUNICATION / CONTENT_TYPE_SPEECH, MODE_STREAM, non-blocking writes). VAD is entirely on the server; the client does no local VAD and no push-to-talk. Uplink and downlink are independent coroutines; recording has `Channel<ShortArray>(100)` backpressure, accumulating at most 5 seconds while the connection is being established, and overflow is a failure: samples are never silently dropped; uplink 20ms frames are paced by absolute deadlines; the playback queue is capped at 20 seconds (lesson from #695), and a single downlink packet is ≤1 second. Prompt sound: locally synthesized 720/960Hz sine tones, 65ms each, with a fade-in/fade-out envelope, written directly to the playback track and not counted in the level meter.
 
-## 组件清单
+## Component list
 
-全部新代码按通用 AOSP 设计:公开 API 能力检测 + 回退链,不为任何机型写特例;代码/注释/文档/提交信息不出现任何外部项目名称。
+All new code follows generic AOSP design: capability detection on public APIs + fallback chains, with no special cases written for any device model; no external project name appears in code, comments, docs or commit messages.
 
-1. **`voice/PcmRecorder`(+~15,改)**:`inputSource`(通话传 VOICE_COMMUNICATION 触发平台 AEC/NS,初始化失败回退 MIC)、`chunkSamples`、`isSilenced` 读数(能力检测,不支持恒 false)。现有语音输入路径行为不变。
-2. **`calls/VolcRealtimeProtocol`(+~80,改)**:`mikaActions` 配置项、`mika_request` 工具注册帧、`functionResult` 帧、`synthesize` 帧(朗读复用)、`response.done` 事件解析。
-3. **`calls/VolcRealtimeClient`(+~60,改)**:`VolcRealtimeConfig.agentTools`、`sendFunctionResult(callId, text)`、`synthesize(text)`、`VolcRealtimeEvent.ResponseDone`。
-4. **`voicecall/VoiceCallSession`(~350,新)**:通话编排,**显式枚举状态机**(Connecting→MicCheck→Active→Ended/Error;禁布尔拼接,`ensureActive()` 区分外部取消):RESUMED 等待、焦点、开麦校验(3s 首块 + isSilenced + VOICE_COMMUNICATION→MIC 回退)、提示音、问候语一次、播放 writer(复用 CallPlaybackQueue)、打断(队列作废+pause/flush/play+通知路由取消任务)、静默挂断(见上)、8 类错误文案 + 就地重试、回声守卫(播音时与助手已说内容 500 字环形缓冲互为子串的「用户转写」丢弃,阈值可调)。
-5. **`voicecall/VoiceCallRequest`(~120,新)**:执行安全闸——只有「当轮、final 且 complete」的用户转写能喂执行;`utterance` 参数与转写做归一化**单向**包含校验——utterance 必须落在当轮转写里,比转写还长(模型添了用户没说的话)一律拒(不匹配不消费该转写);callId 一次性(含重连重放);助手回声剔除;转写每轮一次性消费。按语义自行重写。
-6. **`voicecall/VoiceCallRoute`(~200,新)**:语音请求→既有聊天/工作任务入口的一次性目的地路由(先到先得);订阅 TaskState 出短状态行;任务需确认/接管时提示「去任务页看」;打断取消已启动未完成任务;结果回 `sendFunctionResult`。
-7. **`voicecall/VoiceCallTranscript`(~50,新)**:事件→Turn(问/答/时间)聚合,结束写回发起会话。
-8. **`voicecall/VoiceCallService`(~130,新)**:麦克风型前台服务 + CATEGORY_CALL ongoing 通知(含挂断动作);`select` 竞速通话协程与通知挂断;Android 14+ mic FGS 只能前台起;锁屏不开通话页。
-9. **`voicecall/VoiceCallAudioRoute`(~120,新)**:免提路由双路径 + 选中态读系统实际设备 + 热插拔刷新 + 挂断恢复;决策抽纯函数供 JVM 测。
-10. **`voicecall/ui/VoiceCallPage`(原 VoiceCallOverlay)**:页面栈里的一页(`Route.VoiceCall`,2026-11-24 起不再是全屏 Dialog),不透明深色;右上角 ⋯(通话记录 / 通话设置,`VoiceCallRecords`);其余页面顶上的绿条在 `VoiceCallBar`;中央呼吸球随双向电平起伏(**自己画**,复用 VoiceWave/Breathing 语言,不引入第三方粒子引擎);状态行滚动区(≤12 行)+ mm:ss + 挂断 + 免提 + 折叠 + 文字输入框。
-11. **入口(各 ~30,改)**:输入栏听筒按钮进通话模式;胶囊菜单「语音聊天」直开。
-12. **提示词约束**:session instructions 让模型对每段完整话语只调一个 `mika_request` 并沉默、只复述结果一次;进 prompts 资源。
-13. **字符串**:约 40 条新 key × 12 个目录(values + 11 locale),问候语本地化,不硬编码。
+1. **`voice/PcmRecorder` (+~15, modified)**: `inputSource` (calls pass VOICE_COMMUNICATION to trigger platform AEC/NS, falling back to MIC if initialization fails), `chunkSamples`, an `isSilenced` reading (capability-detected; always false where unsupported). The behavior of the existing voice input path is unchanged.
+2. **`calls/VolcRealtimeProtocol` (+~80, modified)**: the `mikaActions` config item, the `mika_request` tool registration frame, the `functionResult` frame, the `synthesize` frame (reused for read aloud), parsing of the `response.done` event.
+3. **`calls/VolcRealtimeClient` (+~60, modified)**: `VolcRealtimeConfig.agentTools`, `sendFunctionResult(callId, text)`, `synthesize(text)`, `VolcRealtimeEvent.ResponseDone`.
+4. **`voicecall/VoiceCallSession` (~350, new)**: call orchestration, an **explicit enum state machine** (Connecting→MicCheck→Active→Ended/Error; no stitching together of booleans, `ensureActive()` distinguishes external cancellation): waiting for RESUMED, focus, mic check (3s first chunk + isSilenced + VOICE_COMMUNICATION→MIC fallback), prompt sound, greeting once, playback writer (reuses CallPlaybackQueue), interruption (queue invalidation + pause/flush/play + notifying the route to cancel tasks), idle hang-up (see above), messages for 8 kinds of errors + in-place retry, echo guard (while audio is playing, a "user transcript" that is a substring of, or contains, what the assistant has said, held in a 500-character ring buffer, is discarded; the threshold is tunable).
+5. **`voicecall/VoiceCallRequest` (~120, new)**: the execution safety gate: only a user transcript that is "this turn's, final and complete" may feed execution; the `utterance` parameter and the transcript undergo a normalized **one-way** containment check: the utterance must fall within this turn's transcript, and if it is longer than the transcript (the model added words the user did not say) it is always rejected (on a mismatch the transcript is not consumed); callId is single-use (including replay on reconnect); assistant echo is removed; each turn's transcript is consumed once only. Rewrite it ourselves according to these semantics.
+6. **`voicecall/VoiceCallRoute` (~200, new)**: one-shot destination routing of a voice request → the existing chat/work task entry point (first come, first served); subscribes to TaskState to produce short status lines; when a task needs confirmation/takeover it says "check the task page"; interruption cancels tasks that have started but not finished; the result goes back via `sendFunctionResult`.
+7. **`voicecall/VoiceCallTranscript` (~50, new)**: aggregation of events → Turn (question/answer/time), written back to the originating conversation at the end.
+8. **`voicecall/VoiceCallService` (~130, new)**: microphone-type foreground service + CATEGORY_CALL ongoing notification (with a hang-up action); `select` races the call coroutine against hang-up from the notification; on Android 14+ a mic FGS can only be started from the foreground; the call page is not opened on the lock screen.
+9. **`voicecall/VoiceCallAudioRoute` (~120, new)**: two paths for hands-free routing + the selected state reads the system's actual device + hot-plug refresh + restore on hang-up; the decision is extracted into a pure function for JVM tests.
+10. **`voicecall/ui/VoiceCallPage` (formerly VoiceCallOverlay)**: a page in the page stack (`Route.VoiceCall`; since 2026-11-24 no longer a full-screen Dialog), opaque and dark; ⋯ at the top right (call history / call settings, `VoiceCallRecords`); the green bar at the top of other pages is in `VoiceCallBar`; a breathing orb in the center rises and falls with the levels in both directions (**drawn ourselves**, reusing the VoiceWave/Breathing visual language, without bringing in a third-party particle engine); a scrolling status line area (≤12 lines) + mm:ss + hang up + hands-free + fold + text input field.
+11. **Entry points (~30 each, modified)**: the earpiece button in the input bar enters call mode; the capsule menu's "Voice chat" opens it directly.
+12. **Prompt constraints**: the session instructions make the model call exactly one `mika_request` per complete utterance and stay silent, and restate the result only once; they go into the prompts resources.
+13. **Strings**: about 40 new keys × 12 directories (values + 11 locales); the greeting is localized, not hard-coded.
 
-## 执行安全(移植必须守住的核心)
+## Execution safety (the core that the port must hold to)
 
-模型可伪造 `function_call`——**只许当轮完整转写触发执行**:final+complete 校验、参数-转写兼容校验(不匹配连转写都不消费)、callId 一次性防重连重放、回声剔除防助手声音冒充指令、转写每轮一次性消费防重复执行。宁可拒执行,不可误执行。
+The model can forge a `function_call`: **only this turn's complete transcript may trigger execution**: final+complete check, parameter-transcript compatibility check (on a mismatch even the transcript is not consumed), single-use callId against replay on reconnect, echo removal against the assistant's voice posing as a command, each turn's transcript consumed once only against duplicate execution. Better to refuse execution than to execute by mistake.
 
-## 测试策略
+## Test strategy
 
-- JVM:VoiceCallRequest 全部分支(回声/兼容/一次性/跨轮)、状态机全迁移(重试 attempt++、外部取消 vs 内部失败)、协议帧构造与解析(MockWebServer 假实时服务:注册工具/下行音频/function_call/打断)、路由决策纯函数、转写聚合、背压溢出、错误→文案映射。
-- androidTest:通话页冒烟(注入假 runCall 全链)、权限拒绝路径、假任务执行→状态行→function result。
-- 真机矩阵 + 办事全链路:见验收 3、4,逐项记录进 PR 描述。
+- JVM: all branches of VoiceCallRequest (echo/compatibility/single use/cross-turn), every state machine transition (retry attempt++, external cancellation vs internal failure), protocol frame construction and parsing (MockWebServer fake realtime service: tool registration/downlink audio/function_call/interruption), the pure routing-decision function, transcript aggregation, backpressure overflow, error → message mapping.
+- androidTest: call page smoke test (whole chain with an injected fake runCall), the permission-denied path, fake task execution → status line → function result.
+- Real-device matrix + full get-things-done chain: see acceptance items 3 and 4, each recorded item by item in the PR description.
 
-## 风险与对策
+## Risks and countermeasures
 
-- **音频路径设备差异(最大)**:AEC 质量、AudioTrack 假死、isSilenced、setCommunicationDevice 兼容性——能力检测 + 回退链,真机矩阵是验收门槛。
-- **回声自激固有残留**:平台 AEC 失效时守卫是概率性的(≥4 字子串启发式,可能误拦用户重复助手的话);保守方向优先(播音时降低执行敏感度),阈值真机调。
-- **权限与政策**:RECORD_AUDIO 运行时权限;后台持续录音必须挂麦克风型 FGS(Android 14+ 只能前台起);退后台 FGS 保活 + 通知挂断。
-- **耗电发热**:持续 16k 采集 + 24k 播放 + 长连;音频线程 `THREAD_PRIORITY_AUDIO`;静默挂断兜底(没人用时不会一直开着;默认 5 分钟)。
-- **服务端计费/限流**:按时长计费;错误文案区分「可重试」与「去配置」。
-- **凭据分用途**:通话读默认实时语音档案;试听/朗读书面凭据走错 API 的坑已知晓,按用途分开存取。
-- **多播放源叠音**:进程内互斥 + 代次令牌拦迟到回调(PlaybackTickets 已是正解)。
+- **Device differences in the audio path (the biggest)**: AEC quality, AudioTrack stalls, isSilenced, setCommunicationDevice compatibility: capability detection + fallback chains, and the real-device matrix is an acceptance gate.
+- **Inherent residual echo self-excitation**: when platform AEC fails the guard is probabilistic (a ≥4-character substring heuristic, which may wrongly block a user repeating the assistant's words); prefer the conservative direction (lower execution sensitivity while audio is playing), and tune the threshold on real devices.
+- **Permissions and policy**: RECORD_AUDIO runtime permission; continuous background recording must hold a microphone-type FGS (on Android 14+ it can only be started from the foreground); when going to the background, the FGS keeps it alive + hang-up from the notification.
+- **Battery drain and heat**: continuous 16k capture + 24k playback + a long-lived connection; audio threads use `THREAD_PRIORITY_AUDIO`; idle hang-up as the catch-all (it does not stay open when nobody is using it; default 5 minutes).
+- **Server-side billing/rate limiting**: billed by duration; error messages distinguish "can retry" from "go configure".
+- **Credentials split by role**: calls read the default realtime voice profile; the known pitfall of preview/read-aloud credentials going to the wrong API is understood, so they are stored and read separately by role.
+- **Overlapping audio from multiple playback sources**: in-process mutual exclusion + generation tokens to block late callbacks (PlaybackTickets is already the right solution).
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

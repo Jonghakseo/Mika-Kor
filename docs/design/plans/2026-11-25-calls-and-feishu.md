@@ -73,7 +73,7 @@
 - Create core protocol in `core/src/main/kotlin/com/wangzan101/mika/core/cap/feishu/`; corresponding tests under `core/src/test/kotlin/com/wangzan101/mika/core/cap/feishu/`
 - Create app runtime in `app/src/main/java/com/wangzan101/mika/feishu/`: channel, runtime, service, window host and `ui/FeishuScreen.kt`
 - Modify: `TaskService.kt`, `TaskRegistry.kt`, `TaskLaunchOps.kt`, `FollowUpQueue.kt`, `TaskQueueOps.kt`, `SteerCoordinator.kt`, `TaskRunControl.kt`, `ResultDelivery.kt`, `TaskNotifications.kt`, `MikaApp.kt`, `MikaQuit.kt`, `BootRestoreReceiver.kt`, settings/resources
-- Modify: `docs/feishu.md`, `docs/feishu.en.md`; add focused Feishu settings/steering/recovery tests
+- Modify: `docs/feishu.en.md`, `docs/feishu.en.md`; add focused Feishu settings/steering/recovery tests
 
 **Interfaces:**
 - Consumes: `ChannelPeer(channelId="feishu", peerId=paired owner open_id, threadId=window ID)`, `TaskCenter.tryStart`, `TaskService.startChannel`, `RunInbox.steerCurrent(messageId,text)`, `answerFromChannel(text,askId)` and current FileOutbox format.
@@ -89,3 +89,5 @@
 - [ ] **Step 7: Add settings/resources/docs and verify.** Build the feature settings under `feishu/ui`, use Keystore/noBackup and credential-rebind cleanup, and add all localized strings. Document computer connector versus direct phone mode, message event plus independent card callback, one App ID per phone, private text-only scope and pause/mirror behavior. Run focused core/app suites, translation checks and full build.
 - [ ] **Step 8: Execute real-service acceptance or record a blocker.** With an approved test tenant, verify private bind, stranger/group rejection, actual message/card callbacks, pagination, parallel/queued windows, other-origin read-only, stale/deleted controls, network switching, lock/reboot/quit/rebind, paused messages and Uncertain nonduplication. JVM fakes do not replace this evidence.
 - [ ] **Step 9: Review and commit.** Audit all side effects against Channel/Outbox/RunInbox ownership, then run `git add app core docs/feishu.md docs/feishu.en.md && git commit -m 'feat(feishu): add owner-bound multi-window channel' -m 'Co-authored-by: gyf2026 <guangyuangpt@gmail.com>'`.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

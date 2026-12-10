@@ -1,132 +1,134 @@
-# README 与宣发素材拍摄清单
+# Shot list for the README and promotional material
 
-日期：2026-11-29 · 对应草稿：`docs/design/prototypes/readme-draft/README.zh-CN.md`（预览页里的灰色虚线框，编号和本文一致；草稿每类放一个主案例，备选案例写成「也可以说」）
+Date: 2026-11-29 · Matching draft: `docs/design/prototypes/readme-draft/README.zh-CN.md` (the grey dashed boxes in the preview page; their numbers match this document; the draft shows one main case per category and writes the alternative cases as "You can also say")
 
-## 挑案例的标准
+## Criteria for choosing cases
 
-每个案例至少占三条：**独有**（别的手机 Agent 做不到或做不好）、**一眼懂**（3 秒内看懂在干什么）、**有生活感**（普通人每周都会遇到）、**好看**（有对比、有动感，结尾有清楚的结果）。硬条件：**能稳定复现**，拍十次成十次的才上。
+Each case meets at least three of: **unique** (other phone agents can't do it or do it badly), **understood at a glance** (you can tell what is going on within 3 seconds), **everyday** (ordinary people run into it every week), **good-looking** (contrast, motion, and a clear result at the end). Hard requirement: **reliably reproducible**; only cases that work ten times out of ten shots make it in.
 
-不拍的：加购物车、查航班、读新闻榜这类各家都在演的；看广告领会员、批量打招呼这类容易被说成薅羊毛或违规的。
+Not shot: the things everyone demos, like adding to a shopping cart, checking flights or reading trending news lists; things easily called freebie-farming or rule-breaking, like watching ads for a membership or greeting people in bulk.
 
-## 统一规范（所有素材都照这个来）
+## Common specification (all material follows this)
 
-| 项 | 要求 |
+| Item | Requirement |
 |---|---|
-| 设备 | 同一台安卓 14+ 手机（S4 需要），新界面、浅色模式 |
-| 画面 | 同一张干净的浅色壁纸；状态栏时间、电量固定，信号满格，通知清空；系统语言与 README 语言一致 |
-| 账号 | 专门的演示账号：聊天记录、订单、联系人都是干净的演示内容，拍出来不需要打码 |
-| 叙事 | 开头一行字幕写用户原话 → 过程（可加速）→ 结果定格约 1 秒 |
-| 诚实 | 加速处标「2×」「4×」；剪掉等待处在角落标「已剪辑等待」；不拍摆拍、不合成假结果 |
-| README 用 | 动图（GIF 或动态 WebP，先试 WebP，清楚得多）；首屏宽 640、≤3 MB；六格 9:16、宽 360、每段 ≤12 秒、≤2 MB；小动图 1:1、2–3 秒循环、≤800 KB |
-| 社交平台用 | 同一份素材另导 MP4（1080×1920 竖屏 / 1920×1080 横屏），带字幕 |
-| 两套语言 | 中文版用国内 App，英文版用海外 App，和 App 内案例库（`app/src/main/assets/chat/empty_ideas.json`）的分法一致 |
-| 文件 | 成片放 `docs/media/`，命名 `readme-<编号>-<语言>.<后缀>`，如 `readme-s1-zh.webp` |
+| Device | The same Android 14+ phone (needed for S4), new UI, light mode |
+| Screen image | The same clean light wallpaper; status bar time and battery fixed, full signal, notifications cleared; system language matches the README language |
+| Accounts | Dedicated demo accounts: chat history, orders and contacts are all clean demo content, so nothing needs blurring in the footage |
+| Narrative | A one-line caption at the start with the user's own words → the process (may be sped up) → the result held for about 1 second |
+| Honesty | Mark sped-up parts "2×", "4×"; where waiting was cut, mark "waiting cut" in a corner; no staged shots, no composited fake results |
+| For the README | Animations (GIF or animated WebP; try WebP first, it is much sharper); hero 640 wide, ≤3 MB; the six-cell grid 9:16, 360 wide, each clip ≤12 seconds, ≤2 MB; small animations 1:1, 2–3 second loop, ≤800 KB |
+| For social platforms | Export the same material separately as MP4 (1080×1920 portrait / 1920×1080 landscape), with captions |
+| Two language sets | The Chinese version uses Chinese apps, the English version uses international apps, split the same way as the in-app case library (`app/src/main/assets/chat/empty_ideas.json`) |
+| Files | Final cuts go in `docs/media/`, named `readme-<number>-<language>.<extension>`, for example `readme-s1-zh.webp` |
 
-## 一、首屏主演示
+## 1. Hero demo
 
-### 首屏介绍片（2026-11-30 定，已放进草稿）
+### Hero intro film (decided 2026-11-30, already in the draft)
 
-- **为什么换**：H 原样录屏放首屏显得粗糙，只讲了一件事。首屏改成自己做的动态设计片，H 挪到「操作任何 App」里当例子。
-- **做法**：`docs/design/prototypes/readme-draft/hero/hero.html` 是网页动画，`render(t)` 按时间画每一帧；用无头 Chrome 逐帧截图（脚本在会话草稿区，CDP 调 `render` 再截屏），ffmpeg 合成 mp4，img2webp 压成动图。真机片段从原始录屏重剪、不带倍速角标，拆成逐帧 jpg 放在 `hero/real/`（无头 Chrome 里的 video 截不到新画面）。
-- **成片**：横屏 1280×720，26 秒循环；README 首屏放带片头的完整版（`docs/media/readme/hero.webp`，26 秒、960 宽、15 fps、1.7 MB；去片头的版本 `?nointro=1` 开头太突兀，已弃用；逐帧截图时网址要带 `?capture=1`，不然页面自动播放会盖掉画面）；`hero/hero.mp4` 是带片头的完整版（26 秒、2.3 MB），留给 B 站、X。
-- **分镜**：星云开场「住在你手机里的 AI 助手」→ 画出来的讲解（01 说一句「比比附近三家奶茶，做成表格」→ 02 你照常刷手机，绿框后台屏里搜店、逐家框选 → 03 结果表格回到对话，问要不要下单）→ 真机录屏「上网、操作 App、算账画图，都是一句话的事」（W1、A1、F1 三台并排）→ 能力环「一句话，交给 Mika」八项 → 结尾标语和标签。
-- **约束**：画面里不出现第三方品牌（外卖 App、店名、价格都是虚构的通用样子）；只画它真能做的事。
+- **Why the change**: H as a raw screen recording looked rough as the hero and told only one thing. The hero became a motion-design film we made ourselves, and H moved to "Operate any app" as an example.
+- **How it is made**: `docs/design/prototypes/readme-draft/hero/hero.html` is a web animation; `render(t)` draws each frame for a given time; headless Chrome takes a screenshot frame by frame (the script is in the session scratch area; it calls `render` over CDP and then captures the screen), ffmpeg assembles the mp4, and img2webp compresses it into an animation. The real-device clips are re-cut from the original screen recordings without the speed badge and split into per-frame jpgs in `hero/real/` (screenshots in headless Chrome do not pick up new frames from a video element).
+- **Final cut**: landscape 1280×720, 26-second loop; the README hero uses the full version with the intro (`docs/media/readme/hero.webp`, 26 seconds, 960 wide, 15 fps, 1.7 MB; the version without the intro, `?nointro=1`, starts too abruptly and was dropped; when capturing frame by frame the URL must include `?capture=1`, otherwise the page's autoplay overwrites the frame); `hero/hero.mp4` is the full version with the intro (26 seconds, 2.3 MB), kept for Bilibili and X.
+- **Storyboard**: nebula opening "The AI assistant that lives in your phone" → a drawn explainer (01 say "compare three milk tea shops nearby and make a table" → 02 you keep scrolling your phone as usual while, in a green-framed background screen, it searches for shops and boxes them one by one → 03 the result table comes back to the chat, asking whether to place an order) → real-device recordings "Browsing the web, operating apps, doing the maths and drawing charts: each takes one sentence" (W1, A1, F1 side by side) → the capability ring "One sentence, hand it to Mika" with eight items → closing tagline and tags.
+- **Constraints**: no third-party brands appear on screen (the delivery app, shop names and prices are all made-up generic looks); only draw what it can really do.
 
-### H · 一边刷剧，一边让它办事（改作「操作任何 App」的例子）
+### H · Watch a show while it gets things done (now the example for "Operate any app")
 
-- **讲什么**：「不占你的屏幕」。这是 Mika 独有、别人拍不出来的画面。
-- **画面**：主屏全屏放视频（或刷小红书），人一直在看；对着 Mika 胶囊说「点一份上次那家的外卖」；角落出现 Mika 的实时小画面，在后台打开外卖 App、选好、停在付款前；视频全程没停；最后弹出「办好了，等你确认付款」。
-- **准备**：美团外卖已登录，有一单历史订单和收货地址；询问模式（付款前会停）。
-- **规格**：横屏 16:9 合成（手机居中，两侧留白放字幕），或竖屏原画；12–15 秒，过程 4×。
-- **英文版**：Uber Eats 重点上次那单。
-- **已拍并放进草稿**（takes/h，31.1 秒，干活那段 16×；动图宽 360、2.6 MB，MP4 宽 540）：B 站竖屏视频全屏播放，点胶囊「打字」→ 新对话 →「美团上点一份上次那家的外卖」，约 2.5 分钟后停在「要你同意：下单」（¥30.9），之后点了不同意。门店分店名已打码；剪掉了发送前人在空等的 20 秒。实时小画面在胶囊面板里（屏幕中间），不在角落。前台是 B 站「中国国家地理」的视频和弹幕，有版权顾虑，落地前再定
+- **What it says**: "It doesn't take over your screen". This is a shot unique to Mika that no one else can film.
+- **Screen image**: the main screen plays a video full screen (or scrolls Xiaohongshu), and the person keeps watching; they say to the Mika capsule "order takeout from the same place as last time"; Mika's live small view appears in a corner, opens the delivery app in the background, picks the items, and stops before payment; the video never pauses; at the end "Done, waiting for you to confirm payment" pops up.
+- **Preparation**: Meituan Waimai signed in, with one past order and a delivery address; Ask mode (it stops before payment).
+- **Spec**: landscape 16:9 composite (phone centred, captions in the margins on both sides), or the raw portrait footage; 12–15 seconds, process at 4×.
+- **English version**: reorder the last order on Uber Eats.
+- **Shot and already in the draft** (takes/h, 31.1 seconds, the working part at 16×; animation 360 wide, 2.6 MB; MP4 540 wide): a Bilibili portrait video plays full screen; tap the capsule's "Type" → "New chat" → "美团上点一份上次那家的外卖" (order takeout on Meituan from the same place as last time); after about 2.5 minutes it stops at "Needs your OK: place order" (¥30.9), and then we tapped "Decline". The store's branch name is blurred; the 20 seconds of the person waiting before sending were cut. The live small view is in the capsule panel (in the middle of the screen), not in a corner. The foreground is a Bilibili video from "中国国家地理" (Chinese National Geography) with bullet comments, which raises copyright concerns; decide before it lands
 
-## 二、八类能力，每类一个主案例
+## 2. Eight capability categories, one main case each
 
-README 不只讲「操作 App」。按能力分八类，每类一个主案例做动图，另有备选。动图多了页面会重，每段控制在 1.5 MB 以内。
+The README doesn't only cover "operating apps". Split by capability into eight categories, each with one main case made into an animation, plus alternatives. Too many animations make the page heavy; keep each clip within 1.5 MB.
 
-| 类 | 编号 | 主案例（用户原话） | 画面重点 | 要登录 / 要准备 |
+| Category | Number | Main case (the user's own words) | Visual focus | Sign-in / preparation needed |
 |---|---|---|---|---|
-| 操作 App | A1 | ~~「点杯奶茶、放首歌、查下快递」三件事同时办~~ | 不拍了（2026-11-30 定），草稿这一格改用 A2 | — |
-| | A2 | 看小红书的咖啡店名单，点胶囊「问这一屏」：「把前三家都在大众点评收藏」 | 带着当前这一屏唤起，后台跨 App 办 | 大众点评已登录。已拍并放进草稿「操作任何 App」（takes/a1，34.4 秒，干活那段 20×）：小红书搜「深圳咖啡探店」顶上的热门咖啡店名单，约 2 分 50 秒三家收藏完，结尾翻到它说明分店和同名店怎么选。改用胶囊，不用设默认数字助理；剪掉了两段人在空等的时间 |
-| | A3 | 「总结一下群里今天聊了啥」 | 后台翻完聊天记录再总结 | 微信（已有旧素材，可沿用或重拍） |
-| 上网 | W1 | 「上网对比一下 iPhone 17 Pro 和小米 17 Pro 的售价、电池和屏幕，做成表格发我」 | 后台浏览器翻网页 → 对话里出表格 | 网页不用登录。已拍（takes/w1，22.7 秒，约 3 分 40 秒办完，等待处 12–40×），待确认。拍法：展开任务卡片、点小画面放大看网页，结尾横滑表格露出第二列。原「三款扫地机器人比价和差评」8 分钟只完成 2/5，弃用 |
-| | W2 | 「看看我 GitHub 仓库这周新开的 issue，挑出 bug 排个序」 | 用你登录过的网站办事 | 在 Mika「浏览器」里登录 GitHub（备选 B 站「稍后再看」） |
-| 文件与计算 | F1 | 发一份账单：「看看上个月钱都花哪了，画个图」 | 沙箱跑 Python → 回一张图和结论 | 演示账单 CSV（演示数据，画面注明）。已拍（takes/f1，17 秒，等待处 30×），待确认。前台回复不显示图的问题已修（DeskExchange 补画 /workspace 引用，按汇报来源的子任务工作区读） |
-| | F2 | 「把相册里这个月的票据照片找出来，合成一个 PDF 发我」 | 读相册 → 沙箱合成 → 文件卡片 | 相册 Pictures/MikaDemo 已放 4 张演示票据（印「演示数据 · 非真实票据」）。已拍（takes/f2，17.7 秒，约 70 秒办完，等待处 16×），已确认，草稿里和 F1 同列「文件与计算」：#971 加了 copy_media_to_workspace 后不再开图库；结尾点文件卡片翻完 4 页 PDF。之前两次试拍（缺导入工具，在图库里乱点 6 分钟）弃用 |
-| 生成 | G1 | 发一张照片：「背景换成海边」 | 原图 → 新图 | 图片模型（OpenAI 或 Gemini） |
-| | G2 | 「用这张照片做一段 5 秒的视频」 | 图片动起来 | 视频模型（火山方舟 Seedance） |
-| 电话与语音 | V1 | 快递员来电，Mika 替你接 → 摘要 + 微信跟进草稿 | 实时字幕一来一回 | 实时语音服务（OpenAI Realtime 或豆包）；朋友用另一台手机拨打；先验证 #870 |
-| | V2 | 「打给王师傅，问明天几点能来修空调」 | Mika 拨出、对话、挂断、回报 | 同上；号码用朋友的 |
-| | V3 | 边走边和 Mika 语音通话派活 | 宣传片用，README 可不放 | 同上 |
-| 手机数据 | D1 | 「明天下午的会改到 4 点，短信告诉参会的人」 | 不开 App，几秒办完；发短信前问你 | 一键全部授权；演示会议和联系人，号码用自己另一张卡或朋友的 |
-| | D2 | 「这周我哪个 App 用得最多？」 | 读使用时长，秒出排行 | 一键全部授权 |
-| 自动化 | T1 | 「把淘宝、京东、支付宝的签到都做了，以后每天 8 点自动做」 | 逐项打勾 → 出现一条定时任务 | 淘宝（已登录）、京东、支付宝；只拍签到不拍看广告 |
-| | T2 | 「这件降价超过 50 块告诉我」 | 条件任务卡片 + 预览下次执行 | 淘宝 |
-| 随时随地叫它 | R1 | 人在外面，在微信里发「看看 GitHub 上 Mika 现在多少 star，截图发我」 | 微信这一侧收到文字和截图 | 设置 › 微信 扫码绑定；避开往微信里打字（#749）。已拍并放进草稿（takes/r1，27.5 秒，等待处 36×/22×）：改成不用登录的「看看 GitHub 上 wangzan101/Mika 这个仓库现在多少 star，截图发我」（京东订单要打码收件信息），微信装在测试机上，约 2 分钟回文字和截图，结尾点开截图。瑕疵：「后台网页运行中」胶囊挡住半行回复和放大截图右侧；截图是桌面版网页、文件列表还在加载 |
-| | R2 | 电脑上的 AI 助手（Claude Code / Codex）一句话让手机办事 | 左边终端、右边手机画面 | 电脑装好 Mika 的 Skill 或 CLI，手机 USB 连着。已拍并放进草稿（takes/r2，33 秒，横屏 1080p，等待处 3–4×）：Claude 桌面版里说「让手机上的 Mika 去汽车之家查这个月 SUV 销量前三」，经 companions/mika 的 CLI 派活；手机打开侧栏「后台屏 › 看画面」放大，左右按录屏开始时间对齐。只录手机主屏会是一张静止的首页（任务在后台屏上跑），第一次因此重拍 |
+| Operate apps | A1 | ~~Do three things at once: "order a milk tea, play a song, check my parcel"~~ | Not shot (decided 2026-11-30); this cell in the draft uses A2 instead | — |
+| | A2 | Looking at a list of cafés on Xiaohongshu, tap the capsule's "Ask about this screen": "save the top three to favourites on Dianping" | Invoked with the current screen attached; works across apps in the background | Dianping signed in. Shot and already in the draft under "Operate any app" (takes/a1, 34.4 seconds, the working part at 20×): the popular café list at the top of a Xiaohongshu search for "深圳咖啡探店" (Shenzhen café hopping); the three were saved after about 2 minutes 50 seconds, and the ending scrolls to where it explains how it chose between branches and shops with the same name. Uses the capsule instead of setting Mika as the default digital assistant; two stretches of the person waiting were cut |
+| | A3 | "Sum up what the group chatted about today" | Scrolls through the chat history in the background, then summarises | WeChat (old footage exists; reuse it or reshoot) |
+| Web | W1 | "Compare the prices, batteries and screens of the iPhone 17 Pro and the Xiaomi 17 Pro on the web, make it a table and send it to me" | The background browser goes through web pages → a table appears in the chat | No web sign-in needed. Shot (takes/w1, 22.7 seconds, done in about 3 minutes 40 seconds, waits at 12–40×), pending review. How it was shot: expand the task card, tap the small view to enlarge the web page, and at the end swipe the table sideways to reveal the second column. The original "compare prices and bad reviews of three robot vacuums" finished only 2/5 in 8 minutes and was dropped |
+| | W2 | "Look at the issues opened on my GitHub repository this week, pick out the bugs and rank them" | Gets things done on websites you have signed in to | Sign in to GitHub in Mika's "Browser" (alternative: Bilibili "Watch later") |
+| Files and computation | F1 | Send a bill: "see where my money went last month and draw a chart" | Python runs in the sandbox → a chart and conclusions come back | A demo bill CSV (demo data, noted on screen). Shot (takes/f1, 17 seconds, waits at 30×), pending review. The issue of the front desk reply not showing the chart has been fixed (DeskExchange adds the missing rendering of /workspace references, reading from the workspace of the subtask that the report came from) |
+| | F2 | "Find this month's receipt photos in the gallery, combine them into a PDF and send it to me" | Reads the gallery → combines in the sandbox → file card | The gallery Pictures/MikaDemo already holds 4 demo receipts (printed "演示数据 · 非真实票据" (demo data · not a real receipt)). Shot (takes/f2, 17.7 seconds, done in about 70 seconds, waits at 16×), confirmed; in the draft it shares the "Files and computation" column with F1: since #971 added copy_media_to_workspace it no longer opens the gallery app; at the end, tap the file card and page through all 4 pages of the PDF. Two earlier test shoots (missing the import tool, tapping around the gallery for 6 minutes) were dropped |
+| Generation | G1 | Send a photo: "change the background to a beach" | Original image → new image | Image model (OpenAI or Gemini) |
+| | G2 | "Make a 5-second video from this photo" | The picture starts moving | Video model (Volcano Ark Seedance) |
+| Calls and voice | V1 | A courier calls and Mika answers for you → summary + a WeChat follow-up draft | Live captions going back and forth | Realtime speech service (OpenAI Realtime or Doubao); a friend calls from another phone; verify #870 first |
+| | V2 | "Call Master Wang and ask what time he can come tomorrow to fix the air conditioner" | Mika dials, talks, hangs up and reports back | Same as above; use a friend's number |
+| | V3 | Dispatch tasks in a voice call with Mika while walking | For the promo film; the README can leave it out | Same as above |
+| Phone data | D1 | "Move tomorrow afternoon's meeting to 4 o'clock and text the attendees" | No app opened, done in seconds; asks you before sending the texts | Grant all at once; a demo meeting and contacts, using your own second SIM or a friend's number |
+| | D2 | "Which app did I use most this week?" | Reads screen time and gives a ranking in seconds | Grant all at once |
+| Automation | T1 | "Do the check-ins on Taobao, JD.com and Alipay, and from now on do them automatically at 8 every day" | Items ticked one by one → a scheduled task appears | Taobao (signed in), JD.com, Alipay; shoot only the check-ins, not the ad watching |
+| | T2 | "Tell me when this drops by more than 50 yuan" | A condition task card + preview of the next run | Taobao |
+| Call it from anywhere | R1 | While out, send "check how many stars Mika has on GitHub now and send me a screenshot" in WeChat | The WeChat side receives text and a screenshot | Scan to bind in Settings > WeChat; avoid typing into WeChat (#749). Shot and already in the draft (takes/r1, 27.5 seconds, waits at 36×/22×): changed to "看看 GitHub 上 wangzan101/Mika 这个仓库现在多少 star，截图发我" (check how many stars the wangzan101/Mika repository on GitHub has now and send me a screenshot), which needs no sign-in (a JD.com order would need the recipient details blurred); WeChat is installed on the test phone; text and screenshot come back in about 2 minutes, and the ending opens the screenshot. Flaws: the "Background page running" capsule covers half a line of the reply and the right side of the enlarged screenshot; the screenshot is of the desktop version of the web page, with the file list still loading |
+| | R2 | An AI assistant on the computer (Claude Code / Codex) gets the phone to do something with one sentence | Terminal on the left, phone screen on the right | The computer has Mika's Skill or CLI installed, the phone connected over USB. Shot and already in the draft (takes/r2, 33 seconds, landscape 1080p, waits at 3–4×): in the Claude desktop app, say "让手机上的 Mika 去汽车之家查这个月 SUV 销量前三" (have Mika on the phone look up this month's top three SUVs by sales on Autohome), dispatched through the CLI in companions/mika; on the phone, open the sidebar's "Background screens > Show the live screen" and enlarge it; left and right are aligned by the recording start time. Recording only the phone's main screen would give a static home page (the task runs on a background screen), which is why the first take was reshot |
 
-不需要登录、随时能拍的：W1、F1、F2、D2、L1、L2、R2。
+Can be shot any time, no sign-in needed: W1, F1, F2, D2, L1, L2, R2.
 
-## 三、小动图
+## 3. Small animations
 
-| 编号 | 画面 | 准备 | 状态 |
+| Number | Screen image | Preparation | Status |
 |---|---|---|---|
-| L1 | 点开一个有开屏广告的 App，广告一闪就被跳过 | 设置里开启「自动跳过开屏广告」 | 已拍汽车之家：广告出现约 0.4 秒就被跳过（日志确认是 Mika 跳的），待确认。百度弃用：信息流缩略图不宜展示，且开屏广告不稳定 |
-| L2 | 收到一条难回的消息 → 点胶囊「问这一屏」→ 「这个怎么回」→ 两三条回复建议 | 悬浮胶囊开着；能看图的模型 | 已拍并放进草稿（takes/l2，22 秒，等待处 12×）：另一台手机发真短信「周日聚会你来吗？要不要我顺路接你」，号码三处打码。前两次 Mika 把灰着的发送按钮（名字是「无法发送」）当成手机发不出短信，已修（user_screen.detail 提示词：控件名只是标签） |
-| L3 | 「教 Mika」→ 演示一遍 → 生成一张技能卡片 | 选一个三四步的简单流程 | 已拍并放进草稿（takes/l3，21.8 秒）：教「在汽车之家看这个月的 SUV 销量排行」，三步（打开、销量排行、SUV）。开始示范会回到桌面，桌面天气组件露出所在区，已剪掉。整理出的技能误写「示范里先多次滚动」，实际没滚 |
-| L4 | 「以后点咖啡都少冰」→ 记忆页多出一条 | 无 | 已拍并放进草稿（takes/l4，16.7 秒）。第一次前台直接回「记下了」却没存，已修（前台提示词：记住类请求必须派任务） |
+| L1 | Open an app with a splash ad; the ad flashes and is skipped | Turn on "Skip splash ads" in Settings | Shot with Autohome: the ad was skipped about 0.4 seconds after appearing (the log confirms Mika skipped it), pending review. Baidu dropped: the feed thumbnails are not fit to show, and its splash ads are unreliable |
+| L2 | A hard-to-answer message arrives → tap the capsule's "Ask about this screen" → "how should I reply to this" → two or three reply suggestions | Floating capsule on; a model that can see images | Shot and already in the draft (takes/l2, 22 seconds, waits at 12×): another phone sends a real text "周日聚会你来吗？要不要我顺路接你" (Coming to the party on Sunday? Want me to pick you up on the way?), with the number blurred in three places. In the first two takes Mika took the greyed-out send button (named "无法发送", cannot send) to mean the phone couldn't send texts; fixed (user_screen.detail prompt: a control's name is only a label) |
+| L3 | "Teach Mika" → demonstrate once → a skill card is generated | Pick a simple three- or four-step flow | Shot and already in the draft (takes/l3, 21.8 seconds): taught "view this month's SUV sales ranking on Autohome", three steps (open, sales ranking, SUV). Starting a demonstration returns to the home screen, where the weather widget showed the district; that was cut. The summarised skill wrongly says "scroll several times first in the demonstration", but there was no scrolling |
+| L4 | "From now on, always less ice in my coffee" → a new entry appears on the memory page | None | Shot and already in the draft (takes/l4, 16.7 seconds). The first time, the front desk replied "noted" directly without saving it; fixed (front desk prompt: requests to remember something must be dispatched as a task) |
 
-规格：1:1 或竖屏，2–3 秒循环，原速或 2×。
+Spec: 1:1 or portrait, 2–3 second loop, original speed or 2×.
 
-## 四、其他素材
+## 4. Other material
 
-| 素材 | 用在哪 | 说明 |
+| Material | Where it is used | Notes |
 |---|---|---|
-| **仓库分享卡片**（Social preview） | 链接贴到 X、微信、群里时显示的那张图 | 1280×640。仓库**现在没设**，用的是 GitHub 自动生成的图。用星云画面加标语「住在你手机里的 AI 助手」。成本最低、曝光最大，最先做。已做好：`readme-draft/social-card.png`（源文件 social-card.html，无头 Chrome 按 1280×640 导出）。星云按 App 首页的样子重画，用八类能力的通用图标，不放别家 App 图标；待到仓库 Settings › Social preview 上传 |
-| E · 「在哪都能叫它」示意图 | 宣传片、小红书图文（README 这一节改用 R1、R2 两段录屏） | 手机居中，对话页、胶囊、电源键、微信飞书、电话、电脑六个入口围成一圈，沿用星云的画风；做成 SVG，深浅色各一版 |
-| 30–60 秒宣传片 | X、B 站、视频号 | 可在首屏介绍片（hero.html）上加长。原计划：星云开场 → H 刷剧办事 → V1 接电话 → W1 网页出表 → G1 改图 → R1 微信派活 → 结尾标语和下载地址 |
-| 9 张图的图文 | 小红书 | 封面一张（星云 + 标语），其余每张一个场景：大字标题 + 手机截图 |
+| **Repository share card** (Social preview) | The image shown when the link is posted to X, WeChat or group chats | 1280×640. The repository **has none set now** and uses the image GitHub generates automatically. Use the nebula image with the tagline "The AI assistant that lives in your phone". Lowest cost, highest exposure, do it first. Done: `readme-draft/social-card.png` (source file social-card.html, exported at 1280×640 with headless Chrome). The nebula is redrawn to look like the app's home page, with generic icons for the eight capability categories and no other companies' app icons; still to be uploaded under the repository's Settings > Social preview |
+| E · "Call it from anywhere" diagram | Promo film, Xiaohongshu image posts (this README section uses the two recordings R1 and R2 instead) | Phone in the centre, with six entry points in a ring around it: chat screen, capsule, power button, WeChat/Feishu, phone call, computer; in the nebula's art style; made as SVG, one version each for dark and light |
+| 30–60 second promo film | X, Bilibili, WeChat Channels | Can be extended from the hero intro film (hero.html). Original plan: nebula opening → H gets things done while watching a show → V1 answers a call → W1 makes a table from the web → G1 edits an image → R1 dispatches a task from WeChat → closing tagline and download link |
+| A 9-image post | Xiaohongshu | One cover (nebula + tagline), and one scenario per remaining image: large headline + phone screenshot |
 
-## 五、顺序
+## 5. Order
 
-1. 分享卡片和示意图：不用拍，先做。
-2. 不用登录的先拍：W1、F1、F2、D2、L1、L2、R2。
-3. 登录好 App 和网站后拍：H、A1、A2、T1、T2、W2、R1。
-4. 要朋友配合或配模型的：V1、V2、D1、G1、G2。
-5. 中文版全部完成，再拍英文版。
-6. 素材到齐后替换草稿里的占位，再落地 README。
+1. Share card and diagram: no shooting needed, do them first.
+2. Shoot the ones that need no sign-in first: W1, F1, F2, D2, L1, L2, R2.
+3. Shoot after signing in to the apps and websites: H, A1, A2, T1, T2, W2, R1.
+4. The ones that need a friend's help or a model set up: V1, V2, D1, G1, G2.
+5. Shoot the English version once the whole Chinese version is done.
+6. When all the material is in, replace the placeholders in the draft, then land the README.
 
-### 截图代替录屏（2026-11-30 定，已放进草稿）
+### Screenshots instead of screen recordings (decided 2026-11-30, already in the draft)
 
-生成图片、接打电话、自动化三格不再录视频，改用真机截图（全屏、无框，和其他格的录屏同样尺寸比例，540 宽 webp，在 `takes/`）：
+The image generation, calls and automation cells no longer use video; they use real-device screenshots instead (full screen, no frame, the same size and aspect ratio as the recordings in the other cells, 540-wide webp, in `takes/`):
 
-- **G1 生成图片**：`g1a`（说「给周末的读书会做一张海报…」，它边做边问地点）+ `g1b`（出海报、附 PNG 和 A4 PDF）。测试机没配画图模型，所以拿海报当例子；「背景换成海边」挪进「也可以说」。
-- **V1 接打电话**：`v1a`（接听页：自动接听待命、规则、开场白）+ `v1b`（拨打页：填号码和要办的事）。记录页有真实号码，没用；展开通话记录没截。
-- **T1 自动化**：`t1`（「每天早上 8 点看看 GitHub 上 Mika 新开的 issue…」→ 定时任务每天 08:00 运行）。签到那句挪进「也可以说」；「上网」格里重复的 issue 例子换成搜耳机评价。
+- **G1 Image generation**: `g1a` (say "make a poster for the weekend book club…", and it asks about the venue as it works) + `g1b` (the poster comes out, with a PNG and an A4 PDF attached). The test phone has no image model configured, so a poster is used as the example; "change the background to a beach" moved to "You can also say".
+- **V1 Answering and making calls**: `v1a` (the answer page: auto-answer standby, rules, opening line) + `v1b` (the dial page: fill in the number and the task to do). The log page has real numbers, so it wasn't used; the expanded call log wasn't captured.
+- **T1 Automation**: `t1` ("every morning at 8, check the new issues opened for Mika on GitHub…" → a scheduled task runs every day at 08:00). The check-in sentence moved to "You can also say"; the duplicate issue example in the "Web" cell was replaced with searching headphone reviews.
 
-### 排版调整（2026-11-30）
+### Layout adjustments (2026-11-30)
 
-- 能力区分两档：操作 App、上网、文件与计算保留大行（图统一 150 宽，双图并排）；生成、接打电话、手机数据、自动化改成一行四张小卡片（各一张图，180 宽），它们的「也可以说」合成一份列表。
-- `w1` `f1` `f2` `d2` 四张动图剪掉开头的空首页，从消息气泡出现那一帧开始（分别从 2.0 / 6.0 / 2.5 / 3.5 秒起，10 fps 重压）。
-- 「为什么是 Mika」挪到首屏视频下面，改成一行五格。
-- 「在哪都能叫它」两个演示按高度配宽（竖屏 180、横屏 700），下面的表只留演示里没有的：悬浮胶囊、长按电源键、电话。
-- 后半段：手机要求留一句，详表折叠；结构图折叠。整页从约 9100 像素高降到约 7000。
+- The capability section has two tiers: Operate apps, Web, and Files and computation keep large rows (images all 150 wide, two images side by side); Generation, Calls, Phone data and Automation became a row of four small cards (one image each, 180 wide), and their "You can also say" items were merged into one list.
+- The four animations `w1` `f1` `f2` `d2` had the empty home page at the start cut, starting from the frame where the message bubble appears (from 2.0 / 6.0 / 2.5 / 3.5 seconds respectively, recompressed at 10 fps).
+- "Why Mika" moved below the hero video and became a row of five cells.
+- The two demos in "Call it from anywhere" are sized by height (portrait 180, landscape 700); the table below keeps only what the demos don't show: floating capsule, long-pressing the power button, phone calls.
+- Second half: the phone requirements keep one sentence, with the detailed table folded; the architecture diagram is folded. The whole page went from about 9100 pixels tall to about 7000.
 
-### 进仓库的范围（2026-11-30）
+### What goes into the repository (2026-11-30)
 
-- 草稿和 README 实际用到的素材进 main：`README.zh-CN.md`、`takes/` 里用到的 webp、`hero/hero.webp`、`hero/hero.mp4`、`hero/hero.html`、分享卡片。草稿里的图片和链接改成按草稿所在目录写，GitHub 上直接打开草稿就能看效果。
-- 没进仓库：`hero/real/`（真机片段和逐帧 jpg，60 多 MB）、原始录屏、旧占位 svg、本地预览页。要重渲首屏片，先按上面的剪辑参数从原始录屏重新导出 `hero/real/`。
-- 正式替换中文 README 要和英文 `README.md` 及各语言译文一起改：`ReadmeTranslationsTest` 要求译文的 `##` 小节数和本地图片跟英文版一致。
+- The draft and the material that the README actually uses go into main: `README.zh-CN.md`, the webp files used from `takes/`, `hero/hero.webp`, `hero/hero.mp4`, `hero/hero.html`, and the share card. Images and links in the draft are written relative to the draft's directory, so opening the draft directly on GitHub shows the result.
+- Not in the repository: `hero/real/` (real-device clips and per-frame jpgs, over 60 MB), the original screen recordings, old placeholder svgs, and the local preview page. To re-render the hero film, first re-export `hero/real/` from the original screen recordings with the editing parameters above.
+- Replacing the Chinese README for real must be done together with the English `README.md` and the translations in each language: `ReadmeTranslationsTest` requires a translation's number of `##` sections and its local images to match the English version.
 
-### 正式替换（2026-11-30）
+### The real replacement (2026-11-30)
 
-- 草稿已落地：`docs/readme/README.zh-CN.md` 换成新版，英文 `README.md` 按同样的结构和图片重写，繁中、日、韩、西、土、越六种译文跟着重写。草稿 `README.zh-CN.md` 删掉。
-- README 用到的素材从草稿目录挪到 `docs/media/readme/`，按内容重新命名（如 `app-capsule-order.webp`、`files-bill-chart.webp`），`takes/` 和 `hero/hero.webp` 不再留在草稿里。
-- 首屏换回带片头的完整版（2026-11-30）。英文版首屏仍是中文界面的片子；以后有英文首屏片再替换 `hero.webp`。`docs/media/` 里旧的 gif 新 README 已不再引用。
+- The draft has landed: `docs/readme/README.zh-CN.md` was replaced with the new version, the English `README.md` was rewritten with the same structure and images, and the six translations (Traditional Chinese, Japanese, Korean, Spanish, Turkish, Vietnamese) were rewritten to follow. The draft `README.zh-CN.md` was deleted.
+- The material the README uses moved from the draft directory to `docs/media/readme/` and was renamed by content (for example `app-capsule-order.webp`, `files-bill-chart.webp`); `takes/` and `hero/hero.webp` no longer stay in the draft.
+- The hero was switched back to the full version with the intro (2026-11-30). The English hero is still the film with the Chinese UI; when there is an English hero film, replace `hero.webp`. The new README no longer references the old gifs in `docs/media/`.
 
-### 能力区改成 3×3 图格（2026-11-30）
+### The capability section becomes a 3×3 image grid (2026-11-30)
 
-- 原来的左图右文大行：GitHub 桌面版正文宽 838 像素，38% 的左栏只有约 318，两张 150 宽的图放不下，竖着叠成长条，三行就有约 2000 像素高，右栏又是一堵文字墙。
-- 改成一张 3×3 图格：9 张图都 220 宽；分类标题用跨列表头（操作 App、文件与计算各占两格）；每格只放图、一句话、一行说明。原来各行的「也可以说」和小字说明合成图格下面一份按类分组的列表。整节从约 2700 降到约 2350 像素。
-- 以后改这一节先按 838 像素宽渲染核对（`gh api markdown` 渲染后套 github-markdown-css，正文宽设 838）。
+- The old large rows with the image on the left and text on the right: the body width on GitHub desktop is 838 pixels, and the 38% left column was only about 318, so two 150-wide images didn't fit and stacked vertically into a long strip; three rows came to about 2000 pixels tall, and the right column was a wall of text.
+- Changed to one 3×3 image grid: all 9 images 220 wide; the category titles are spanning column headers (Operate apps and Files and computation each take two cells); each cell holds only the image, one sentence and one line of description. The "You can also say" items and small-print notes of the old rows were merged into one list grouped by category below the grid. The whole section went from about 2700 to about 2350 pixels.
+- When changing this section in future, first render it at 838 pixels wide to check (render with `gh api markdown`, apply github-markdown-css, and set the body width to 838).
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

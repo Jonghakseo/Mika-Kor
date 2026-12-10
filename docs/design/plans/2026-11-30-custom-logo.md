@@ -1,46 +1,46 @@
-# 自定义 logo（App 内与悬浮窗）Implementation Plan
+# Custom logo (in the app and in the floating window) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 用户在「语言与外观」里从相册选一张图，App 内和悬浮胶囊的 Mika 标志当场换成它，可恢复默认；关于页保持原 logo。
+**Goal:** In "Language and appearance" the user picks an image from the gallery, and the Mika logo in the app and in the floating capsule is replaced with it immediately; the default can be restored; the About page keeps the original logo.
 
-**Architecture:** 照搬背景图片（`ui/theme/SkinImage.kt`）：图存 `files/logo/logo.webp`，`FeatureFlags` 存版本号并提供变化流；一个 `rememberMikaLogoPainter()` 按版本号读图，没有就用 `R.drawable.mika_launcher_art`，所有要跟着换的地方都用它。
+**Architecture:** Copy the background image approach (`ui/theme/SkinImage.kt`): the image is stored at `files/logo/logo.webp`, `FeatureFlags` stores a version number and provides a change flow; a `rememberMikaLogoPainter()` reads the image by version number and falls back to `R.drawable.mika_launcher_art` when there is none, and every place that should change with it uses it.
 
-**Tech Stack:** Kotlin、Jetpack Compose、`ImageDecoder`、SharedPreferences（`FeatureFlags`）、JUnit（app 单元测试用 `FeatureFlagsCapsuleTest.MemoryPrefs`）。
+**Tech Stack:** Kotlin, Jetpack Compose, `ImageDecoder`, SharedPreferences (`FeatureFlags`), JUnit (app unit tests use `FeatureFlagsCapsuleTest.MemoryPrefs`).
 
 **Spec:** `docs/design/specs/2026-11-30-custom-logo-design.md`
 
 ## Global Constraints
 
-- 存储路径 `files/logo/logo.webp`，正方形，边长不超过 512px，重新编码（不带 EXIF），保留透明。
-- 版本号 0 表示默认 logo；偏好键名 `logo_version`。
-- 关于页（`about/ui/AboutScreen.kt`）不改，始终原 logo。
-- 不动桌面图标、通知小图标、App 名称。
-- 新字符串要进全部 13 个 `strings_settings.xml`（`StringResourcesTest` 要求各语言键一致，非中日语言不能留汉字）。
+- Storage path `files/logo/logo.webp`, square, side no longer than 512px, re-encoded (no EXIF), transparency kept.
+- Version number 0 means the default logo; the preference key is `logo_version`.
+- The About page (`about/ui/AboutScreen.kt`) is not changed and always shows the original logo.
+- Don't touch the home screen icon, the small notification icon, or the app name.
+- New strings must go into all 13 `strings_settings.xml` files (`StringResourcesTest` requires the keys to be the same in every language, and non-Chinese/Japanese languages must not contain Chinese characters).
 
 ## Review Focus
 
-1. 很大的照片（几千万像素）→ 不应内存溢出：解码时就按目标尺寸缩小（Task 1 真机步骤用一张原相机大图）。
-2. 竖图或横图 → 居中裁成正方形，不变形（Task 1 `squareCrop` 测试）。
-3. 版本号还在但文件没了（如清理、恢复备份）→ 回到默认 logo，不显示空白（Task 2 真机步骤：删文件后重进）。
-4. 悬浮胶囊正在显示时换图或恢复默认 → 胶囊当场刷新（Task 3 真机步骤）。
-5. 读不出的文件 → 提示失败，原来的 logo 不动（Task 1 `import` 失败返回 false，Task 3 Toast）。
+1. A very large photo (tens of megapixels) → must not run out of memory: scale down to the target size while decoding (the real-device step in Task 1 uses a full-size camera photo).
+2. Portrait or landscape image → centre-cropped to a square, not distorted (Task 1 `squareCrop` tests).
+3. The version number is still there but the file is gone (for example after a cleanup or restoring a backup) → fall back to the default logo, never show a blank (Task 2 real-device step: delete the file and re-enter).
+4. Changing the image or restoring the default while the floating capsule is showing → the capsule refreshes immediately (Task 3 real-device step).
+5. A file that can't be read → show a failure message and leave the existing logo untouched (Task 1 `import` returns false on failure, Task 3 Toast).
 
 ---
 
-### Task 1: 存储——版本号与导入
+### Task 1: Storage: version number and import
 
 **Files:**
-- Modify: `app/src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt`（挨着 skin 那段加；companion 里加键）
+- Modify: `app/src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt` (add next to the skin section; add the key in the companion)
 - Create: `app/src/main/java/com/wangzan101/mika/ui/theme/LogoImage.kt`
 - Test: `app/src/test/java/com/wangzan101/mika/settings/FeatureFlagsLogoTest.kt`
 - Test: `app/src/test/java/com/wangzan101/mika/ui/theme/LogoImageTest.kt`
 
 **Interfaces:**
-- Produces（`FeatureFlags`）：`fun logoVersion(): Long`、`fun logoVersionChanges(): Flow<Long>`（`callbackFlow` + `distinctUntilChanged`，同 `skinChanges`）、`fun setLogoVersion(version: Long)`（`commit()`）。
-- Produces（`object LogoImage`）：`suspend fun import(context: Context, uri: Uri): Boolean`、`fun clear(context: Context)`、`fun load(context: Context, version: Long): ImageBitmap?`（version 为 0 或文件读不出返回 null；进程内只缓存一份，按版本号）、`fun squareCrop(width: Int, height: Int): LogoCrop`、`data class LogoCrop(val left: Int, val top: Int, val side: Int)`、`const val SIDE = 512`。
+- Produces (`FeatureFlags`): `fun logoVersion(): Long`, `fun logoVersionChanges(): Flow<Long>` (`callbackFlow` + `distinctUntilChanged`, same as `skinChanges`), `fun setLogoVersion(version: Long)` (`commit()`).
+- Produces (`object LogoImage`): `suspend fun import(context: Context, uri: Uri): Boolean`, `fun clear(context: Context)`, `fun load(context: Context, version: Long): ImageBitmap?` (returns null when version is 0 or the file can't be read; only one copy is cached per process, keyed by version number), `fun squareCrop(width: Int, height: Int): LogoCrop`, `data class LogoCrop(val left: Int, val top: Int, val side: Int)`, `const val SIDE = 512`.
 
-- [ ] **Step 1: 写失败的测试**
+- [ ] **Step 1: Write the failing tests**
 
 ```kotlin
 // FeatureFlagsLogoTest
@@ -63,95 +63,97 @@
 @Test fun squareCropKeepsSquare() = assertEquals(LogoCrop(0, 0, 512), LogoImage.squareCrop(512, 512))
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [ ] **Step 2: Run the tests to confirm they fail**
 
 Run: `./gradlew :app:testDebugUnitTest --tests '*FeatureFlagsLogoTest' --tests '*LogoImageTest'`
-Expected: 编译失败（`logoVersion`、`LogoImage` 未定义）
+Expected: compilation fails (`logoVersion` and `LogoImage` are undefined)
 
-- [ ] **Step 3: 实现 `FeatureFlags` 三个方法和 `LogoImage`**
+- [ ] **Step 3: Implement the three `FeatureFlags` methods and `LogoImage`**
 
-`import`：`ImageDecoder` 解码时用 `setTargetSize` 让短边缩到不超过 `SIDE`（软件分配器），再按 `squareCrop` 切出正方形，`WEBP_LOSSY`（≥ 安卓 11，否则 `WEBP`）质量 90 写临时文件再改名；成功后 `setLogoVersion(System.currentTimeMillis())`。异常返回 false，原文件不动。`clear`：版本置 0、删文件、清缓存。
+`import`: when decoding with `ImageDecoder`, use `setTargetSize` so the short side is scaled down to no more than `SIDE` (software allocator), then cut out a square according to `squareCrop`, write it as `WEBP_LOSSY` (Android 11 and later, otherwise `WEBP`) at quality 90 to a temporary file, then rename it; on success, `setLogoVersion(System.currentTimeMillis())`. On an exception, return false and leave the existing file untouched. `clear`: set the version to 0, delete the file, clear the cache.
 
-- [ ] **Step 4: 跑测试确认通过**
+- [ ] **Step 4: Run the tests to confirm they pass**
 
-Run: 同 Step 2
+Run: same as Step 2
 Expected: PASS
 
-- [ ] **Step 5: 提交**
+- [ ] **Step 5: Commit**
 
 ```bash
 git add app/src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt app/src/main/java/com/wangzan101/mika/ui/theme/LogoImage.kt app/src/test/java/com/wangzan101/mika/settings/FeatureFlagsLogoTest.kt app/src/test/java/com/wangzan101/mika/ui/theme/LogoImageTest.kt
 git commit -m "自定义 logo：存图与版本号"
 ```
 
-### Task 2: 显示——各处换用可变 logo
+### Task 2: Display: switch every place to the changeable logo
 
 **Files:**
 - Modify: `app/src/main/java/com/wangzan101/mika/ui/components/Logo.kt`
 - Modify: `app/src/main/java/com/wangzan101/mika/chat/ui/AppNebula.kt:93`
 - Modify: `app/src/main/java/com/wangzan101/mika/setup/ui/WelcomeScreen.kt:54`
-- 不改：`app/src/main/java/com/wangzan101/mika/about/ui/AboutScreen.kt`
+- Not changed: `app/src/main/java/com/wangzan101/mika/about/ui/AboutScreen.kt`
 
 **Interfaces:**
-- Consumes：Task 1 的 `FeatureFlags.logoVersionChanges()`、`LogoImage.load(...)`。
-- Produces：`@Composable fun rememberMikaLogoPainter(): Painter`（在 `Logo.kt`）。`MikaLogo` 签名不变。
+- Consumes: Task 1's `FeatureFlags.logoVersionChanges()`, `LogoImage.load(...)`.
+- Produces: `@Composable fun rememberMikaLogoPainter(): Painter` (in `Logo.kt`). The `MikaLogo` signature stays the same.
 
-- [ ] **Step 1: 在 `Logo.kt` 加 `rememberMikaLogoPainter()`，`MikaLogo` 改用它**
+- [ ] **Step 1: Add `rememberMikaLogoPainter()` in `Logo.kt` and make `MikaLogo` use it**
 
-按版本号 `produceState` 在 IO 线程 `LogoImage.load`，拿到就 `BitmapPainter`，否则 `painterResource(R.drawable.mika_launcher_art)`。
+Per version number, `produceState` runs `LogoImage.load` on the IO thread; if it gets an image, use a `BitmapPainter`, otherwise `painterResource(R.drawable.mika_launcher_art)`.
 
-- [ ] **Step 2: `AppNebula.kt`、`WelcomeScreen.kt` 的 `painterResource(R.drawable.mika_launcher_art)` 换成 `rememberMikaLogoPainter()`**
+- [ ] **Step 2: Replace `painterResource(R.drawable.mika_launcher_art)` in `AppNebula.kt` and `WelcomeScreen.kt` with `rememberMikaLogoPainter()`**
 
-- [ ] **Step 3: 编译**
+- [ ] **Step 3: Compile**
 
 Run: `./gradlew :app:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL
 
-- [ ] **Step 4: 提交**
+- [ ] **Step 4: Commit**
 
 ```bash
 git add app/src/main/java/com/wangzan101/mika/ui/components/Logo.kt app/src/main/java/com/wangzan101/mika/chat/ui/AppNebula.kt app/src/main/java/com/wangzan101/mika/setup/ui/WelcomeScreen.kt
 git commit -m "自定义 logo：App 内与悬浮胶囊跟着换"
 ```
 
-### Task 3: 设置入口与真机验证
+### Task 3: Settings entry point and real-device verification
 
 **Files:**
-- Modify: `app/src/main/java/com/wangzan101/mika/settings/ui/LanguageScreen.kt`（背景图片组之后）
-- Modify: `app/src/main/java/com/wangzan101/mika/settings/ui/SettingsFocusKey.kt`（加 `LOGO`）
-- Modify: `app/src/main/java/com/wangzan101/mika/settings/ui/SettingsSearchIndex.kt`（照 `BACKGROUND_SKIN` 那条加一条）
-- Modify: 13 个 `app/src/main/res/values*/strings_settings.xml`
+- Modify: `app/src/main/java/com/wangzan101/mika/settings/ui/LanguageScreen.kt` (after the background image group)
+- Modify: `app/src/main/java/com/wangzan101/mika/settings/ui/SettingsFocusKey.kt` (add `LOGO`)
+- Modify: `app/src/main/java/com/wangzan101/mika/settings/ui/SettingsSearchIndex.kt` (add an entry modelled on the `BACKGROUND_SKIN` one)
+- Modify: the 13 `app/src/main/res/values*/strings_settings.xml` files
 
 **Interfaces:**
-- Consumes：Task 1 的 `LogoImage.import/clear`、`FeatureFlags.logoVersionChanges()`；Task 2 的 `MikaLogo`。
+- Consumes: Task 1's `LogoImage.import/clear`, `FeatureFlags.logoVersionChanges()`; Task 2's `MikaLogo`.
 
-- [ ] **Step 1: 加字符串（中文原文；英文及其他语言照意翻译，繁体对应简体）**
+- [ ] **Step 1: Add the strings (Chinese source text; English and the other languages translated by meaning, Traditional Chinese corresponding to Simplified)**
 
-| 键 | 简体 |
+| Key | Simplified Chinese |
 |---|---|
 | `logo_group` | Logo |
-| `logo_pick` | 从相册选一张 |
-| `logo_change` | 换一张 |
-| `logo_reset` | 恢复默认 logo |
-| `logo_failed` | 这张图片读不出来 |
-| `logo_about` | 悬浮胶囊和 App 里的 logo 会换成这张图，桌面图标不变。 |
+| `logo_pick` | "从相册选一张" (Pick one from the gallery) |
+| `logo_change` | "换一张" (Change it) |
+| `logo_reset` | "恢复默认 logo" (Use the default logo) |
+| `logo_failed` | "这张图片读不出来" (This image can't be read) |
+| `logo_about` | "悬浮胶囊和 App 里的 logo 会换成这张图，桌面图标不变。" (The floating capsule and the logo inside the app use this image. The home screen icon stays the same.) |
 
-- [ ] **Step 2: 在 `LanguageScreen` 加「Logo」组**
+- [ ] **Step 2: Add a "Logo" group in `LanguageScreen`**
 
-一行：没换过 `logo_pick`，换过 `logo_change`，行尾 `MikaLogo(28.dp)` 预览；换过时再加一行 `logo_reset` 调 `LogoImage.clear`；组下 `FooterNote(logo_about)`。选图用 `PickVisualMedia.ImageOnly`，`import` 返回 false 时 Toast `logo_failed`。组加 `focusHighlightTarget(SettingsFocusKey.LOGO)`。
+One row: `logo_pick` if never changed, `logo_change` if changed, with a `MikaLogo(28.dp)` preview at the end of the row; when changed, add another row `logo_reset` that calls `LogoImage.clear`; below the group, `FooterNote(logo_about)`. Pick the image with `PickVisualMedia.ImageOnly`; when `import` returns false, Toast `logo_failed`. Add `focusHighlightTarget(SettingsFocusKey.LOGO)` to the group.
 
-- [ ] **Step 3: 跑字符串和设置相关测试**
+- [ ] **Step 3: Run the string and settings tests**
 
 Run: `./gradlew :app:testDebugUnitTest --tests '*StringResourcesTest' --tests '*Settings*'`
 Expected: PASS
 
-- [ ] **Step 4: 真机验证**
+- [ ] **Step 4: Real-device verification**
 
-装到测试机：选一张原相机大图（竖图）→ 设置预览、侧栏、空对话星云、悬浮胶囊都换成居中正方形的新图；胶囊开着时恢复默认 → 当场换回；关于页始终原 logo；`adb shell run-as` 删掉 `files/logo/logo.webp` 后重进 → 显示默认 logo。
+Install on the test phone: pick a full-size camera photo (portrait) → the settings preview, the sidebar, the empty-chat nebula and the floating capsule all switch to the new image, centred and square; restore the default while the capsule is open → it switches back immediately; the About page always shows the original logo; after deleting `files/logo/logo.webp` with `adb shell run-as` and re-entering → the default logo is shown.
 
-- [ ] **Step 5: 提交**
+- [ ] **Step 5: Commit**
 
 ```bash
 git add app/src/main/java/com/wangzan101/mika/settings/ui app/src/main/res
 git commit -m "自定义 logo：语言与外观里可选图、恢复默认"
 ```
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
