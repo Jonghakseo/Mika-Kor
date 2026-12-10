@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.knowledge
 
 import kotlinx.coroutines.test.runTest
@@ -105,5 +106,56 @@ class AppCandidatesTest {
     @Test fun lineNamesLabelPackageAndKind() = runTest {
         val line = AppCandidates.line(AppCandidates.resolve("用计算器算一下", phone, system))!!
         assertTrue(line, line.endsWith("计算器 (com.hihonor.calculator, calculator)"))
+    }
+
+    private val galaxy = listOf(
+        "com.sec.android.app.popupcalculator" to "계산기",
+        "com.samsung.android.app.notes" to "Samsung Notes",
+        "com.sec.android.app.clockpackage" to "시계",
+        "com.android.settings" to "설정",
+        "com.kakao.talk" to "카카오톡",
+        "com.nhn.android.search" to "네이버",
+        "com.samsung.android.calendar" to "캘린더",
+        "com.sec.android.app.myfiles" to "내 파일",
+    )
+    private val galaxySystem = AppKindLookup { kind ->
+        when (kind) {
+            AppKind.CALCULATOR -> listOf("com.sec.android.app.popupcalculator")
+            AppKind.CLOCK -> listOf("com.sec.android.app.clockpackage")
+            AppKind.NOTES -> listOf("com.samsung.android.app.notes")
+            AppKind.CALENDAR -> listOf("com.samsung.android.calendar")
+            else -> emptyList()
+        }
+    }
+    private suspend fun ko(text: String) = AppCandidates.resolve(text, galaxy, galaxySystem).map { it.pkg }
+
+    @Test fun koreanKindWords() = runTest {
+        assertEquals(listOf("com.sec.android.app.popupcalculator"), ko("계산기로 98765 나누기 25 계산해 줘"))
+        assertEquals(listOf("com.sec.android.app.clockpackage"), ko("내일 아침 7시에 알람 맞춰 줘"))
+        assertEquals(listOf("com.samsung.android.app.notes"), ko("메모에 장 볼 것 적어 줘"))
+        assertEquals(listOf("com.samsung.android.calendar"), ko("캘린더에 회의 일정 넣어 줘"))
+        // 이름이 그 종류 말인 앱은 시스템에 등록돼 있지 않아도 찾는다
+        assertEquals(listOf("com.sec.android.app.myfiles"), ko("내 파일에서 계약서 찾아 줘"))
+    }
+
+    /** 「알람 설정해 줘」는 설정 앱을 열라는 말이 아니다. */
+    @Test fun koreanGenericLabelIsNotAName() = runTest {
+        assertEquals(listOf("com.sec.android.app.clockpackage"), ko("7시 알람 설정해 줘"))
+        assertEquals(emptyList<String>(), ko("설정 좀 바꿔 줘"))
+    }
+
+    /** 종류 말 뒤에 한글이 이어지면 다른 낱말이다: 메모리는 메모가 아니고 노트북은 노트가 아니다. */
+    @Test fun koreanKindWordInsideAnotherWordIsNotAKind() = runTest {
+        assertEquals(emptyList<String>(), ko("메모리 부족하다는데 정리해 줘"))
+        assertEquals(emptyList<String>(), ko("노트북 최저가 찾아 줘"))
+        assertEquals(emptyList<String>(), ko("문자열 뒤집는 코드 짜 줘"))
+    }
+
+    /** 앱 이름 바로 뒤의 종류 말은 그 앱 안의 것이다(「네이버 지도」「카카오톡의 캘린더」). */
+    @Test fun koreanKindWordAfterAnAppNameBelongsToIt() = runTest {
+        assertEquals(listOf("com.nhn.android.search"), ko("네이버 메모에 적어 둔 것 보여 줘"))
+        assertEquals(listOf("com.kakao.talk"), ko("카카오톡의 캘린더 일정 알려 줘"))
+        // 사이에 다른 말이 있으면 둘 다 가리킨다
+        assertEquals(listOf("com.kakao.talk", "com.samsung.android.calendar"), ko("카카오톡 메시지를 보고 캘린더에 넣어 줘"))
     }
 }

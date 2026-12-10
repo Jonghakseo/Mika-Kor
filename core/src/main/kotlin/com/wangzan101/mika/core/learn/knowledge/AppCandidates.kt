@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.knowledge
 
 /**
@@ -5,22 +6,23 @@ package com.wangzan101.mika.core.learn.knowledge
  * 所以这里只记种类和人们怎么说它;这台手机上是哪个,问系统([AppKindLookup])或比对手机上的 App 名称。
  */
 enum class AppKind(val words: List<String>) {
-    CALCULATOR(listOf("计算器", "計算機", "calculator")),
-    CALENDAR(listOf("日历", "日曆", "行事曆", "calendar")),
-    CAMERA(listOf("相机", "相機", "camera")),
-    CLOCK(listOf("闹钟", "鬧鐘", "时钟", "時鐘", "秒表", "alarm clock", "stopwatch")),
-    GALLERY(listOf("相册", "相簿", "图库", "圖庫", "gallery")),
-    CONTACTS(listOf("通讯录", "通訊錄", "联系人", "聯絡人", "contacts")),
-    DIALER(listOf("拨号", "撥號", "打电话", "打電話", "dialer")),
-    MESSAGES(listOf("短信", "簡訊", "sms")),
-    EMAIL(listOf("邮件", "郵件", "邮箱", "電子郵件", "email")),
-    BROWSER(listOf("浏览器", "瀏覽器", "browser")),
-    MAPS(listOf("地图", "地圖")),
-    MUSIC(listOf("音乐", "音樂", "music")),
-    FILES(listOf("文件管理", "檔案管理", "file manager")),
-    NOTES(listOf("备忘录", "備忘錄", "记事本", "記事本", "便签", "便簽", "笔记", "筆記", "memo", "notes")),
-    WEATHER(listOf("天气", "天氣", "weather")),
-    RECORDER(listOf("录音", "錄音", "voice recorder")),
+    CALCULATOR(listOf("计算器", "計算機", "calculator", "계산기")),
+    CALENDAR(listOf("日历", "日曆", "行事曆", "calendar", "캘린더", "달력")),
+    CAMERA(listOf("相机", "相機", "camera", "카메라")),
+    CLOCK(listOf("闹钟", "鬧鐘", "时钟", "時鐘", "秒表", "alarm clock", "stopwatch", "알람", "시계", "스톱워치")),
+    GALLERY(listOf("相册", "相簿", "图库", "圖庫", "gallery", "갤러리", "사진첩")),
+    CONTACTS(listOf("通讯录", "通訊錄", "联系人", "聯絡人", "contacts", "연락처", "주소록")),
+    DIALER(listOf("拨号", "撥號", "打电话", "打電話", "dialer", "전화 앱", "다이얼")),
+    MESSAGES(listOf("短信", "簡訊", "sms", "문자")),
+    EMAIL(listOf("邮件", "郵件", "邮箱", "電子郵件", "email", "이메일", "메일")),
+    // 「인터넷」은 넣지 않는다:「인터넷에서 찾아줘」는 브라우저 앱을 열라는 말이 아니다
+    BROWSER(listOf("浏览器", "瀏覽器", "browser", "브라우저")),
+    MAPS(listOf("地图", "地圖", "지도")),
+    MUSIC(listOf("音乐", "音樂", "music", "음악")),
+    FILES(listOf("文件管理", "檔案管理", "file manager", "파일 관리", "내 파일")),
+    NOTES(listOf("备忘录", "備忘錄", "记事本", "記事本", "便签", "便簽", "笔记", "筆記", "memo", "notes", "메모", "메모장", "노트")),
+    WEATHER(listOf("天气", "天氣", "weather", "날씨")),
+    RECORDER(listOf("录音", "錄音", "voice recorder", "녹음")),
 }
 
 /** 这台手机上系统登记的、负责某一类的 App 包名(默认应用、角色、能接这类动作的);查不到为空。 */
@@ -70,7 +72,7 @@ object AppCandidates {
         }
         otherNames.map { it.trim().lowercase() }.filter { it.length >= 2 }.distinct()
             .forEach { n -> occurrences(t, n).forEach { raw += Span(it, it + n.length, null, null, null) } }
-        AppKind.entries.forEach { k -> k.words.forEach { w -> w.lowercase().let { term -> occurrences(t, term).forEach { raw += Span(it, it + term.length, null, null, k) } } } }
+        AppKind.entries.forEach { k -> k.words.forEach { w -> w.lowercase().let { term -> occurrences(t, term, kindWord = true).forEach { raw += Span(it, it + term.length, null, null, k) } } } }
         // 长的优先;同长时具体的 App 名字先于种类说法
         val accepted = mutableListOf<Span>()
         for (s in raw.sortedWith(compareBy({ -(it.end - it.start) }, { it.pkg == null }, { it.start }))) {
@@ -80,7 +82,7 @@ object AppCandidates {
         // 种类说法紧跟在一个 App 名字后面(「小红书笔记」「小红书里的笔记」)说的是那个 App 里的东西;
         // 两个 App 名字挨着(「淘宝京东比价」)各算各的
         val kept = accepted.filter { s ->
-            s.kind == null || accepted.none { it.kind == null && it.end <= s.start && t.substring(it.end, s.start).let { gap -> gap.length <= 2 && gap.all { c -> c in INSIDE } } }
+            s.kind == null || accepted.none { it.kind == null && it.end <= s.start && t.substring(it.end, s.start).let { gap -> gap.length <= MAX_INSIDE && gap.all { c -> c in INSIDE } } }
         }
 
         val out = LinkedHashMap<String, Candidate>()
@@ -111,7 +113,7 @@ object AppCandidates {
         }
     }
 
-    private fun occurrences(text: String, term: String): List<Int> {
+    private fun occurrences(text: String, term: String, kindWord: Boolean = false): List<Int> {
         if (term.isEmpty()) return emptyList()
         val out = mutableListOf<Int>()
         var from = 0
@@ -122,13 +124,26 @@ object AppCandidates {
             val after = text.getOrNull(i + term.length)
             val leftOk = !term.first().isAsciiAlnum() || before == null || !before.isAsciiAlnum()
             val rightOk = !term.last().isAsciiAlnum() || after == null || !after.isAsciiAlnum()
-            if (leftOk && rightOk) out += i
+            // 한국어 종류 말은 뒤에 한글이 이어지면 다른 낱말이기 쉽다(메모리, 노트북, 문자열): 조사나 「해」「앱」이 올 때만 인정한다
+            val koreanOk = !kindWord || after == null || !hangul(term.last()) || !hangul(after) || KO_FOLLOW.any { text.startsWith(it, i + term.length) }
+            if (leftOk && rightOk && koreanOk) out += i
             from = i + 1
         }
     }
 
-    /** 「某 App 里的」那几个字:夹在 App 名字和种类说法中间时,种类说法仍是那个 App 里的东西。 */
-    private const val INSIDE = "里的中内上"
+    /**
+     * 「某 App 里的」那几个字:夹在 App 名字和种类说法中间时,种类说法仍是那个 App 里的东西。
+     * 한국어는 띄어 쓰므로 공백도 넣는다(「네이버 지도」「카카오톡의 캘린더」「유튜브에서 음악」).
+     */
+    private const val INSIDE = "里的中内上 의에서안내속"
+    private const val MAX_INSIDE = 3
+
+    private fun hangul(c: Char) = c in '\uAC00'..'\uD7A3'
+    /** 종류 말 바로 뒤에 붙어도 되는 조사와 말. */
+    private val KO_FOLLOW = listOf(
+        "은", "는", "이", "가", "을", "를", "에", "의", "로", "으로", "도", "만", "랑", "와", "과", "하고", "한테", "부터", "까지",
+        "요", "야", "해", "하", "좀", "앱", "어플",
+    )
 
     private fun Char.isAsciiAlnum() = this in 'a'..'z' || this in '0'..'9'
 
@@ -139,5 +154,8 @@ object AppCandidates {
         "日历", "日曆", "calendar", "时钟", "時鐘", "clock", "天气", "天氣", "weather", "笔记", "筆記", "notes", "相册", "相簿", "gallery",
         "邮件", "郵件", "email", "地图", "地圖", "maps", "计算器", "計算機", "calculator", "录音机", "浏览器", "瀏覽器", "browser",
         "联系人", "聯絡人", "contacts", "通讯录", "短信", "store", "应用市场", "应用商店", "钱包", "wallet", "搜索", "search",
+        // 한국어 기본 앱 이름:「알람 설정해 줘」는 설정 앱을 열라는 말이 아니다
+        "설정", "카메라", "전화", "메시지", "파일", "내 파일", "휴대전화", "음악", "동영상", "테마", "도구", "건강", "캘린더", "시계", "날씨",
+        "노트", "메모", "갤러리", "이메일", "지도", "계산기", "음성 녹음", "인터넷", "연락처", "스토어", "지갑", "검색",
     )
 }
