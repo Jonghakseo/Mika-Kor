@@ -810,6 +810,260 @@
    }
   }
  ],
+ "ko": [
+  {
+   "scene": "food",
+   "packages": [
+    "com.sampleapp"
+   ],
+   "text": {
+    "ko": "배민에서 지난번에 시킨 메뉴 그대로 다시 담아 줘"
+   }
+  },
+  {
+   "scene": "food",
+   "packages": [
+    "com.coupang.mobile.eats"
+   ],
+   "text": {
+    "ko": "쿠팡이츠에서 30분 안에 오는 만 원대 점심 찾아 줘"
+   }
+  },
+  {
+   "scene": "food",
+   "packages": [
+    "com.fineapp.yogiyo"
+   ],
+   "text": {
+    "ko": "요기요에서 평점 4.8 이상 떡볶이 가게 찾아 줘"
+   }
+  },
+  {
+   "scene": "food",
+   "packages": [
+    "com.starbucks.co"
+   ],
+   "text": {
+    "ko": "스타벅스 앱에서 아이스 아메리카노 톨 사이즈를 주문 직전까지 담아 줘"
+   }
+  },
+  {
+   "scene": "shop",
+   "packages": [
+    "com.coupang.mobile"
+   ],
+   "text": {
+    "ko": "쿠팡에서 A4 복사용지 최저가 세 개 비교해 줘"
+   }
+  },
+  {
+   "scene": "shop",
+   "packages": [
+    "com.towneers.www"
+   ],
+   "text": {
+    "ko": "당근에서 우리 동네 자전거 매물 가격대 알려 줘"
+   }
+  },
+  {
+   "scene": "shop",
+   "packages": [
+    "kr.co.quicket"
+   ],
+   "text": {
+    "ko": "번개장터에서 아이패드 미니 시세 알아봐 줘"
+   }
+  },
+  {
+   "scene": "shop",
+   "packages": [
+    "com.musinsa.store"
+   ],
+   "text": {
+    "ko": "무신사에서 검정 후드티 5만 원 이하로 찾아 줘"
+   }
+  },
+  {
+   "scene": "shop",
+   "packages": [
+    "com.oliveyoung"
+   ],
+   "text": {
+    "ko": "올리브영에서 선크림 랭킹 상위 다섯 개 알려 줘"
+   }
+  },
+  {
+   "scene": "shop",
+   "packages": [
+    "net.bucketplace"
+   ],
+   "text": {
+    "ko": "오늘의집에서 후기 좋은 원목 책상 찾아 줘"
+   }
+  },
+  {
+   "scene": "go",
+   "packages": [
+    "com.nhn.android.nmap"
+   ],
+   "text": {
+    "ko": "네이버 지도로 강남역에서 김포공항까지 가장 빠른 길 알려 줘"
+   }
+  },
+  {
+   "scene": "go",
+   "packages": [
+    "net.daum.android.map"
+   ],
+   "text": {
+    "ko": "카카오맵에서 근처 평점 좋은 국밥집 찾아 줘"
+   }
+  },
+  {
+   "scene": "go",
+   "packages": [
+    "com.kakao.taxi"
+   ],
+   "text": {
+    "ko": "카카오 T로 서울역까지 택시 요금이 얼마쯤 나오는지 봐 줘"
+   }
+  },
+  {
+   "scene": "go",
+   "packages": [
+    "com.skt.tmap.ku"
+   ],
+   "text": {
+    "ko": "티맵으로 지금 출발하면 집까지 몇 분 걸리는지 알려 줘"
+   }
+  },
+  {
+   "scene": "go",
+   "packages": [
+    "com.korail.talk"
+   ],
+   "text": {
+    "ko": "코레일톡에서 내일 아침 서울에서 부산 가는 KTX 시간표 보여 줘"
+   }
+  },
+  {
+   "scene": "go",
+   "packages": [
+    "kr.goodchoice.abouthere"
+   ],
+   "text": {
+    "ko": "여기어때에서 이번 주말 강릉 숙소를 10만 원 이하로 찾아 줘"
+   }
+  },
+  {
+   "scene": "go",
+   "packages": [
+    "com.cultsotry.yanolja.nativeapp"
+   ],
+   "text": {
+    "ko": "야놀자에서 다음 주 제주 호텔을 평점 높은 순으로 보여 줘"
+   }
+  },
+  {
+   "scene": "fun",
+   "packages": [
+    "com.iloen.melon"
+   ],
+   "text": {
+    "ko": "멜론 차트 상위 열 곡 알려 주고 1위 곡 틀어 줘"
+   }
+  },
+  {
+   "scene": "fun",
+   "packages": [
+    "net.cj.cjhv.gs.tving"
+   ],
+   "text": {
+    "ko": "티빙에서 이번 주 인기 예능이 뭔지 알려 줘"
+   }
+  },
+  {
+   "scene": "fun",
+   "packages": [
+    "com.coupang.mobile.play"
+   ],
+   "text": {
+    "ko": "쿠팡플레이에서 오늘 스포츠 중계 일정 알려 줘"
+   }
+  },
+  {
+   "scene": "fun",
+   "packages": [
+    "com.nhn.android.webtoon"
+   ],
+   "text": {
+    "ko": "네이버 웹툰에서 오늘 요일 웹툰 상위 다섯 개 알려 줘"
+   }
+  },
+  {
+   "scene": "fun",
+   "packages": [
+    "com.cgv.android.movieapp"
+   ],
+   "text": {
+    "ko": "CGV에서 이번 주말 저녁 상영 시간표 보여 줘"
+   }
+  },
+  {
+   "scene": "life",
+   "packages": [
+    "com.nhn.android.search"
+   ],
+   "text": {
+    "ko": "네이버에서 오늘 주요 뉴스 다섯 개 요약해 줘"
+   }
+  },
+  {
+   "scene": "life",
+   "packages": [
+    "com.everytime.v2"
+   ],
+   "text": {
+    "ko": "에브리타임에서 오늘 수업 시간표 알려 줘"
+   }
+  },
+  {
+   "scene": "social",
+   "packages": [
+    "com.kakao.talk"
+   ],
+   "text": {
+    "ko": "카카오톡 단톡방에서 오늘 무슨 얘기가 오갔는지 요약해 줘"
+   }
+  },
+  {
+   "scene": "social",
+   "packages": [
+    "com.nhn.android.band"
+   ],
+   "text": {
+    "ko": "밴드에서 안 읽은 새 글 요약해 줘"
+   }
+  },
+  {
+   "scene": "social",
+   "packages": [
+    "com.nhn.android.navercafe"
+   ],
+   "text": {
+    "ko": "네이버 카페 새 글 중에 볼 만한 것 요약해 줘"
+   }
+  },
+  {
+   "scene": "social",
+   "packages": [
+    "com.teamblind.blind"
+   ],
+   "text": {
+    "ko": "블라인드에서 우리 회사 인기 글 세 개 요약해 줘"
+   }
+  }
+ ],
  "background": {
   "zh": [
    "com.eg.android.AlipayGphone",
@@ -891,6 +1145,17 @@
    "com.notion.id",
    "com.evernote",
    "com.grubhub.android"
+  ],
+  "ko": [
+   "com.nhn.android.blog",
+   "com.nhn.android.mail",
+   "com.kakao.page",
+   "com.dbs.kurly.m2",
+   "com.ebay.kr.gmarket",
+   "com.elevenst",
+   "com.croquis.zigzag",
+   "com.banhala.android",
+   "kr.co.captv.pooqV2"
   ]
  }
 }

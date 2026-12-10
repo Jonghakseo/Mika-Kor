@@ -43,7 +43,7 @@
 | 21 | 갤럭시 통화 음성 확인 | 보류(실기기 필요) |
 | 22 | 내장 브라우저 검색 엔진 | 완료 |
 | 23 | 웹 검색 도구의 네이버 검색 | 완료(기기 확인 필요) |
-| 24 | 빈 대화 예시 문구 | 대기 |
+| 24 | 빈 대화 예시 문구 | 완료(기기 확인 필요) |
 | F1 | 업데이트 확인 주소 | 대기 |
 | F2 | GitHub 다운로드 미러 기본값 | 대기 |
 | F3 | 샌드박스 패키지 저장소 | 대기 |
@@ -315,3 +315,12 @@
 - 바뀐 파일: `core/src/main/kotlin/com/wangzan101/mika/core/search/NaverSearch.kt`(새 파일), `core/src/main/kotlin/com/wangzan101/mika/core/search/WebSearchProvider.kt`, `app/src/main/java/com/wangzan101/mika/settings/WebSearchSettings.kt`, `app/src/main/java/com/wangzan101/mika/settings/ui/WebSearchSettings.kt`, 모든 언어 폴더의 `strings_web_search.xml`(안내 문구 키 web_search_note_naver 추가. 한국어 외에는 영어 문구), `ProviderSearchTest.kt`, `WebSearchSettingsTest.kt`, `WebSearchCopyTest.kt`
 - 확인: core 전체 테스트 5366개 통과, app의 WebSearch 테스트 23개 통과, 번역 키 검사 통과(리소스 5611개).
 - 기기 확인: 실제 네이버 키(`ID:시크릿`)로 웹 검색이 되는지, 결과 제목에 태그나 엔티티가 남지 않는지.
+
+### 24. 빈 대화 예시 문구
+
+- 달라진 점: 빈 대화 화면에 뜨는 예시(설치된 앱의 아이콘과 그 앱으로 할 일 한 줄)에 한국 앱 세트를 넣었다. 배달의민족, 쿠팡이츠, 요기요, 쿠팡, 당근, 번개장터, 무신사, 올리브영, 오늘의집, 네이버 지도, 카카오맵, 카카오 T, 티맵, 코레일톡, 여기어때, 야놀자, 멜론, 티빙, 쿠팡플레이, 네이버 웹툰, CGV, 네이버, 에브리타임, 카카오톡, 밴드, 네이버 카페, 블라인드, 스타벅스다. 한국어 화면에서는 이 세트를 먼저 쓰고 이어서 해외 앱 세트(유튜브, 인스타그램 등)의 한국어 문구를 쓴다.
+- 일부러 넣지 않은 것: 은행·결제 앱(토스, 카카오뱅크 등). 원본도 금융·의료 앱은 첫 화면에 올리지 않는다. 출석 체크·포인트 받기 같은 예시는 앱마다 기능을 확인하지 못해 넣지 않았다.
+- 알려진 한계: 패키지 이름은 기억으로 적었다. 틀린 패키지는 "설치되지 않음"으로 보고 그 예시가 안 뜰 뿐이다.
+- 바뀐 파일: `app/src/main/assets/chat/empty_ideas.json`(JSON이라 수정 표시를 넣지 못했다. `ko` 세트와 배경 목록의 `ko`를 추가했다), `app/.../chat/ui/IdeaLibrary.kt`, `IdeaLibraryTest.kt`
+- 확인: `IdeaLibraryTest` 4개 통과(자산 파일의 한국 세트 형식 검사 포함).
+- 기기 확인: 각 앱의 패키지 이름을 기기에서 대조하고, 예시 문구가 실제로 그 앱에서 되는 일인지 본다.
