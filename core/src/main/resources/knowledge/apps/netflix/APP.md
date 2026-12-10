@@ -2,7 +2,7 @@
 name: netflix
 display: Netflix
 packages: ["com.netflix.mediaclient"]
-aliases: ["Netflix", "netflix", "网飞", "奈飞"]
+aliases: ["Netflix", "netflix", "网飞", "奈飞", "넷플릭스"]
 open: Netflix
 description: 影视剧流媒体:影片搜索、剧集选集与我的片单
 ---

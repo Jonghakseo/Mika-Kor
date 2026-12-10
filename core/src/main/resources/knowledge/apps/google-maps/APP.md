@@ -2,7 +2,7 @@
 name: google-maps
 display: Google Maps
 packages: ["com.google.android.apps.maps"]
-aliases: ["Google Maps", "Google 地图", "谷歌地图", "maps", "Maps"]
+aliases: ["Google Maps", "Google 地图", "谷歌地图", "maps", "Maps", "구글 지도", "구글지도", "구글맵", "구글 맵"]
 sites: ["maps.google.com"]
 open: Google Maps
 description: 地图导航、路线规划、地点搜索与周边探索

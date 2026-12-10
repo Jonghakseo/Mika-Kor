@@ -2,7 +2,7 @@
 name: reddit
 display: Reddit
 packages: ["com.reddit.frontpage"]
-aliases: ["Reddit", "reddit", "红迪"]
+aliases: ["Reddit", "reddit", "红迪", "레딧"]
 open: Reddit
 description: 社区论坛:板块、发帖、投票、评论回复与私信
 ---

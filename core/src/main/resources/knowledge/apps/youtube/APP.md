@@ -2,7 +2,7 @@
 name: youtube
 display: YouTube
 packages: ["com.google.android.youtube"]
-aliases: ["YouTube", "youtube", "油管", "YT"]
+aliases: ["YouTube", "youtube", "油管", "YT", "유튜브"]
 sites: ["youtube.com"]
 open: YouTube
 description: 长视频、Shorts 短视频、频道订阅与播放列表

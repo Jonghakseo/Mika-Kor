@@ -3,7 +3,7 @@ name: telegram.org
 display: Telegram
 description: 读取会话和历史消息,发送消息
 domains: ["telegram.org", "web.telegram.org"]
-aliases: ["Telegram", "电报", "TG"]
+aliases: ["Telegram", "电报", "TG", "텔레그램"]
 apps: ["telegram"]
 open: telegram.org
 mode: desktop

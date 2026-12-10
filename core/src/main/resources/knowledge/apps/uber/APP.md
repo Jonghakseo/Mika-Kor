@@ -2,7 +2,7 @@
 name: uber
 display: Uber
 packages: ["com.ubercab"]
-aliases: ["Uber", "优步", "uber"]
+aliases: ["Uber", "优步", "uber", "우버"]
 sites: []
 open: Uber
 description: 车型、价格与行程

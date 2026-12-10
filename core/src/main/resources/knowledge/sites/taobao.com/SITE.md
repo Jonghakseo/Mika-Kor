@@ -3,7 +3,7 @@ name: taobao.com
 display: 淘宝网
 description: 淘宝网页版,提供商品搜索、店铺、详情与购物车
 domains: ["taobao.com", "s.taobao.com", "item.taobao.com", "world.taobao.com"]
-aliases: ["淘宝", "Taobao", "淘宝网"]
+aliases: ["淘宝", "Taobao", "淘宝网", "타오바오"]
 apps: ["taobao"]
 open: taobao.com
 mode: desktop

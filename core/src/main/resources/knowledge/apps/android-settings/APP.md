@@ -2,7 +2,7 @@
 name: android-settings
 display: Android 设置
 packages: ["com.android.settings"]
-aliases: ["系统设置", "手机设置", "Android Settings", "Settings", "设置"]
+aliases: ["系统设置", "手机设置", "Android Settings", "Settings", "设置", "휴대폰 설정", "휴대전화 설정", "시스템 설정", "설정 앱"]
 sites: []
 open: 设置
 description: 安卓系统设置,管理网络、显示、权限、账号和系统信息

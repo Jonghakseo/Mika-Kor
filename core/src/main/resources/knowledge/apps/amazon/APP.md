@@ -2,7 +2,7 @@
 name: amazon
 display: Amazon
 packages: ["com.amazon.mShop.android.shopping"]
-aliases: ["Amazon", "亚马逊", "amazon"]
+aliases: ["Amazon", "亚马逊", "amazon", "아마존"]
 sites: ["amazon.com"]
 open: Amazon
 description: 全球电商购物:商品搜索、比价、购物车与订单跟踪

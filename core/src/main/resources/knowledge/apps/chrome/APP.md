@@ -2,7 +2,7 @@
 name: chrome
 display: Chrome
 packages: ["com.android.chrome"]
-aliases: ["Chrome", "谷歌浏览器", "chrome"]
+aliases: ["Chrome", "谷歌浏览器", "chrome", "크롬"]
 sites: []
 open: Chrome
 description: 手机上的网页浏览器

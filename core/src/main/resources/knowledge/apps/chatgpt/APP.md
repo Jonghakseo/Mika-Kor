@@ -2,7 +2,7 @@
 name: chatgpt
 display: ChatGPT
 packages: ["com.openai.chatgpt"]
-aliases: ["ChatGPT", "chatgpt", "OpenAI"]
+aliases: ["ChatGPT", "chatgpt", "OpenAI", "챗GPT", "챗지피티"]
 open: ChatGPT
 description: OpenAI 官方对话 AI:文本问答、语音对话与多模态识图
 ---

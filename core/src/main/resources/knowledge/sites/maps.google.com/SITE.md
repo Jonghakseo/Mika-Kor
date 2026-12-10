@@ -3,7 +3,7 @@ name: maps.google.com
 display: Google Maps
 description: 查地点详情,以及驾车、公交、步行等路线
 domains: ["maps.google.com"]
-aliases: ["Google Maps", "谷歌地图"]
+aliases: ["Google Maps", "谷歌地图", "구글 지도", "구글지도", "구글맵"]
 apps: ["google-maps"]
 open: maps.google.com
 mode: desktop

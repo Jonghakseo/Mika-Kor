@@ -2,7 +2,7 @@
 name: telegram
 display: Telegram
 packages: ["org.telegram.messenger"]
-aliases: ["Telegram", "电报", "TG"]
+aliases: ["Telegram", "电报", "TG", "텔레그램"]
 sites: ["telegram.org"]
 open: Telegram
 description: 聊天、群和频道

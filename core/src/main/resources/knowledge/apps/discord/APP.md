@@ -2,7 +2,7 @@
 name: discord
 display: Discord
 packages: ["com.discord"]
-aliases: ["Discord", "discord", "DC", "开黑"]
+aliases: ["Discord", "discord", "DC", "开黑", "디스코드"]
 open: Discord
 description: 社群与语音文字聊天:服务器、频道、私信与好友
 ---

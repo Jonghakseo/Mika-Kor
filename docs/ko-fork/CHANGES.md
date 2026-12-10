@@ -31,7 +31,7 @@
 | 09 | 뒤로가기·시작 광고 인식 | 완료 |
 | 10 | 갤럭시 설치·유지 안내 | 완료(기기 확인 필요) |
 | 11 | 메모리 검색의 한글 처리 | 완료 |
-| 12 | 글로벌 앱 지식의 한국어 별칭 | 대기 |
+| 12 | 글로벌 앱 지식의 한국어 별칭 | 완료 |
 | 13 | 내장 스킬의 한국어 검색어 | 대기 |
 | 14 | 답변 수치 검증의 한국어 단위·날짜 | 대기 |
 | 15 | 채널 중지 명령 | 대기 |
@@ -188,3 +188,11 @@
 - 알려진 한계: 형태소 분석이 아니다. "보내줘"와 "보냈어"처럼 활용이 다르면 겹치는 음절이 줄어든다. 줄임말("카톡")은 원래 말("카카오톡")과 이어지지 않는다(이 경우는 기억의 검색어가 잇는다).
 - 바뀐 파일: `core/.../learn/memory/MemoryIndex.kt`, `MemoryIndexTest.kt`
 - 확인: `MemoryIndexTest` 19개(한국어 사례 3개 추가), `MemoryToolsTest` 47개, `MemoryContextTest` 15개 통과.
+
+### 12. 글로벌 앱 지식의 한국어 별칭
+
+- 달라진 점: 원본에 지식이 있는 글로벌 앱과 사이트에 한국어 이름을 별칭으로 넣었다. "유튜브", "인스타", "구글 지도", "지메일", "넷플릭스", "크롬", "텔레그램", "디스코드", "슬랙", "트위터", "틱톡", "챗GPT" 등이다. 한국어로 말해도 그 앱의 사용 지식을 찾아 붙이고, 이름에서 바로 패키지를 찾는다.
+- 일부러 넣지 않은 것: "설정"(설정 앱에는 "휴대폰 설정", "시스템 설정"만 넣었다. "알람 설정해 줘"에 설정 앱 지식이 붙으면 안 된다), "엑스"(엑스포, 엑스레이와 겹친다. X는 "트위터"만 넣었다).
+- 바뀐 파일: `core/src/main/resources/knowledge/` 아래 앱 24개의 `APP.md`와 사이트 10개의 `SITE.md`의 `aliases` 줄. 이 파일들은 머리말 형식 때문에 수정 표시를 넣지 못했다. 대상은 amazon, android-settings, chatgpt, chrome, discord, github, gmail, google-calendar, google-maps, instagram, linkedin, netflix, reddit, slack, spotify, telegram, tiktok, uber, uber-eats, whatsapp, x, youtube, wechat, taobao 앱과 amazon.com, github.com, mail.google.com, maps.google.com, calendar.google.com, instagram.com, youtube.com, telegram.org, whatsapp.com, taobao.com 사이트다.
+- 테스트 파일: `KnowledgeStoreTest.kt`
+- 확인: `KnowledgeStoreTest` 20개, `KnowledgeIndexTest` 6개 통과. README 생성 구간 검사(`ReadmeSectionsTest`) 통과.

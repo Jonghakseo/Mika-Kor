@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.knowledge
 
 import org.junit.Assert.assertEquals
@@ -163,5 +164,17 @@ class KnowledgeStoreTest {
         val zhihu = KnowledgeStore(listOf(entry("zhihu", domains = listOf("zhihu.com"))))
         assertTrue(zhihu.matchTask("看看 nzhihu.com").none { it.name == "zhihu" })
         assertTrue(zhihu.matchTask("打开 https://www.zhihu.com/question/1").any { it.name == "zhihu" })
+    }
+
+    @Test fun koreanNamesFindGlobalApps() {
+        val store = KnowledgeStore(bundled)
+        assertEquals("com.google.android.youtube", store.packageFor("유튜브"))
+        assertEquals("com.instagram.android", store.packageFor("인스타"))
+        assertEquals("com.google.android.apps.maps", store.packageFor("구글 지도"))
+        assertEquals("com.twitter.android", store.packageFor("트위터"))
+        assertEquals("youtube", store.matchTask("유튜브에서 고양이 영상 찾아 줘").first().name)
+        assertEquals("android-settings", store.matchTask("휴대폰 설정에서 와이파이 꺼 줘").first().name)
+        // 「설정」만으로는 설정 앱 지식을 붙이지 않는다:「알람 설정해 줘」는 설정 앱 얘기가 아니다
+        assertTrue(store.matchTask("내일 7시 알람 설정해 줘").none { it.name == "android-settings" })
     }
 }

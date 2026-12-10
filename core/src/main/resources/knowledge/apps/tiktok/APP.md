@@ -2,7 +2,7 @@
 name: tiktok
 display: TikTok
 packages: ["com.zhiliaoapp.musically"]
-aliases: ["TikTok", "tiktok", "抖音海外版"]
+aliases: ["TikTok", "tiktok", "抖音海外版", "틱톡"]
 open: TikTok
 pace: careful
 description: 短视频与直播社交:推荐信息流、创作、搜索与私信

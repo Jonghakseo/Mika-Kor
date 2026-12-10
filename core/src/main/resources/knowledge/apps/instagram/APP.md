@@ -2,7 +2,7 @@
 name: instagram
 display: Instagram
 packages: ["com.instagram.android"]
-aliases: ["Instagram", "instagram", "IG", "ins", "照片墙"]
+aliases: ["Instagram", "instagram", "IG", "ins", "照片墙", "인스타그램", "인스타"]
 sites: ["instagram.com"]
 open: Instagram
 pace: careful

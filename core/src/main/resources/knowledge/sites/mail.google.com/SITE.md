@@ -3,7 +3,7 @@ name: mail.google.com
 display: Gmail
 description: Gmail 网页版的邮件搜索、阅读、写信和标签
 domains: ["mail.google.com"]
-aliases: ["Gmail", "Google Mail", "谷歌邮箱"]
+aliases: ["Gmail", "Google Mail", "谷歌邮箱", "지메일"]
 apps: ["gmail"]
 open: mail.google.com
 mode: desktop

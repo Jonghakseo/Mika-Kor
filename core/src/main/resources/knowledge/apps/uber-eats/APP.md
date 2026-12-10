@@ -2,7 +2,7 @@
 name: uber-eats
 display: Uber Eats
 packages: ["com.ubercab.eats"]
-aliases: ["Uber Eats", "UberEats", "uber eats", "ubereats"]
+aliases: ["Uber Eats", "UberEats", "uber eats", "ubereats", "우버이츠", "우버 이츠"]
 sites: []
 open: Uber Eats
 description: 外卖:餐厅、菜单与订单

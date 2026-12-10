@@ -2,7 +2,7 @@
 name: linkedin
 display: 领英
 packages: ["com.linkedin.android"]
-aliases: ["领英", "LinkedIn", "linkedin", "Linkedin"]
+aliases: ["领英", "LinkedIn", "linkedin", "Linkedin", "링크드인"]
 sites: []
 open: LinkedIn
 description: 职业社交与求职 App

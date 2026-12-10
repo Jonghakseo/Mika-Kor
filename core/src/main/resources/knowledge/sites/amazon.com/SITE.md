@@ -2,7 +2,7 @@
 name: amazon.com
 display: Amazon
 domains: ["amazon.com", "amazon.sg", "amazon.co.uk", "amazon.de", "amazon.co.jp"]
-aliases: ["Amazon", "亚马逊"]
+aliases: ["Amazon", "亚马逊", "아마존"]
 apps: ["amazon"]
 open: amazon.com
 mode: desktop

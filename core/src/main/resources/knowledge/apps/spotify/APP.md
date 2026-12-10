@@ -2,7 +2,7 @@
 name: spotify
 display: Spotify
 packages: ["com.spotify.music"]
-aliases: ["Spotify", "spotify", "声田"]
+aliases: ["Spotify", "spotify", "声田", "스포티파이"]
 open: Spotify
 description: 音乐与播客流媒体:歌曲播放、歌单、搜索与资料库
 ---

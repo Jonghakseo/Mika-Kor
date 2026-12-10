@@ -2,7 +2,7 @@
 name: whatsapp.com
 display: WhatsApp
 domains: ["whatsapp.com", "web.whatsapp.com"]
-aliases: ["WhatsApp", "Whats App", "whatsapp", "WA"]
+aliases: ["WhatsApp", "Whats App", "whatsapp", "WA", "왓츠앱"]
 apps: ["whatsapp"]
 open: whatsapp.com
 mode: desktop

@@ -2,7 +2,7 @@
 name: slack
 display: Slack
 packages: ["com.Slack"]
-aliases: ["Slack", "slack"]
+aliases: ["Slack", "slack", "슬랙"]
 open: Slack
 description: 工作区沟通与协作:工作区、频道、私信与线程回复
 ---

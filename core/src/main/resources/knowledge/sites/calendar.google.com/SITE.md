@@ -2,7 +2,7 @@
 name: calendar.google.com
 display: Google Calendar
 domains: ["calendar.google.com"]
-aliases: ["Google Calendar", "谷歌日历"]
+aliases: ["Google Calendar", "谷歌日历", "구글 캘린더", "구글캘린더"]
 apps: ["google-calendar"]
 open: calendar.google.com
 mode: desktop

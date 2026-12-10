@@ -2,7 +2,7 @@
 name: github
 display: GitHub
 packages: ["com.github.android"]
-aliases: ["GitHub", "github"]
+aliases: ["GitHub", "github", "깃허브"]
 sites: ["github.com"]
 open: GitHub
 description: 代码托管与开源协作:仓库、议题、拉取请求与通知

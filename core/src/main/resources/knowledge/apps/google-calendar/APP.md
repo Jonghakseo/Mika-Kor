@@ -2,7 +2,7 @@
 name: google-calendar
 display: Google Calendar
 packages: ["com.google.android.calendar"]
-aliases: ["Google Calendar", "Google 日历", "谷歌日历", "日历"]
+aliases: ["Google Calendar", "Google 日历", "谷歌日历", "日历", "구글 캘린더", "구글캘린더"]
 sites: ["calendar.google.com"]
 open: Google Calendar
 description: 日程安排与时间管理:事件创建、多视图切换与提醒

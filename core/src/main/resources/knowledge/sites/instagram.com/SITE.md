@@ -3,7 +3,7 @@ name: instagram.com
 display: Instagram
 description: 公开主页、帖子、Reels、搜索与话题标签的查看
 domains: ["instagram.com"]
-aliases: ["Instagram", "IG", "照片墙"]
+aliases: ["Instagram", "IG", "照片墙", "인스타그램", "인스타"]
 apps: ["instagram"]
 open: instagram.com
 mode: desktop

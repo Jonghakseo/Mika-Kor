@@ -2,7 +2,7 @@
 name: wechat
 display: 微信
 packages: ["com.tencent.mm"]
-aliases: ["WeChat", "weixin", "微信", "wechat"]
+aliases: ["WeChat", "weixin", "微信", "wechat", "위챗"]
 sites: []
 open: 微信
 pace: careful

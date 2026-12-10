@@ -2,7 +2,7 @@
 name: x
 display: X
 packages: ["com.twitter.android"]
-aliases: ["X", "Twitter", "推特", "twitter", "小蓝鸟"]
+aliases: ["X", "Twitter", "推特", "twitter", "小蓝鸟", "트위터"]
 open: X
 description: 社交平台:帖子、趋势与私信
 ---
