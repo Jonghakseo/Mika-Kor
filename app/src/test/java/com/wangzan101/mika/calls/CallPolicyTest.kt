@@ -204,8 +204,18 @@ class CallPolicyTest {
                 val prompt = CallPolicy.prompt("", direction, languageTag = tag)
                 assertTrue("$tag $direction", prompt.contains(marker))
                 assertTrue(prompt.contains("Default spoken language for this call is Korean"))
-                listOf("존댓말", "반말", "여보세요", "네, 말씀하세요", "삼만 오천 원", "네, 알겠습니다. 안녕히 계세요.").forEach {
+                listOf("존댓말", "반말", "여보세요", "삼만 오천 원", "네, 알겠습니다. 안녕히 계세요.").forEach {
                     assertTrue(it, prompt.contains(it))
+                }
+                // "여보세요"만 들렸을 때: 받은 전화는 말씀하시라고 받고, 건 전화는 짧게 인사하고 바로 용건을 말한다.
+                // 건 전화에서 "말씀하세요"라고 하면 원본 지침의 "상대에게 용건을 되묻지 말 것"과 어긋난다
+                if (direction == CallDirection.OUTGOING) {
+                    assertTrue("$tag $direction", prompt.contains("네, 안녕하세요"))
+                    assertTrue("$tag $direction", prompt.contains("go straight on to why you are calling"))
+                    assertFalse("$tag $direction", prompt.contains("네, 말씀하세요"))
+                } else {
+                    assertTrue("$tag $direction", prompt.contains("네, 말씀하세요"))
+                    assertFalse("$tag $direction", prompt.contains("네, 안녕하세요"))
                 }
             }
             // 다른 언어 지침에는 붙지 않는다

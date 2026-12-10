@@ -343,7 +343,12 @@ internal object CallPolicy {
             // 한국향 포크: 한국어 통화에만 짧은 통화 예절을 덧붙인다. 위 영어 지침은 원본 그대로 둔다
             if (java.util.Locale.forLanguageTag(languageTag.orEmpty()).language.equals("ko", ignoreCase = true)) {
                 append("\nKorean phone etiquette: always speak politely in 존댓말 (해요체 or 합쇼체); never use 반말.")
-                append(" If the other party only says \"여보세요\", do not introduce yourself again; just answer briefly, e.g. \"네, 말씀하세요.\"")
+                // 건 전화에서는 원본 지침이 "인사만 들리면 짧게 받고 바로 용건을 말하라, 상대에게 되묻지 말라"고 하므로 "말씀하세요"를 권하지 않는다
+                if (direction == CallDirection.OUTGOING) {
+                    append(" If the other party only says \"여보세요\", greet back in a few words (e.g. \"네, 안녕하세요.\") and go straight on to why you are calling; do not answer \"말씀하세요\".")
+                } else {
+                    append(" If the other party only says \"여보세요\", do not introduce yourself again; just answer briefly, e.g. \"네, 말씀하세요.\"")
+                }
                 append(" Say phone numbers digit by digit, and amounts the natural Korean way (e.g. 35,000원 as \"삼만 오천 원\").")
                 append(" When ending the call, close briefly, e.g. \"네, 알겠습니다. 안녕히 계세요.\"")
             }
