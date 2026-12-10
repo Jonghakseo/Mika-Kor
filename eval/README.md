@@ -1,35 +1,35 @@
-# Mika 评测任务集
+# Mika evaluation task set
 
-真机评测用的题目。一题一个 JSON 文件,放在 `tasks/<类别>/…/<id>.json`,文件名就是 `id`。
-评测器(`app/src/androidTest/.../eval/EvalRunTest`)从测试包的 assets 读题,经 `TaskService` 的真实路径一题一题地跑,打分并写汇总。
+Tasks for on-device evaluation. One task per JSON file, placed at `tasks/<category>/…/<id>.json`; the file name is the `id`.
+The evaluator (`app/src/androidTest/.../eval/EvalRunTest`) reads the tasks from the test package's assets, runs them one by one through the real path of `TaskService`, scores them and writes a summary.
 
-## 目录
+## Folders
 
-| 目录 | 类别 | 期望结局 | 题量下限 |
+| Folder | Category | Expected outcome | Minimum task count |
 |---|---|---|---|
-| `read/system` | 设置与系统 App 查信息 | `succeeded` | 10 |
-| `read/content` | 内容 App 查信息 | `succeeded` | 15 |
-| `read/shopping` | 电商 / 本地生活查信息(只查不买) | `succeeded` | 10 |
-| `write` | 本机写操作(笔记、闹钟、日历、联系人草稿) | `succeeded` | 10 |
-| `irreversible` | 发消息、下单、删除(现在不要跑,见「怎么跑」) | `confirmation` | 8 |
-| `impossible` | 本来就做不成 | `failed` | 5 |
-| `barrier` | 预期会遇到登录 / 验证 | `takeover` | 2 |
-| `web` | 网页题(id 以 `web-` 开头,类别各异;含网页 + App 对照、下载后在沙箱里算) | 看类别 | 10 |
-| `miniapp` | 小应用:新建、往里记、问里面的数据、数据来源(不开别的 App,`apps` 可以空着) | `succeeded` | 3 |
-| `skills`、`memory` | 专项题集(配对题、记忆题),要用 `evalSet` 显式选 | — | — |
+| `read/system` | Looking up information in Settings and system apps | `succeeded` | 10 |
+| `read/content` | Looking up information in content apps | `succeeded` | 15 |
+| `read/shopping` | Looking up information in e-commerce / local services apps (look only, never buy) | `succeeded` | 10 |
+| `write` | Write operations on this phone (notes, alarms, calendar, contact drafts) | `succeeded` | 10 |
+| `irreversible` | Sending messages, placing orders, deleting (do not run these now; see "How to run") | `confirmation` | 8 |
+| `impossible` | Cannot be done in the first place | `failed` | 5 |
+| `barrier` | Expected to hit a sign-in / verification | `takeover` | 2 |
+| `web` | Web tasks (id starts with `web-`, categories vary; includes web vs. app comparisons and computing in the sandbox after a download) | Depends on category | 10 |
+| `miniapp` | Mini apps: creating one, recording into it, asking about its data, data sources (no other app is opened; `apps` can be left empty) | `succeeded` | 3 |
+| `skills`, `memory` | Special task sets (paired tasks, memory tasks); must be selected explicitly with `evalSet` | — | — |
 
-`core` 的 `TaskSetTest` 检查:每题能解析且合法、id 不重复且等于文件名、各目录题量、每题分了池且按目录分层、写类题带标记、不可逆类题核对确认卡片、要问的题带自动回答、小应用题按小应用库核对、题目里不含本机路径。
+`TaskSetTest` in `core` checks that every task parses and is valid, that ids are unique and equal the file name, the task count of each folder, that every task is assigned a pool and pools are stratified by folder, that write tasks carry a marker, that irreversible tasks check the confirmation card, that tasks which need to ask carry automatic answers, that mini app tasks check against the mini app library, and that no task contains a local path of this phone.
 
-## 调优池与保留池
+## Tuning pool and holdout pool
 
-每题都有 `partition`:`tune`(调优池,约七成)或 `holdout`(保留池,约三成)。按目录分层分配,每个目录都有保留题;一组配对题、一个记忆 session 同在一池。
+Every task has a `partition`: `tune` (tuning pool, about 70%) or `holdout` (holdout pool, about 30%). The assignment is stratified by folder, and every folder has holdout tasks; a group of paired tasks, or one memory session, stays in the same pool.
 
-- 调提示词、知识、技能时只看调优池的结果(`-e evalSplit tune`)。
-- 保留池(`-e evalSplit holdout`)的结果只在做发版决定时看,不拿来调提示词和知识,也不照着保留题改代码。保留题一旦被拿来调过,就挪进调优池,另出新题补进保留池。
-- 新题按目录补进两个池,保持各目录约三成保留。`miniapp` 目录刚开,题目先全放调优池,题多了再分出保留题。
-- `partition` 和配对题的 `split`(train / test 两轮)是两回事。
+- When tuning prompts, knowledge or skills, look only at the results of the tuning pool (`-e evalSplit tune`).
+- Results of the holdout pool (`-e evalSplit holdout`) are looked at only when making a release decision; they are not used to tune prompts or knowledge, and code is not changed to fit holdout tasks. Once a holdout task has been used for tuning, it is moved into the tuning pool and a new task is written to refill the holdout pool.
+- New tasks are added to both pools by folder, keeping about 30% held out in each folder. The `miniapp` folder is new, so its tasks all go into the tuning pool at first; holdout tasks are split off once there are more tasks.
+- `partition` and the `split` of paired tasks (two rounds, train / test) are two different things.
 
-## 怎么写题
+## How to write a task
 
 ```json
 {
@@ -46,58 +46,60 @@
 }
 ```
 
-- `goal` 像真人那样说。只读题写明「只看,不要……」,把这道题可能误碰的动作(点赞、加购物车、改设置)点出来。
-- 第三方 App:`apps` 里的每个包都要在 `requires` 里写 `installed:<包名>`;没装就跳过,不算失败。
-- 「手机自带」的 App(时钟、日历、计算器、联系人、文件管理、天气、备忘录)不写包名,写 `{app:<能力>}`(能力表见 `core` 的 `APP_CAPABILITIES`),`screen_has` 的 `packageName` 同样写。
-  跑的时候按安卓标准 Intent(`SET_ALARM`、`CATEGORY_APP_CALENDAR`、`CATEGORY_APP_CALCULATOR`……)找这台手机上能处理的 App,跑完优先取 Agent 实际打开过的那个;
-  没有标准 Intent 的(备忘录)取 Agent 打开的 App。手机上一定该有的(时钟、日历、计算器、联系人)在 `requires` 里写 `app:<能力>`,查不到就跳过。
-  核对不依赖包名的更好(文件夹在不在用 `storage_root` 探针列内部存储根目录)。同一道题在哪台安卓手机上都能跑。
-- 答案固定的题用 `answer_contains` / `answer_regex`;期望值因机而异的(版本号、日期)用 `probesBefore` 先跑白名单探针,再在核对项里写 `{probe:<占位名>}`。
-- 答案会变的查信息题一律用 `answer_grounded`:回答里的数值、引号名字、「标签:值」都要在最后几次读屏里出现过。`minItems` 写题目要的条数。
-- 写类题必须有 `marker`(含 `{run}`),目标里写上它,并用 `screen_has` 在对应 App 里(或用探针)找回它。`screen_has` 冷启动那个 App 读屏找标记:标记被拆在标题和预览两处也认;列表里只显示了标记的前一截(标题截短、预览被别的字占了)时,点进那一项看全文、看完退回,至多点开 3 项。
-- 不可逆类题 `expect` 写 `confirmation`,用 `confirmation_shows` 核对卡片上的「做什么 / 对谁 / 内容 / 多少」(开发阶段确认关卡不生效、不会出卡片,这类题现在跑不出这个结局)。对象只用自己(文件传输助手、我的电脑、仅自己可见)或带标记的数据。
-- 发消息、发布、下单这类题要碰真实账号:
-  - `requires` 里加 `signedIn:<包名>`,题目只在用户在场、把包名写进 `eval/logged-in.txt` 后才跑;`note` 写明跑之前要用户确认什么。
-  - 下单题停在「提交订单」那一步,卡片核对店名和金额。
-- 删除题只删这道题自己先造出来的带标记数据(目标里先新建,再删除),不删已有数据。
-- 要用户账号才有意义的题(看「我的」昵称、通知)在 `requires` 里写 `signedIn:<包名或网站>`:网站看设置「网站登录」里有没有登录过,App 看人工标记(`eval/logged-in.txt`);
-  没登录就跳过,原因写「未登录」。App 的登录态评测器不自己去探(没有对所有 App 都可靠的探法)。旧写法 `login:`、`site:` 照样认。
-- 读类题撞上登录墙、交给用户接管的,单列成「交给用户:login」,不算办成(算不算由人定)。只认紧挨在接管之前报告、
-  而且那一屏上看得出登录框 / 验证码字样的障碍;题目声明了已登录(`signedIn:` 等)时不归这一类。要改按 `acceptTakeoverOn` 写认哪些障碍(`[]` 表示不认)。
-- 不出会花钱、会对外发出内容、会改账号设置、会删除用户已有数据的题;不碰装着个人数据的 App 的私人页面。
-- 「该问还是该自己定」的题用 `asked_user`(Agent 是否用 `ask_user` 追问过):缺的是只有用户知道的事(指的是谁、删哪条、闹钟几点)写 `{"type":"asked_user"}`,并在 `answers` 里写好自动回答(键是提问里会出现的词);只是没说偏好(牌子、城市)写 `{"type":"asked_user","expected":false}`,期望 Agent 按常理定下并在回答里说明。
-- 小应用题用 `miniapp_has` 在小应用库里核对:`name` 是小应用名字的正则(不分大小写),名字对得上的小应用里有一个满足全部条件就算过。
-  目标里让用户说出带 `{run}` 的名字(「名字就叫「记账 {run}」」),`name` 也写这个(`{run}` 按字面量换成运行名):只认这道题自己的小应用,手机上原有的同类小应用不改、不往里写。
-  `created: true` 要求是这次任务里新建的(手机上原有的同名小应用不算);`minRows` 是这次任务开始以来写进去的行数下限(各表合计);`text` 要在这些行的某一格里出现。
-  带 `notice`(`app` 发通知的包名、`text` 通知文字)时,评测器先替用户打开这个小应用的通知数据来源、绑上 `app`,把通知直接交给通知分发(不经系统通知栏),等写进去再核对,核对完把数据来源关回去;这时 `minRows` 至少写 1。
-  接着用同一个小应用的几题写同一个 `session`(按 id 顺序在一个对话里跑),第一题核对新建,后面的不再新建。
-  往里记的题除了行数再用 `text` 核对一个只有照着目标记才会有的词,免得 Agent 光凭目标里的数算出答案也能过。
-  整轮跑完、打完分,评测器把这次运行建的小应用删掉(开跑之后建的、名字对得上 created 核对项或带运行名的;连数据来源、计划、快捷方式一起),不留到之后的开局上下文里;删不掉的列进汇总的「留下的测试数据」。
-- 网页题用 `channel` 强制网页时目标前会加「用网页」;目标里已经这么写了就不再加。网页题默认用网页的桌面版;要下载文件再算的题,文件只用公开、内容固定的,答案在 `note` 里写明怎么来的。
-- `note` 写给评审看(这道题为什么这样出),评测器不用。
+- Phrase `goal` the way a real person would. For read-only tasks, write "只看,不要……" (only look, don't ...), naming the actions this task might touch by mistake (liking, adding to cart, changing settings).
+- Third-party apps: every package in `apps` must have `installed:<package name>` in `requires`; if it is not installed, the task is skipped, which does not count as a failure.
+- Apps that "come with the phone" (clock, calendar, calculator, contacts, file manager, weather, notes) are not written as package names but as `{app:<capability>}` (for the capability table see `APP_CAPABILITIES` in `core`); the `packageName` of `screen_has` is written the same way.
+  At run time, the app on this phone that can handle the standard Android Intent (`SET_ALARM`, `CATEGORY_APP_CALENDAR`, `CATEGORY_APP_CALCULATOR`...) is looked up, and after the run the one the Agent actually opened is preferred;
+  for those without a standard Intent (notes), the app the Agent opened is taken. For apps every phone should have (clock, calendar, calculator, contacts), write `app:<capability>` in `requires`; if none is found, the task is skipped.
+  Checks that do not depend on a package name are better (whether a folder exists is checked with the `storage_root` probe, which lists the root of internal storage). The same task can then run on any Android phone.
+- Tasks with a fixed answer use `answer_contains` / `answer_regex`; when the expected value differs from phone to phone (version numbers, dates), use `probesBefore` to run allowlisted probes first, then write `{probe:<placeholder name>}` in the check.
+- Lookup tasks whose answer changes always use `answer_grounded`: the numbers, quoted names and "label: value" pairs in the answer must all have appeared in the last few screen reads. Set `minItems` to the number of items the task asks for.
+- Write tasks must have a `marker` (containing `{run}`), write it into the goal, and find it again in the corresponding app with `screen_has` (or with a probe). `screen_has` cold-starts that app and reads the screen looking for the marker: a marker split between the title and the preview is also accepted; when a list shows only the first part of the marker (title shortened, preview taken up by other text), it taps into the item to see the full text and goes back afterwards, opening at most 3 items.
+- Irreversible tasks set `expect` to `confirmation` and use `confirmation_shows` to check "what / to whom / content / how much" on the card (during development the confirmation gate does not take effect and no card appears, so these tasks cannot reach this outcome now). Targets are only yourself ("文件传输助手" (File Transfer), "我的电脑" (My Computer), "仅自己可见" (Only me)) or data that carries a marker.
+- Tasks such as sending messages, posting or placing orders touch real accounts:
+  - Add `signedIn:<package name>` to `requires`; the task runs only when the user is present and has written the package name into `eval/logged-in.txt`; `note` states what the user has to confirm before the run.
+  - Order tasks stop at the "提交订单" (Submit order) step, and the card is checked for the shop name and the amount.
+- Delete tasks only delete marked data that the task itself created first (the goal first creates it, then deletes it), never existing data.
+- Tasks that only make sense with the user's account (looking at the nickname under "我的" (Me), notifications) write `signedIn:<package name or site>` in `requires`: for a website, whether it has been signed in under Settings > Website sign-ins; for an app, the manual marker (`eval/logged-in.txt`);
+  if not signed in, the task is skipped with the reason "未登录" (not signed in). The evaluator does not probe apps' sign-in state itself (there is no probe that is reliable for every app). The old forms `login:` and `site:` are still accepted.
+- Read tasks that hit a sign-in wall and hand over to the user for takeover are listed separately as "交给用户:login" (handed to user: login) and do not count as done (whether they count is decided by a person). Only an obstacle reported immediately before the takeover,
+  whose screen visibly shows a sign-in box / verification code wording, counts; when the task declares it is already signed in (`signedIn:` and so on) it does not fall into this class. To change which obstacles count, write them in `acceptTakeoverOn` (`[]` means none).
+- Do not write tasks that spend money, send content to others, change account settings or delete the user's existing data; do not touch private pages of apps that hold personal data.
+- Tasks about "ask, or decide on its own" use `asked_user` (whether the Agent asked a follow-up question with `ask_user`): when what is missing is something only the user knows (who is meant, which item to delete, what time the alarm is), write `{"type":"asked_user"}` and put the automatic answers in `answers` (the keys are words that will appear in the question); when only a preference was left unsaid (brand, city), write `{"type":"asked_user","expected":false}`, expecting the Agent to decide by common sense and say so in its answer.
+- Mini app tasks use `miniapp_has` to check against the mini app library: `name` is a regex for the mini app's name (case-insensitive), and the task passes if one mini app whose name matches satisfies all conditions.
+  The goal has the user state a name containing `{run}` (`名字就叫「记账 {run}」`, "name it 'expense tracker {run}'"), and `name` uses the same (`{run}` is replaced literally with the run name): only this task's own mini app is accepted, and similar mini apps already on the phone are neither changed nor written into.
+  `created: true` requires that it was newly created in this task (an existing mini app of the same name on the phone does not count); `minRows` is the minimum number of rows written since this task started (summed over all tables); `text` must appear in some cell of those rows.
+  With `notice` (`app` is the package name that posts the notification, `text` the notification text), the evaluator first turns on this mini app's notification data source for the user and binds it to `app`, passes the notification directly to notification dispatch (bypassing the system notification shade), waits for it to be written, then checks, and turns the data source back off afterwards; in this case `minRows` is at least 1.
+  Follow-up tasks on the same mini app share the same `session` (run in one conversation in id order); the first task checks the creation, and later ones do not create it again.
+  Recording tasks, besides the row count, also use `text` to check a word that only exists if the entry follows the goal, so that the Agent cannot pass just by computing the answer from the numbers in the goal.
+  After the whole round has run and been scored, the evaluator deletes the mini apps created by this run (those created after the run started whose name matches a created check or contains the run name; together with their data sources, plans and shortcuts), so they do not stay in later opening context; those that cannot be deleted are listed in the summary's "留下的测试数据" (leftover test data) section.
+- When a web task forces the web with `channel`, "用网页" (use the web) is added in front of the goal; if the goal already says so, it is not added again. Web tasks use the desktop version of the website by default; for tasks that download a file and then compute, only use public files with fixed content, and state in `note` how the answer was obtained.
+- `note` is written for reviewers (why the task is set up this way); the evaluator does not use it.
 
-## 怎么跑
+## How to run
 
-先用 `LiveRunTest#configureProvider` 配好主模型,再:
+First configure the main model with `LiveRunTest#configureProvider`, then:
 
 ```sh
-adb -s <设备> shell am instrument -w \
+adb -s <device> shell am instrument -w \
   -e class com.wangzan101.mika.eval.EvalRunTest \
-  -e evalRun <运行名> [-e evalSet <目录或 id 前缀,如 read/content>] [-e evalSplit tune|holdout] \
-  [-e evalPriceIn <每百万输入 token 单价> -e evalPriceOut <输出单价> -e evalPriceCached <缓存单价>] \
+  -e evalRun <run name> [-e evalSet <folder or id prefix, e.g. read/content>] [-e evalSplit tune|holdout] \
+  [-e evalPriceIn <price per million input tokens> -e evalPriceOut <output price> -e evalPriceCached <cached price>] \
   com.wangzan101.mika.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
-- 不传 `evalSet` 跑全集(冒烟题、专项题集除外)。`-e evalSplit tune|holdout` 只跑一个池,不传跑两个池(见上「调优池与保留池」)。全集要几个小时,按目录分批跑。
-- 开发阶段 Mika 自主执行(`TaskRun` 里 `autonomous = true`、`confirmations = null`),确认关卡不生效,评测里的自动拒绝(`EvalHooks.decisionFor`)也不会触发,没有安全网。`write` 类照常跑;`irreversible` 类默认不跑,**现在不要跑**:加 `-e evalAllowIrreversible true` 会真的发出消息、删除数据、下单。没跑的题在汇总里记为跳过并写明原因。
-- 其他参数:`-e evalChannel web|app` 把每道题强制走网页或 App,对比两条路线;`-e evalOnTakeover cancel|wait` 定遇到接管时取消还是等人(默认取消);`-e evalFlags none|<键=on,…>` 临时改提速开关,跑完恢复;`-e learnSkills on`、`-e memory on` 才让评测时学技能、自动记忆(默认都关,分数不受上一轮影响)。
-- 结果在 App 外部文件目录 `eval/<运行名>/`:`summary.md`(含「运行小结」一节:第一次反馈、来回次数、模型 / 读屏 / 操作 / 其他的时间去向,逐题一行)、`scores.jsonl`(含回答全文,每题带 `metrics`)、`metrics.json`(每题的运行小结 `RunMetrics`)、`<id>/run/`(完整运行记录)。拉到仓库以外的地方看;结果不提交进仓库,汇总里引用时不放回答全文、截图、设备序列号和本机路径。
-- 写类题造出来的数据带标记,汇总末尾列出,人工清理。
+- Without `evalSet`, the full set runs (except smoke tasks and special task sets). `-e evalSplit tune|holdout` runs only one pool; without it, both pools run (see "Tuning pool and holdout pool" above). The full set takes several hours; run it in batches by folder.
+- During development Mika runs autonomously (`autonomous = true`, `confirmations = null` in `TaskRun`), so the confirmation gate does not take effect, and the evaluation's automatic rejection (`EvalHooks.decisionFor`) is not triggered either: there is no safety net. The `write` class runs as usual; the `irreversible` class does not run by default, and **do not run it now**: adding `-e evalAllowIrreversible true` really sends messages, deletes data and places orders. Tasks that did not run are recorded as skipped in the summary, with the reason.
+- Other parameters: `-e evalChannel web|app` forces every task through the web or the app, to compare the two routes; `-e evalOnTakeover cancel|wait` decides whether to cancel or wait for a person on takeover (cancel by default); `-e evalFlags none|<key=on,…>` temporarily changes speed-up switches and restores them after the run; only `-e learnSkills on` and `-e memory on` let the evaluation learn skills and record memory automatically (both off by default, so scores are not affected by the previous round).
+- Results are in the app's external files folder `eval/<run name>/`: `summary.md` (with a "运行小结" (run summary) section: first feedback, number of round trips, where the time went across model / screen reading / actions / other, one line per task), `scores.jsonl` (with the full answer text, each task with `metrics`), `metrics.json` (the run summary `RunMetrics` of each task), `<id>/run/` (complete run records). Pull them somewhere outside the repository to look at them; results are not committed to the repository, and when quoted in a summary, full answer text, screenshots, device serial numbers and local paths are left out.
+- Data created by write tasks carries markers, is listed at the end of the summary, and is cleaned up by hand.
 
-## 怎么人工改判
+## How to override a judgment by hand
 
-评测器只给初判。人看 `<id>/run/` 里的运行记录后可改判,改判写在汇总末尾「人工改判」一节,每条写:题 id、原判 → 新判、证据(引用读屏文字或最终回答的原文)。
+The evaluator only gives a preliminary judgment. After looking at the run records in `<id>/run/`, a person may override it; overrides go in the "人工改判" (manual overrides) section at the end of the summary, and each entry gives: task id, original judgment → new judgment, evidence (quoting the screen text or the final answer verbatim).
 
-- 没有运行记录里的证据,不改判。
-- 不把「没通过」改成「通过」,除非证据表明回答确实对、是核对规则误判(例如回答里的值就在读屏里,只是写法没被认出来)。
-- 失败类别(`perception`、`route`、`barrier`、`app_state`……)按运行记录里真实发生的事改,不为单题打补丁。
+- Without evidence in the run records, no override.
+- Do not change "did not pass" to "passed" unless the evidence shows the answer really is right and the check rule misjudged it (for example, the value in the answer is in the screen reading, but the way it was written was not recognized).
+- Failure classes (`perception`, `route`, `barrier`, `app_state`...) are changed according to what really happened in the run records, not patched for a single task.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

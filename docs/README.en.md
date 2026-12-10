@@ -1,7 +1,5 @@
 # Mika documentation
 
-[简体中文](README.md) | English
-
 All of Mika's documentation lives here. If you're new, reading the "Getting started" docs in order is enough; look up the rest when you need it.
 
 ## Getting started (in order)
@@ -20,7 +18,7 @@ All of Mika's documentation lives here. If you're new, reading the "Getting star
 | [FAQ](faq.en.md) | Questions about installing, phone control, models, computers, language and privacy |
 | [For AI assistants: writing a persona](persona-writing.en.md) | Persona-writing rules for an AI assistant: what a persona can change, picking options, writing instructions, how to deliver |
 | [Disclaimer, data and privacy](disclaimer.en.md) | Beta notes, risks of use, where your data is stored and where it goes |
-| [Using phone folders granted through the system (Chinese)](granted-folders.md) | Granting phone folders so Mika can find, import, read and write files in them |
+| [Using phone folders granted through the system](granted-folders.en.md) | Granting phone folders so Mika can find, import, read and write files in them |
 | [Backup & data](backup-export-import.en.md) | Exporting everything to a ZIP and importing it on a new install: what is and isn't included, size and version limits |
 
 ## Using it from a computer
@@ -40,3 +38,5 @@ Start with [Use Mika from a computer](computer.en.md): pick CLI + Skill or MCP, 
 ## Developing Mika
 
 To contribute code or add usage knowledge for apps and websites, read the [contributing guide](../.github/CONTRIBUTING.md) first, then the [developer docs](dev/README.en.md) (architecture, knowledge format, roadmap and more).
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
