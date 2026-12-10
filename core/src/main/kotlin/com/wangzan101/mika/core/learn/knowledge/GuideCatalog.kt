@@ -101,28 +101,33 @@ class GuideCatalog private constructor(
     fun find(
         query: String, kind: String? = null, limit: Int = FIND_LIMIT, minScore: Int = 0, among: Set<String>? = null, sentence: Boolean = false,
     ): List<GuideInfo> {
-        val tokens = query.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val lower = query.lowercase()
+        val tokens = lower.split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (tokens.isEmpty()) return emptyList()
         return items.filter { (kind == null || it.kind == kind) && (among == null || it.kind in among) }
-            .mapNotNull { s -> score(s, tokens, sentence).takeIf { it > 0 && it >= minScore }?.let { s to it } }
+            .mapNotNull { s -> score(s, tokens, lower.takeIf { sentence }).takeIf { it > 0 && it >= minScore }?.let { s to it } }
             .sortedByDescending { it.second }
             .take(limit).map { it.first }
     }
 
-    private fun score(s: GuideInfo, tokens: List<String>, sentence: Boolean): Int {
+    /** [sentence]: 과제 문장 전체(소문자). 모델이 고른 검색어일 때는 null이고, 그때는 원본의 계산 그대로다. */
+    private fun score(s: GuideInfo, tokens: List<String>, sentence: String?): Int {
         val names = (listOf(s.name, s.display) + s.aliases).map { it.lowercase() }
         val terms = s.terms.map { it.lowercase() }
         val desc = s.description.lowercase()
-        // 과제 문장의 낱말이 이름 안에 든 다른 뜻의 말이면 세지 않는다(「토스트」의 토스, 「그다음에서」의 다음)
-        fun inside(t: String, name: String) = name.length >= 2 && t.contains(name) && (!sentence || !KoreanNames.special(name) || KoreanNames.named(t, name))
+        // 과제 문장의 낱말이 이름 안에 든 다른 뜻의 말이면 세지 않는다(「토스트」의 토스, 「그다음에서」의 다음).
+        // 이름으로 쓰였는지는 낱말 하나가 아니라 문장 전체에서 본다: 「당근 앱」「당근에 올려 줘」의 뒷말은 다음 낱말에 있다
+        fun inside(t: String, name: String) =
+            name.length >= 2 && t.contains(name) && (sentence == null || !KoreanNames.special(name) || KoreanNames.named(sentence, name))
         return tokens.map { t ->
             when {
-                // 과제 문장에 그 말만 따로 있으면 다른 뜻이기 쉽다(「다음 주」「당근 케이크」): 그 이름을 가진 항목에는 세지 않는다
-                sentence && KoreanNames.bareHomonym(t) && names.any { it == t } -> 0
+                // 과제 문장에 그 말만 따로 있으면 다른 뜻이기 쉽다(「다음 주」「당근 케이크」): 문장에서 이름으로 쓰였을 때만 센다
+                sentence != null && KoreanNames.bareHomonym(t) && names.any { it == t } -> if (KoreanNames.named(sentence, t)) 100 else 0
                 names.any { it == t } -> 100
                 // 单个 ASCII 字符做子串会命中几乎所有英文名与描述,只有完全相等才算数
-                // 한글 한 음절도 같다: 「이번 달」의 달이 「배달의민족」에, 「앱」이 「설정 앱」에 걸린다
-                t.length == 1 && (t[0].code < 128 || KoreanNames.hangul(t[0])) -> 0
+                t.length == 1 && t[0].code < 128 -> 0
+                // 과제 문장에서는 한글 한 음절도 같다: 「이번 달」의 달이 「배달의민족」에, 「앱」이 「설정 앱」에 걸린다
+                sentence != null && t.length == 1 && KoreanNames.hangul(t[0]) -> 0
                 // 中文目标通常不带空格,整句是一个词:名字出现在句子里也算部分对上
                 names.any { it.contains(t) || inside(t, it) } -> 60
                 terms.any { it == t } -> 50

@@ -177,4 +177,14 @@ class BundledKnowledgeTest {
         assertTrue(catalog.find("다음").any { it.name == "daum.net" })
         assertTrue(catalog.find("당근").any { it.name == "karrot" })
     }
+
+    /** 시작 색인: 「당근 앱」「당근에 올려 줘」는 당근이다(낱말 하나가 아니라 문장 전체에서 본다). 모델의 검색은 전과 같다(3차 리뷰). */
+    @Test fun openingIndexSeesTheWholeSentenceForKoreanNames() {
+        fun listed(task: String) = GuideRecommender.index(catalog, task).orEmpty().lines().filter { it.startsWith("- app:") || it.startsWith("- site:") }
+        assertTrue(listed("당근 앱 열어 줘").any { it.startsWith("- app:karrot") })
+        assertTrue(listed("당근에 판매글 올려 줘").any { it.startsWith("- app:karrot") })
+        assertTrue(listed("당근 케이크 레시피 찾아 줘").isEmpty())
+        // 모델이 한 음절로 찾는 것(knowledge_search)은 원본과 같이 이름 안에서도 찾는다
+        assertTrue(catalog.find("앱").isNotEmpty())
+    }
 }
