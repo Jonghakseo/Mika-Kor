@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.skills
 
 import com.wangzan101.mika.core.miniapp.PageValues
@@ -27,6 +28,52 @@ class SkillRedactorTest {
         assertEquals("---\napps: [com.a1b2]\nlearned_from: run-2024\n---\nlearned_from: <参数>", SkillRedactor.scrubNumbers(front, emptySet()))
         assertEquals("共<参数>,电话 <参数>,编号<参数>", SkillRedactor.scrubNumbers("共1,234元,电话 138 0013 8000,编号一三八零零一三八零零零", emptySet()))
         assertEquals(setOf("王小明:明天见", "王小明", "明天见", "2024"), SkillRedactor.textLiterals(listOf(" 王小明:明天见 ", "2024")))
+    }
+
+    /**
+     * 한국향 포크: 한국어로 쓴 금액도 이번 작업의 값으로 본다. 숫자가 한 자리뿐인 「5만원」, 한글로만 쓴 「오만 원」은
+     * 두 자리 이상 숫자를 찾는 규칙에 걸리지 않아, 배운 스킬에 금액이 그대로 남았다.
+     */
+    @Test fun koreanAmountsAreThisRunsValues() {
+        assertEquals(setOf("5만원", "용돈"), SkillRedactor.literals("엄마한테 5만원 보내고 메모는 「용돈」으로", emptyList()))
+        assertEquals(setOf("3천 원"), SkillRedactor.literals("커피값 3천 원 보내 줘", emptyList()))
+        assertEquals(setOf("오만 원"), SkillRedactor.literals("오만 원 보내 줘", emptyList()))
+        assertEquals("<参数> 송금하기", SkillRedactor.scrubNumbers("5만원 송금하기", emptySet()))
+        assertEquals("<参数>을 보낸다", SkillRedactor.scrubNumbers("3만 5천원을 보낸다", emptySet()))
+        assertEquals("합계 <参数>, 배송비 <参数>", SkillRedactor.scrubNumbers("합계 59,800원, 배송비 3천원", emptySet()))
+        assertEquals("<参数>짜리 쿠폰", SkillRedactor.scrubNumbers("만원짜리 쿠폰", emptySet()))
+        assertEquals("<参数> 넘게", SkillRedactor.scrubNumbers("이십만 원 넘게", emptySet()))
+        assertEquals("<参数> 결제", SkillRedactor.scrubNumbers("₩5,000 결제", emptySet()))
+        assertEquals("<参数> 명 넘게", SkillRedactor.scrubNumbers("2만 명 넘게", emptySet()))
+    }
+
+    /** 금액이 아닌 말은 그대로 둔다. */
+    @Test fun koreanWordsThatOnlyLookLikeAmountsAreKept() {
+        // 한 자리 숫자와 수량(원본의 「买 5 个」와 같다)
+        assertEquals("상품 5개를 담는다", SkillRedactor.scrubNumbers("상품 5개를 담는다", emptySet()))
+        // 「만 원」이 다른 낱말의 일부인 경우
+        assertEquals("다만 원하는 색을 고른다", SkillRedactor.scrubNumbers("다만 원하는 색을 고른다", emptySet()))
+        // 「원」으로 끝나지만 수가 아닌 낱말
+        assertEquals("사원 번호와 회원 등급, 구원 투수, 조원 모집", SkillRedactor.scrubNumbers("사원 번호와 회원 등급, 구원 투수, 조원 모집", emptySet()))
+        assertEquals("3원색과 원래 가격", SkillRedactor.scrubNumbers("3원색과 원래 가격", emptySet()))
+        // 숫자 뒤에 띄어 쓴 말이 단위 글자로 시작하는 경우, 「만」이 조사인 경우, 어림으로 쓴 금액
+        assertEquals("웹툰 3 만화책, 2 백화점 쿠폰", SkillRedactor.scrubNumbers("웹툰 3 만화책, 2 백화점 쿠폰", emptySet()))
+        assertEquals("A만 원한다, 5개만 원해요", SkillRedactor.scrubNumbers("A만 원한다, 5개만 원해요", emptySet()))
+        assertEquals("몇만 원쯤, 수억 원", SkillRedactor.scrubNumbers("몇만 원쯤, 수억 원", emptySet()))
+        // 금액 뒤의 수량은 금액에 딸려 가지 않는다
+        assertEquals("<参数> 5개", SkillRedactor.scrubNumbers("2만 5개", emptySet()))
+        assertTrue(SkillRedactor.literals("카카오톡 열어서 회원 정보 보여 줘", emptyList()).isEmpty())
+        // 중국어·영어 금액의 동작은 그대로다
+        assertEquals("价格<参数>,共 <参数>", SkillRedactor.scrubNumbers("价格35元,共 $ 12.5", emptySet()))
+    }
+
+    /** 한국어에서 흔한 작은따옴표(')로 감싼 말도 이번 작업의 값이다. 영어의 아포스트로피는 건드리지 않는다. */
+    @Test fun koreanTextInAsciiSingleQuotes() {
+        assertEquals(setOf("내일 갈게", "엄마"), SkillRedactor.literals("'엄마'한테 '내일 갈게'라고 보내 줘", emptyList()))
+        assertEquals(setOf("회의록"), SkillRedactor.literals("메모 제목을 '회의록'으로 바꿔 줘", emptyList()))
+        // 한글이 없는 작은따옴표, 낱말 안의 아포스트로피는 전과 같다
+        assertTrue(SkillRedactor.literals("open Tom's notes and say 'hello'", emptyList()).isEmpty())
+        assertTrue(SkillRedactor.literals("Tom's 가방이랑 Jane's 가방 비교해 줘", emptyList()).isEmpty())
     }
 
     @Test fun redactLongestFirstAndWholeDigitRuns() {

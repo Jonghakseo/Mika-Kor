@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.skills
 
 import com.wangzan101.mika.core.learn.memory.NumberText
@@ -12,8 +13,20 @@ object SkillRedactor {
     const val PLACEHOLDER = "<参数>"
 
     private val QUOTED = listOf("「", "」", "『", "』", "“", "”", "\"", "\"", "‘", "’", "《", "》")
-        .chunked(2).map { (open, close) -> Regex(Regex.escape(open) + "([^" + Regex.escape(close) + "\\n]+)" + Regex.escape(close)) }
-    private val AMOUNT = Regex("[¥$]\\s*\\d+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?\\s*(?:元|块钱|块|万元|万|美元)")
+        .chunked(2).map { (open, close) -> Regex(Regex.escape(open) + "([^" + Regex.escape(close) + "\\n]+)" + Regex.escape(close)) } +
+        // 한국향 포크: 한국어에서 흔한 작은따옴표('내일 갈게'). 한글이 든 말만 보고, 여는 따옴표 앞이 글자나 숫자면
+        // 아포스트로피(Tom's)로 보아 건너뛴다
+        Regex("(?<![\\p{L}\\p{N}])'([^'\\n]*[가-힣][^'\\n]*)'")
+    private val AMOUNT = Regex(
+        "[¥$]\\s*\\d+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?\\s*(?:元|块钱|块|万元|万|美元)" +
+            // 한국향 포크: 한국어 금액. 숫자가 한 자리여도(5만원), 단위를 이어 써도(3만 5천원), 원 없이 큰 단위만 써도(2만) 값이다.
+            // 숫자와 단위는 붙여 쓴 것만 본다(「3 만화」의 만은 단위가 아니다). 「3원색」, 「3원칙」은 금액이 아니다
+            "|[₩￦]\\s*\\d+(?:\\.\\d+)?" +
+            "|\\d+(?:\\.\\d+)?(?:(?:억|만|천|백)(?:\\s*\\d+(?:억|만|천|백))*(?:\\s*\\d+(?=\\s*원))?(?:\\s*원(?![색칙]))?|\\s*원(?![색칙]))" +
+            // 한글로만 쓴 금액(오만 원, 이십만 원, 만원). 앞이 한글이면 다른 낱말의 일부다(다만 원하는, 몇만 원). 「사원」, 「구원」처럼
+            // 단위(십백천만억) 없이 수 한 글자만 있는 것, 「원하는」, 「원래」로 이어지는 것은 금액이 아니다
+            "|(?<![가-힣])(?:[일이삼사오육칠팔구]?[십백천만억]\\s*)+원(?![하한할함해했래])",
+    )
     private val DIGITS = Regex("\\d{2,}")
     private val ONLY_DIGITS = Regex("\\d+")
     private val PIECE_SPLIT = Regex("[\\s,.:;!?、。·]+")
