@@ -13,17 +13,6 @@ private val GENERIC_ZH = setOf(
 )
 private val NAMING_PREFIXES = listOf("打开", "进入", "去")
 
-// 한국향 포크: 다른 뜻으로 더 흔히 쓰이는 한국 서비스 이름(「다음 주」의 다음, 채소 당근).
-// 바로 뒤에 「에서」「앱」「어플」이 붙어 서비스를 가리키는 것이 분명할 때만 걸린 것으로 본다
-private val HOMONYM_KO = setOf("다음", "당근")
-private val NAMING_SUFFIXES_KO = listOf("에서", " 앱", "앱", " 어플", "어플")
-
-// 더 긴 낱말의 앞부분이기도 한 한국 서비스 이름(「토스트」의 토스): 바로 뒤에 한글이 이어지면 조사일 때만 걸린 것으로 본다
-private val STEM_KO = setOf("토스")
-private val PARTICLES_KO = listOf(
-    "은", "는", "이", "가", "을", "를", "에", "의", "로", "도", "만", "랑", "와", "과", "하고", "한테", "부터", "까지", "앱", "어플",
-)
-
 // 常见的系统类 App 名。品牌词后面紧跟着它(「某牌应用市场」)时,说的是这个 App,不是品牌自己的商城等条目
 private val APP_KINDS = listOf(
     "应用市场", "应用商店", "浏览器", "钱包", "日历", "时钟", "相机", "图库", "文件管理", "主题", "云空间",
@@ -89,10 +78,10 @@ class KnowledgeStore(private val bundled: List<KnowledgeEntry>, notes: Map<Strin
         val others = followers.filter { f -> terms.none { it.endsWith(f) } }
         for (x in terms) {
             if (x.length < 2 || x in GENERIC || (x.all { it.isDigit() } && x.length < 3)) continue
-            val hit = when (x) {
-                in GENERIC_ZH -> NAMING_PREFIXES.any { text.contains(it + x) }
-                in HOMONYM_KO -> NAMING_SUFFIXES_KO.any { text.contains(x + it) }
-                in STEM_KO -> endsAsKoreanWord(text, x)
+            val hit = when {
+                x in GENERIC_ZH -> NAMING_PREFIXES.any { text.contains(it + x) }
+                // 한국향 포크: 다른 뜻으로도 흔한 한국 서비스 이름(다음, 당근, 토스)은 이름으로 쓰인 것이 분명할 때만 건다
+                KoreanNames.special(x) -> KoreanNames.named(text, x)
                 else -> containsTerm(text, x, others)
             }
             if (hit) best = maxOf(best, x.length)
@@ -123,18 +112,6 @@ class KnowledgeStore(private val bundled: List<KnowledgeEntry>, notes: Map<Strin
     }
 
     private fun Char.isAsciiAlnum() = this in 'a'..'z' || this in '0'..'9'
-
-    /** [term]이 낱말로 끝나는 곳이 있는가: 바로 뒤가 한글이 아니거나, 한글이면 조사([PARTICLES_KO])로 시작한다. */
-    private fun endsAsKoreanWord(text: String, term: String): Boolean {
-        var i = text.indexOf(term)
-        while (i >= 0) {
-            val end = i + term.length
-            val after = text.getOrNull(end)
-            if (after == null || after !in '\uAC00'..'\uD7A3' || PARTICLES_KO.any { text.startsWith(it, end) }) return true
-            i = text.indexOf(term, i + 1)
-        }
-        return false
-    }
 
     companion object {
         /** 附在 App/站点知识后面的用户补充的标题。 */

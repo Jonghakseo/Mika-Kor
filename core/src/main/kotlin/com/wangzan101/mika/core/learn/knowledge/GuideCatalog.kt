@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.knowledge
 
 import com.wangzan101.mika.core.learn.skills.ImportedSkillNote
@@ -95,27 +96,35 @@ class GuideCatalog private constructor(
     /**
      * 评分:名称/显示名/别名整词相同 > 包含(或整个出现在查询词里) > 检索词 > 描述;每个空白分隔的词分别计分,
      * 至少一个词命中、且总分不低于 [minScore] 才返回。[among] 给了时只查这几种(见 [KNOWLEDGE_KINDS]、[SKILL_KINDS])。
+     * [sentence]: [query]가 사용자의 과제 문장이다(모델이 고른 검색어가 아니다). 이때는 다른 뜻으로도 흔한 한국 서비스 이름을 가려 건다([KoreanNames]).
      */
-    fun find(query: String, kind: String? = null, limit: Int = FIND_LIMIT, minScore: Int = 0, among: Set<String>? = null): List<GuideInfo> {
+    fun find(
+        query: String, kind: String? = null, limit: Int = FIND_LIMIT, minScore: Int = 0, among: Set<String>? = null, sentence: Boolean = false,
+    ): List<GuideInfo> {
         val tokens = query.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (tokens.isEmpty()) return emptyList()
         return items.filter { (kind == null || it.kind == kind) && (among == null || it.kind in among) }
-            .mapNotNull { s -> score(s, tokens).takeIf { it > 0 && it >= minScore }?.let { s to it } }
+            .mapNotNull { s -> score(s, tokens, sentence).takeIf { it > 0 && it >= minScore }?.let { s to it } }
             .sortedByDescending { it.second }
             .take(limit).map { it.first }
     }
 
-    private fun score(s: GuideInfo, tokens: List<String>): Int {
+    private fun score(s: GuideInfo, tokens: List<String>, sentence: Boolean): Int {
         val names = (listOf(s.name, s.display) + s.aliases).map { it.lowercase() }
         val terms = s.terms.map { it.lowercase() }
         val desc = s.description.lowercase()
+        // 과제 문장의 낱말이 이름 안에 든 다른 뜻의 말이면 세지 않는다(「토스트」의 토스, 「그다음에서」의 다음)
+        fun inside(t: String, name: String) = name.length >= 2 && t.contains(name) && (!sentence || !KoreanNames.special(name) || KoreanNames.named(t, name))
         return tokens.map { t ->
             when {
+                // 과제 문장에 그 말만 따로 있으면 다른 뜻이기 쉽다(「다음 주」「당근 케이크」): 그 이름을 가진 항목에는 세지 않는다
+                sentence && KoreanNames.bareHomonym(t) && names.any { it == t } -> 0
                 names.any { it == t } -> 100
                 // 单个 ASCII 字符做子串会命中几乎所有英文名与描述,只有完全相等才算数
-                t.length == 1 && t[0].code < 128 -> 0
+                // 한글 한 음절도 같다: 「이번 달」의 달이 「배달의민족」에, 「앱」이 「설정 앱」에 걸린다
+                t.length == 1 && (t[0].code < 128 || KoreanNames.hangul(t[0])) -> 0
                 // 中文目标通常不带空格,整句是一个词:名字出现在句子里也算部分对上
-                names.any { it.contains(t) || (it.length >= 2 && t.contains(it)) } -> 60
+                names.any { it.contains(t) || inside(t, it) } -> 60
                 terms.any { it == t } -> 50
                 terms.any { it.contains(t) } -> 40
                 desc.contains(t) -> 20

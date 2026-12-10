@@ -2,7 +2,7 @@
 name: karrot
 display: 당근
 packages: ["com.towneers.www"]
-aliases: ["당근", "당근마켓", "Karrot"]
+aliases: ["당근", "당근마켓", "당근페이", "당근알바", "Karrot"]
 sites: []
 open: 당근
 description: 동네 중고거래와 동네생활 게시판

@@ -220,6 +220,11 @@ class KnowledgeStoreTest {
             assertTrue("coupang" in hit)
             assertTrue("karrot" !in hit)
         }
+        // 「다음 앱」은 다음 차례의 앱일 수 있다. 「당근에 올려 줘」는 당근이다
+        assertTrue("daum.net" !in names("이 앱 닫고 다음 앱으로 넘어가 줘"))
+        assertTrue("daum.net" !in names("그다음에서 오른쪽으로 가"))
+        assertTrue("karrot" in names("당근에 판매글 올려 줘"))
+        assertTrue("karrot" in names("당근페이 잔액 알려 줘"))
         // 이름을 그대로 주고 패키지를 찾는 것은 전과 같다
         assertEquals("com.towneers.www", store.packageFor("당근"))
     }
@@ -235,6 +240,9 @@ class KnowledgeStoreTest {
         assertTrue("toss" in names("토스뱅크 잔액 알려 줘"))
         assertTrue("toss" !in names("근처 토스트 맛집 찾아 줘"))
         assertTrue("toss" !in names("이삭토스트 메뉴 알려 줘"))
+        // 앞에 한글이 붙은 것도 다른 낱말이다
+        assertTrue("toss" !in names("프로토스 빌드 알려 줘"))
+        assertTrue("toss" !in names("에토스와 파토스의 뜻 알려 줘"))
         assertEquals("viva.republica.toss", store.packageFor("토스"))
     }
 }

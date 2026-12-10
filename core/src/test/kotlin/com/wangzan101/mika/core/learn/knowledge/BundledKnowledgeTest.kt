@@ -155,4 +155,26 @@ class BundledKnowledgeTest {
         // 유튜브는 앱·사이트 지식에서 찾는다
         assertTrue(catalog.find("유튜브", among = KNOWLEDGE_KINDS).any { it.name == "youtube" })
     }
+
+    /**
+     * 시작할 때 주는 지식 색인도 한국어의 흔한 낱말을 가려야 한다(2차 리뷰에서 나온 것).
+     * 「다음 주」에 다음 포털이, 「이번 달」의 「달」에 배달의민족이, 「앱」에 설정 앱이, 「토스트」에 토스가 나오면 안 된다.
+     */
+    @Test fun openingIndexDoesNotListKnowledgeForEverydayKoreanWords() {
+        fun listed(task: String) = GuideRecommender.index(catalog, task).orEmpty().lines().filter { it.startsWith("- app:") || it.startsWith("- site:") }
+        assertEquals(emptyList<String>(), listed("다음 주 회의 일정 알려 줘"))
+        assertEquals(emptyList<String>(), listed("이번 달 전기요금 알려 줘"))
+        assertEquals(emptyList<String>(), listed("당근 케이크 레시피 찾아 줘"))
+        assertEquals(emptyList<String>(), listed("근처 토스트 맛집 찾아 줘"))
+        assertTrue(listed("당근 앱 열어 줘").none { "android-settings" in it || "app:naver(" in it })
+        // 서비스를 가리킬 때는 나온다
+        assertTrue(listed("다음에서 오늘 날씨 검색해 줘").any { it.startsWith("- site:daum.net") })
+        assertTrue(listed("당근에서 자전거 매물 찾아 줘").any { it.startsWith("- app:karrot") })
+        assertTrue(listed("토스로 엄마한테 5만 원 보내 줘").any { it.startsWith("- app:toss") })
+        assertTrue(listed("배민에서 치킨 시켜 줘").any { it.startsWith("- app:baemin") })
+        assertTrue(listed("카톡으로 메시지 보내 줘").any { it.startsWith("- app:kakaotalk") })
+        // 모델이 이름으로 직접 찾을 때(knowledge_search)는 그 말만 줘도 찾는다
+        assertTrue(catalog.find("다음").any { it.name == "daum.net" })
+        assertTrue(catalog.find("당근").any { it.name == "karrot" })
+    }
 }
