@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.trigger
 
 import kotlinx.serialization.Serializable
@@ -25,17 +26,22 @@ fun isValidExecutionWindow(window: ExecutionWindow): Boolean =
 private val WEEKDAYS = (1..5).toList()
 private val WEEKEND = listOf(6, 7)
 
-/**
- * DeepSeek 公布的工作日峰段为 01:00–04:00、06:00–10:00 UTC，其余时间与周末半价。
- * 法定节假日也全天半价，但不内置会更新的节假日表；这里保守地仍按普通工作日避开峰段。
- */
-val DEEPSEEK_OFF_PEAK_WINDOWS = listOf(
+// 한국향 포크: 원본에는 예약을 한 모델 서비스의 할인 시간대에만 돌리는 선택이 있었고, 그 선택은 아래의 창(UTC 기준 평일 세 구간과
+// 주말 종일)으로 저장됐다. 그 선택을 뺐다. 창의 꼴은 그렇게 저장된 예약을 알아보는 데에만 쓴다([isRetiredOffPeakWindow])
+private val RETIRED_OFF_PEAK_WINDOWS = listOf(
     ExecutionWindow(0, 60, WEEKDAYS),
     ExecutionWindow(4 * 60, 6 * 60, WEEKDAYS),
     ExecutionWindow(10 * 60, 24 * 60, WEEKDAYS),
     ExecutionWindow(0, 24 * 60, WEEKEND),
 )
-const val DEEPSEEK_OFF_PEAK_ZONE = "UTC"
+private const val RETIRED_OFF_PEAK_ZONE = "UTC"
+
+/**
+ * [zone]과 [windows]가 원본의 「할인 시간대」 선택으로 저장된 것인가. 이 포크에는 그 선택이 없고 편집 화면이 이 창들을 보여 줄 수도
+ * 없으므로, 저장 파일을 읽는 쪽과 편집 초안을 만드는 쪽이 이런 예약을 시간대 제한이 없는 예약으로 다룬다.
+ */
+fun isRetiredOffPeakWindow(zone: String?, windows: List<ExecutionWindow>): Boolean =
+    zone == RETIRED_OFF_PEAK_ZONE && windows == RETIRED_OFF_PEAK_WINDOWS
 
 private fun localMinuteAt(date: LocalDate, minute: Int, zone: ZoneId): Long = when (minute) {
     0 -> date.atStartOfDay(zone).toInstant().toEpochMilli()

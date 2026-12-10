@@ -43,9 +43,7 @@
     <string name="plans_when_idle">صبر کن تا Mika آزاد شود</string>
     <string name="plans_execution_window">بازهٔ اجرا</string>
     <string name="plans_window_anytime">در هر زمان</string>
-    <string name="plans_window_off_peak">ساعات غیر اوج</string>
     <string name="plans_window_custom">سفارشی</string>
-    <string name="plans_window_off_peak_hint">ساعات غیر اوج DeepSeek: روزهای هفته 00:00–01:00، 04:00–06:00 و 10:00–24:00 UTC؛ آخر هفته‌ها تمام روز. برای زمان‌بندی نیازی به در نظر گرفتن تخفیف‌های بیشتر تعطیلات نیست.</string>
     <string name="plans_window_start">آغاز بازه (HH:mm)</string>
     <string name="plans_window_end">پایان بازه (HH:mm یا 24:00)</string>
     <string name="plans_window_custom_hint">منطقهٔ زمانی: %1$s. اگر زمان پایان زودتر از زمان آغاز باشد، بازه از نیمه‌شب می‌گذرد.</string>

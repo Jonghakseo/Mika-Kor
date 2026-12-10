@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.trigger
 
 import com.wangzan101.mika.core.assembly.toolDispatcher
@@ -256,15 +257,15 @@ class ScheduleTaskTest {
     @Test fun modelCanCreateEditListAndClearExecutionWindows() = runBlocking {
         var saved: TriggerDefinition? = null
         val create = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleTrigger = { saved = it; Scheduled(true) })
-            .execute(Part.ToolCall("c", "schedule_task", """{"goal":"check","at":"2099-01-01T00:00:00Z","executionWindow":"deepseek_off_peak"}"""), ActionPass())
+            .execute(Part.ToolCall("c", "schedule_task", """{"goal":"check","at":"2099-01-01T00:00:00Z","executionWindow":"custom","executionStart":"01:00","executionEnd":"05:00","executionZone":"Asia/Seoul"}"""), ActionPass())
         assertEquals("true", create.content["scheduled"].toString())
-        assertEquals(DEEPSEEK_OFF_PEAK_WINDOWS, saved?.executionWindows)
+        assertEquals(listOf(ExecutionWindow(60, 5 * 60)), saved?.executionWindows)
 
         val created = checkNotNull(saved)
         val admin = EditingAdmin(created)
         val tools = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleAdmin = admin)
         val listed = tools.execute(Part.ToolCall("l", "schedule_task", """{"op":"list"}"""), ActionPass()).content.toString()
-        assertTrue(listed, listed.contains("\"executionWindow\":\"deepseek_off_peak\""))
+        assertTrue(listed, listed.contains("\"executionWindow\":\"custom\""))
 
         tools.execute(Part.ToolCall("e", "schedule_task", """{"op":"edit","triggerId":"${created.id}","executionWindow":"custom","executionStart":"22:00","executionEnd":"02:00","executionZone":"Asia/Shanghai"}"""), ActionPass())
         assertEquals("Asia/Shanghai", admin.plan.executionWindowZone)
@@ -273,6 +274,17 @@ class ScheduleTaskTest {
         tools.execute(Part.ToolCall("a", "schedule_task", """{"op":"edit","triggerId":"${created.id}","executionWindow":"anytime"}"""), ActionPass())
         assertTrue(admin.plan.executionWindows.isEmpty())
         assertEquals(null, admin.plan.executionWindowZone)
+    }
+
+    /** 한국향 포크: 원본에 있던 「할인 시간대」 값은 도구에 없다. 모델이 그 값을 보내면 예약을 만들지 않고 잘못된 창이라고 답한다. */
+    @Test fun theRetiredOffPeakValueIsRejected() = runBlocking {
+        var saved: TriggerDefinition? = null
+        val tools = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleTrigger = { saved = it; Scheduled(true) })
+        val result = tools.execute(Part.ToolCall("c", "schedule_task", """{"goal":"check","at":"2099-01-01T00:00:00Z","executionWindow":"deepseek_off_peak"}"""), ActionPass())
+        assertEquals("\"invalid_execution_window\"", result.content["reason"].toString())
+        assertEquals(null, saved)
+        val schema = tools.definitions().single { it.name == "schedule_task" }.toString()
+        assertFalse(schema, schema.contains("off_peak", ignoreCase = true) || schema.contains("deepseek", ignoreCase = true))
     }
 
     @Test fun invalidCustomExecutionWindowDoesNotCreateOrEditPlans() = runBlocking {

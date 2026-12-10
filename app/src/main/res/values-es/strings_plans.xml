@@ -43,9 +43,7 @@
     <string name="plans_when_idle">Esperar a que Mika esté libre</string>
     <string name="plans_execution_window">Periodo de ejecución</string>
     <string name="plans_window_anytime">A cualquier hora</string>
-    <string name="plans_window_off_peak">Fuera de horas punta</string>
     <string name="plans_window_custom">Personalizado</string>
-    <string name="plans_window_off_peak_hint">Horario de DeepSeek fuera de horas punta: entre semana, 00:00–01:00, 04:00–06:00 y 10:00–24:00 UTC; los fines de semana, todo el día. No es necesario tener en cuenta los descuentos adicionales de los días festivos para programar.</string>
     <string name="plans_window_start">Inicio del periodo (HH:mm)</string>
     <string name="plans_window_end">Fin del periodo (HH:mm o 24:00)</string>
     <string name="plans_window_custom_hint">Zona horaria: %1$s. Si la hora de fin es anterior a la de inicio, el periodo abarca la medianoche.</string>

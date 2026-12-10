@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.trigger
 
 import java.time.Instant
@@ -11,7 +12,8 @@ import java.util.Locale
 /** 手动编辑器和模型编辑共用的重复方式。 */
 enum class PlanRepeat { Once, Interval, Daily, Weekly }
 
-enum class PlanExecutionWindow { Anytime, DeepSeekOffPeak, Custom }
+// 한국향 포크: 원본에는 한 모델 서비스의 할인 시간대에만 돌리는 선택이 하나 더 있었다. 뺐다
+enum class PlanExecutionWindow { Anytime, Custom }
 
 enum class PlanValidation {
     MissingContent,
@@ -103,7 +105,9 @@ fun newPlanDraft(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): PlanDraft 
 fun TriggerDefinition.toPlanDraft(): PlanDraft {
     val executionWindow = when {
         reminderText != null || executionWindows.isEmpty() -> PlanExecutionWindow.Anytime
-        executionWindowZone == DEEPSEEK_OFF_PEAK_ZONE && executionWindows == DEEPSEEK_OFF_PEAK_WINDOWS -> PlanExecutionWindow.DeepSeekOffPeak
+        // 한국향 포크: 뺀 선택으로 저장된 창은 편집 화면이 보여 줄 수 없다(창이 여러 개다). 제한 없는 예약으로 보여 주고,
+        // 그대로 저장하면 창이 없어진다
+        isRetiredOffPeakWindow(executionWindowZone, executionWindows) -> PlanExecutionWindow.Anytime
         else -> PlanExecutionWindow.Custom
     }
     val zone = calendarZone ?: executionWindowZone.takeIf { executionWindow == PlanExecutionWindow.Custom }
@@ -181,8 +185,6 @@ fun editedTrigger(
     }
     val execution = when {
         draft.reminder || draft.executionWindow == PlanExecutionWindow.Anytime -> null
-        draft.executionWindow == PlanExecutionWindow.DeepSeekOffPeak ->
-            DEEPSEEK_OFF_PEAK_ZONE to DEEPSEEK_OFF_PEAK_WINDOWS
         else -> try {
             ZoneId.of(draft.executionZone.trim()).id to listOf(customExecutionWindow(draft.windowStart, draft.windowEnd))
         } catch (e: Exception) {

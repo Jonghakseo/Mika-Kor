@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
@@ -26,7 +27,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wangzan101.mika.ChineseUi
 import com.wangzan101.mika.core.trigger.TriggerDefinition
-import com.wangzan101.mika.core.trigger.DEEPSEEK_OFF_PEAK_WINDOWS
 import com.wangzan101.mika.core.trigger.ExecutionWindow
 import com.wangzan101.mika.core.trigger.toPlanDraft
 import com.wangzan101.mika.core.trigger.newPlanDraft
@@ -148,17 +148,7 @@ class PlanEditorDialogTest {
         assertNull(plan.conditionGoal)
     }
 
-    @Test fun deepSeekOffPeakCanBeSelectedAndSaved() {
-        val saved = mutableListOf<TriggerDefinition>()
-        show(saved = saved)
-        compose.onNodeWithTag("plan-editor-content").performTextInput("检查天气")
-        compose.onNodeWithTag("plan-editor-window-off-peak").performScrollTo()
-            .performSemanticsAction(SemanticsActions.OnClick)
-        compose.onNodeWithTag("plan-editor-save").performSemanticsAction(SemanticsActions.OnClick)
-
-        assertEquals("UTC", saved.single().executionWindowZone)
-        assertEquals(DEEPSEEK_OFF_PEAK_WINDOWS, saved.single().executionWindows)
-    }
+    // 한국향 포크: 원본에는 여기에 「할인 시간대」 선택을 눌러 저장하는 테스트가 있었다. 그 선택을 빼면서 같이 뺐다
 
     @Test fun customExecutionWindowCanCrossMidnight() {
         val saved = mutableListOf<TriggerDefinition>()

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.trigger
 
 import org.junit.Assert.assertEquals
@@ -7,8 +8,17 @@ import org.junit.Test
 import java.time.Instant
 
 class ExecutionWindowTest {
-    @Test fun deepSeekPresetAvoidsWeekdayPeakAndUsesWeekends() {
-        val windows = DEEPSEEK_OFF_PEAK_WINDOWS
+    /**
+     * 요일이 붙은 창 여러 개: 평일에는 세 구간에서만, 주말에는 종일 열린다.
+     * 한국향 포크: 원본은 이 동작을 「할인 시간대」 선택의 창으로 봤다. 그 선택을 빼서 같은 꼴의 창을 여기에 직접 적는다.
+     */
+    @Test fun weekdayWindowsOpenInTheirSlotsAndWeekendWindowsAllDay() {
+        val windows = listOf(
+            ExecutionWindow(0, 60, listOf(1, 2, 3, 4, 5)),
+            ExecutionWindow(4 * 60, 6 * 60, listOf(1, 2, 3, 4, 5)),
+            ExecutionWindow(10 * 60, 24 * 60, listOf(1, 2, 3, 4, 5)),
+            ExecutionWindow(0, 24 * 60, listOf(6, 7)),
+        )
         fun at(text: String) = Instant.parse(text).toEpochMilli()
 
         assertTrue(isWithinExecutionWindow(windows, "UTC", at("2026-11-02T00:59:00Z")))

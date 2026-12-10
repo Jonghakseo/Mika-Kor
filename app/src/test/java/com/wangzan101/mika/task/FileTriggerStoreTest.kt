@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.trigger.ConditionNotify
@@ -190,6 +191,29 @@ class FileTriggerStoreTest {
         assertEquals(edited, FileTriggerStore(file).get(original.id))
         assertEquals(false, file.readText().contains("executionWindow"))
         Json.decodeFromString<TriggerSnapshot>(file.readText())
+    }
+
+    /**
+     * 한국향 포크: 원본의 「할인 시간대」 선택으로 저장된 예약은 그 선택이 없어졌으므로, 읽을 때 시간대 제한이 없는 예약이 된다.
+     * 사용자가 직접 정한 창은 그대로 읽힌다.
+     */
+    @Test fun plansSavedWithTheRetiredOffPeakChoiceLoadWithoutAWindow() {
+        val file = Files.createTempDirectory("trigger-window").resolve("triggers.json").toFile()
+        val store = FileTriggerStore(file)
+        fun window(start: Int, end: Int, days: List<Int> = emptyList()) = com.wangzan101.mika.core.trigger.ExecutionWindow(start, end, days)
+        val retired = listOf(
+            window(0, 60, listOf(1, 2, 3, 4, 5)), window(4 * 60, 6 * 60, listOf(1, 2, 3, 4, 5)),
+            window(10 * 60, 24 * 60, listOf(1, 2, 3, 4, 5)), window(0, 24 * 60, listOf(6, 7)),
+        )
+        val offPeak = TriggerDefinition("off-peak", "thread", "check", 1_000, executionWindowZone = "UTC", executionWindows = retired)
+        val custom = TriggerDefinition("custom", "thread", "check", 1_000, executionWindowZone = "UTC", executionWindows = listOf(window(60, 4 * 60)))
+        store.upsert(offPeak)
+        store.upsert(custom)
+
+        val reopened = FileTriggerStore(file)
+        assertEquals(offPeak.copy(executionWindowZone = null, executionWindows = emptyList()), reopened.get("off-peak"))
+        assertEquals(custom, reopened.get("custom"))
+        assertEquals(emptyList<File>(), file.corruptCopies())
     }
 
     @Test fun damagedExecutionWindowExtensionDoesNotDamageMainPlans() {

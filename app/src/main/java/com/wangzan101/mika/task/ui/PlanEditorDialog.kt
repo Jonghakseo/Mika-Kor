@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task.ui
 
 import com.wangzan101.mika.i18n.ClockFormat
@@ -513,24 +514,16 @@ fun PlanEditorDialog(
                             GroupCard {
                                 Column(Modifier.padding(14.dp)) {
                                     SegmentedControl(
+                                        // 한국향 포크: 원본의 가운데 선택(한 모델 서비스의 할인 시간대)은 뺐다
                                         listOf(
                                             tr(R.string.plans_window_anytime),
-                                            tr(R.string.plans_window_off_peak),
                                             tr(R.string.plans_window_custom),
                                         ),
                                         draft.executionWindow.ordinal,
                                         onSelect = { draft = draft.copy(executionWindow = PlanExecutionWindow.entries[it]) },
-                                        tags = listOf("plan-editor-window-anytime", "plan-editor-window-off-peak", "plan-editor-window-custom"),
+                                        tags = listOf("plan-editor-window-anytime", "plan-editor-window-custom"),
                                     )
                                     when (draft.executionWindow) {
-                                        PlanExecutionWindow.DeepSeekOffPeak -> {
-                                            Spacer(Modifier.height(8.dp))
-                                            Text(
-                                                tr(R.string.plans_window_off_peak_hint),
-                                                style = MikaType.Caption,
-                                                color = MikaTheme.colors.ink3,
-                                            )
-                                        }
                                         PlanExecutionWindow.Custom -> {
                                             Spacer(Modifier.height(10.dp))
                                             OutlinedTextField(

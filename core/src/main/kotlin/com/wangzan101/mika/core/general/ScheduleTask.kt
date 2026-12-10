@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.general
 
 import com.wangzan101.mika.core.action.ActionRisk
@@ -18,8 +19,6 @@ import com.wangzan101.mika.core.tool.okObj
 import com.wangzan101.mika.core.tool.str
 import com.wangzan101.mika.core.tool.strArray
 import com.wangzan101.mika.core.trigger.ConditionNotify
-import com.wangzan101.mika.core.trigger.DEEPSEEK_OFF_PEAK_WINDOWS
-import com.wangzan101.mika.core.trigger.DEEPSEEK_OFF_PEAK_ZONE
 import com.wangzan101.mika.core.trigger.ExecutionWindow
 import com.wangzan101.mika.core.trigger.PlanExecutionWindow
 import com.wangzan101.mika.core.trigger.PlanRepeat
@@ -64,10 +63,10 @@ internal object ScheduleTask : AgentTool {
         "cooldownMinutes" to int("With condition: minimum minutes between goal runs. For edit, 0 clears the cooldown.", 0, 525600),
         "reminder" to str("Fixed reminder text, delivered without a model. For edit, an empty string switches back to a normal task."),
         "whenIdle" to bool("If true, run only while no foreground task is active; the watchdog retries while busy."),
-        "executionWindow" to str("When model work may run: anytime (default), deepseek_off_peak, or custom. Due runs wait for the next opening; run_now and fixed reminders bypass it.", listOf("anytime", "deepseek_off_peak", "custom")),
+        "executionWindow" to str("When model work may run: anytime (default) or custom. Due runs wait for the next opening; run_now and fixed reminders bypass it.", listOf("anytime", "custom")),
         "executionStart" to str("With custom: local window start HH:mm. Windows may cross midnight."),
         "executionEnd" to str("With custom: local window end HH:mm, or 24:00. Must differ from executionStart."),
-        "executionZone" to str("With custom: IANA time zone; defaults to the device's zone. DeepSeek off-peak always uses UTC and avoids weekday 01:00-04:00 and 06:00-10:00 peak hours; weekends are all day."),
+        "executionZone" to str("With custom: IANA time zone; defaults to the device's zone."),
         "enabled" to bool("Whether this plan is enabled; omitted on edit preserves its paused/enabled state."),
     ), emptyList())
 
@@ -232,7 +231,6 @@ internal object ScheduleTask : AgentTool {
         val mode = when (raw) {
             null -> previous?.executionWindow ?: PlanExecutionWindow.Anytime
             "anytime" -> PlanExecutionWindow.Anytime
-            "deepseek_off_peak" -> PlanExecutionWindow.DeepSeekOffPeak
             "custom" -> PlanExecutionWindow.Custom
             else -> invalidWindow()
         }
@@ -240,7 +238,6 @@ internal object ScheduleTask : AgentTool {
         val end = a.str("executionEnd") ?: previous?.windowEnd ?: "02:00"
         return when (mode) {
             PlanExecutionWindow.Anytime -> ExecutionSpec(mode, null, emptyList(), start, end)
-            PlanExecutionWindow.DeepSeekOffPeak -> ExecutionSpec(mode, DEEPSEEK_OFF_PEAK_ZONE, DEEPSEEK_OFF_PEAK_WINDOWS, start, end)
             PlanExecutionWindow.Custom -> {
                 val zone = a.str("executionZone") ?: original?.executionWindowZone?.takeIf {
                     previous?.executionWindow == PlanExecutionWindow.Custom
@@ -258,7 +255,6 @@ internal object ScheduleTask : AgentTool {
 
     private fun windowWire(mode: PlanExecutionWindow): String = when (mode) {
         PlanExecutionWindow.Anytime -> "anytime"
-        PlanExecutionWindow.DeepSeekOffPeak -> "deepseek_off_peak"
         PlanExecutionWindow.Custom -> "custom"
     }
 

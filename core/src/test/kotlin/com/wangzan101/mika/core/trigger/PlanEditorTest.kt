@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.trigger
 
 import org.junit.Assert.assertEquals
@@ -197,13 +198,37 @@ class PlanEditorTest {
         assertInvalid(draft().copy(reminder = true, condition = "something changed"), PlanValidation.ReminderWithCondition)
     }
 
+    /**
+     * 한국향 포크: 원본의 「할인 시간대」 선택으로 저장된 예약(UTC 기준 창 네 개)을 편집 화면에 올리면 시간대 제한이 없는 것으로 보이고,
+     * 그대로 저장하면 창이 없어진다. 창 하나만 남아 하루 한 시간만 도는 예약이 되어서는 안 된다.
+     */
+    @Test fun plansSavedWithTheRetiredOffPeakChoiceAreEditedAsAnytime() {
+        val retired = listOf(
+            ExecutionWindow(0, 60, listOf(1, 2, 3, 4, 5)),
+            ExecutionWindow(4 * 60, 6 * 60, listOf(1, 2, 3, 4, 5)),
+            ExecutionWindow(10 * 60, 24 * 60, listOf(1, 2, 3, 4, 5)),
+            ExecutionWindow(0, 24 * 60, listOf(6, 7)),
+        )
+        assertTrue(isRetiredOffPeakWindow("UTC", retired))
+        val saved = TriggerDefinition("old", "thread", "check prices", now + 60_000, executionWindowZone = "UTC", executionWindows = retired)
+        val draft = saved.toPlanDraft()
+        assertEquals(PlanExecutionWindow.Anytime, draft.executionWindow)
+        val resaved = editedTrigger(draft, saved, saved.id, saved.threadId, now)
+        assertTrue(resaved.executionWindows.isEmpty())
+        assertNull(resaved.executionWindowZone)
+        // 사용자가 직접 정한 창은 꼴이 비슷해도 그대로다
+        assertFalse(isRetiredOffPeakWindow("Asia/Seoul", retired))
+        assertFalse(isRetiredOffPeakWindow("UTC", retired.take(1)))
+        assertFalse(isRetiredOffPeakWindow("UTC", listOf(ExecutionWindow(0, 60))))
+        assertFalse(isRetiredOffPeakWindow(null, emptyList()))
+        val custom = TriggerDefinition("mine", "thread", "check", now + 60_000, executionWindowZone = "UTC", executionWindows = listOf(ExecutionWindow(0, 60)))
+        assertEquals(PlanExecutionWindow.Custom, custom.toPlanDraft().executionWindow)
+    }
+
     @Test fun executionWindowPresetsAndCustomTimesSurviveEditing() {
-        val offPeak = editedTrigger(draft().copy(
-            executionWindow = PlanExecutionWindow.DeepSeekOffPeak,
-        ), null, "off-peak", "thread", now)
-        assertEquals("UTC", offPeak.executionWindowZone)
-        assertEquals(DEEPSEEK_OFF_PEAK_WINDOWS, offPeak.executionWindows)
-        assertEquals(PlanExecutionWindow.DeepSeekOffPeak, offPeak.toPlanDraft().executionWindow)
+        // 한국향 포크: 원본에는 여기에 「할인 시간대」 선택이 저장되고 다시 읽히는지 보는 부분이 있었다. 그 선택은 뺐다.
+        // 그 선택으로 저장돼 있던 예약이 어떻게 보이는지는 [plansSavedWithTheRetiredOffPeakChoiceAreEditedAsAnytime]이 본다
+        assertEquals(listOf(PlanExecutionWindow.Anytime, PlanExecutionWindow.Custom), PlanExecutionWindow.entries.toList())
 
         val custom = editedTrigger(draft().copy(
             executionWindow = PlanExecutionWindow.Custom,

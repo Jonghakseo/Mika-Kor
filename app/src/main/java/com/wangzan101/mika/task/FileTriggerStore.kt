@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.trigger.ConditionNotify
@@ -11,6 +12,7 @@ import com.wangzan101.mika.core.trigger.TriggerStore
 import com.wangzan101.mika.core.trigger.TriggerWindow
 import com.wangzan101.mika.core.trigger.TriggerWindowState
 import com.wangzan101.mika.core.trigger.normalizedCalendarTimes
+import com.wangzan101.mika.core.trigger.isRetiredOffPeakWindow
 import com.wangzan101.mika.core.trigger.isValidExecutionWindow
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import java.io.File
@@ -93,9 +95,11 @@ private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): Tr
     // 旧版改过首个钟点、或扩展列表损坏时，沿用主文件，不让 sidecar 破坏整份计划。
     val times = state.calendarTimes.takeIf { it.firstOrNull() == calendarTime &&
         runCatching { normalizedCalendarTimes(it) == it }.getOrDefault(false) }.orEmpty()
+    // 한국향 포크: 원본의 「할인 시간대」 선택으로 저장된 창은 그 선택이 없어졌으므로 읽지 않는다. 그 예약은 시간대 제한 없이 돈다
     val executionZone = state.executionWindowZone.takeIf { zone ->
         state.executionWindows.isNotEmpty() && state.executionWindows.all(::isValidExecutionWindow) &&
-            runCatching { java.time.ZoneId.of(zone) }.isSuccess
+            runCatching { java.time.ZoneId.of(zone) }.isSuccess &&
+            !isRetiredOffPeakWindow(zone, state.executionWindows)
     }
     val plan = copy(
         source = state.source,

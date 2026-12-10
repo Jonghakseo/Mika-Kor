@@ -43,9 +43,7 @@
     <string name="plans_when_idle">等 Mika 空閒時再執行</string>
     <string name="plans_execution_window">執行時段</string>
     <string name="plans_window_anytime">任意時間</string>
-    <string name="plans_window_off_peak">半價時段</string>
     <string name="plans_window_custom">自訂</string>
-    <string name="plans_window_off_peak_hint">DeepSeek 半價：工作日 00:00–01:00、04:00–06:00、10:00–24:00 UTC，週末全天。排程不依賴節假日額外優惠。</string>
     <string name="plans_window_start">開始時刻（HH:mm）</string>
     <string name="plans_window_end">結束時刻（HH:mm 或 24:00）</string>
     <string name="plans_window_custom_hint">時區：%1$s。結束早於開始時，表示跨午夜執行。</string>

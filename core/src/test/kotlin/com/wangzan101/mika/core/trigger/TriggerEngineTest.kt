@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.trigger
 
 import org.junit.Assert.assertEquals
@@ -314,22 +315,23 @@ class TriggerEngineTest {
         assertNotNull(store.claimNow("reminder", 2_000))
     }
 
-    @Test fun rezoneMovesCustomExecutionWindowButKeepsUtcPricingPreset() {
+    /** 기기의 옛 시간대를 따르던 창은 새 시간대로 옮기고, 다른 시간대를 직접 적어 둔 창은 그대로 둔다. */
+    @Test fun rezoneMovesWindowsThatFollowedTheDeviceZoneAndKeepsExplicitOnes() {
         val store = MemoryTriggerStore()
         store.upsert(TriggerDefinition(
             "custom", "t", "do", 5_000,
             executionWindowZone = "Asia/Shanghai", executionWindows = listOf(ExecutionWindow(9 * 60, 10 * 60)),
         ))
         store.upsert(TriggerDefinition(
-            "deepseek", "t", "do", 5_000,
-            executionWindowZone = "UTC", executionWindows = DEEPSEEK_OFF_PEAK_WINDOWS,
+            "pinned", "t", "do", 5_000,
+            executionWindowZone = "UTC", executionWindows = listOf(ExecutionWindow(60, 4 * 60)),
         ))
 
         TriggerEngine(store, {}) { _, _ -> }.rezone(6_000, "Asia/Shanghai", ZoneId.of("America/New_York"))
 
         assertEquals("America/New_York", store.get("custom")!!.executionWindowZone)
         assertEquals(5_000L, store.get("custom")!!.nextAtMs)
-        assertEquals("UTC", store.get("deepseek")!!.executionWindowZone)
+        assertEquals("UTC", store.get("pinned")!!.executionWindowZone)
     }
 
     @Test fun rezoneMovesPausedCustomExecutionWindow() {
@@ -343,17 +345,5 @@ class TriggerEngineTest {
 
         assertEquals("America/New_York", store.get("paused")!!.executionWindowZone)
         assertFalse(store.get("paused")!!.enabled)
-    }
-
-    @Test fun rezoneDoesNotMoveDeepSeekPresetCreatedWhileDeviceIsUtc() {
-        val store = MemoryTriggerStore()
-        store.upsert(TriggerDefinition(
-            "deepseek", "t", "do", 5_000,
-            executionWindowZone = "UTC", executionWindows = DEEPSEEK_OFF_PEAK_WINDOWS,
-        ))
-
-        TriggerEngine(store, {}) { _, _ -> }.rezone(6_000, "UTC", ZoneId.of("America/New_York"))
-
-        assertEquals("UTC", store.get("deepseek")!!.executionWindowZone)
     }
 }

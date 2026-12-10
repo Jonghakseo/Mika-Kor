@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.trigger
 
 import com.wangzan101.mika.core.run.PauseFlag
@@ -375,8 +376,8 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
             it.executionWindowZone == fromZone }
             .forEach { t ->
                 val moveCalendar = t.enabled && t.calendarTime != null && t.calendarZone == fromZone
-                val moveExecution = t.executionWindowZone == fromZone &&
-                    !(t.executionWindowZone == DEEPSEEK_OFF_PEAK_ZONE && t.executionWindows == DEEPSEEK_OFF_PEAK_WINDOWS)
+                // 한국향 포크: 원본은 여기서 UTC에 고정된 「할인 시간대」 창을 옮기지 않게 예외로 뒀다. 그 선택을 빼서 예외도 없다
+                val moveExecution = t.executionWindowZone == fromZone
                 store.upsert(
                     t.copy(
                         calendarZone = if (moveCalendar) toZone.id else t.calendarZone,
