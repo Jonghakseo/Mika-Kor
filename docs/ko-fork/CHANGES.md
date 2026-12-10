@@ -258,3 +258,13 @@
 - 바뀐 파일: `app/.../calls/CallPolicy.kt`, `CallPolicyTest.kt`
 - 확인: `CallPolicyTest` 통과(한국어 태그에만 예절 문구가 있고 중국어·영어·일본어·스페인어 지침에는 없다).
 - 기기 확인: 통화 음성 모델이 한국어 예절 지침을 실제로 따르는지. 갤럭시에서 통화 음성이 잡히는지는 21번 항목이다.
+
+### 17 보완: ElevenLabs 기본 목소리와 실제 확인
+
+- 실제로 확인한 것(2026-12-10, 금고의 ElevenLabs 키, 무료 요금제):
+  - 앱에 적힌 기본 목소리(`21m00Tcm4TlvDq8ikWAM`)로 읽어 주기를 요청하면 402가 난다. 응답은 "Free users cannot use library voices via the API"였다. 계정이 쓸 수 있는 목소리 목록에는 앱의 네 개 중 두 개(`EXAVITQu4vr4xnSDxMaL`, `pNInz6obpgDQGcFmaJgB`)만 있었다.
+  - 쓸 수 있는 목소리로 바꾸면 한국어 왕복이 된다. "내일 아침 일곱 시에 알람 맞춰 줘. 쿠팡에서 복사용지 가격도 알려 줘."를 `eleven_multilingual_v2`로 음성으로 만들고 `scribe_v1`로 다시 받아쓰니 "내일 아침 7시에 알람 맞춰줘. 쿠팡에서 복사용지 가격도 알려줘."가 나왔다(언어 판정 kor).
+- 달라진 점: ElevenLabs의 기본 목소리를 무료 요금제에서도 되는 것으로 바꿨다. 나머지 두 개는 목록 뒤에 남겨 유료 계정이 고를 수 있다.
+- 알려진 한계: 이 목소리들은 영어 화자라 한국어를 읽을 때 억양이 자연스러운지는 사람이 들어 봐야 한다. Groq 음성 인식은 파일을 올릴 수단이 없어 확인하지 못했다.
+- 바뀐 파일: `app/.../voice/model/VoiceVendors.kt`, `VoiceVendorsTest.kt`
+- 확인: `VoiceVendorsTest` 9개 통과.

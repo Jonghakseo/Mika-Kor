@@ -330,7 +330,9 @@ object VoiceVendors {
     // ---- Vendors with their own protocols ----
 
     private val elevenLabs = keyOnly("elevenlabs", "ElevenLabs", VendorModelLists.elevenLabs()) { s ->
-        val voices = listOf("21m00Tcm4TlvDq8ikWAM", "EXAVITQu4vr4xnSDxMaL", "pNInz6obpgDQGcFmaJgB", "ErXwobaYiN019PkySvjV")
+        // 한국향 포크: 무료 요금제 계정이 API로 쓸 수 있는 목소리(Sarah, Adam)를 앞에 둔다. 원본의 기본값 21m00…(Rachel)과
+        // ErXwob…(Antoni)는 「library voice」로 바뀌어 무료 계정에서 402가 난다(2026-12-10 실제 요청으로 확인). 다국어 모델이라 한국어를 읽는다
+        val voices = listOf("EXAVITQu4vr4xnSDxMaL", "pNInz6obpgDQGcFmaJgB", "21m00Tcm4TlvDq8ikWAM", "ErXwobaYiN019PkySvjV")
         listOf(stt(s, "scribe_v1", "Scribe", SttBinding(SttProtocol.ElevenLabsUpload))) +
             listOf("eleven_multilingual_v2" to "Multilingual v2", "eleven_flash_v2_5" to "Flash v2.5").map { (id, name) ->
                 tts(s, id, name, TtsBinding(TtsProtocol.ElevenLabsSpeech, voice = voices.first(), voices = voices))

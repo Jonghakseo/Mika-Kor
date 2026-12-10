@@ -88,4 +88,12 @@ class VoiceVendorsTest {
         // 다른 언어의 목소리도 고를 수 있게 남아 있다
         assertTrue("en-US-JennyNeural" in tts.voices && "zh-CN-XiaoxiaoNeural" in tts.voices)
     }
+
+    /** 기본 목소리는 무료 요금제 계정도 API로 쓸 수 있는 것이어야 한다(원본의 기본값은 무료 계정에서 402가 난다). */
+    @Test fun `elevenlabs default voice works on a free plan`() {
+        val voices = VoiceVendors.forService("elevenlabs")!!.preview.mapNotNull { it.tts }
+        assertTrue(voices.isNotEmpty())
+        for (tts in voices) assertEquals("EXAVITQu4vr4xnSDxMaL", tts.voice)
+        assertTrue("21m00Tcm4TlvDq8ikWAM" in voices.first().voices)
+    }
 }
