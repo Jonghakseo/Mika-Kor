@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="ok_yes">확인</string>
     <string name="no_thanks">괜찮아요</string>
@@ -59,7 +60,7 @@
     <string name="skill_unknown_tool">Mika에 없는 도구가 언급되어 있어요</string>
     <string name="memory_manual">직접 작성함</string>
     <string name="date_pattern_md">M월 d일</string>
-    <string name="memory_said_via">%1$s에 %2$s로 말한 내용: “%3$s”</string>
+    <string name="memory_said_via">%1$s에 %2$s(으)로 말한 내용: “%3$s”</string>
     <string name="memory_said">%1$s에 말한 내용: “%2$s”</string>
     <string name="memory_inferred">%1$s, 요청에 따라 Mika가 정리함: “%2$s”</string>
     <string name="verify_returned">점검에서 되돌려 보냄</string>

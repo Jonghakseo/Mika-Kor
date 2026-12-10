@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="a11y_service_description">Mika가 모든 화면의 내용을 읽고 조작할 수 있게 해 주는 시스템 권한이에요. Mika는 맡긴 작업을 처리할 때 자체 가상 화면에서만 이 권한을 사용하고, 메인 화면에서는 그 화면에서 작업을 맡겼을 때만 동작해요.</string>
     <string name="channel_attention">확인 필요</string>
@@ -63,7 +64,7 @@
     <string name="speech_doubao_group">말하는 동안 바꿔 주는 음성 서비스</string>
     <string name="speech_doubao_configured">Volcengine · %1$s</string>
     <string name="speech_doubao_edit">설정</string>
-    <string name="speech_doubao_setup_hint">Volcengine 음성 인식으로, 말하는 동안 글자가 나타나요. 먼저 Volcengine에서 「음성 인식 2.0」을 켜 주세요. 인증 정보는 채팅 모델과 따로예요.</string>
+    <string name="speech_doubao_setup_hint">Volcengine 음성 인식으로, 말하는 동안 글자가 나타나요. 먼저 Volcengine에서 “음성 인식 2.0”을 켜 주세요. 인증 정보는 채팅 모델과 따로예요.</string>
     <string name="speech_doubao_credentials">인증 정보</string>
     <string name="speech_doubao_plan">요금 방식</string>
     <string name="speech_doubao_duration_note">인식한 시간만큼 과금</string>
@@ -84,7 +85,7 @@
     <string name="speech_bailian_keep_key">비워 두면 저장된 키를 그대로 사용합니다</string>
     <string name="speech_bailian_model_label">모델</string>
     <string name="speech_bailian_other_model">기타</string>
-    <string name="speech_bailian_privacy">저장할 때 이 키로 한 번 연결해 확인합니다(음성은 보내지 않음). 길게 눌러 말하는 동안 음성은 Alibaba Cloud로 전송되며 시간에 따라 요금이 부과됩니다. 키는 이 휴대폰에 암호화되어 저장됩니다.</string>
+    <string name="speech_bailian_privacy">저장할 때 이 키로 한 번 연결해 확인합니다(음성은 보내지 않음). 길게 눌러 말하는 동안 음성은 Alibaba Cloud로 전송되며 시간에 따라 요금이 부과됩니다. 키는 이 휴대전화에 암호화되어 저장됩니다.</string>
     <string name="speech_bailian_missing">설정 › 모델 › 음성 입력에서 Bailian API 키를 설정해 주세요.</string>
     <string name="speech_bailian_remove">저장된 API 키 삭제</string>
     <string name="speech_live_save">연결하고 사용</string>
@@ -152,15 +153,15 @@
     <string name="drawer_project_actions">프로젝트 작업</string>
     <string name="drawer_project_env">환경 변수</string>
     <string name="drawer_project_env_title">환경 변수 · %1$s</string>
-    <string name="drawer_project_env_hint">한 줄에 하나씩 이름=값 형식으로 적습니다. 이 프로젝트에서 실행되는 모든 명령(채팅에서 시작한 작업과 하위 작업 포함)에 전달됩니다. 이 휴대폰에 암호화되어 저장됩니다.</string>
+    <string name="drawer_project_env_hint">한 줄에 하나씩 이름=값 형식으로 적습니다. 이 프로젝트에서 실행되는 모든 명령(채팅에서 시작한 작업과 하위 작업 포함)에 전달됩니다. 이 휴대전화에 암호화되어 저장됩니다.</string>
     <string name="drawer_project_env_invalid">%1$s번째 줄이 올바르지 않습니다: 이름=값 형식이어야 하며, 이름에는 영문자·숫자·_만 쓸 수 있고 PATH, HOME, 프록시 등 기본 이름은 쓸 수 없습니다.</string>
     <string name="chat_project_shared">프로젝트</string>
     <string name="desk_report_line">%1$s: %2$s</string>
     <string name="desk_report_started">시작했어요</string>
     <string name="desk_report_needs_answer">질문이 있어요: %1$s</string>
-    <string name="desk_report_needs_confirm">휴대폰에서 확인해 주세요</string>
-    <string name="desk_report_needs_takeover">휴대폰에서 이어받아 주세요</string>
-    <string name="desk_report_needs_prerequisite">계속하려면 휴대폰에서 먼저 처리해 주세요</string>
+    <string name="desk_report_needs_confirm">휴대전화에서 확인해 주세요</string>
+    <string name="desk_report_needs_takeover">휴대전화에서 이어받아 주세요</string>
+    <string name="desk_report_needs_prerequisite">계속하려면 휴대전화에서 먼저 처리해 주세요</string>
     <string name="desk_report_succeeded">완료: %1$s</string>
     <string name="desk_report_failed">하지 못했어요: %1$s</string>
     <string name="desk_report_cancelled">취소됨</string>

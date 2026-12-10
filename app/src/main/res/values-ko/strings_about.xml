@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="about_tagline">내 휴대전화 속 개인 비서, 일을 대신 해 줘요</string>
     <string name="about_check">업데이트 확인</string>
@@ -73,7 +74,7 @@
     <string name="about_auto_update_disable">자동 업데이트 끄기</string>
     <string name="about_auto_update_ready">Mika %1$s 다운로드 완료</string>
     <string name="about_auto_update_confirm_title">새 Mika 버전이 준비됐어요</string>
-    <string name="about_auto_update_confirm_detail">지금 %1$s을 설치하거나 자동 업데이트를 끄고 설정에서 수동으로 확인할 수 있습니다.</string>
+    <string name="about_auto_update_confirm_detail">지금 %1$s을(를) 설치하거나 자동 업데이트를 끄고 설정에서 수동으로 확인할 수 있습니다.</string>
     <string name="about_auto_update_now">지금 업데이트</string>
     <string name="about_mirror_download">다운로드에 미러 사용</string>
     <string name="about_mirror_download_detail">앱 업데이트와 오프라인 음성 팩에 사용합니다. 업데이트 확인에는 미러와 GitHub를 사용하고, 다운로드는 미러를 먼저 시도합니다. 앱은 설치 전에 서명을, 음성 팩은 체크섬을 확인합니다.</string>
@@ -130,6 +131,6 @@
     <string name="licenses_note_lobe">Lobe Icons 버전 %1$s. 앞 항목에 없는 AI·검색 서비스의 단색 로고를 보충합니다. %2$s</string>
     <string name="licenses_note_sherpa">버전 %1$s(ONNX Runtime을 정적 링크한 AAR, arm64-v8a만). 기기 내 오프라인 음성 인식. %2$s</string>
     <string name="licenses_note_onnx">sherpa-onnx에 정적 링크된 오프라인 인식용 추론 엔진. %1$s</string>
-    <string name="licenses_note_voice_pack">설치 패키지에 포함되지 않으며 음성 팩을 내려받으면 휴대폰에 저장됩니다. %1$s</string>
+    <string name="licenses_note_voice_pack">설치 패키지에 포함되지 않으며 음성 팩을 내려받으면 휴대전화에 저장됩니다. %1$s</string>
     <string name="licenses_note_models_dev">내장 모델 정보(컨텍스트, 이미지 이해, 도구 호출, 추론)는 이 데이터로 생성합니다. %1$s</string>
 </resources>

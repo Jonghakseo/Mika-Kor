@@ -1,4 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="slack_title">Slack</string>
     <string name="slack_entry_subtitle">Socket Mode로 비공개 Slack DM에서 Mika 제어</string>
@@ -80,13 +81,13 @@
     <string name="slack_cap_text">텍스트 메시지 및 후속 답장</string>
     <string name="slack_cap_images">이미지 및 파일 업로드</string>
     <string name="slack_cap_long_replies">긴 답장 (자동 분할)</string>
-    <string name="slack_cap_phone">원격 휴대폰 작업</string>
+    <string name="slack_cap_phone">원격 휴대전화 작업</string>
     <string name="slack_supported">지원됨</string>
-    <string name="slack_footer">비공개 DM: 여기서는 페어링된 내 Slack 계정만 Mika와 대화할 수 있습니다. 「서버 및 그룹」을 켜지 않으면 워크스페이스 채널과 다른 사람은 무시됩니다. 토큰은 휴대폰에 안전하게 저장됩니다.</string>
+    <string name="slack_footer">비공개 DM: 여기서는 페어링된 내 Slack 계정만 Mika와 대화할 수 있습니다. “서버 및 그룹”을 켜지 않으면 워크스페이스 채널과 다른 사람은 무시됩니다. 토큰은 휴대전화에 안전하게 저장됩니다.</string>
     <string name="slack_group_step1_title">1. 앱이 멘션을 받을 수 있게 하기</string>
     <string name="slack_group_step1_sub">Mika의 설정으로 만든 앱은 이미 됩니다. 예전 앱은 Slack App Settings의 OAuth &amp; Permissions에 app_mentions:read를, Event Subscriptions에 app_mention을 추가한 뒤 Reinstall to Workspace를 누릅니다.</string>
     <string name="slack_group_step2_title">2. 앱을 채널에 초대</string>
     <string name="slack_group_step2_sub">채널에서 /invite @Mika(내 앱 이름)를 보냅니다.</string>
     <string name="slack_group_step3_title">3. 앱 멘션</string>
-    <string name="slack_group_step3_sub">「@Mika + 할 일」을 보냅니다. Mika는 내 메시지의 스레드에서 답합니다.</string>
+    <string name="slack_group_step3_sub">“@Mika + 할 일”을 보냅니다. Mika는 내 메시지의 스레드에서 답합니다.</string>
 </resources>

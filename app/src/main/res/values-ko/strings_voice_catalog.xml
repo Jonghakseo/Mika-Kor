@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="models_voice_catalog">음성 모델</string>
     <string name="voice_catalog_title">음성 모델</string>
     <string name="voice_catalog_sub">음성 인식, 음성 합성, 실시간 통화 모델을 한곳에서 관리합니다. 기능과 프로토콜은 여기에서 선언하며, 음성 입력·읽어주기·통화 설정 페이지에서는 선택과 사용 환경설정만 다룹니다.</string>
     <string name="voice_catalog_add">모델 추가</string>
-    <string name="voice_catalog_empty">아직 음성 모델이 없습니다. 「모델 추가」를 눌러 시작하세요.</string>
+    <string name="voice_catalog_empty">아직 음성 모델이 없습니다. “모델 추가”를 눌러 시작하세요.</string>
     <string name="voice_catalog_read_failed">음성 모델 카탈로그를 읽을 수 없습니다</string>
     <string name="voice_catalog_repair">재설정 및 다시 마이그레이션</string>
     <string name="voice_catalog_repair_title">음성 모델 카탈로그를 재설정할까요?</string>
@@ -71,5 +72,5 @@
     <string name="voice_catalog_account_name_required">계정 이름을 입력하세요.</string>
     <string name="voice_catalog_service_name_required">서비스 이름을 입력하세요.</string>
     <string name="voice_catalog_model_id_required">모델 ID를 입력하세요.</string>
-    <string name="voice_catalog_delete_model_body">「%1$s」과(와) 모든 기능이 이 기기에서 삭제되며 되돌릴 수 없습니다.</string>
+    <string name="voice_catalog_delete_model_body">“%1$s”과(와) 모든 기능이 이 기기에서 삭제되며 되돌릴 수 없습니다.</string>
 </resources>

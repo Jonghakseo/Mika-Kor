@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
-    <string name="phone_data_group">휴대폰 데이터</string>
+    <string name="phone_data_group">휴대전화 데이터</string>
     <string name="phone_data_grant">한 번에 모두 허용</string>
     <string name="phone_data_grant_sub">데이터 그룹 %2$d개 중 %1$d개 준비됨</string>
     <string name="phone_data_grant_done">모두 허용됨</string>

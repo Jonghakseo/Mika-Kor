@@ -96,7 +96,7 @@
     <string name="browser_bookmark_remove">북마크 삭제</string>
     <string name="browser_bookmarked">북마크에 추가했어요</string>
     <string name="browser_unbookmarked">북마크에서 삭제했어요</string>
-    <string name="browser_bookmark_empty">페이지를 연 뒤 「더보기」에서 「북마크 추가」를 누르세요</string>
+    <string name="browser_bookmark_empty">페이지를 연 뒤 “더보기”에서 “북마크 추가”를 누르세요</string>
     <string name="browser_bookmark_rename">북마크 이름 변경</string>
     <string name="browser_bookmark_name">제목</string>
     <string name="browser_tabs">탭</string>

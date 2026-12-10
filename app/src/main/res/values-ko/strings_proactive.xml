@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="proactive_title">능동 기능</string>
     <string name="proactive_switch">켜기</string>
@@ -13,9 +14,9 @@
     <string name="proactive_history_more">이전 %1$d개 더</string>
     <string name="proactive_apps">읽을 앱(%1$d개 선택)</string>
     <string name="proactive_helper_grant">Mika 도우미로 허용</string>
-    <string name="proactive_helper_grant_body">Mika의 휴대폰 도우미가 시스템 설정에서 Mika의 \'알림 접근\'을 켭니다.\n\n민감한 권한으로, 기술적으로는 모든 알림을 읽을 수 있습니다. Mika는 이 페이지에서 선택한 앱만 읽습니다. 시스템 설정에서 언제든 취소할 수 있습니다.</string>
+    <string name="proactive_helper_grant_body">Mika의 휴대전화 도우미가 시스템 설정에서 Mika의 \'알림 접근\'을 켭니다.\n\n민감한 권한으로, 기술적으로는 모든 알림을 읽을 수 있습니다. Mika는 이 페이지에서 선택한 앱만 읽습니다. 시스템 설정에서 언제든 취소할 수 있습니다.</string>
     <string name="proactive_helper_grant_confirm">허용</string>
-    <string name="proactive_helper_unavailable">휴대폰 조작이 아직 준비되지 않았습니다. 먼저 설정하거나 위의 \'권한 허용\'을 사용하세요.</string>
+    <string name="proactive_helper_unavailable">휴대전화 조작이 아직 준비되지 않았습니다. 먼저 설정하거나 위의 \'권한 허용\'을 사용하세요.</string>
     <string name="proactive_helper_failed">이 방법으로는 허용하지 못했습니다. 위의 \'권한 허용\'을 사용해 보세요.</string>
     <string name="proactive_off_note">스위치를 끄면 더는 읽거나 보내지 않으며, 처리하지 않은 알림과 저장된 알림 텍스트가 삭제됩니다. 이미 모은 주제, 연락처, 요약은 남아 있으며 \'Mika가 알게 된 것\'에서 지울 수 있습니다. 알림 접근 권한 자체는 시스템 설정에서 해제해야 취소됩니다.</string>
     <string name="proactive_triage_no_model">설정된 모델이 없습니다. 먼저 설정 › 모델에서 선택하세요.</string>

@@ -1,4 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="discord_title">Discord</string>
     <string name="discord_entry_subtitle">내 봇과 1:1 DM으로 Mika 제어</string>
@@ -73,13 +74,13 @@
     <string name="discord_cap_text">텍스트 메시지 및 후속 답장</string>
     <string name="discord_cap_images">이미지 및 스크린샷</string>
     <string name="discord_cap_long_replies">긴 답장 (자동 분할)</string>
-    <string name="discord_cap_phone">원격 휴대폰 작업</string>
+    <string name="discord_cap_phone">원격 휴대전화 작업</string>
     <string name="discord_supported">지원됨</string>
-    <string name="discord_footer">비공개 DM: 여기서는 페어링된 내 Discord 계정만 Mika와 대화할 수 있습니다. 「서버 및 그룹」을 켜지 않으면 서버 채널과 다른 사람은 무시됩니다. 봇 토큰은 휴대폰에 안전하게 저장됩니다.</string>
+    <string name="discord_footer">비공개 DM: 여기서는 페어링된 내 Discord 계정만 Mika와 대화할 수 있습니다. “서버 및 그룹”을 켜지 않으면 서버 채널과 다른 사람은 무시됩니다. 봇 토큰은 휴대전화에 안전하게 저장됩니다.</string>
     <string name="discord_group_step1_title">1. 봇을 서버에 추가</string>
-    <string name="discord_group_step1_sub">아직 없다면 페어링할 때 쓴 「봇 추가」 링크로 그 서버를 고릅니다.</string>
+    <string name="discord_group_step1_sub">아직 없다면 페어링할 때 쓴 “봇 추가” 링크로 그 서버를 고릅니다.</string>
     <string name="discord_group_step2_title">2. 채널을 보고 글을 쓸 수 있게 하기</string>
     <string name="discord_group_step2_sub">봇이 그 채널을 보고 메시지를 보낼 수 있어야 합니다(채널 설정 → 권한). 대부분의 서버는 이미 허용되어 있습니다.</string>
     <string name="discord_group_step3_title">3. 채널에서 봇 멘션</string>
-    <string name="discord_group_step3_sub">그 채널에서 「@봇이름 + 할 일」을 보냅니다. Mika는 채널에서 답합니다.</string>
+    <string name="discord_group_step3_sub">그 채널에서 “@봇이름 + 할 일”을 보냅니다. Mika는 채널에서 답합니다.</string>
 </resources>

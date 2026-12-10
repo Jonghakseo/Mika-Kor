@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="model_context_title">컨텍스트 및 압축</string>
     <string name="model_context_note">비워 두면 자동 값을 사용해요. 설정은 다음 작업부터, 이 제공업체와 모델을 쓰는 모든 역할에 적용돼요.</string>
@@ -123,7 +124,7 @@
     <string name="chatgpt_page_back">Mika로 돌아가기</string>
     <string name="chatgpt_no_browser">로그인에 쓸 브라우저를 찾지 못했어요.</string>
     <string name="models_unverified">테스트 안 됨, 작업이 실패할 수 있어요</string>
-    <string name="models_unverified_note">사용 중인 모델 %1$s은 아직 테스트를 통과하지 않았어요. 확인하려는 모델의 테스트 버튼을 누르세요.</string>
+    <string name="models_unverified_note">사용 중인 모델 %1$s은(는) 아직 테스트를 통과하지 않았어요. 확인하려는 모델의 테스트 버튼을 누르세요.</string>
     <string name="models_retest">다시 테스트</string>
     <string name="models_retest_model">%1$s 테스트</string>
     <string name="models_retest_confirm_title">모델을 테스트할까요?</string>

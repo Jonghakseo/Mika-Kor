@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="phone_title">휴대전화 제어 설정</string>
     <string name="phone_intro">Mika는 별도의 가상 화면에서 앱을 대신 사용해서, 그동안 휴대전화를 계속 쓸 수 있어요. 이를 위해 Android에 내장된 “USB 디버깅”과 “무선 디버깅”을 빌려 써요. 한 번 페어링하면 그다음부터는 Mika가 자동으로 연결해요. 컴퓨터는 필요 없어요. 웹과 파일 작업은 이 설정 없이도 돼요. Mika가 요청하지 않는 한 개발자 옵션의 다른 스위치는 바꾸지 마세요. 일부는 휴대전화를 초기화할 수 있어요.</string>
@@ -97,7 +98,7 @@
     <string name="phone_reconnect">다시 연결</string>
     <string name="phone_row_sub">무선 디버깅으로 가상 화면의 앱을 제어해요</string>
     <string name="phone_usage_note">한 번 페어링하면 Mika의 내장 도우미가 백그라운드에 남아 Wi-Fi 없이도 계속 동작해요. “USB 디버깅”(개발자 옵션)은 켜 두세요. 끄면 휴대전화 제어가 멈춰요. 재부팅한 뒤에는 Wi-Fi에 연결하고 “무선 디버깅”을 켜면 Mika가 알아서 다시 연결해요. 새 코드는 필요 없어요.</string>
-    <string name="phone_usage_summary">「USB 디버깅」을 켜 두세요. 재시작 후 Mika가 자동으로 다시 연결됩니다.</string>
+    <string name="phone_usage_summary">“USB 디버깅”을 켜 두세요. 재시작 후 Mika가 자동으로 다시 연결됩니다.</string>
     <string name="phone_wireless_off">무선 디버깅 꺼짐</string>
     <string name="phone_connecting">연결 중</string>
     <string name="phone_error">오류</string>
@@ -149,9 +150,9 @@
     <string name="phone_usb_again_body">USB 케이블로 휴대전화를 컴퓨터에 연결하고 컴퓨터에서 이 명령을 실행하세요(이 휴대전화용 adb 명령을 실행할 수 있는 다른 방법도 괜찮아요). 휴대전화에 “USB 디버깅을 허용하시겠습니까?”가 뜨면 “항상 허용”을 체크하고 허용을 누르세요. 다음에 휴대전화를 재부팅할 때까지 케이블을 뽑아도 계속 작동하고, 도우미가 멈추거나 Mika가 업데이트되어도 Mika가 알아서 다시 시작해요. 재부팅 후에는 케이블을 연결하고 명령을 다시 실행하세요. 이렇게 되지 않는 일부 휴대전화에서는 멈출 때마다 케이블을 연결하고 명령을 다시 실행하세요.</string>
     <string name="phone_success_note_usb">USB 디버깅은 계속 켜 두세요. 도우미를 USB 명령으로 시작했어요. 대부분에서는 케이블을 뽑은 뒤에도 계속 실행되지만, 멈추면 케이블을 다시 연결하고 명령을 다시 실행하세요. 휴대전화를 재부팅하면 돌아오지 않아요. Mika를 열고 명령을 다시 실행하세요.</string>
     <string name="phone_usage_note_usb">Mika의 내장 도우미는 USB 시작 명령으로 시작했어요. 대부분에서는 케이블을 뽑은 뒤에도 계속 실행되지만, 일부 시스템에서는 케이블을 뽑으면 도우미가 멈춰요. 그런 경우 케이블을 다시 연결하고 명령을 다시 실행하면 제어를 복구할 수 있어요. “USB 디버깅”(개발자 옵션)은 켜 두세요. 끄면 휴대전화 제어가 멈춰요. 휴대전화를 재부팅하면 도우미가 저절로 돌아오지 않아요. Mika를 열고 명령을 다시 실행하세요(“휴대전화 제어 설정”에서 복사할 수 있어요). 이 휴대전화에서 “무선 디버깅”이 되면 한 번 페어링해 두는 것으로 재부팅 후에도 Mika가 알아서 다시 연결해요.</string>
-    <string name="phone_success_note_local">USB 디버깅을 켜 두세요. 휴대폰을 다시 시작하기 전까지는 도우미가 멈추거나 Mika가 업데이트되어도 Mika가 알아서 다시 시작합니다. 케이블이 필요 없습니다. 다시 시작한 뒤에는 Mika를 열고 케이블을 연결해 명령을 한 번 더 실행하세요.</string>
-    <string name="phone_usage_note_local">Mika의 내장 도우미는 USB 시작 명령으로 시작되었고, 이 명령은 휴대폰의 로컬 adb 포트도 열었으며 Mika의 사용을 허용하셨습니다. 휴대폰을 다시 시작하기 전까지는 도우미가 멈추거나 Mika가 업데이트되어도 Mika가 컴퓨터 없이 다시 시작합니다. \'USB 디버깅\'(개발자 옵션)은 계속 켜 두세요. 끄면 휴대폰 조작이 멈춥니다. 휴대폰을 다시 시작하면 포트가 닫힙니다. Mika를 열고 케이블을 연결해 시작 명령을 다시 실행하세요(\'휴대폰 조작 설정\'에서 복사할 수 있습니다).</string>
-    <string name="phone_usage_summary_usb">「USB 디버깅」을 켜 두세요. 재시작 후 시작 명령을 다시 실행하세요.</string>
+    <string name="phone_success_note_local">USB 디버깅을 켜 두세요. 휴대전화를 다시 시작하기 전까지는 도우미가 멈추거나 Mika가 업데이트되어도 Mika가 알아서 다시 시작합니다. 케이블이 필요 없습니다. 다시 시작한 뒤에는 Mika를 열고 케이블을 연결해 명령을 한 번 더 실행하세요.</string>
+    <string name="phone_usage_note_local">Mika의 내장 도우미는 USB 시작 명령으로 시작되었고, 이 명령은 휴대전화의 로컬 adb 포트도 열었으며 Mika의 사용을 허용하셨습니다. 휴대전화를 다시 시작하기 전까지는 도우미가 멈추거나 Mika가 업데이트되어도 Mika가 컴퓨터 없이 다시 시작합니다. \'USB 디버깅\'(개발자 옵션)은 계속 켜 두세요. 끄면 휴대전화 조작이 멈춥니다. 휴대전화를 다시 시작하면 포트가 닫힙니다. Mika를 열고 케이블을 연결해 시작 명령을 다시 실행하세요(\'휴대전화 조작 설정\'에서 복사할 수 있습니다).</string>
+    <string name="phone_usage_summary_usb">“USB 디버깅”을 켜 두세요. 재시작 후 시작 명령을 다시 실행하세요.</string>
     <string name="fail_root_denied">root 권한이 거부되었어요</string>
     <string name="fail_root_denied_body">root로 도우미를 시작하지 못했어요. “다시 시도”를 누르고 권한 요청이 나타나면 Mika를 허용하거나 무선 디버깅을 사용하세요.</string>
     <string name="fail_root_no_answer">root가 응답하지 않았어요</string>

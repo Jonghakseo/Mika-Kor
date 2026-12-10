@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="notif_channel_prepare">백그라운드 준비</string>
     <string name="notif_preparing">Mika가 준비 중이에요</string>
@@ -30,8 +31,8 @@
     <string name="fail_model_untested">메인 모델이 아직 %1$s에서 테스트를 통과하지 못했어요. 설정 › 모델 › %1$s에서 “다시 테스트”를 눌러 확인하세요.</string>
     <string name="fail_no_web">이 기기에서는 웹을 쓸 수 없어서 조건 확인을 실행할 수 없어요</string>
     <string name="task_waiting_display">대기 중: 다른 작업이 끝나면 시작해요</string>
-    <string name="task_waiting_seat">“%1$s”이(가) 휴대폰 사용을 마칠 때까지 기다리는 중</string>
-    <string name="task_waiting_seat_other">다른 작업이 휴대폰 사용을 마칠 때까지 기다리는 중</string>
+    <string name="task_waiting_seat">“%1$s”이(가) 휴대전화 사용을 마칠 때까지 기다리는 중</string>
+    <string name="task_waiting_seat_other">다른 작업이 휴대전화 사용을 마칠 때까지 기다리는 중</string>
     <string name="task_no_phone_helper">휴대전화 제어가 준비되지 않았어요. Mika에서 “휴대전화 제어 설정”을 마치세요. 웹과 파일 작업은 영향이 없어요.</string>
     <string name="task_no_a11y">Mika의 접근성 서비스가 꺼져 있어요. 시스템 설정의 접근성에서 Mika를 켜세요.</string>
     <string name="task_a11y_not_running">Mika의 접근성 서비스는 켜져 있지만 Android가 아직 연결하지 않았어요. 시스템 설정의 접근성에서 Mika를 껐다가 다시 켜세요. Android가 차단하면 먼저 Mika 앱 정보에서 제한된 설정을 허용하세요.</string>

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="miniapp_flag_title">미니 앱</string>
     <string name="dev_miniapp_selftest">미니 앱 자체 점검</string>
@@ -30,7 +31,7 @@
     <string name="miniapp_ui_prev_month">이전 달</string>
     <string name="miniapp_ui_next_month">다음 달</string>
     <string name="miniapp_ui_done">완료됨</string>
-    <string name="miniapp_ui_cannot_run">이 휴대폰에서는 스크립트를 실행할 수 없습니다</string>
+    <string name="miniapp_ui_cannot_run">이 휴대전화에서는 스크립트를 실행할 수 없습니다</string>
     <string name="miniapp_ui_needs_tap">버튼을 탭해야 Mika에게 맡길 수 있습니다</string>
     <string name="miniapp_ui_busy">이전 작업을 아직 처리 중입니다. 잠시 후 다시 시도하세요</string>
     <string name="miniapp_ui_ai_timeout">제때 응답이 없었습니다. 다시 시도하세요</string>

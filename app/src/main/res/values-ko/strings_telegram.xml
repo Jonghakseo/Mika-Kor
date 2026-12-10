@@ -1,4 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="telegram_title">Telegram</string>
     <string name="telegram_intro">내 개인 봇으로 어느 기기의 Telegram에서든 Mika와 대화하세요. 공유 서버를 거치지 않습니다.</string>
@@ -30,7 +31,7 @@
     <string name="telegram_token_label">봇 토큰</string>
     <string name="telegram_bot_token">API 토큰</string>
     <string name="telegram_paste">붙여넣기</string>
-    <string name="telegram_token_privacy_note">휴대폰에 안전하게 저장되며 Telegram으로만 직접 전송됩니다.</string>
+    <string name="telegram_token_privacy_note">휴대전화에 안전하게 저장되며 Telegram으로만 직접 전송됩니다.</string>
     <string name="telegram_verify_and_pair">확인 및 페어링</string>
     <string name="telegram_verifying">봇 확인 중…</string>
     <string name="telegram_token_invalid">올바른 Telegram 봇 토큰 형식이 아닙니다 (예: 123456789:ABC…)</string>
@@ -63,8 +64,8 @@
     <string name="telegram_cap_text">텍스트 작업 및 후속 응답</string>
     <string name="telegram_cap_images">이미지 보내기 및 받기</string>
     <string name="telegram_cap_long_replies">긴 응답 자동 분할 (4096자 이상)</string>
-    <string name="telegram_cap_phone">휴대폰 자동화 및 원격 잠금 해제</string>
-    <string name="telegram_footer">개인 채팅: 여기서는 페어링된 내 Telegram 계정만 Mika와 대화할 수 있습니다. 「서버 및 그룹」을 켜지 않으면 그룹 채팅과 다른 사람은 무시됩니다.</string>
+    <string name="telegram_cap_phone">휴대전화 자동화 및 원격 잠금 해제</string>
+    <string name="telegram_footer">개인 채팅: 여기서는 페어링된 내 Telegram 계정만 Mika와 대화할 수 있습니다. “서버 및 그룹”을 켜지 않으면 그룹 채팅과 다른 사람은 무시됩니다.</string>
 
     <string name="telegram_notif_title">Mika Telegram 활성</string>
     <string name="telegram_notif_body">페어링된 Telegram 계정의 비공개 명령 대기 중</string>
@@ -75,5 +76,5 @@
     <string name="telegram_group_step2_title">2. 봇이 멘션을 볼 수 있게 하기</string>
     <string name="telegram_group_step2_sub">\@BotFather에게 /setprivacy를 보내고 봇을 고른 뒤 Disable을 선택합니다. 아니면 봇을 그룹 관리자로 지정해도 됩니다.</string>
     <string name="telegram_group_step3_title">3. 그룹에서 봇 멘션</string>
-    <string name="telegram_group_step3_sub">「@봇이름 + 할 일」을 보내거나 봇의 메시지에 답장합니다. Mika는 그룹에서 답합니다.</string>
+    <string name="telegram_group_step3_sub">“@봇이름 + 할 일”을 보내거나 봇의 메시지에 답장합니다. Mika는 그룹에서 답합니다.</string>
 </resources>
