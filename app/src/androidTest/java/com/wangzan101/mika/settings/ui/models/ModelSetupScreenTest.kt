@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui.models
 
 import androidx.compose.runtime.getValue
@@ -104,8 +105,9 @@ class ModelSetupScreenTest {
         compose.onNodeWithTag("setup-next").assertIsNotEnabled()
         // 上面多了「用账号登录」一组,按钮可能在屏幕外:先滚到再点
         compose.onNodeWithTag("setup-test").performScrollTo().assertIsEnabled().performClick()
-        compose.onNodeWithTag("preset-Kimi").performScrollTo().performClick()
-        assertEquals(listOf("test", "preset Kimi"), calls)
+        // 한국향 포크: 원본은 여기서 중국 서비스의 프리셋 칩을 눌렀다. 그 프리셋을 빼서 남아 있는 것으로 바꿨다
+        compose.onNodeWithTag("preset-Groq").performScrollTo().performClick()
+        assertEquals(listOf("test", "preset Groq"), calls)
     }
 
     /** 「不测试,直接保存」先问一次:说清后果,取消了就什么都不做,确认了才存。 */

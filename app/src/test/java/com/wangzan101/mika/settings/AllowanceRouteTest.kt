@@ -43,8 +43,8 @@ class AllowanceRouteTest {
 
     /** 한국향 포크: 프리셋에서 뺀 서비스의 공식 주소를 사용자 지정으로 넣어도, 저장된 키로 잔액을 묻거나 사용량 페이지를 띄우지 않는다. */
     @Test fun removedProvidersHaveNoAllowanceRoute() {
-        for (url in listOf("https://api.deepseek.com", "https://api.deepseek.com/v1", "https://api.moonshot.cn/v1", "https://api.siliconflow.cn/v1",
-            "https://dashscope.aliyuncs.com/compatible-mode/v1", "https://ark.cn-beijing.volces.com/api/v3")) {
+        // 뺀 프리셋의 주소 14개 모두, 그리고 끝에 경로가 붙은 꼴
+        for (url in REMOVED_PRESET_URLS + "https://api.deepseek.com/v1") {
             assertEquals(url, AllowanceRoute(), route(url))
         }
     }

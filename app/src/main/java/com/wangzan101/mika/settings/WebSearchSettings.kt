@@ -56,6 +56,7 @@ class WebSearchSettings(
     private val googleSearch: () -> WebSearch? = { null },
 ) {
     fun get(): WebSearchConfig {
+        dropRetiredSecrets()
         val grounding = groundingStatus()
         val stored = WebSearchProvider.entries.associateWith { p ->
             WebSearchEntry(
@@ -90,13 +91,26 @@ class WebSearchSettings(
         }
     }
 
+    /**
+     * 한국향 포크: 뺀 검색 제공자용으로 저장돼 있던 키와 주소를 지운다. 이 버전에는 쓸 곳이 없는 비밀값이고, 그대로 두면 기기에 남아
+     * 백업 파일에도 실린다. 사용자가 설정을 다시 저장하지 않아도 지워지도록 읽을 때 본다(지울 것이 없으면 아무것도 쓰지 않는다).
+     */
+    @Synchronized
+    private fun dropRetiredSecrets() {
+        val stale = RETIRED_KEYS.filter(prefs::contains)
+        if (stale.isEmpty()) return
+        val edit = prefs.edit()
+        stale.forEach { edit.remove(it) }
+        edit.apply()
+    }
+
     @Synchronized
     fun set(config: WebSearchConfig) {
         require(config.problem == null) { "Invalid web search configuration: ${config.problem}" }
         val edit = prefs.edit().putBoolean(ENABLED, config.enabled).putString(PROVIDER, config.provider.wire)
             .remove(LEGACY_ENDPOINT).remove(LEGACY_API_KEY)
-        // 한국향 포크: 뺀 서비스의 검색용으로 저장돼 있던 키는 쓸 곳이 없으니 지운다
-        RETIRED_WIRES.forEach { edit.remove("api_key_encrypted_$it").remove("endpoint_$it") }
+        // 한국향 포크: 뺀 서비스의 검색용으로 저장돼 있던 키는 쓸 곳이 없으니 지운다(읽을 때도 지운다, dropRetiredSecrets)
+        RETIRED_KEYS.forEach { edit.remove(it) }
         for (p in WebSearchProvider.entries) {
             val entry = config.entries[p] ?: continue
             if (p.needsEndpoint) edit.putString(endpointKey(p), entry.endpoint.trim())
@@ -156,6 +170,7 @@ class WebSearchSettings(
         private const val LEGACY_API_KEY = "api_key_encrypted"
         /** 한국향 포크: 원본에는 있었고 이 포크에서 뺀 검색 제공자의 저장 이름. */
         private val RETIRED_WIRES = listOf("deepseek")
+        private val RETIRED_KEYS = RETIRED_WIRES.flatMap { listOf("api_key_encrypted_$it", "endpoint_$it") }
 
         private fun endpointKey(p: WebSearchProvider) = "endpoint_${p.wire}"
         private fun apiKeyKey(p: WebSearchProvider) = "api_key_encrypted_${p.wire}"

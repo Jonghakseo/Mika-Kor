@@ -69,14 +69,8 @@ class ProviderPresetsTest {
                 "OpenDesign Go", "OpenCode Go", "Ollama", "LM Studio", ProviderPresets.custom.label),
             ProviderPresets.all.map { it.label },
         )
-        for (url in listOf(
-            "https://api.deepseek.com", "https://dashscope.aliyuncs.com/compatible-mode/v1",
-            "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1", "https://api.moonshot.cn/v1",
-            "https://open.bigmodel.cn/api/paas/v4", "https://open.bigmodel.cn/api/coding/paas/v4", "https://api.siliconflow.cn/v1",
-            "https://ark.cn-beijing.volces.com/api/v3", "https://ark.cn-beijing.volces.com/api/coding/v3",
-            "https://ark.cn-beijing.volces.com/api/plan/v3", "https://api.minimax.cn/v1", "https://api.stepfun.com/v1",
-            "https://tokenhub.tencentmaas.com/v1", "https://qianfan.baidubce.com/v2",
-        )) {
+        assertEquals(14, REMOVED_PRESET_URLS.size)
+        for (url in REMOVED_PRESET_URLS) {
             assertNull(url, ProviderPresets.forBaseUrl(url))
             assertNull(url, ProviderPresets.forHost(url))
         }
@@ -137,4 +131,50 @@ class ProviderPresetsTest {
         assertNull(ProviderPresets.forBaseUrl("https://api.mistral.ai/v1?x=1"))
         assertNull(ProviderPresets.forBaseUrl("https://api.mistral.ai/v1#x"))
     }
+
+    /**
+     * 같은 호스트에 프리셋이 여럿이면 경로가 더 많이 겹치는 것을 고르고, 겹침이 같으면 목록의 앞쪽을 고른다.
+     * 한국향 포크의 목록에는 호스트가 겹치는 프리셋이 없어서(원본에서는 뺀 서비스들이 그랬다) 가짜 목록으로 본다.
+     */
+    @Test fun presetsSharingAHostArePickedByPathOverlap() {
+        fun preset(label: String, url: String, selfHosted: Boolean = false) =
+            ProviderPreset(label, ProviderConfig.Kind.OpenAiCompat, url, ProviderPresets.custom.capabilities, selfHosted = selfHosted)
+        val payg = preset("PayG", "https://shared.example/api/v3")
+        val coding = preset("Coding", "https://shared.example/api/coding/v3")
+        val plan = preset("Plan", "https://shared.example/api/plan/v3")
+        val other = preset("Other", "https://other.example/v1")
+        val presets = listOf(payg, coding, plan, other, preset("Local", "http://shared.example/v1", selfHosted = true), ProviderPresets.custom)
+        assertEquals(coding, ProviderPresets.forHost("https://shared.example/api/coding/v3/", presets))
+        assertEquals(plan, ProviderPresets.forHost("https://shared.example/api/plan/v3/chat/completions", presets))
+        assertEquals(payg, ProviderPresets.forHost("https://shared.example/api/v3", presets))
+        // 겹침이 같으면(루트 주소) 목록의 앞쪽
+        assertEquals(payg, ProviderPresets.forHost("https://shared.example", presets))
+        assertEquals(coding, ProviderPresets.forHost("https://shared.example", listOf(coding, payg, plan)))
+        // 직접 띄운 서비스의 프리셋은 경로가 더 겹쳐도 고르지 않는다
+        assertEquals(payg, ProviderPresets.forHost("https://shared.example/v1", presets))
+        assertEquals(other, ProviderPresets.forHost("https://other.example/anything", presets))
+        assertNull(ProviderPresets.forHost("https://unknown.example/api/v3", presets))
+        // 앱의 프리셋 목록으로는 이 주소들이 잡히지 않는다
+        assertNull(ProviderPresets.forHost("https://shared.example/api/v3"))
+    }
 }
+
+/**
+ * 한국향 포크: 원본의 프리셋 가운데 이 포크에서 뺀 14개의 주소. 프리셋, 키 발급 링크, 잔액 경로가 이 주소들을 알아보지 않는지 볼 때 같이 쓴다.
+ */
+internal val REMOVED_PRESET_URLS = listOf(
+    "https://api.deepseek.com",
+    "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+    "https://api.moonshot.cn/v1",
+    "https://open.bigmodel.cn/api/paas/v4",
+    "https://open.bigmodel.cn/api/coding/paas/v4",
+    "https://api.siliconflow.cn/v1",
+    "https://ark.cn-beijing.volces.com/api/v3",
+    "https://ark.cn-beijing.volces.com/api/coding/v3",
+    "https://ark.cn-beijing.volces.com/api/plan/v3",
+    "https://api.minimax.cn/v1",
+    "https://api.stepfun.com/v1",
+    "https://tokenhub.tencentmaas.com/v1",
+    "https://qianfan.baidubce.com/v2",
+)

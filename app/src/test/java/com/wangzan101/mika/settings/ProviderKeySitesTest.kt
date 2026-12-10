@@ -26,10 +26,8 @@ class ProviderKeySitesTest {
     /** 한국향 포크: 프리셋에서 뺀 중국 서비스의 주소에는 키 발급 링크를 주지 않는다(원본에는 여기에 그 서비스들의 테스트가 있었다). */
     @Test
     fun `뺀 서비스의 주소에는 링크를 주지 않는다`() {
-        for (url in listOf("https://api.deepseek.com", "https://api.deepseek.com/v1", "https://dashscope.aliyuncs.com/compatible-mode/v1",
-            "https://api.moonshot.cn/v1", "https://open.bigmodel.cn/api/paas/v4", "https://api.siliconflow.cn/v1",
-            "https://ark.cn-beijing.volces.com/api/v3", "https://ark.cn-beijing.volces.com/api/coding/v3/", "https://ark.cn-beijing.volces.com/api/plan/v3",
-            "https://api.minimax.cn/v1", "https://api.stepfun.com/v1", "https://tokenhub.tencentmaas.com/v1", "https://qianfan.baidubce.com/v2")) {
+        // 뺀 프리셋의 주소 14개 모두, 그리고 끝에 경로나 빗금이 붙은 꼴
+        for (url in REMOVED_PRESET_URLS + listOf("https://api.deepseek.com/v1", "https://ark.cn-beijing.volces.com/api/coding/v3/")) {
             assertNull(url, ProviderKeySites.forBaseUrl(url))
         }
     }

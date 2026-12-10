@@ -129,10 +129,30 @@ class WebSearchSettingsTest {
         assertTrue(settings(prefs).fetch() is DirectFetch)
         // 다른 서비스의 키 자리에 옛 키가 들어가지 않는다
         assertTrue(config.entries.values.all { it.apiKey.isEmpty() })
-        // 사용자가 다른 서비스를 골라 저장하면 옛 키는 지워진다
+        // 옛 키는 설정을 읽는 것만으로 지워진다(쓸 곳이 없는 비밀값이 기기와 백업에 남지 않게)
+        assertFalse(prefs.contains("api_key_encrypted_deepseek"))
+        // 고른 제공자 이름은 그대로 둔다. 사용자가 다시 저장하기 전에는 계속 꺼진 것으로 읽힌다
+        assertEquals("deepseek", prefs.getString("provider", null))
+        assertFalse(settings(prefs).get().enabled)
         settings(prefs).set(config.copy(enabled = true))
         assertTrue(settings(prefs).service() is YouSearch)
         assertFalse(prefs.contains("api_key_encrypted_deepseek"))
+    }
+
+    /** 다른 제공자를 골라 둔 설정에 뺀 제공자의 키만 남아 있는 경우에도 그 키를 지우고, 고른 제공자와 그 키는 건드리지 않는다. */
+    @Test fun aLeftoverKeyOfTheRemovedProviderIsDroppedOnRead() {
+        val prefs = MemoryPrefs()
+        val before = settings(prefs).get()
+        settings(prefs).set(before.copy(enabled = true, provider = WebSearchProvider.Exa,
+            entries = before.entries + (WebSearchProvider.Exa to WebSearchEntry(apiKey = "exa-key"))))
+        val saved = prefs.all.toMap()
+        prefs.edit().putString("api_key_encrypted_deepseek", Base64.getEncoder().encodeToString("deepseek-key".toByteArray()))
+            .putString("endpoint_deepseek", "https://example.test").commit()
+        val config = settings(prefs).get()
+        assertTrue(config.enabled)
+        assertEquals(WebSearchProvider.Exa, config.provider)
+        assertEquals("exa-key", config.entries.getValue(WebSearchProvider.Exa).apiKey)
+        assertEquals(saved, prefs.all.toMap())
     }
 
     /** 구글 검색을 쓸 수 있는 모델이 연결돼 있으면, 처음 설치했을 때처럼 구글을 골라 두되 꺼진 채로 둔다. */

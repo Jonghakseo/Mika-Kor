@@ -296,4 +296,34 @@ class ReasoningSettingsTest {
             }
         }
     }
+
+    /**
+     * 한국향 포크: 서비스가 공식 문서에 적어 둔 추론 단계를 쓰는 두 규칙. 원본에서는 단계를 적어 둔 프리셋이 하나 있었고 그 프리셋으로 봤다(#563).
+     * 그 프리셋을 빼서 지금은 단계를 적어 둔 프리셋이 없다. 규칙은 코드에 남아 있으므로, 문서의 단계를 돌려주는 자리에 가짜 값을 넣어 본다.
+     */
+    @Test fun documentedLevelsAreUsedWhenAServiceDeclaresThem() {
+        val documented = { url: String -> if (url == "https://documented.example") listOf("none", "low", "high", "max") else emptyList() }
+        val official = ProviderConfig("d1", ProviderConfig.Kind.OpenAiCompat, "https://documented.example", "m", caps)
+        // 목록이 단계를 알려 주지 않으면 문서의 단계를 준다(서비스가 알려 준 것은 아니라고 표시한다)
+        val unlisted = ReasoningOptions.of(official, ListedModel("m"), documented)!!
+        assertEquals(listOf("none", "low", "high", "max"), unlisted.levels)
+        assertFalse(unlisted.fromProvider)
+        // 목록이 켜 둔 상태의 강도만 알려 주면(low / high / max) 문서에 있는 끄기(none)를 맨 앞에 덧붙인다
+        val listed = ListedModel("m", reasoningEfforts = listOf("low", "high", "max"))
+        val options = ReasoningOptions.of(official, listed, documented)!!
+        assertEquals(listOf("none", "low", "high", "max"), options.levels)
+        assertTrue(options.fromProvider)
+        // 주소가 문서의 것과 다르면 목록대로만
+        assertEquals(listOf("low", "high", "max"), ReasoningOptions.of(official.copy(baseUrl = "https://documented.example/v1"), listed, documented)!!.levels)
+        // 목록에 이미 none이 있거나, 목록이 단계가 없다고 하면 덧붙이지 않는다
+        assertEquals(listOf("none", "high"), ReasoningOptions.of(official, ListedModel("m", reasoningEfforts = listOf("none", "high")), documented)!!.levels)
+        assertEquals(emptyList<String>(), ReasoningOptions.of(official, ListedModel("m", reasoningEfforts = emptyList()), documented)!!.levels)
+        // 문서에 none이 없는 서비스에는 덧붙이지 않는다
+        assertEquals(listOf("low", "high", "max"), ReasoningOptions.of(official, listed) { listOf("low", "high") }!!.levels)
+        // 목록이 이 모델을 다른 방식(여기서는 Messages)으로 부르게 하면 OpenAI 호환 문서의 none은 해당하지 않는다
+        val viaMessages = listed.copy(endpoint = ModelEndpoint(ModelProtocol.Messages, "https://documented.example/anthropic", null))
+        assertEquals(listOf("low", "high", "max"), ReasoningOptions.of(official, viaMessages, documented)!!.levels)
+        // 앱의 프리셋으로는(인자를 주지 않으면) 어느 주소에도 덧붙지 않는다
+        assertEquals(listOf("low", "high", "max"), ReasoningOptions.of(official, listed)!!.levels)
+    }
 }

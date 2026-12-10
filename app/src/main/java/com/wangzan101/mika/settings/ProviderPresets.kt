@@ -62,15 +62,16 @@ object ProviderPresets {
      * 主机名和哪个服务商模板的地址一样(路径可以不同):自定义填了某家的官方地址时,建议改用那个模板。
      * 自己跑的服务(本机地址)不算。认不出地址或没有对得上的为 null。
      */
-    fun forHost(url: String): ProviderPreset? {
+    fun forHost(url: String, presets: List<ProviderPreset> = all): ProviderPreset? {
         val host = url.trim().toHttpUrlOrNull()?.host ?: return null
-        // 같은 호스트에 프리셋이 여럿이면 경로가 더 많이 겹치는 쪽을 고른다(지금 목록에는 호스트가 겹치는 프리셋이 없다)
-        return all.filter { !it.selfHosted && it.baseUrl.isNotEmpty() && it.baseUrl.toHttpUrlOrNull()?.host == host }
+        // 같은 호스트에 프리셋이 여럿이면 경로가 더 많이 겹치는 쪽을 고른다. 한국향 포크의 목록에는 호스트가 겹치는 프리셋이 없어서
+        // (원본에서는 뺀 서비스들이 그랬다) 이 규칙은 [presets]에 다른 목록을 넣는 테스트로 본다
+        return presets.filter { !it.selfHosted && it.baseUrl.isNotEmpty() && it.baseUrl.toHttpUrlOrNull()?.host == host }
             .maxByOrNull { pathOverlap(it.baseUrl, url) }
     }
 
     val all: List<ProviderPreset> = listOf(
-        // 한국향 포크: 원본의 중국 서비스 프리셋 14개는 뺐다(docs/ko-fork/CHANGES.md의 R1). 남은 항목의 내용은 원본 그대로다.
+        // 한국향 포크: 원본의 중국 서비스 프리셋 14개는 뺐다(docs/ko-fork/CHANGES.md의 R2). 남은 항목의 내용은 원본 그대로다.
         // 처음 뜨는 입력 폼은 목록의 첫 서비스(OpenAI)이고, README의 서비스 목록도 이 순서를 따른다
         // 官方 API 走 Responses:新的主力模型调用工具必须用 Responses,Chat Completions 带工具会被拒。列模型同样是 GET /models
         ProviderPreset("OpenAI", ProviderConfig.Kind.OpenAiResponses, "https://api.openai.com/v1", caps(vision = true, context = 400_000), familyTokens = listOf("gpt")),

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.proactive.ProactiveCall
@@ -15,12 +16,18 @@ data class ReasoningOptions(val levels: List<String>, val fromProvider: Boolean)
         // 列表没说明档位时供手动选择,不声称每个模型都支持;界面会说明,默认始终不指定。
         private val manualLevels = listOf("none", "minimal", "low", "medium", "high", "xhigh", "max")
 
-        fun of(config: ProviderConfig, listed: ListedModel?): ReasoningOptions? {
+        /**
+         * 한국향 포크: [documented]는 그 주소의 서비스가 공식 문서에 적어 둔 추론 단계를 돌려준다(없으면 빈 목록). 기본은 프리셋에 적힌 값이다.
+         * 원본에서 단계를 적어 둔 프리셋은 하나였고 이 포크에서 뺐다. 지금은 어느 주소에도 빈 목록이 나와서 아래의 두 규칙
+         * (목록이 단계를 알려 주지 않을 때 문서의 단계를 주는 것, 목록에 없는 `none`을 문서대로 덧붙이는 것)이 실제로는 걸리지 않는다.
+         * 규칙은 남겨 두었고, 테스트가 이 인자에 다른 값을 넣어 본다.
+         */
+        fun of(config: ProviderConfig, listed: ListedModel?, documented: (String) -> List<String> = ::presetLevels): ReasoningOptions? {
             listed?.reasoningEfforts?.let { declared ->
                 // 套餐接口的模型目录曾把服务端不接受的 ultra 列为可选。目录也是外部输入:
                 // 这一条接入只展示请求层真正认识的档位,不能让坏元数据把每次调用都变成 HTTP 400。
                 val levels = if (config.kind == ProviderConfig.Kind.ChatGpt) declared.filter(manualLevels::contains) else declared
-                return ReasoningOptions(withDocumentedOff(config, listed, levels), fromProvider = true)
+                return ReasoningOptions(withDocumentedOff(config, listed, levels, documented), fromProvider = true)
             }
             // 仍返回空选项,使已保存的旧档位能在界面恢复默认。
             if (listed?.reasoning == false) return ReasoningOptions(emptyList(), fromProvider = true)
@@ -30,8 +37,8 @@ data class ReasoningOptions(val levels: List<String>, val fromProvider: Boolean)
                 // 预设里这家官方文档写明了几档就给几档;对不上预设的 OpenAI 兼容地址(第三方网关)
                 // 也照给通用档位并标「来源不是服务商」,让入口能渲染、由用户显式承担风险;默认仍是「默认」不发字段。
                 ProviderConfig.Kind.OpenAiCompat ->
-                    ProviderPresets.forBaseUrl(config.baseUrl)?.reasoningLevels
-                        ?.takeIf { it.isNotEmpty() }?.let { ReasoningOptions(it, fromProvider = false) }
+                    documented(config.baseUrl)
+                        .takeIf { it.isNotEmpty() }?.let { ReasoningOptions(it, fromProvider = false) }
                         ?: ReasoningOptions(manualLevels, fromProvider = false)
                 ProviderConfig.Kind.Anthropic, ProviderConfig.Kind.Gemini -> null
             }
@@ -41,13 +48,17 @@ data class ReasoningOptions(val levels: List<String>, val fromProvider: Boolean)
          * 列表写的是开着思考时可选的强度(DeepSeek 的 `effort.supported_levels` 是 low / high / max),
          * 官方文档另写了 `none` 关掉思考时补在最前面,免得列表一读到就关不掉思考。只补预设里写明的 `none`,不补别的档位。
          */
-        private fun withDocumentedOff(config: ProviderConfig, listed: ListedModel, levels: List<String>): List<String> {
+        private fun withDocumentedOff(
+            config: ProviderConfig, listed: ListedModel, levels: List<String>, documented: (String) -> List<String>,
+        ): List<String> {
             if (levels.isEmpty() || OFF in levels) return levels
             // 按这个模型实际走的接口算:列表给它写了别的协议时不补
             if (ProviderStore.adapterFor(config, listed.endpoint).first != ProviderConfig.Kind.OpenAiCompat) return levels
-            val documented = ProviderPresets.forBaseUrl(config.baseUrl)?.reasoningLevels.orEmpty()
-            return if (OFF in documented) listOf(OFF) + levels else levels
+            return if (OFF in documented(config.baseUrl)) listOf(OFF) + levels else levels
         }
+
+        /** 프리셋이 그 주소에 적어 둔 추론 단계. 주소에 맞는 프리셋이 없거나 적어 둔 것이 없으면 빈 목록. */
+        private fun presetLevels(baseUrl: String): List<String> = ProviderPresets.forBaseUrl(baseUrl)?.reasoningLevels.orEmpty()
 
         private const val OFF = "none"
     }
