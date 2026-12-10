@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui.models
 
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.core.model.ImageAspect
 import com.wangzan101.mika.core.model.ImageRequest
+import com.wangzan101.mika.i18n.ErrorReason
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.settings.ImageChoice
 import com.wangzan101.mika.settings.ImageModelSettings
@@ -145,7 +147,8 @@ fun ImageModelScreen(store: ProviderStore, onBack: () -> Unit) {
                         val response = port.generate(ImageRequest("A small red apple on a white table", ImageAspect.Square, 1))
                         if (response.images.isEmpty()) tr(R.string.image_test_failed, "no image") else tr(R.string.image_test_ok)
                     } catch (e: Exception) {
-                        tr(R.string.image_test_failed, e.message ?: e.javaClass.simpleName)
+                        // 한국향 포크: 모델 오류의 글자는 중국어뿐이라 화면 언어의 사유로 바꾼다
+                        tr(R.string.image_test_failed, ErrorReason.text(e))
                     }
                 }
             },

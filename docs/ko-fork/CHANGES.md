@@ -59,6 +59,7 @@
 | K4 | 한국어 화면 문구 다듬기 | 완료 |
 | K5 | 줄임말·바뀐 이름으로 부르는 앱과 삼성 앱의 지식 | 완료(기기 확인 필요) |
 | K6 | 사용자의 말과 화면을 읽는 판정에 남아 있던 한국어 구멍 | 완료(기기 확인 필요) |
+| K7 | 모델 오류의 사유가 한국어 문장에 중국어로 섞여 나오는 것 | 완료(기기 확인 필요) |
 
 ## 항목별 기록
 
@@ -545,3 +546,26 @@
 - 바뀐 파일: `core/.../cap/channel/ChannelOwnerCapability.kt`, `core/.../learn/memory/MemoryExtractor.kt`, `core/.../general/MemoryRequests.kt`, `core/.../cap/phone/sms/SmsLoginAutomation.kt`, `app/.../cap/phone/a11y/SmsLogin.kt`, `app/.../cap/phone/a11y/AndroidScreen.kt`, `app/.../personal/PersonalRuntime.kt`, `app/.../task/ui/TaskReportExport.kt`, `app/.../settings/ui/UsageScreen.kt`, `app/.../chat/ConversationTitler.kt`, 테스트 `ChannelOwnerRequestTest.kt`, `MemoryExtractorTest.kt`, `SmsLoginAutomationTest.kt`, `TaskReportExportTest.kt`, `UsageCopyTest.kt`, `ConversationTitlerTest.kt`, 새 테스트 `PersonalRememberTest.kt`, 테스트 도우미 `ResFileTexts.kt`(한국어 문구로 단언할 수 있게 했다)
 - 확인: 항목마다 걸려야 하는 말과 걸리면 안 되는 말을 테스트에 넣었다. 메신저로 결과 받기, 기억 뽑기, 보고서 강조, 토큰 수 표기, 대화 제목은 고치기 전의 코드에서 새 테스트가 실패하는 것을 확인했다. SMS 로그인과 Personal 기억 도구는 판정을 함수로 빼면서 테스트를 같이 써서, 고치기 전의 실패는 따로 보지 못했다. 검색 입력칸은 접근성 정보를 직접 다루는 코드라 단위 테스트가 없다. core 전체 테스트 5397개 통과.
 - 기기 확인: 텔레그램을 연결한 뒤 "내 텔레그램으로 보내 줘"가 실제로 전달되는지, 검색 칸이 누르는 칸인 앱에서 글자 입력이 되는지.
+
+### K7. 모델 오류의 사유가 한국어 문장에 중국어로 섞여 나오는 것
+
+- 배경: 모델 서비스를 부르다 난 오류(키가 틀림, 연결 안 됨, 한도 초과 같은 것)는 코드 안에서 중국어 글자를 하나씩 갖고 있다. 작업이 실패했을 때는 원본이 이 오류를 화면 언어의 문구로 바꿔 보여 주지만, 설정 화면의 테스트처럼 오류의 글자를 문장에 그대로 끼워 넣는 곳이 남아 있었다. 그래서 모델을 처음 연결하면서 키를 잘못 넣으면 "gpt-x에 테스트 도구 호출을 요청했지만 실패했어요: API Key 无效或没有权限"이 나왔다.
+- 달라진 점: 아래 여덟 곳에서 모델 오류의 사유를 화면 언어로 보여 준다. 위의 예는 "…실패했어요: API 키가 유효하지 않거나 권한이 없어요"가 된다.
+  - 설정 › 모델의 "테스트 후 저장"(모델에 테스트 호출을 해 보는 단계)
+  - 눌러서 말하기에서 음성을 글자로 바꾸지 못했을 때
+  - 답변을 소리로 읽어 주지 못했을 때
+  - 이미지 모델 테스트, 목소리(읽어 주기) 모델 테스트, 음성 시험 변환, 음성 서비스의 목록 새로 고침, 통화의 생각 모델 테스트
+- 문구를 고른 방식: 새 문구를 만들지 않고 모든 언어에 이미 있는 것을 쓴다. 키, 한도, 요청 수, 연결, 프록시는 모델 목록을 받지 못했을 때 쓰는 짧은 문구다. 그 밖의 것(서버 오류, 모델 없음, ChatGPT 한도, 로그인 만료 등)은 작업이 실패했을 때의 문구다. 서버가 돌려준 말과 HTTP 상태는 전과 같이 그대로 보인다("모델 서비스에서 오류가 발생했습니다(HTTP 400: bad request). …").
+- 그대로인 것: 중국어 화면(간체·번체)은 전과 같이 오류가 가진 글자를 쓴다. 모델 오류가 아닌 오류(시스템이나 서버가 준 글자)도 전과 같이 원문이다.
+- 한국어만 바뀌는 것이 아니다: 영어를 비롯한 다른 언어의 화면도 같은 문제를 겪고 있었고, 같이 고쳐진다. 원본의 영어 화면 동작이 달라지는 드문 항목이라 따로 적는다.
+- 알려진 한계
+  - 응답이 오다가 끊긴 오류는 작업 실패 문구를 쓰는데, 거기에 "재시도해도 마찬가지입니다"라는 말이 들어 있다. 테스트 호출은 한 번만 하므로 그 말은 맞지 않는다. 재시도를 말하지 않는 문구가 없어서 그대로 뒀다.
+  - 음성 서비스를 저장할 때 나오는 설정 오류("Voice account credentials are missing or incomplete" 같은 것)는 원래 영어이고, 이번에 바꾸지 않았다.
+- 바뀐 파일: 새 파일 `app/.../i18n/ErrorReason.kt`, 그리고 `app/.../settings/ui/models/ModelSetupFormOps.kt`, `app/.../settings/ui/models/ImageModelScreen.kt`, `app/.../voice/ui/VoiceHold.kt`, `app/.../voice/ui/VoiceModelScreen.kt`, `app/.../voice/ui/VoiceSetup.kt`, `app/.../voice/ui/VoiceServicesScreen.kt`, `app/.../chat/ui/ChatViewModel.kt`, `app/.../calls/ui/CallThinkScreen.kt`, 새 테스트 `ErrorReasonTest.kt`, 테스트 `ModelSetupNetworkTest.kt`
+- 확인
+  - 가짜 서버가 401을 돌려주게 하고 한국어 화면으로 모델 테스트를 돌리는 테스트를 먼저 썼고, 위의 중국어 섞인 문장으로 실패하는 것을 봤다. 고친 뒤 통과한다.
+  - 모델 오류의 종류 26가지 모두(표본 29개)에 대해 한국어 화면에서 한글이 있고 한자가 없는지, 서버가 한 말과 이름이 들어가는지 본다. 중국어 화면은 원문과 같은지, 나머지 10개 언어는 원문과 다른지 본다. 원본이 오류의 종류를 더하면 표본이 모자란다고 테스트가 알려 준다.
+  - 구현을 세 가지로 일부러 망가뜨려(언제나 원문, 짧은 문구 없음, 중국어 화면도 바꿈) 그때마다 해당 테스트가 실패하는 것을 확인했다.
+  - 눌러서 말하기 쪽은 문구를 만드는 함수를 직접 부르는 테스트가 있다. 나머지 여섯 곳은 화면 코드 안의 한 줄이라 그 줄을 직접 부르는 테스트가 없다.
+  - app 단위 테스트 4996개 통과.
+- 기기 확인: 틀린 키로 "테스트 후 저장"을 눌렀을 때 실제 화면의 문구.

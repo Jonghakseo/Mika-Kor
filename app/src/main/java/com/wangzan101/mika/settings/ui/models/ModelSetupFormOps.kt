@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui.models
 
 import com.wangzan101.mika.R
@@ -9,6 +10,7 @@ import com.wangzan101.mika.core.model.ModelEndpoint
 import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.ModelListResult
 import com.wangzan101.mika.core.model.ModelRole
+import com.wangzan101.mika.i18n.ErrorReason
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.settings.ModelOptions
 import com.wangzan101.mika.settings.ProbeResult
@@ -287,7 +289,8 @@ internal suspend fun ModelSetupViewModel.probeModel(
         ProbeResult.NoToolCall -> ProbeOutcome.NoToolCall(model)
         is ProbeResult.Failed -> when (val e = result.error) {
             is ModelError.ModelNotAvailable -> {
-                val detail = e.detail.ifEmpty { e.message.orEmpty() }
+                // 한국향 포크: 서버가 한 말이 없을 때 넣는 사유도 화면 언어로(ErrorReason 참고)
+                val detail = e.detail.ifEmpty { ErrorReason.ofModel(e) }
                 ProbeOutcome.Failed(tr(R.string.model_probe_not_available, model, detail))
             }
             is ModelError.ToolsUnsupported -> ProbeOutcome.Failed(tr(R.string.model_probe_no_tools_pick, model))
@@ -297,7 +300,8 @@ internal suspend fun ModelSetupViewModel.probeModel(
             // 代理那一段的问题:说是代理,不说成模型或服务商不行
             is ModelError.Proxy -> ProbeOutcome.Failed(tr(R.string.model_probe_failed, model, proxyReason(e)))
             is ModelError.IllegalHeader -> ProbeOutcome.Failed(tr(R.string.model_key_illegal_chars))
-            else -> ProbeOutcome.Failed(tr(R.string.model_probe_failed, model, e.message.orEmpty()))
+            // 한국향 포크: 모델 오류의 글자는 중국어뿐이라 화면 언어의 사유로 바꾼다
+            else -> ProbeOutcome.Failed(tr(R.string.model_probe_failed, model, ErrorReason.ofModel(e)))
         }
     }
 }

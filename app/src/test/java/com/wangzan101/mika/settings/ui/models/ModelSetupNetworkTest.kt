@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui.models
 
 import com.wangzan101.mika.core.model.ListFailure
@@ -235,5 +236,34 @@ class ModelSetupNetworkTest {
         assertTrue(requests.all { it.getHeader("Authorization") == "Bearer sk" })
         val bodies = requests.drop(1).map { it.body.readUtf8() }
         assertTrue(bodies.all { it.contains("\"model\":\"gpt-x\"") && it.contains("\"name\":\"get_time\"") })
+    }
+
+    /**
+     * 한국어 화면: 모델 테스트가 실패하면 사유를 한국어로 보여 준다. 모델 오류가 가진 글자는 중국어뿐이라,
+     * 그대로 쓰면 「…실패했어요: API Key 无效或没有权限」처럼 섞인다.
+     */
+    @Test fun koreanScreenExplainsAFailedProbeInKorean() {
+        val cjk = Regex("[\\u4e00-\\u9fff]")
+        fun probeNote(reply: MockResponse): String {
+            server.enqueue(modelList("gpt-x", "gpt-y"))
+            server.enqueue(reply)
+            val (_, vm) = setUp(ProviderConfig.Kind.OpenAiResponses)
+            vm.testAndWait()
+            return vm.state.value.probeNote.orEmpty()
+        }
+        val previous = com.wangzan101.mika.i18n.UiText.source
+        com.wangzan101.mika.i18n.UiText.source = com.wangzan101.mika.i18n.ResFileTexts.korean
+        try {
+            val badKey = probeNote(MockResponse().setResponseCode(401).setHeader("Content-Type", "application/json")
+                .setBody("""{"error":{"message":"invalid api key"}}"""))
+            assertTrue(badKey, badKey.contains("gpt-x") && badKey.contains("API 키가 유효하지 않거나 권한이 없어요"))
+            assertFalse(badKey, cjk.containsMatchIn(badKey))
+            // 서버가 한 말(4xx 응답의 본문)과 HTTP 상태는 그대로 보인다
+            val refused = probeNote(rejected())
+            assertTrue(refused, refused.contains("HTTP 400") && refused.contains("bad request"))
+            assertFalse(refused, cjk.containsMatchIn(refused))
+        } finally {
+            com.wangzan101.mika.i18n.UiText.source = previous
+        }
     }
 }

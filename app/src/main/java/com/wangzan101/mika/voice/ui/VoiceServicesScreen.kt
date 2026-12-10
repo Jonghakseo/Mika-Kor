@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.ui
 
 import android.widget.Toast
@@ -37,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
+import com.wangzan101.mika.i18n.ErrorReason
 import com.wangzan101.mika.settings.Provider
 import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.settings.VoiceSettings
@@ -313,7 +315,8 @@ private fun VendorDetail(
                     VoiceListRefresh.NoList -> stringResource(R.string.voice_list_none)
                     is VoiceListRefresh.Done -> if (r.voices > 0) stringResource(R.string.voice_list_done_voices, r.models, r.voices)
                         else stringResource(R.string.voice_list_done, r.models)
-                    is VoiceListRefresh.Failed -> stringResource(R.string.voice_list_failed, r.error.detail)
+                    // 한국향 포크: 원인이 모델 오류면 그 글자(중국어뿐이다)를 화면 언어의 사유로 바꾼다
+                    is VoiceListRefresh.Failed -> stringResource(R.string.voice_list_failed, ErrorReason.of(r.error) ?: r.error.detail)
                 }
             }
             ListRow(MikaIcons.Refresh, stringResource(R.string.voice_list_title), status,

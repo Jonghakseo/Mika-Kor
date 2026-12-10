@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.ui
 
 import android.Manifest
@@ -87,6 +88,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.wangzan101.mika.R
+import com.wangzan101.mika.i18n.ErrorReason
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.ui.components.ButtonKind
 import com.wangzan101.mika.ui.components.ButtonSize
@@ -256,7 +258,8 @@ internal object VoiceCopy {
             // 本机识别失败:说该怎么办,不露英文的原因(只有文件坏了才叫人重新下载)
             is VoiceModelError.OnDeviceFailed -> tr(onDeviceFailureText(why.error))
             // 服务商的错沿用模型出错时的说法(额度、Key、找不到模型……)
-            else -> tr(R.string.voice_provider_failed, why.error.message.orEmpty())
+            // 한국향 포크: 모델 오류의 글자는 중국어뿐이라 화면 언어의 사유로 바꾼다
+            else -> tr(R.string.voice_provider_failed, ErrorReason.of(why.error).orEmpty())
         }
         SpeechFailure.NoPermission -> tr(R.string.voice_permission_title)
         is SpeechFailure.ServiceNoPermission -> tr(R.string.voice_service_permission_title)

@@ -1,7 +1,9 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.R
 import com.wangzan101.mika.cap.web.KeptPage
+import com.wangzan101.mika.i18n.ErrorReason
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.chat.BranchCopyResult
 import com.wangzan101.mika.chat.BranchWorkspace
@@ -232,7 +234,8 @@ class ChatViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                voiceFailed(tr(R.string.task_error, e.message ?: e.javaClass.simpleName))
+                // 한국향 포크: 모델 오류의 글자는 중국어뿐이라 화면 언어의 사유로 바꾼다
+                voiceFailed(tr(R.string.task_error, ErrorReason.text(e)))
             }
         }
     }

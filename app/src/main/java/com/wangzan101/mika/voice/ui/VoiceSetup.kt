@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.ui
 
 import androidx.compose.foundation.background
@@ -24,6 +25,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
+import com.wangzan101.mika.i18n.ErrorReason
 import com.wangzan101.mika.settings.Provider
 import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.settings.VoiceSettings
@@ -312,7 +314,8 @@ internal fun voiceErrorText(error: VoiceModelError): String = when (error) {
     is VoiceModelError.PackMissing -> stringResource(R.string.voice_pack_needs_download)
     is VoiceModelError.OnDeviceFailed -> stringResource(onDeviceFailureText(error))
     is VoiceModelError.NoSpeechDetected -> stringResource(R.string.voice_catalog_no_speech)
-    else -> error.detail
+    // 한국향 포크: 원인이 모델 오류면 그 글자(중국어뿐이다)를 화면 언어의 사유로 바꾼다. 그 밖에는 전과 같이 원문이다
+    else -> ErrorReason.of(error) ?: error.detail
 }
 
 /** Shown under each use page: where to connect more services. */

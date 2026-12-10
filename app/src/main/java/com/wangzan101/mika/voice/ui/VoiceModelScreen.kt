@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.core.model.TtsRequest
+import com.wangzan101.mika.i18n.ErrorReason
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.settings.TtsProtocol
@@ -198,7 +200,8 @@ internal fun VoiceModelContent(store: ProviderStore, settings: VoiceSettings, on
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        test = tr(R.string.voice_test_failed, e.message ?: e.javaClass.simpleName)
+                        // 한국향 포크: 모델 오류의 글자는 중국어뿐이라 화면 언어의 사유로 바꾼다
+                        test = tr(R.string.voice_test_failed, ErrorReason.text(e))
                     }
                 }
             },
@@ -472,7 +475,8 @@ private fun MigratedVoiceModelContent(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        test = tr(R.string.voice_test_failed, e.message ?: e.javaClass.simpleName)
+                        // 한국향 포크: 모델 오류의 글자는 중국어뿐이라 화면 언어의 사유로 바꾼다
+                        test = tr(R.string.voice_test_failed, ErrorReason.text(e))
                     }
                 }
             },

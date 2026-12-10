@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.calls.ui
 
 import androidx.compose.animation.AnimatedVisibility
@@ -33,6 +34,7 @@ import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.Role
 import com.wangzan101.mika.frontdesk.resolveDeskModel
 import com.wangzan101.mika.frontdesk.resolveDeskModelList
+import com.wangzan101.mika.i18n.ErrorReason
 import com.wangzan101.mika.settings.ModelOption
 import com.wangzan101.mika.settings.ModelOptions
 import com.wangzan101.mika.settings.Provider
@@ -283,7 +285,8 @@ fun CallThinkScreen(
                                     TestStatus.Ok(model.name.ifBlank { ownCfg?.model ?: "OK" }, elapsed)
                                 },
                                 onFailure = { err ->
-                                    TestStatus.Failed(err.message ?: context.getString(R.string.op_failed))
+                                    // 한국향 포크: 모델 오류의 글자는 중국어뿐이라 화면 언어의 사유로 바꾼다
+                                    TestStatus.Failed(ErrorReason.of(err) ?: context.getString(R.string.op_failed))
                                 },
                             )
                         }
