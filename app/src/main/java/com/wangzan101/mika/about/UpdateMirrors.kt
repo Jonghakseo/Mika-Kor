@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.about
 
 import com.wangzan101.mika.core.workspace.AtomicFiles
@@ -40,6 +41,10 @@ enum class UpdateMirrorError { InvalidName, InvalidPrefix, Duplicate, TooMany, S
  * 旧版本存下的文件(没有 [DEFAULT_ON_KEY])读到时把开关打开一次并记下,之后用户再关就一直关着。
  * 之后用户的增删改、排序就是这份列表本身,升级 App 不会把用户改过的顺序盖掉。
  * 读不出来时不覆盖原文件,要等用户明确恢复默认。
+ *
+ * 포크: 한국에서는 미러가 필요 없고, 켜면 업데이트 확인·다운로드 요청이 제3자 서버로도 나간다.
+ * 그래서 새 설치는 기본으로 꺼 두고(프리셋 목록은 그대로 채운다), 옛 파일도 켜지 않고 저장된 값을 따른다.
+ * 저장 형식([DEFAULT_ON_KEY] 포함)은 원본과 같게 둔다.
  */
 class UpdateMirrorStore(
     private val file: File,
@@ -65,14 +70,12 @@ class UpdateMirrorStore(
             Read.Missing -> {
                 val seeded = presets()
                 // 写不进去也先把预设放进内存:下载和检查更新照样能用,下次改动再写。
-                write(true, seeded)
-                publish(true, seeded)
+                // 포크: 새 설치는 미러를 끈 채로 시작한다.
+                write(false, seeded)
+                publish(false, seeded)
             }
-            is Read.Ok -> if (read.defaultOnApplied) publish(read.enabled, read.mirrors) else {
-                // 默认打开之前的旧文件:打开一次。写不进去也先在内存里打开,下次改动再写。
-                write(true, read.mirrors)
-                publish(true, read.mirrors)
-            }
+            // 포크: 옛 파일(표시 없음)도 한 번 켜지 않고 저장된 값을 그대로 따른다.
+            is Read.Ok -> publish(read.enabled, read.mirrors)
             Read.Failed -> {
                 _mirrors.value = emptyList()
                 _enabled.value = false

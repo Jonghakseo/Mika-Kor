@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.about
 
 import org.junit.Assert.assertEquals
@@ -24,8 +25,9 @@ class UpdateMirrorStoreTest {
     @Test fun missingFileIsSeededWithPresetsOnce() {
         val store = loaded(store())
         assertEquals(UpdateMirrors.PRESETS.map { it.prefix }, store.mirrors.value.map { it.prefix })
-        assertTrue(store.enabled.value) // 镜像下载默认打开
+        assertFalse(store.enabled.value) // 포크: 새 설치는 미러 다운로드가 꺼져 있다
         assertTrue(file().isFile)
+        assertFalse(loaded(UpdateMirrorStore(file())).enabled.value) // 꺼진 값이 파일에 저장된다
 
         // 用户改过之后再次启动,不会被预设覆盖。
         store.delete(store.mirrors.value.first().id)
@@ -103,21 +105,32 @@ class UpdateMirrorStoreTest {
         assertTrue(loaded(UpdateMirrorStore(file())).enabled.value)
     }
 
-    @Test fun oldFilesAreSwitchedOnOnceThenUserChoiceSticks() {
-        // 默认打开之前存下的文件:开关是关的、没有标记
+    /** 포크: 옛 파일(표시 없음)도 한 번 켜지 않고 저장된 값을 따른다. 원본 빌드가 쓴 파일도 읽는다. */
+    @Test fun oldFilesKeepTheirStoredValue() {
+        // 기본으로 켜기 전의 옛 파일: 꺼져 있고 표시가 없다 → 켜지 않는다
         file().writeText("""{"enabled":false,"mirrors":[{"id":"1","name":"One","prefix":"https://one.example.test/"}]}""")
         val store = loaded(store())
-        assertTrue(store.enabled.value)
+        assertFalse(store.enabled.value)
         assertEquals(listOf("1"), store.mirrors.value.map { it.id })
+        assertFalse(loaded(UpdateMirrorStore(file())).enabled.value)
+        assertEquals("""{"enabled":false,"mirrors":[{"id":"1","name":"One","prefix":"https://one.example.test/"}]}""", file().readText())
+
+        // 표시 없이 켜져 있던 옛 파일은 켜진 채로 둔다
+        file().writeText("""{"enabled":true,"mirrors":[]}""")
         assertTrue(loaded(UpdateMirrorStore(file())).enabled.value)
 
-        // 之后用户自己关掉,再启动也不会被重新打开
-        assertNull(store.setEnabled(false))
+        // 원본 빌드가 쓴 파일(표시 있음): 켜져 있으면 켜진 채, 꺼져 있으면 꺼진 채
+        file().writeText("""{"enabled":true,"mirrors":[],"defaultOnApplied":true}""")
+        assertTrue(loaded(UpdateMirrorStore(file())).enabled.value)
+        file().writeText("""{"enabled":false,"mirrors":[],"defaultOnApplied":true}""")
         assertFalse(loaded(UpdateMirrorStore(file())).enabled.value)
     }
 
-    @Test fun userTurningItOffOnAFreshInstallSticks() {
+    /** 새 설치에서 사용자가 켜고 끈 값은 저장되고 다시 시작해도 유지된다. */
+    @Test fun userTurningItOnAndOffOnAFreshInstallSticks() {
         val store = loaded(store())
+        assertNull(store.setEnabled(true))
+        assertTrue(loaded(UpdateMirrorStore(file())).enabled.value)
         assertNull(store.setEnabled(false))
         assertFalse(loaded(UpdateMirrorStore(file())).enabled.value)
     }

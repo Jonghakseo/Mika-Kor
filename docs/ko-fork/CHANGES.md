@@ -45,7 +45,7 @@
 | 23 | 웹 검색 도구의 네이버 검색 | 완료(기기 확인 필요) |
 | 24 | 빈 대화 예시 문구 | 완료(기기 확인 필요) |
 | F1 | 업데이트 확인 주소 | 완료 |
-| F2 | GitHub 다운로드 미러 기본값 | 대기 |
+| F2 | GitHub 다운로드 미러 기본값 | 완료 |
 | F3 | 샌드박스 패키지 저장소 | 대기 |
 | A2 | 프로바이더 목록 순서 | 대기 |
 | A3 | 한국 앱·사이트 지식 | 대기 |
@@ -333,3 +333,12 @@
 - 바뀐 파일: `app/src/main/java/com/wangzan101/mika/about/MikaLinks.kt`, `app/src/main/java/com/wangzan101/mika/download/DownloadUrls.kt`, `ApkIntegrityTest.kt`, `MikaLinksTest.kt`, `DownloadUrlsTest.kt`
 - 확인: about·download 패키지와 음성 팩 테스트 통과(DownloadUrlsTest 6개, MikaLinksTest 4개, ApkIntegrityTest 7개, VoicePackInstallerTest 28개 포함, 실패 0).
 - 기기 확인: 포크에 릴리스를 올린 뒤 "업데이트 확인"과 설치가 되는지, 음성 팩 다운로드가 원본 릴리스에서 계속 되는지, "피드백 보내기"가 포크의 이슈 양식을 여는지.
+
+### F2. GitHub 다운로드 미러 기본값
+
+- 달라진 점: 새 설치(미러 설정 파일이 없을 때)에서 GitHub 다운로드 미러를 기본으로 끈다. 원본은 중국에서 GitHub에 접속하기 어려워 gh-proxy.com, ghfast.top, ghproxy.net 미러를 기본으로 켜는데, 켜 두면 업데이트 확인과 다운로드 요청이 이 제3자 서버로도 나간다. 한국에서는 필요 없다. 미리 채워 두는 미러 목록은 그대로라서 사용자가 켜면 바로 쓸 수 있다. 원본에는 기본으로 켜기 전에 만들어진 옛 설정 파일을 한 번 켜는 규칙이 있는데, 포크에서는 켜지 않고 파일에 저장된 값을 그대로 따른다.
+- 그대로인 것: 저장 형식(defaultOnApplied 필드 포함). 원본 빌드가 쓴 파일도 읽으며, 거기 켜져 있던 값은 켜진 채로 둔다. 사용자가 직접 켜고 끈 값은 전처럼 저장되고 유지된다. 화면 문구에는 "기본으로 켜져 있다"는 말이 없어 고치지 않았다.
+- 알려진 한계: 원본 중국어 문서(`docs/dev/ui.md`, `docs/readme/README.zh-CN.md`)에는 미러가 기본으로 켜져 있다는 설명이 남아 있다.
+- 바뀐 파일: `app/src/main/java/com/wangzan101/mika/about/UpdateMirrors.kt`, `UpdateMirrorStoreTest.kt`
+- 확인: about 패키지 테스트 통과(UpdateMirrorStoreTest 12개 포함, 실패 0), 음성 팩·미러·업데이트 관련 테스트 통과.
+- 기기 확인: 새로 설치한 앱의 설정 › 정보 › 다운로드에 미러 사용이 꺼져 있는지, 켜면 프리셋 미러 세 개가 보이고 다운로드에 쓰이는지.
