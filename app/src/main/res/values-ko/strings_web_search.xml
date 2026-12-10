@@ -7,7 +7,6 @@
     <string name="web_search_searxng_url">인스턴스 주소</string>
     <string name="web_search_note_jina">API 키가 필요해요. Jina 검색(s.jina.ai)을 사용합니다.</string>
     <string name="web_search_note_exa">API 키가 필요해요. Exa 검색(api.exa.ai)을 사용합니다.</string>
-    <string name="web_search_note_deepseek">API 키가 필요해요(채팅과 같은 키 사용 가능). DeepSeek 검색(api.deepseek.com)을 사용합니다.</string>
     <string name="web_search_note_searxng">직접 운영하는 SearXNG 인스턴스, 키는 필요 없어요. 인스턴스에서 JSON 출력을 켜야 해요(settings.yml의 search.formats에 json 추가).</string>
     <string name="web_search_note_ollama">무료 Ollama 계정의 API 키가 필요해요. Ollama 웹 검색(ollama.com)을 사용하고, 웹 페이지도 먼저 Ollama를 통해 읽어요.</string>
     <string name="web_search_note_naver">네이버 검색 API 키가 필요해요. 클라이언트 ID와 시크릿을 ID:시크릿 형식으로 입력하세요. 결과는 네이버 웹 검색(openapi.naver.com)에서 가져와요.</string>

@@ -7,7 +7,6 @@
     <string name="web_search_searxng_url">URL de la instancia</string>
     <string name="web_search_note_jina">Necesita una clave de API. Usa la búsqueda de Jina (s.jina.ai).</string>
     <string name="web_search_note_exa">Necesita una clave de API. Usa la búsqueda de Exa (api.exa.ai).</string>
-    <string name="web_search_note_deepseek">Necesita una clave de API (sirve la misma del chat). Los resultados vienen de la búsqueda de DeepSeek (api.deepseek.com).</string>
     <string name="web_search_note_searxng">Tu propia instancia de SearXNG, sin clave. Debe permitir salida JSON (añade json a search.formats en settings.yml).</string>
     <string name="web_search_note_ollama">Necesita una clave de API de una cuenta gratuita de Ollama. Usa la búsqueda web de Ollama (ollama.com); las páginas web también se leen primero a través de Ollama.</string>
     <string name="web_search_note_naver">Needs a Naver Search API key, entered as ClientID:ClientSecret. Results come from Naver web search (openapi.naver.com).</string>

@@ -7,7 +7,6 @@
     <string name="web_search_searxng_url">URL của instance</string>
     <string name="web_search_note_jina">Cần khóa API. Kết quả từ tìm kiếm Jina (s.jina.ai).</string>
     <string name="web_search_note_exa">Cần khóa API. Kết quả từ tìm kiếm Exa (api.exa.ai).</string>
-    <string name="web_search_note_deepseek">Cần khóa API (cùng khóa dùng cho trò chuyện). Kết quả từ tìm kiếm DeepSeek (api.deepseek.com).</string>
     <string name="web_search_note_searxng">Instance SearXNG của riêng bạn; không cần khóa. Instance phải cho phép xuất JSON (thêm json vào search.formats trong settings.yml).</string>
     <string name="web_search_note_ollama">Cần khóa API từ tài khoản Ollama miễn phí. Kết quả từ tìm kiếm web của Ollama (ollama.com); trang web cũng được đọc qua Ollama trước.</string>
     <string name="web_search_note_naver">Needs a Naver Search API key, entered as ClientID:ClientSecret. Results come from Naver web search (openapi.naver.com).</string>

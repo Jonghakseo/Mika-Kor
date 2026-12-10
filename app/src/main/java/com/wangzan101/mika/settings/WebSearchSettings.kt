@@ -3,7 +3,6 @@ package com.wangzan101.mika.settings
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.wangzan101.mika.core.search.DeepSeekSearch
 import com.wangzan101.mika.core.search.DirectFetch
 import com.wangzan101.mika.core.search.ExaSearch
 import com.wangzan101.mika.core.search.FallbackFetch
@@ -65,8 +64,14 @@ class WebSearchSettings(
             )
         }
         val enabled = prefs.getBoolean(ENABLED, false)
-        val saved = WebSearchProvider.of(prefs.getString(PROVIDER, null))
+        val savedWire = prefs.getString(PROVIDER, null)
+        val saved = WebSearchProvider.of(savedWire)
         if (saved != null) return WebSearchConfig(enabled, saved, stored, grounding)
+        // 한국향 포크: 저장된 제공자를 이 버전이 모르는 경우(원본에서 뺀 서비스의 검색을 켜 둔 설정). 검색을 켜 둔 채 다른 서비스로
+        // 바꾸면 사용자가 고르지 않은 곳으로 검색어가 나가므로, 처음 설치했을 때의 선택으로 돌리고 꺼 둔다
+        if (savedWire != null) {
+            return WebSearchConfig(false, if (grounding.available) WebSearchProvider.Google else WebSearchProvider.You, stored, grounding)
+        }
         // 升级前的设置:那时只有一个「搜索端点网址 + 可选密钥」。网址是 Exa、Jina 的官方接口时归到那一家、密钥跟过去
         // (原来的请求方式它们不认,这样升级后直接能用)。别的网址没有对应的服务商:归到 You.com 但先关掉、旧密钥不要,
         // 免得用户不知道就把搜索词改发给另一家、把给别家的密钥发出去。下次保存时写成新的样子,旧的两个键随之删掉。
@@ -90,6 +95,8 @@ class WebSearchSettings(
         require(config.problem == null) { "Invalid web search configuration: ${config.problem}" }
         val edit = prefs.edit().putBoolean(ENABLED, config.enabled).putString(PROVIDER, config.provider.wire)
             .remove(LEGACY_ENDPOINT).remove(LEGACY_API_KEY)
+        // 한국향 포크: 뺀 서비스의 검색용으로 저장돼 있던 키는 쓸 곳이 없으니 지운다
+        RETIRED_WIRES.forEach { edit.remove("api_key_encrypted_$it").remove("endpoint_$it") }
         for (p in WebSearchProvider.entries) {
             val entry = config.entries[p] ?: continue
             if (p.needsEndpoint) edit.putString(endpointKey(p), entry.endpoint.trim())
@@ -112,7 +119,6 @@ class WebSearchSettings(
             WebSearchProvider.You -> YouSearch(entry.apiKey)
             WebSearchProvider.Jina -> JinaSearch(entry.apiKey)
             WebSearchProvider.Exa -> ExaSearch(entry.apiKey)
-            WebSearchProvider.DeepSeek -> DeepSeekSearch(entry.apiKey)
             WebSearchProvider.SearXNG -> SearxngSearch(checkNotNull(WebSearch.parseEndpoint(entry.endpoint)))
             WebSearchProvider.Ollama -> OllamaSearch(entry.apiKey)
             WebSearchProvider.Naver -> NaverSearch(entry.apiKey)
@@ -148,6 +154,8 @@ class WebSearchSettings(
         // 升级前只有一个端点网址和一个密钥;只在迁移时读,保存时删掉
         private const val LEGACY_ENDPOINT = "endpoint"
         private const val LEGACY_API_KEY = "api_key_encrypted"
+        /** 한국향 포크: 원본에는 있었고 이 포크에서 뺀 검색 제공자의 저장 이름. */
+        private val RETIRED_WIRES = listOf("deepseek")
 
         private fun endpointKey(p: WebSearchProvider) = "endpoint_${p.wire}"
         private fun apiKeyKey(p: WebSearchProvider) = "api_key_encrypted_${p.wire}"

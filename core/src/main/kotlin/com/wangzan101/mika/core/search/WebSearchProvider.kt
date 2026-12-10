@@ -15,8 +15,7 @@ enum class WebSearchProvider(val wire: String) {
     Jina("jina"),
     /** Exa 搜索(api.exa.ai):必须有密钥。 */
     Exa("exa"),
-    /** DeepSeek 搜索(api.deepseek.com/v1/tools/search):必须有密钥,和对话用的是同一个 DeepSeek API Key。 */
-    DeepSeek("deepseek"),
+    // 한국향 포크: 원본에 있던 중국 서비스의 검색(저장 이름 "deepseek")은 뺐다. 그 이름으로 저장된 설정은 앱 쪽에서 꺼진 것으로 읽는다
     /** 自建的 SearXNG 实例:填实例地址,不要密钥;实例要打开 JSON 输出。 */
     SearXNG("searxng"),
     /** Ollama 网页搜索(ollama.com/api/web_search):必须有密钥;选了它时 web_fetch 也先经 Ollama 读页面。 */
@@ -31,7 +30,7 @@ enum class WebSearchProvider(val wire: String) {
     val takesKey: Boolean get() = this != SearXNG && this != Google
 
     /** 不填密钥不能用,也不让保存。 */
-    val keyRequired: Boolean get() = this == Jina || this == Exa || this == DeepSeek || this == Ollama || this == Naver
+    val keyRequired: Boolean get() = this == Jina || this == Exa || this == Ollama || this == Naver
 
     /** 照 [endpoint]、[apiKey]、[groundingAvailable] 这一家能不能用;能用为 null。 */
     fun problem(endpoint: String, apiKey: String, groundingAvailable: Boolean = true): Problem? = when {

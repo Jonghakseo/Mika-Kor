@@ -69,7 +69,7 @@
 | K13 | 호환성 자가 점검이 찾는 설정 검색 버튼의 한국어 이름 | 완료(기기 확인 필요) |
 | R1 | 동영상 생성의 중국 서비스 백엔드 제거 | 완료(기기 확인 필요) |
 | R2 | 모델 제공업체 프리셋에서 중국 서비스 14개 제거 | 완료(기기 확인 필요) |
-| R3 | DeepSeek 웹 검색 제거 | 예정 |
+| R3 | DeepSeek 웹 검색 제거 | 완료(기기 확인 필요) |
 | R4 | 예약 작업의 DeepSeek 할인 시간대 제거 | 예정 |
 | R5 | DeepSeek 요금표와 "작업 비용 표시" 설정 제거 | 예정 |
 
@@ -790,3 +790,12 @@ K6~K13을 커밋한 뒤, 코드를 쓰지 않은 리뷰어에게 읽기 전용�
   - 새로 넣은 것: 남은 프리셋 13개의 이름을 고정하는 테스트, 뺀 서비스의 주소 14개가 프리셋·키 발급 링크·잔액 경로·내장 모델 정보로 잡히지 않는지 보는 테스트.
 - 기기용 수용 테스트(`LiveRunTest.kt`)는 주소를 안 주면 DeepSeek 프리셋을 기본으로 썼다. OpenRouter로 바꿨다. 컴파일만 확인했다.
 - 기기 확인: 제공업체 추가 화면의 목록.
+
+### R3. DeepSeek 웹 검색 제거
+
+- 배경: 웹 검색 도구는 검색을 맡을 서비스를 설정에서 고르게 되어 있고, 그 가운데 하나가 DeepSeek의 검색 API였다.
+- 달라진 점: 설정 › 웹 검색의 제공자 목록에서 DeepSeek을 뺐다. 구현, 안내 문구(13개 언어), 키 발급 링크도 같이 뺐다. 남은 제공자는 Google Search(Gemini 연동), You.com, Jina, Exa, SearXNG, Ollama, Naver다.
+- 원본에서 DeepSeek 검색을 켜 둔 설정을 읽으면: 검색을 꺼진 것으로 읽는다. 그대로 두면 켜진 채로 기본 제공자(You.com)로 넘어가서, 사용자가 고르지 않은 서비스로 검색어가 나가게 된다. 사용자가 다른 제공자를 골라 저장하면 저장돼 있던 DeepSeek 검색용 키는 지운다.
+- 바뀐 파일: 지운 파일은 core의 search 폴더에 있던 DeepSeek 검색 구현 하나. 고친 파일은 `core/.../search/WebSearchProvider.kt`, `app/.../settings/WebSearchSettings.kt`, `app/.../settings/ui/WebSearchSettings.kt`, 13개 언어 폴더의 `strings_web_search.xml`, 테스트 `ProviderSearchTest.kt`, `WebSearchSettingsTest.kt`
+- 확인: 옛 설정을 읽는 테스트를 먼저 썼고, 고치기 전에는 검색이 켜진 채 You.com으로 넘어가서 실패했다. 고친 뒤 통과한다. 원본의 DeepSeek 검색 테스트 5개는 구현과 함께 뺐다. 번역 키 검사 통과(리소스 5626개).
+- 기기 확인: 설정 › 웹 검색의 제공자 목록.

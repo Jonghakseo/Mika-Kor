@@ -1,7 +1,6 @@
 // Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings
 
-import com.wangzan101.mika.core.search.DeepSeekSearch
 import com.wangzan101.mika.core.search.DirectFetch
 import com.wangzan101.mika.core.search.FallbackFetch
 import com.wangzan101.mika.core.search.NaverSearch
@@ -115,11 +114,34 @@ class WebSearchSettingsTest {
         settings().set(WebSearchConfig(false, WebSearchProvider.Exa, mapOf(WebSearchProvider.Exa to WebSearchEntry(apiKey = " "))))
     }
 
-    @Test fun deepSeekUsesOnlyItsKey() {
+    /**
+     * 한국향 포크: 원본 앱에서 중국 서비스의 검색(저장 이름 deepseek)을 켜 둔 설정을 이 버전이 읽는 경우.
+     * 그 제공자는 이제 없다. 검색을 켜 둔 채로 다른 서비스로 바꿔 버리면 사용자가 고르지 않은 곳으로 검색어가 나가므로, 꺼진 것으로 읽는다.
+     */
+    @Test fun aSettingSavedForTheRemovedProviderIsReadAsOff() {
         val prefs = MemoryPrefs()
-        settings(prefs).set(WebSearchConfig(true, WebSearchProvider.DeepSeek, mapOf(WebSearchProvider.DeepSeek to WebSearchEntry(apiKey = "deepseek-key"))))
-        assertTrue(settings(prefs).service() is DeepSeekSearch)
-        assertEquals("deepseek-key", settings(prefs).get().entries[WebSearchProvider.DeepSeek]!!.apiKey)
+        prefs.edit().putBoolean("enabled", true).putString("provider", "deepseek")
+            .putString("api_key_encrypted_deepseek", Base64.getEncoder().encodeToString("deepseek-key".toByteArray())).commit()
+        val config = settings(prefs).get()
+        assertFalse(config.enabled)
+        assertEquals(WebSearchProvider.You, config.provider)
+        assertNull(settings(prefs).service())
+        assertTrue(settings(prefs).fetch() is DirectFetch)
+        // 다른 서비스의 키 자리에 옛 키가 들어가지 않는다
+        assertTrue(config.entries.values.all { it.apiKey.isEmpty() })
+        // 사용자가 다른 서비스를 골라 저장하면 옛 키는 지워진다
+        settings(prefs).set(config.copy(enabled = true))
+        assertTrue(settings(prefs).service() is YouSearch)
+        assertFalse(prefs.contains("api_key_encrypted_deepseek"))
+    }
+
+    /** 구글 검색을 쓸 수 있는 모델이 연결돼 있으면, 처음 설치했을 때처럼 구글을 골라 두되 꺼진 채로 둔다. */
+    @Test fun aSettingSavedForTheRemovedProviderFallsBackLikeAFreshInstall() {
+        val prefs = MemoryPrefs()
+        prefs.edit().putBoolean("enabled", true).putString("provider", "deepseek").commit()
+        val config = settings(prefs, groundingStatus = { GroundingStatus(available = true, providerName = "Gemini") }).get()
+        assertFalse(config.enabled)
+        assertEquals(WebSearchProvider.Google, config.provider)
     }
 
     @Test fun ollamaSearchesAndReadsPagesThroughOllamaFirst() {
@@ -136,11 +158,6 @@ class WebSearchSettingsTest {
     @Test(expected = IllegalArgumentException::class)
     fun ollamaCannotBeSavedWithoutAKey() {
         settings().set(WebSearchConfig(true, WebSearchProvider.Ollama))
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun deepSeekCannotBeSavedWithoutAKey() {
-        settings().set(WebSearchConfig(true, WebSearchProvider.DeepSeek))
     }
 
     @Test fun searxngUsesTheInstanceAndNoKey() {

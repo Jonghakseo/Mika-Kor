@@ -48,7 +48,6 @@ internal object WebSearchCopy {
         WebSearchProvider.You -> "You.com"
         WebSearchProvider.Jina -> "Jina"
         WebSearchProvider.Exa -> "Exa"
-        WebSearchProvider.DeepSeek -> "DeepSeek"
         WebSearchProvider.SearXNG -> "SearXNG"
         WebSearchProvider.Ollama -> "Ollama"
         WebSearchProvider.Naver -> "Naver"
@@ -61,7 +60,6 @@ internal object WebSearchCopy {
             WebSearchProvider.You -> R.string.web_search_note_you
             WebSearchProvider.Jina -> R.string.web_search_note_jina
             WebSearchProvider.Exa -> R.string.web_search_note_exa
-            WebSearchProvider.DeepSeek -> R.string.web_search_note_deepseek
             WebSearchProvider.SearXNG -> R.string.web_search_note_searxng
             WebSearchProvider.Ollama -> R.string.web_search_note_ollama
             WebSearchProvider.Naver -> R.string.web_search_note_naver
@@ -97,7 +95,6 @@ internal object WebSearchCopy {
         WebSearchProvider.You -> "https://you.com/platform/api-keys"
         WebSearchProvider.Jina -> "https://jina.ai/?sui=apikey"
         WebSearchProvider.Exa -> "https://dashboard.exa.ai/api-keys"
-        WebSearchProvider.DeepSeek -> "https://platform.deepseek.com/api_keys"
         WebSearchProvider.Ollama -> "https://ollama.com/settings/keys"
         WebSearchProvider.Naver -> "https://developers.naver.com/apps/#/register"
         else -> null

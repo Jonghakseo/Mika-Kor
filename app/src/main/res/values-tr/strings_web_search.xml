@@ -7,7 +7,6 @@
     <string name="web_search_searxng_url">Örnek URL</string>
     <string name="web_search_note_jina">Bir API anahtarı gerekir. Sonuçlar Jina aramasından (s.jina.ai) gelir.</string>
     <string name="web_search_note_exa">Bir API anahtarı gerekir. Sonuçlar Exa aramasından (api.exa.ai) gelir.</string>
-    <string name="web_search_note_deepseek">Bir API anahtarı gerekir (sohbet için aynısı çalışır). Sonuçlar DeepSeek aramasından (api.deepseek.com) gelir.</string>
     <string name="web_search_note_searxng">Kendi SearXNG örneğiniz; anahtar yok. Örnek, JSON çıktısına izin vermeli (settings.yml\'de search.formats\'a json ekleyin).</string>
     <string name="web_search_note_ollama">Ücretsiz bir Ollama hesabından API anahtarı gerekir. Sonuçlar Ollama web aramasından (ollama.com) gelir; web sayfaları da önce Ollama üzerinden okunur.</string>
     <string name="web_search_note_naver">Needs a Naver Search API key, entered as ClientID:ClientSecret. Results come from Naver web search (openapi.naver.com).</string>
