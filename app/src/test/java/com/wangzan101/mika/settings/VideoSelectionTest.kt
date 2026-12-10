@@ -29,7 +29,6 @@ class VideoSelectionTest {
     // 동영상 API가 실제로 있는 프리셋만 안내한다. /v1로 끝나는 다른 「OpenAI 호환」 프리셋은 해당하지 않는다
     @Test fun onlyPresetsWithAVideoApiAreNamed() {
         assertEquals(listOf("OpenAI"), VideoProviders.presetLabels())
-        assertTrue(VideoProviders.supported)
     }
 
     @Test fun aCompatibleChoiceResolvesWithTheModelsDeclaredCapabilities() {

@@ -6,7 +6,7 @@
 
 **The AI assistant that lives in your phone: say one sentence, and it gets the job done in the background.**
 
-It operates apps, browses the web, runs code, makes images, answers and places calls, and reads and writes your phone's data. It works on a hidden background screen, so you keep using your phone as usual.
+It operates apps, browses the web, runs code, makes images and videos, answers and places calls, and reads and writes your phone's data. It works on a hidden background screen, so you keep using your phone as usual.
 
 <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/badge/Download%20APK-Android%2010%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" /></a> <a href="#get-started-in-three-steps"><img src="https://img.shields.io/badge/Get%20started-↓-555?style=for-the-badge" alt="Get started" /></a> <a href="docs/README.en.md"><img src="https://img.shields.io/badge/Docs-Guide-555?style=for-the-badge" alt="Docs" /></a>
 
@@ -48,7 +48,7 @@ Just say it. Everything below is a real screen recording or screenshot from a te
 </tr>
 <tr>
 <th colspan="2" align="center">🧮 Files and computing</th>
-<th align="center">🎨 Images</th>
+<th align="center">🎨 Images and videos</th>
 </tr>
 <tr>
 <td align="center" valign="top"><img src="docs/media/readme/files-bill-chart.webp" width="220" alt="Send a bill and Mika runs Python to draw a spending chart" /><br/><b>"Where did my money go last month? Draw a chart"</b><br/><sub>Runs Python on the phone and replies with a chart and takeaways</sub></td>
@@ -72,7 +72,7 @@ You can also say:
 - **Apps**: "Sum up what the group chatted about today"; set Mika as the default digital assistant and long-press the power button to call it with the current screen <sub>(works with any app, no root, no per-app integration; logins, verification codes and payments are handed to you)</sub>
 - **Web**: "See what people say about these earbuds and sum up the pros and cons", "Download this paper's PDF and translate it into Chinese" <sub>(a built-in desktop-class browser that stays signed in, downloads and uploads)</sub>
 - **Files**: "Transcribe this recording and turn it into meeting notes", "Combine the tables in these screenshots into one Excel sheet" <sub>(each conversation has a Linux sandbox that runs Python, Node and shell)</sub>
-- **Create**: send a photo, "change the background to a beach" <sub>(images with OpenAI or Gemini, on your own key)</sub>
+- **Create**: send a photo, "change the background to a beach"; "make a 5-second video from this photo" <sub>(images with OpenAI or Gemini, videos with OpenAI Sora, all on your own key)</sub>
 - **Calls**: "Call the repairman and ask what time he can come fix the AC tomorrow"; after a call, draft a follow-up message <sub>(Standard mode: speech recognition → your chat model → speech synthesis, any models; or Realtime with OpenAI Realtime or Volcengine Ark Doubao)</sub>
 - **Phone data**: "Move tomorrow's meeting to 4 and text everyone invited", "What was that verification code just now?", "Turn on Do Not Disturb and turn it off at 7 tomorrow" <sub>(asks you before deleting or texting)</sub>
 - **Automation**: "Do my daily check-ins in these shopping apps, and every day at 8 from now on", "Tell me when this drops by more than $50"

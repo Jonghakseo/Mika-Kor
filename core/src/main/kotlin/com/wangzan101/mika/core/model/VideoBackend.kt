@@ -44,7 +44,6 @@ interface VideoBackend {
 /**
  * 已接入的视频生成协议。
  * 한국향 포크: 원본의 백엔드 가운데 중국 서비스의 것(Seedance)은 뺐고, OpenAI의 것만 등록한다.
- * 등록된 백엔드가 하나도 없게 되면 동영상 생성 도구가 제공되지 않고 설정의 「동영상 모델」 항목도 보이지 않는다(app의 VideoProviders.supported).
  */
 object VideoBackends {
     val all: List<VideoBackend> = listOf(OpenAiVideos)

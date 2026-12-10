@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ f12d184e4fd5 -->
+<!-- translated-from: README.md @ 7a6524925d12 -->
 
 <div align="center">
 
@@ -8,7 +8,7 @@
 
 **住在你手機裡的 AI 助理：說一句話，它在背景把事情辦好。**
 
-操作 App、上網、跑程式、生成圖片、接打電話、讀寫手機資料都行。它在一塊看不見的背景螢幕上做事，你照樣用你的手機。
+操作 App、上網、跑程式、生成圖片和影片、接打電話、讀寫手機資料都行。它在一塊看不見的背景螢幕上做事，你照樣用你的手機。
 
 <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/badge/下載%20APK-Android%2010%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="下載 APK" /></a> <a href="#三步開始"><img src="https://img.shields.io/badge/三步開始-↓-555?style=for-the-badge" alt="三步開始" /></a> <a href="../README.md"><img src="https://img.shields.io/badge/文件-使用說明-555?style=for-the-badge" alt="文件" /></a>
 
@@ -52,7 +52,7 @@
 </tr>
 <tr>
 <th colspan="2" align="center">🧮 檔案與運算</th>
-<th align="center">🎨 生成圖片</th>
+<th align="center">🎨 生成圖片和影片</th>
 </tr>
 <tr>
 <td align="center" valign="top"><img src="../media/readme/files-bill-chart.webp" width="220" alt="傳一份帳單，Mika 跑 Python 畫出花費圖" /><br/><b>「看看上個月錢都花到哪了，畫個圖」</b><br/><sub>在手機裡跑 Python，回你一張圖和幾句結論</sub></td>
@@ -76,7 +76,7 @@
 - **操作 App**：「總結一下群組裡今天聊了什麼」；設成預設數位助理後，長按電源鍵也能帶著這個畫面叫它<sub>（什麼 App 都能用，不用 Root、不用每個 App 單獨適配；登入、驗證碼、付款交給你）</sub>
 - **上網**：「搜搜大家對這款耳機的評價，總結優缺點」「把這篇論文的 PDF 下載下來，翻成中文」<sub>（內建電腦版瀏覽器，登入過的網站保持登入，能下載、上傳）</sub>
 - **檔案**：「把這段錄音轉成文字，整理成會議紀錄」「把這幾張截圖裡的表格彙整成一個 Excel」<sub>（每個對話一個 Linux 沙箱，能跑 Python、Node 和 shell）</sub>
-- **生成**：傳一張照片「背景換成海邊」<sub>（畫圖用 OpenAI 或 Gemini，用你自己的 Key）</sub>
+- **生成**：傳一張照片「背景換成海邊」；「用這張照片做一段 5 秒的影片」<sub>（畫圖用 OpenAI 或 Gemini，做影片用 OpenAI Sora，都用你自己的 Key）</sub>
 - **電話**：「打給王師傅，問明天幾點能來修冷氣」；接完電話，順手起草一則微信跟進訊息<sub>（標準模式：語音辨識 → 你的聊天模型 → 語音合成，什麼模型都行；也可以用即時模式，OpenAI Realtime 或火山方舟豆包）</sub>
 - **手機資料**：「明天的會改到 4 點，傳簡訊告訴與會的人」「剛才那則驗證碼是多少」「開勿擾，明早 7 點關掉」<sub>（刪除、傳簡訊前先問你）</sub>
 - **自動化**：「把幾個購物 App 的簽到都做了，以後每天 8 點自動做」「這件降價超過 50 元告訴我」

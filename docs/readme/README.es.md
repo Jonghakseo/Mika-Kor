@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ f12d184e4fd5 -->
+<!-- translated-from: README.md @ 7a6524925d12 -->
 
 <div align="center">
 
@@ -8,7 +8,7 @@
 
 **El asistente de IA que vive en tu móvil: dile una frase y lo deja hecho en segundo plano.**
 
-Maneja apps, navega por la web, ejecuta código, crea imágenes, contesta y hace llamadas, y lee y escribe los datos de tu móvil. Trabaja en una pantalla oculta en segundo plano, así que puedes seguir usando el móvil con normalidad.
+Maneja apps, navega por la web, ejecuta código, crea imágenes y vídeos, contesta y hace llamadas, y lee y escribe los datos de tu móvil. Trabaja en una pantalla oculta en segundo plano, así que puedes seguir usando el móvil con normalidad.
 
 <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/badge/Descargar%20APK-Android%2010%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="Descargar APK" /></a> <a href="#empieza-en-tres-pasos"><img src="https://img.shields.io/badge/Empezar-↓-555?style=for-the-badge" alt="Empezar" /></a> <a href="../README.en.md"><img src="https://img.shields.io/badge/Documentaci%C3%B3n-Gu%C3%ADa-555?style=for-the-badge" alt="Documentación" /></a>
 
@@ -52,7 +52,7 @@ Basta con decirlo. Todo lo de abajo son grabaciones de pantalla o capturas reale
 </tr>
 <tr>
 <th colspan="2" align="center">🧮 Archivos y cálculo</th>
-<th align="center">🎨 Imágenes</th>
+<th align="center">🎨 Imágenes y vídeos</th>
 </tr>
 <tr>
 <td align="center" valign="top"><img src="../media/readme/files-bill-chart.webp" width="220" alt="Envías una factura y Mika ejecuta Python para dibujar un gráfico de gastos" /><br/><b>«¿En qué se me fue el dinero el mes pasado? Hazme un gráfico»</b><br/><sub>Ejecuta Python en el móvil y responde con un gráfico y algunas conclusiones</sub></td>
@@ -76,7 +76,7 @@ También puedes decir:
 - **Apps**: «Resume de qué se habló hoy en el grupo»; configura Mika como asistente digital predeterminado y mantén pulsado el botón de encendido para llamarlo con la pantalla actual <sub>(funciona con cualquier app, sin root ni integraciones por app; inicios de sesión, códigos de verificación y pagos te los deja a ti)</sub>
 - **Web**: «Mira qué opina la gente de estos auriculares y resume pros y contras», «Descarga el PDF de este artículo y tradúcelo al español» <sub>(un navegador integrado de tipo escritorio que mantiene la sesión, descarga y sube archivos)</sub>
 - **Archivos**: «Transcribe esta grabación y conviértela en un acta de la reunión», «Junta en una sola hoja de Excel las tablas de estas capturas» <sub>(cada conversación tiene un sandbox de Linux que ejecuta Python, Node y shell)</sub>
-- **Crear**: envías una foto, «cambia el fondo por una playa» <sub>(imágenes con OpenAI o Gemini, con tu propia clave)</sub>
+- **Crear**: envías una foto, «cambia el fondo por una playa»; «haz un vídeo de 5 segundos con esta foto» <sub>(imágenes con OpenAI o Gemini, vídeos con OpenAI Sora, todo con tu propia clave)</sub>
 - **Llamadas**: «Llama al técnico y pregúntale a qué hora puede venir mañana a arreglar el aire acondicionado»; después de una llamada, redacta un mensaje de seguimiento <sub>(modo Estándar: reconocimiento de voz → tu modelo de chat → síntesis de voz, con cualquier modelo; o Tiempo real con OpenAI Realtime o Volcengine Ark Doubao)</sub>
 - **Datos del móvil**: «Pasa la reunión de mañana a las 4 y avisa por SMS a todos los invitados», «¿Cuál era el código de verificación de hace un momento?», «Activa No molestar y desactívalo mañana a las 7» <sub>(te pregunta antes de borrar algo o enviar un SMS)</sub>
 - **Automatización**: «Haz mis check-ins diarios en estas apps de compras, y a partir de ahora cada día a las 8», «Avísame cuando esto baje más de 50 dólares»

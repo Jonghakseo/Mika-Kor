@@ -39,18 +39,6 @@ class SettingsSearchIndexTest {
         assertEquals("同一子页下定位标识重复", pairs.distinct(), pairs)
     }
 
-    /**
-     * 한국향 포크: 「동영상 모델」은 동영상 백엔드가 등록돼 있을 때만 설정 목록과 검색에 나온다.
-     * 원본의 중국 서비스 백엔드를 뺀 뒤 한동안 등록된 것이 없었고, 지금은 원본이 더한 OpenAI 백엔드가 있어서 나온다.
-     */
-    @Test
-    fun videoModelIsIndexedOnlyWhenVideoCanBeGenerated() {
-        val all = SettingsSearchIndex.available(SettingsRequirement.entries.toSet()).map { it.id }
-        assertEquals(com.wangzan101.mika.settings.VideoProviders.supported, "video_model" in all)
-        assertTrue("video_model" in all)
-        assertTrue("image_model" in all)
-    }
-
     @Test
     fun entryIdsAreUniqueAndStable() {
         val ids = entries.map { it.id }

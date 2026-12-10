@@ -3,7 +3,6 @@ package com.wangzan101.mika.settings.ui
 
 import com.wangzan101.mika.R
 import com.wangzan101.mika.core.model.usage.Tariffs
-import com.wangzan101.mika.settings.VideoProviders
 import com.wangzan101.mika.settings.ui.SettingsDestination.ModelRoute
 import com.wangzan101.mika.settings.ui.SettingsDestination.Page
 
@@ -45,8 +44,7 @@ internal object SettingsSearchIndex {
         modelRoute("call_mode", SettingsModelRoute.CallMode, R.string.voice_hub_call_mode, listOf(MODEL, R.string.voice_hub_group)),
         modelRoute("voice_services", SettingsModelRoute.VoiceServices, R.string.voice_hub_services, listOf(MODEL, R.string.voice_hub_group)),
         modelRoute("image_model", SettingsModelRoute.Image, R.string.role_image),
-        // 한국향 포크: 동영상 백엔드가 없는 버전에서는 설정 목록에 이 항목이 없으므로 검색에도 넣지 않는다
-        modelRoute("video_model", SettingsModelRoute.Video, R.string.role_video).takeIf { VideoProviders.supported },
+        modelRoute("video_model", SettingsModelRoute.Video, R.string.role_video),
 
         SettingsSearchEntry("phone_ops", Page(SettingsPage.PhoneOps), R.string.settings_phone_ops, listOf(CAPABILITIES)),
         pageItem(SettingsPage.PhoneOps, SettingsFocusKey.ACCESSIBILITY, R.string.settings_a11y, listOf(CAPABILITIES, R.string.settings_phone_ops)),

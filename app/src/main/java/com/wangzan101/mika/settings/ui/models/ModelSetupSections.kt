@@ -1,4 +1,3 @@
-// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.settings.ui.models
 
 import com.wangzan101.mika.R
@@ -23,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.settings.ModelContextSettings
 import com.wangzan101.mika.settings.RoleChoice
-import com.wangzan101.mika.settings.VideoProviders
 import com.wangzan101.mika.settings.VoiceChoice
 import com.wangzan101.mika.ui.components.FooterNote
 import com.wangzan101.mika.ui.components.GroupCard
@@ -146,8 +144,7 @@ internal fun ImageModelSection(ui: ModelSetupUi, onImage: (() -> Unit)?) {
 /** 视频模型:生成短视频用的模型,和图片一样单独一行。 */
 @Composable
 internal fun VideoModelSection(onVideo: (() -> Unit)?) {
-    // 한국향 포크: 동영상 백엔드가 없는 버전에서는 이 줄을 감춘다(VideoProviders.supported 참고)
-    if (onVideo == null || !VideoProviders.supported) return
+    if (onVideo == null) return
     GroupCard {
         ListRow(ModelsCopy.VIDEO_ICON, stringResource(R.string.role_video), first = true, onClick = onVideo) {
             RowValue(ModelsCopy.videoLine().title)
