@@ -1,20 +1,22 @@
-# 接手用户屏幕上的 App
+# Picking up the app on the user's screen
 
-用户说「帮我在这个页面……」「这个 App 里……」时，模型调用 `phone_take_user_app`。它把用户屏幕（主屏，display 0）最上面那个 App 的任务整个挪进 Mika 的虚拟屏，停在用户正看的那一页，不重新打开。之后模型照常读屏、点击、输入，用户的屏幕腾出来可以继续用。
+When the user says "help me on this page..." or "in this app...", the model calls `phone_take_user_app`. It moves the whole task of the topmost app on the user's screen (the main screen, display 0) into Mika's virtual display, staying on the page the user is looking at, without reopening it. After that the model reads the screen, taps and types as usual, and the user's screen is freed up for them to keep using.
 
-## 流程
+## Flow
 
-1. **`phone_take_user_app`**：用内置助手查主屏最上面的任务和它的包名，跳过桌面、系统界面和 Mika 自己。然后调用 `moveTask(task, Mika 的屏)`，等它到最上面，再把它设成这次任务的目标 App（`_target`）。
-2. **兜底**：系统不让挪、或任务刚好没了时，退回今天的做法，在 Mika 的屏上照常打开同一个 App（`openApp`），结果里说明「可能不在用户刚才那一页」。主屏上什么 App 都没有时，返回 `no_user_app`，模型去问用户要哪个 App。
-3. **做完**：提示词要求模型用 `ask_user` 问用户「放回你的屏幕？」。用户说要，就调用 `phone_present_to_user`。这一步先放下目标（免得「目标被挪走」的看守把它拉回来），再把任务挪到主屏最上面；挪不动时恢复目标并如实报错。
-4. **不放回**：用户不要放回时，App 照旧按 `phone_app_after_task` 的去留规则在任务结束时处理，默认留在后台。
+1. **`phone_take_user_app`**: uses the built-in helper to look up the topmost task on the main screen and its package name, skipping the home screen, the system UI and Mika itself. It then calls `moveTask(task, Mika's display)`, waits for it to reach the top, and sets it as this task's target app (`_target`).
+2. **Catch-all**: when the system does not allow the move, or the task has just gone away, it falls back to the current approach and opens the same app on Mika's display as usual (`openApp`), with the result stating "it may not be on the page the user was on". When there is no app at all on the main screen, it returns `no_user_app`, and the model asks the user which app they want.
+3. **When done**: the prompt requires the model to ask the user with `ask_user`, "Put it back on your screen?". If the user says yes, it calls `phone_present_to_user`. This step first drops the target (so that the "target moved away" watch doesn't pull it back), then moves the task to the top of the main screen; if it can't be moved, the target is restored and the error is reported truthfully.
+4. **Not putting it back**: when the user does not want it put back, the app is handled at the end of the task by the keep-or-close rule of `phone_app_after_task` as before, staying in the background by default.
 
-## 代码
+## Code
 
-- core：`cap/phone/UserScreenTools.kt`（TakeUserApp、PresentToUser），`ScreenPort.takeUserApp` / `presentToUser` 默认 unsupported。AppAccessScreenPort 和 LazyPhoneScreen 原样转交。
-- app：`cap/phone/a11y/UserAppHandoff.kt`，由 AndroidScreen 持有。
-- 原有路径都没动：`hand_to_user`（临时交给用户、再拿回来）、ScreenSpill 把 Mika 自己弹到主屏的 App 拉回、任务结束时的 finishDisplay。
+- core: `cap/phone/UserScreenTools.kt` (TakeUserApp, PresentToUser); `ScreenPort.takeUserApp` / `presentToUser` are unsupported by default. AppAccessScreenPort and LazyPhoneScreen pass them through unchanged.
+- app: `cap/phone/a11y/UserAppHandoff.kt`, held by AndroidScreen.
+- None of the existing paths were touched: `hand_to_user` (temporarily handing over to the user and taking it back), ScreenSpill pulling back apps that Mika itself popped onto the main screen, and finishDisplay at the end of a task.
 
-## 还没做
+## Not done yet
 
-在主屏上原地操作（不挪任务，直接点用户的屏幕）。现在所有动作都对着 Mika 的虚拟屏；改成能对 display 0 操作要动 AgentDisplay 和截图、读屏整条链，这次只用「照常在 Mika 的屏上打开」兜底。
+Operating in place on the main screen (tapping the user's screen directly without moving the task). Right now all actions target Mika's virtual display; making them work on display 0 would mean changing AgentDisplay and the whole screenshot and screen-reading chain, so this time the only catch-all is "open it on Mika's display as usual".
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

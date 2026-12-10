@@ -1,15 +1,15 @@
-# 在 USB 连接的手机上读取完整运行日志
+# Reading full run logs on a USB-connected phone
 
-`./gradlew :app:assembleLogs` 生成本地检查包 `app-logs.apk`，显示名称为
-**Mika Logs**，包名为 `com.wangzan101.mika.logs`。它使用本机调试签名，
-与官方 Mika 并排安装，不覆盖原应用的对话、密钥和设置。
+`./gradlew :app:assembleLogs` builds the local inspection package `app-logs.apk`, with the display name
+**Mika Logs** and package name `com.wangzan101.mika.logs`. It is signed with the local debug key,
+installs side by side with official Mika, and does not overwrite the original app's conversations, keys or settings.
 
-该构建开启 Android `debuggable`，所以已获 USB 调试授权的电脑可以通过
-`adb run-as` 读取此应用的私有目录；它不改变其他应用的访问权限。
-详细 Trace 默认开启，也可在 Mika 的设置中关闭。运行结束后，现有的调试包
-逻辑还会把 `run.json`、`events.jsonl` 和截图镜像到外部文件目录 `runs/`。
+This build turns on Android `debuggable`, so a computer that has been authorized for USB debugging can
+read this app's private directory via `adb run-as`; it does not change the access permissions of other apps.
+Detailed traces are on by default and can also be turned off in Mika's settings. After a run ends, the existing debug build
+logic also mirrors `run.json`, `events.jsonl` and screenshots to the external files directory `runs/`.
 
-安装并配置模型、手机助手后，执行一次任务，再拉取记录：
+After installing and configuring the model and the phone helper, run a task once, then pull the records:
 
 ```sh
 adb -s SERIAL install -r app/build/outputs/apk/logs/app-logs.apk
@@ -17,11 +17,13 @@ adb -s SERIAL shell run-as com.wangzan101.mika.logs ls files/runs
 python3 tools/pull-logs.py --device SERIAL --output mika-logs.tar
 ```
 
-非 PATH 中的 adb 可通过 `--adb /absolute/path/to/adb` 指定。
-归档只包含 `files/runs`（概要、工具参数及结果、截图）和
-`no_backup/harness-traces`（已记录的详细 Trace），不导出模型密钥或整个应用数据。
-为得到一致的记录，请在任务完成后导出。Trace 沿用现有脱敏、长度限制及存储配额，
-不会包含模型的隐藏思考；运行前未记录的请求和响应不能事后恢复。
+An adb that is not on PATH can be specified with `--adb /absolute/path/to/adb`.
+The archive only contains `files/runs` (summaries, tool arguments and results, screenshots) and
+`no_backup/harness-traces` (the recorded detailed traces); it does not export model keys or the whole app data.
+To get consistent records, export after the task has finished. Traces keep the existing redaction, length limits and storage quota,
+and do not include the model's hidden thinking; requests and responses that were not recorded before the run cannot be recovered afterwards.
 
-官方版与本地包签名不同，无法直接覆盖安装。此包也不能读取官方版私有目录中的旧任务。
-其他构建类型的调试标记、Trace 默认值和包名保持原有配置。
+The official build and the local package have different signatures, so one cannot be installed directly over the other. This package also cannot read old tasks in the official build's private directory.
+The debug flag, trace default and package name of other build types keep their existing configuration.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

@@ -1,40 +1,42 @@
-# 个人助手模式（第一版）
+# Personal Assistant mode (first version)
 
-打开长期保留的个人主会话。在「设置 › 偏好」打开「启动时打开个人助手」后，Mika 启动时直接进入个人助手，「设置 › 能力」里也多出一行「个人助手」；侧栏里没有入口。聊天沿用模型设置中的主模型，执行任务沿用 Mika 的审批、接管、资源排队和运行恢复。个人助手不会主动发消息找你；读通知、给提醒的是另一项「主动能力」（设置 › 能力），提醒出现在悬浮胶囊上，不进个人主会话。
+Opens a long-lived personal main conversation. After "Open Personal Assistant on launch" is turned on in Settings > Preferences, Mika goes straight into the Personal Assistant when it starts, and Settings > Capabilities also gains a "Personal Assistant" row; the sidebar has no entry point for it. Chat uses the main model from the model settings, and running tasks uses Mika's existing approval, takeover, resource queueing and run recovery. The Personal Assistant never messages you on its own initiative; reading notifications and giving reminders is a separate feature, "Proactive" (Settings > Capabilities), and its reminders appear on the floating capsule, not in the personal main conversation.
 
-## 消息和执行
+## Messages and execution
 
-- `core/personal/PersonalAgent.kt` 是可测试的协调器，使用现有 ChatModel 协议。模型调用来自宿主模型来源，照常记用量。
-- 主聊天使用单独的收件队列，不占用 TaskCenter 执行名额。新文字立即记入主会话，当前回复处理后消费下一批；连续输入不会自动变成后台任务的插话。
-- 模型提供 delegate_task、revise_task、cancel_task、remember、recall_history。明确行动请求才委派；明确补充才修改对应任务；普通讨论保持聊天。
-- 委派前保存任务与独立 conversationId，再调用 TaskService。后台任务可以因资源限制排队，主聊天仍能回复。
-- 修订、停止只接受个人助手登记的 taskId。主聊天不直接拿设备工具。接管、确认、回答通过任务卡打开原有任务页处理。
-- 同轮重复委派去重，启动失败明确显示失败；进程重启不自动重放可能已经执行过的行动。
-- PersonalRuntime 从任务状态与原对话结果回收进度及结果。终态与送达标志同次落盘，重复刷新不重复发结果。延迟生成的停止交代更新同一条消息。
+- `core/personal/PersonalAgent.kt` is a testable coordinator that uses the existing ChatModel protocol. Model calls come from the host's model source and are recorded in usage as usual.
+- The main chat uses its own inbox queue and does not take a TaskCenter execution slot. New text is recorded in the main conversation immediately, and the next batch is consumed after the current reply has been handled; consecutive inputs do not automatically turn into steer messages for a background task.
+- The model is offered delegate_task, revise_task, cancel_task, remember and recall_history. It delegates only on an explicit request for action; it revises the corresponding task only on an explicit addition; ordinary discussion stays as chat.
+- Before delegating, the task and its own conversationId are saved, and then TaskService is called. Background tasks can queue because of resource limits, while the main chat can still reply.
+- Revise and stop only accept a taskId registered by the Personal Assistant. The main chat does not get device tools directly. Takeover, confirmation and answering are handled by opening the original task page from the task card.
+- Repeated delegation within the same turn is deduplicated, and a failure to start is shown explicitly as a failure; after a process restart, actions that may already have been executed are not replayed automatically.
+- PersonalRuntime collects progress and results from the task state and the result in the original conversation. The terminal state and the delivered flag are persisted to disk in the same write, so repeated refreshes do not send the result twice. A stop wrap-up note generated later updates the same message.
 
-## 连续性与存储
+## Continuity and storage
 
-`files/personal/main-v1.json` 使用 Android AtomicFile 原子写入，保存原始消息、任务对应关系、摘要及覆盖边界。重新打开或重启后仍使用这份主会话，摘要不会删除原文。读入失败时保留原文件备份并显示提示。
+`files/personal/main-v1.json` is written atomically with Android AtomicFile and stores the original messages, the task mapping, the summary and the boundary it covers. After reopening or restarting, this same main conversation is still used, and the summary never deletes the original text. When reading it fails, a backup of the original file is kept and a notice is shown.
 
-较长历史整理成滚动摘要，保留近期区间用于接话，并按模型上下文预算限制历史。recall_history 从完整原文按关键词检索。打开聊天时直接定位到最新消息，按需渲染旧消息。首次读取仍会解析整个本地记录文件。
+Longer history is condensed into a rolling summary, a recent range is kept so the conversation can carry on, and history is limited by the model's context budget. recall_history searches the full original text by keyword. Opening the chat jumps straight to the latest message, and older messages are rendered on demand. The first read still parses the whole local record file.
 
-长期事实和偏好沿用已有加密记忆存储，尊重总开关。只有用户明确要求记住时才允许写入，附真实原话来源，继续经过敏感信息过滤。模型设置和记忆管理复用已有页面。
+Long-term facts and preferences use the existing encrypted memory store and respect its master switch. Writing is allowed only when the user explicitly asks for something to be remembered; it carries the user's actual words as its source and still goes through the sensitive-information filter. Model settings and memory management reuse the existing pages.
 
-进程被杀后，未完成的主聊天回复下次打开时标为中断，不自动重试带行动的轮次。执行任务沿用既有恢复机制；不承诺常驻在线或从设备操作中途续跑。
+After the process is killed, an unfinished main-chat reply is marked as interrupted the next time it is opened, and turns that involved actions are not retried automatically. Running tasks use the existing recovery mechanism; there is no promise of staying online all the time or of resuming midway through a device operation.
 
-## 原生界面
+## Native UI
 
-- PersonalAgentScreen 使用悬浮头像与原有聊天输入框，支持按住说话和键盘发送。助手回复沿用 Markdown 渲染，支持表格。
-- 点头像打开任务、记忆和技能弹窗。执行进度集中在头像下方，点进度可打开任务详情。
-- 执行手机任务时，头像右侧显示手机画面。点开可放大，底部进度条默认在最右侧。向左拖可回看，拖回最右或点“回到实时”可继续跟随任务。已结束的任务可从任务详情打开回放。
-- 回放使用低帧率 JPEG 序列，采样间隔至少 500 毫秒。文件保存在应用私有目录，所有回放合计上限为 100 MB。优先清理最旧的非录制中回放。
-- Route.Personal：从启动或设置里的「个人助手」进入；原有独立对话保留。
-- 任务详情进入原任务页，查看完整过程、批准或接管；返回个人助手仍是原主会话。
-- 停止定向作用于所选任务，其他执行控制沿用任务页实际支持的状态。
-- 新增界面文案主要为中文；多语言文案和流式展示可后续打磨。
+- PersonalAgentScreen uses a floating avatar and the existing chat composer, and supports hold to talk and sending from the keyboard. Assistant replies use the existing Markdown rendering, including tables.
+- Tapping the avatar opens the tasks, memory and skills popup. Execution progress is gathered below the avatar; tapping the progress opens the task details.
+- While a phone task is running, the phone's screen image is shown to the right of the avatar. Tapping it enlarges it, and the progress bar at the bottom sits at the far right by default. Dragging left goes back through earlier frames; dragging back to the far right or tapping "Return to live" follows the task again. A finished task's playback can be opened from the task details.
+- Playback uses a low-frame-rate JPEG sequence with a sampling interval of at least 500 milliseconds. Files are stored in the app's private directory, and all playbacks together are capped at 100 MB. The oldest playbacks that are not currently recording are cleaned up first.
+- Route.Personal: entered from launch or from the "Personal Assistant" row in settings; the original standalone conversations are kept.
+- Task details go to the original task page, where you can see the full process, approve or take over; going back returns to the same main conversation of the Personal Assistant.
+- Stop targets the selected task; other execution controls follow the states the task page actually supports.
+- The new UI text is mainly in Chinese; multilingual text and streaming display can be polished later.
 
-## 验证
+## Verification
 
-核心测试覆盖：普通聊天与历史延续、委派后仍可聊天、修订归属、重复委派去重、未知 taskId 拒绝、连续输入、重启不重放、无模型如实报错、停止不误报成功、摘要不删除原文、停止交代不重复送达。
+Core tests cover: ordinary chat and history continuation, chatting still possible after delegation, ownership of revisions, deduplication of repeated delegation, rejection of an unknown taskId, consecutive inputs, no replay after restart, an honest error when there is no model, stop not falsely reported as success, the summary not deleting the original text, and the stop wrap-up note not being delivered twice.
 
-另有 ChatViewModel、回放存储、预览与拖动时间轴的回归测试。脚本模型测试、模拟器交互和真实模型真机体验分别验收。
+There are also regression tests for ChatViewModel, playback storage, the preview and dragging the timeline. Scripted model tests, emulator interaction and the hands-on experience with a real model on a real device go through acceptance separately.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

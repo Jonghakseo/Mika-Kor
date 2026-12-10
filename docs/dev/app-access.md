@@ -1,27 +1,29 @@
-# 应用访问
+# App access
 
-设置 → 应用访问按包名控制 Mika 标准手机工具。新应用及没有设置过权限的应用默认允许，包括金融应用。AI 按应用主要用途分类；分类及分类失败不会改变权限。推荐禁用只有用户应用具体清单后才生效，不会自动禁用以后安装的同类应用。同包名的分身及工作资料副本共用规则。
+Settings > App access controls Mika's standard phone tools by package name. New apps and apps whose permission has never been set are allowed by default, including finance apps. AI classifies apps by their main purpose; classification and classification failures do not change permissions. "Recommended to block" only takes effect after the user applies a specific list, and does not automatically block similar apps installed later. Clones of the same package name and work profile copies share the rule.
 
-禁用后，标准手机工具拒绝自动读取及操作，并返回 `app_blocked`。任务运行中修改权限也影响后续调用。模型收到 `app_blocked` 后先重新评估路线：有别的应用、分享目标或网页路径就继续；目标应用必须用时，向用户说明该应用已在「设置 › 应用访问」里禁用，并说明可以自行允许，不以原始错误码收尾。回答与错误说明均沿用用户消息的语言。阻止列表为空时不因包名缺失而拒绝；列表非空且无法确认归属时短暂等待并重读一次，仍无法确认目标归属返回 `app_access_unverified`，不改变权限；权限文件损坏返回 `app_access_unavailable`，可在设置中明确重置；授权敏感界面返回 `app_access_protected`，交用户操作。
+Once an app is blocked, the standard phone tools refuse to read or operate it automatically and return `app_blocked`. Changing the permission while a task is running also affects subsequent calls. After the model receives `app_blocked` it first re-evaluates the route: if there is another app, a share target or a web path, it continues; when the target app is required, it tells the user that the app is blocked in "Settings > App access" and that they can allow it themselves, and does not finish with the raw error code. Both the answer and the error explanation use the language of the user's message. When the block list is empty, nothing is refused because of a missing package name; when the list is not empty and ownership cannot be confirmed, it waits briefly and reads once more, and if the target's ownership still cannot be confirmed it returns `app_access_unverified` without changing permissions; a corrupted permission file returns `app_access_unavailable`, which can be explicitly reset in settings; sensitive authorization screens return `app_access_protected` and are handed to the user to operate.
 
-应用访问页打开时只读取本机应用清单，不把内容发送给模型。点「刷新应用列表」且仍有未分类应用时，先确认会把应用名称和包名发送给所配置的 AI 模型用于风险分类；应用内的内容不发送。推荐禁用只列出仍允许的金融应用，可逐个禁用或一次全部禁用；已经禁用的应用不再重复出现。
+When the App access page opens, it only reads the list of apps on this phone and does not send the contents to a model. When the user taps "Refresh app list" and there are still unclassified apps, it first asks for confirmation that app names and package names will be sent to the configured AI model for risk classification; content inside the apps is not sent. "Recommended to block" only lists finance apps that are still allowed; they can be blocked one by one or all at once; apps already blocked do not appear again.
 
-页面文案跟随界面语言。分类名由界面提供，core 里不存中文；分类理由按界面语言写，换语言后旧理由保持原样，下次重新分类时更新。手动改过的分类不会被 AI 覆盖，界面把它显示为「用户选择」/「Set by you」。
+Page text follows the UI language. Category names are provided by the UI, and core stores no Chinese; classification reasons are written in the UI language, old reasons stay as is after a language change and are updated at the next reclassification. A category that was changed manually is not overwritten by AI, and the UI shows it as "用户选择" / "Set by you".
 
-用户主动分享被禁用应用屏幕时可以选择：
+When the user actively shares the screen of a blocked app, they can choose:
 
-- **允许仅分享屏幕**：以后可主动分享该应用屏幕，自动读取及操作仍禁止；可在应用访问页撤销。
-- **允许此应用**：恢复正常调用，并继续本次分享。
-- **取消分享**：不采集、不分享、不改变权限。
+- **Allow screen sharing only**: the user can actively share this app's screen from now on, while automatic reading and operation stay blocked; this can be revoked on the App access page.
+- **Remove from blocked**: restores normal calls and continues this share.
+- **Cancel sharing**: nothing is captured, nothing is shared, and permissions are not changed.
 
-主动分享包含图片及同屏文字。采集前确认来源，采集后及发送前复核许可；多窗口需覆盖所有涉及的应用。允许此应用会清理独立分享许可，重新禁用需重新授权。
+An active share includes the image and the text on the same screen. The source is checked before capture, and the permission is checked again after capture and before sending; with multiple windows, every app involved must be covered. "Remove from blocked" clears the separate sharing permission, so after the app is blocked again, sharing has to be allowed again.
 
-名单为空时应用访问不做任何额外的事：不查窗口，系统提示词里也不加应用访问的规则。名单非空时，读屏用读到的那一屏自带的窗口归属核对；窗口没有变化时，紧接着的读取沿用刚才的核对结果（最多 1 秒）。
+When the list is empty, app access does nothing extra: it does not check windows, and no app access rules are added to the system prompt. When the list is not empty, reading the screen cross-checks against the window ownership carried by that screen read itself; when the window has not changed, an immediately following read reuses the result of the previous check (for at most 1 second).
 
-打开 App 带 `wait` 等别的任务放开时，等之前先看目标：被禁用的应用当场返回 `app_blocked`，不去等它。等待只看占用登记、不读屏，不经过窗口核对。
+When opening an app with `wait` to wait for another task to release it, the target is checked before waiting: a blocked app returns `app_blocked` immediately, without waiting for it. Waiting only looks at the occupancy registry, does not read the screen, and does not go through the window check.
 
-## 限制边界
+## Limits
 
-本功能只约束标准手机工具；shell 命令、沙箱及电脑接入（MCP）不受此门禁限制。任意 Android shell 和 Linux 命令保留现有能力及 CommandSteer 行为。脚本通过标准 phone 工具调用时仍受门禁；任意命令自身和同 UID 文件访问不是本版的隔离对象，因此不能宣称应用访问规则可抵御这些路径绕过。提示词要求 AI 尊重禁用决定，但不是 shell 的强制封锁。
+This feature only constrains the standard phone tools; shell commands, the sandbox and computer access (MCP) are not limited by this gate. Arbitrary Android shell and Linux commands keep their existing capabilities and CommandSteer behaviour. Scripts that call the standard phone tool are still subject to the gate; arbitrary commands themselves and file access under the same UID are not isolation targets of this version, so we cannot claim that app access rules hold against bypasses along these paths. The prompt asks the AI to respect a block decision, but it is not an enforced block on the shell.
 
-第三方应用仍可能启动被禁应用。包名检查会阻止标准工具继续跟进，不能撤回已提交给 Android 的输入，也不承诺查验与输入之间零竞态。历史记录和已经发送给模型的内容不追溯删除。应用卸载重装的识别依赖列表刷新，不作为身份隔离保证。
+Third-party apps may still launch a blocked app. The package name check stops the standard tools from following up, but cannot withdraw input already submitted to Android, and does not promise zero races between the check and the input. History records and content already sent to a model are not deleted retroactively. Recognizing an app that was uninstalled and reinstalled depends on refreshing the list, and is not a guarantee of identity isolation.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

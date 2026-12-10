@@ -1,55 +1,57 @@
-# 远程亮屏与解锁验证
+# Remote wake and unlock verification
 
-日期：2026-10-31。基于 main 提交 `65e82c0d01ac0f016db76cde4c76cb9a3c03183c`（0.1.16）。
+Date: 2026-10-31. Based on main commit `65e82c0d01ac0f016db76cde4c76cb9a3c03183c` (0.1.16).
 
-## 范围与分层
+## Scope and layering
 
-- 手机端默认关闭远程亮屏/解锁，凭据只能在电脑连接设置页本地配置。
-- `core/device/DeviceAccess.kt` 负责串行准备流程和实际状态核验；平台输入、识别由 Android 适配提供。
-- `app/settings/DeviceAccessSettings.kt` 使用独立 Keystore 密钥加密原子存储，保留非秘密状态，不缓存解密后的凭据。
-- `McpDeviceTools` 提供状态、亮屏、解锁接口，拒绝所有参数，沿用原 MCP 认证；不进入模型工具目录或任务历史。
-- `TaskGate` 保持原有逻辑，真实解锁后自动放行。主屏设备管理独立于 Agent 虚拟屏。
-- 设置页使用现有分组、行、按钮与输入组件，中英文资源对应；不恢复或显示旧凭据，编辑时设置禁止截图标志。
+- On the phone, remote wake/unlock is off by default, and the credentials can only be configured locally on the computer connection settings page.
+- `core/device/DeviceAccess.kt` handles the serialized preparation flow and the check of the actual state; platform input and recognition are provided by the Android adapter.
+- `app/settings/DeviceAccessSettings.kt` uses atomic storage encrypted with a separate Keystore key, keeps the non-secret state, and does not cache decrypted credentials.
+- `McpDeviceTools` provides the status, wake and unlock interfaces, rejects all arguments and reuses the existing MCP authentication; it does not go into the model's tool catalog or the task history.
+- `TaskGate` keeps its existing logic and lets tasks through automatically once the phone is really unlocked. Management of the main screen device is separate from the agent's virtual display.
+- The settings page uses the existing group, row, button and input components, with matching Chinese and English resources; it does not restore or show old credentials, and sets the no-screenshot flag while editing.
 
-## 自动验证
+## Automated verification
 
-构建环境：JDK 17、Android SDK 36、仓库现有 Gradle/AGP/Kotlin 版本。
+Build environment: JDK 17, Android SDK 36, and the Gradle/AGP/Kotlin versions already in the repository.
 
 ```sh
 ./gradlew :core:test :app:testDebugUnitTest \
   :app:assembleDebug :app:assembleDebugAndroidTest
 ```
 
-最终结果：core 2416 项、app JVM 977 项，无失败、无错误；core 中 2 项原有测试跳过。涵盖依赖方向、文档一致性、中英文资源、原有回归及新增功能测试。
+Final result: 2416 tests in core and 977 JVM tests in app, with no failures and no errors; 2 existing core tests were skipped. This covers dependency direction, documentation consistency, Chinese and English resources, the existing regression tests and the tests for the new feature.
 
-新增验证覆盖：默认关闭、无助手、首次解锁边界、幂等亮屏、命令成功但实际未亮屏、无凭据锁屏、PIN/密码流程、输入后擦除、错误凭据后持久暂停、并发调用、取消、等待时手动解锁/撤销许可、加密存储与密钥丢失、凭据更新使旧请求失效、MCP 参数/认证限制、原版锁屏自绘 PIN 控件及 SIM/未知控件排除。
+The new verification covers: off by default, no helper, the first-unlock boundary, idempotent wake, a command that succeeds while the screen does not actually wake, a locked screen with no credentials, PIN/password flows, erasing after input, a persistent pause after wrong credentials, concurrent calls, cancellation, manual unlock/revoked permission while waiting, encrypted storage and a lost key, a credential update invalidating older requests, MCP argument/authentication restrictions, the custom-drawn PIN control of the stock lock screen, and excluding SIM/unknown controls.
 
-## 安卓 16 测试机
+## Android 16 test device
 
-通过独立的 Mika Dev（应用标识 `com.wangzan101.mika.dev`，本地改了应用标识的调试包，不在本次改动内）验证，原发行版及其数据保留。开发版 USB MCP 使用独立端口 18765；没有复制原版模型 Key 或其他私有数据。
+Verified through a separate Mika Dev (application ID `com.wangzan101.mika.dev`, a debug build with the application ID changed locally, not part of this change), so the original release build and its data were kept. The dev build's USB MCP uses a separate port, 18765; the original build's model keys and other private data were not copied.
 
-用户只在手机上配置真实锁屏凭据，测试脚本未读取或输出凭据。记录只包含以下非秘密状态：
+The user configured the real screen lock credential only on the phone, and the test script neither read nor printed the credential. The record contains only the following non-secret states:
 
-| 阶段 | interactive | keyguard_showing | device_locked | ready |
+| Stage | interactive | keyguard_showing | device_locked | ready |
 | --- | --- | --- | --- | --- |
-| 开始 | true | false | false | true |
-| 熄屏并锁定 | false | true | true | false |
-| 远程亮屏返回 awake | true | true | true | false |
-| 远程 PIN 解锁返回 unlocked | true | false | false | true |
+| Start | true | false | false | true |
+| Screen off and locked | false | true | true | false |
+| Remote wake returned awake | true | true | true | false |
+| Remote PIN unlock returned unlocked | true | false | false | true |
 
-提交前的持久占位被监测到，成功后占位清除，证明实际走过凭据提交路径，而非只检测到已解锁状态。
+The persistent placeholder written before submission was observed, and it was cleared after success, which proves that the credential submission path was actually taken, rather than merely detecting an already unlocked state.
 
-安卓原版锁屏的 `pinEntry` 是自绘的 `com.android.keyguard.PasswordTextView`，不声明 editable。识别规则按原版的 ID、类名和密码标志放行，其余只认带密码标志、输入类型匹配的编辑框，并有回归测试；未按坐标盲点，也未读取控件文字。
+The `pinEntry` of the stock Android lock screen is the custom-drawn `com.android.keyguard.PasswordTextView`, which does not declare itself editable. The recognition rule lets it through by the stock ID, class name and password flag; otherwise it only accepts edit fields that carry the password flag and a matching input type, and there are regression tests for this; it does not tap blindly by coordinates, and it does not read the control's text.
 
-`DeviceAccessSectionTest` 在真机通过：二次输入确认、保存条件和保存后不显示输入值。测试仅使用独立缓存中的模拟数据，没有覆盖真实配置。首次测试页未进入前台，终止后从开发版前台重新运行，结果为 OK（1 test）。验证后移除测试包。
+`DeviceAccessSectionTest` passed on the real device: confirmation by entering twice, the save conditions, and not showing the entered value after saving. The test used only mock data in a separate cache and did not overwrite the real configuration. On the first run the test page did not come to the foreground; after terminating it, it was rerun with the dev build in the foreground, and the result was OK (1 test). The test package was removed after verification.
 
-## 明确未验证的部分
+## Parts explicitly not verified
 
-- 真机验证使用用户现有 PIN；没有更改手机的锁屏类型。因此无密码/滑动和密码场景有自动测试覆盖，尚未在该真机上单独切换验证。
-- 密码支持 4–64 位可打印 ASCII 字符，PIN 为 4–16 位数字；不支持图案、SIM PIN 或未知的厂商凭据页。
-- 不支持重启后首次解锁前启动现有 Mika MCP。
-- 上面的真机记录早于「凭据按键只定向投给 SystemUI 窗口」（`ShellService.injectTo`）这一改动；改动后需在真机上重跑 PIN 解锁，并验证锁屏上方有其他窗口时返回 `input_failed` 且不输入。
-- 没有故意向真机提交错误 PIN；失败后停止重试由自动测试核验。
-- 没有变更原有任务付款/确认策略，也没有为验证配置模型或执行对外 App 任务。
+- The real-device verification used the user's existing PIN; the phone's screen lock type was not changed. So the no-password/swipe and password scenarios are covered by automated tests but have not yet been verified separately by switching on that real device.
+- Passwords support 4–64 printable ASCII characters, and PINs 4–16 digits; patterns, SIM PINs and unknown vendor credential pages are not supported.
+- Starting the existing Mika MCP after a reboot but before the first unlock is not supported.
+- The real-device record above predates the change "credential key presses are injected only into the SystemUI window" (`ShellService.injectTo`); after this change, PIN unlock needs to be rerun on a real device, and it must be verified that when another window is on top of the lock screen, `input_failed` is returned and nothing is typed.
+- A wrong PIN was not deliberately submitted on the real device; stopping retries after a failure is checked by automated tests.
+- The existing payment/confirmation policy of tasks was not changed, and no model was configured and no outward app task was run for this verification.
 
-手机使用步骤见 [电脑连接说明](../mcp.md)。
+For the steps on the phone, see [Computer connection guide](../mcp.en.md).
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

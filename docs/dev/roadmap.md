@@ -1,65 +1,67 @@
-# Mika 路线图
+# Mika roadmap
 
-原则:**先把事办好,再求快,再扩能力**。按根因归类修机制,不为单个案例打补丁。现在的结构见 [`architecture.md`](architecture.md)。
+Principle: **first get things done well, then get them fast, then expand capabilities**. Fix mechanisms by grouping problems by root cause; do not patch individual cases. The current structure is described in [`architecture.md`](architecture.md).
 
-## 已完成
+## Done
 
-- **自托管远程 CLI / MCP**:单用户、单设备 HTTPS 网关与手机出站 WSS,一次性配对、手机统一令牌鉴权、透明转发和断线语义;复用现有任务和设备能力。部署见 [remote-mcp.md](remote-mcp.md)。公网证书与具体客户端兼容性仍需实际部署验收。
+- **Self-hosted remote CLI / MCP**: a single-user, single-device HTTPS gateway with outbound WSS from the phone, one-time pairing, authentication with the phone's unified token, transparent forwarding and disconnection semantics; it reuses the existing task and device capabilities. Deployment is described in [remote-mcp.md](remote-mcp.md). Public certificates and compatibility with specific clients still need acceptance on a real deployment.
 
-- **后台虚拟屏办 App 的事**:内置手机助手(经无线调试,配对一次)、虚拟屏、无障碍读屏与操作、文字识别补读、接管、手机复合工具(查询、连续命令、跨屏采集、找、提取、弹窗、等待、事件、手势、系统命令)。
-- **内置浏览器**:私有虚拟显示上的 WebView,经 DevTools 协议真实输入;桌面版身份、标签页池、登录状态与「网站登录」设置、网页接管、下载与上传、只读脚本。
-- **Linux 沙箱**:随 APK 自带的 Alpine 运行环境(arm64)、每对话一个工作区、默认联网、文件进出、知识与技能自带脚本、沙箱里调手机工具。
-- **运行时**:Run 与收件箱(运行中插话)、任务中心(每对话一个 Run、排队、不同对话并行)、送达账本、重启后标记中断并告知、统一的资源协调、按能力装配、子任务(只读调研)。
-- **主循环**:唯一执行入口、工具注册表与按属性办事、观察为中心、不调工具即回答、`end_not_done`、系统生成来源、回答后在后台判定结局、模型临时错误有限重试;工具引擎不直接依赖界面状态(`PackageDependencyTest` 守住)。
-- **上下文**:缓存分区、历史只追加、快满时才一次性压缩、用户原话永不裁剪、压缩后补回。
-- **定时与条件触发**:一次性 / 固定间隔 / 当地时间每天每周、固定提醒、只读条件检查与状态变化去重、条件观测值与比较基准、每次满足都执行、冷却、空闲时再做、精确闹钟能力检测、重启后重新布置、结果回原对话、计划页;对话中的计划查询与管理只限本对话。改了时区,跟着设备时区的当地时间计划当场按新时区重算(`TriggerRuntime.syncTimeZone`,时区变化广播和 App 启动时都对一次)。设置 › 通知 ›「定时任务免打扰」(`app/settings/ScheduledQuietHours.kt`,这段时间里定时任务的通知静音);新建、编辑计划时预览接下来几次的时间(`PlanEditorDialog`)。
-- **记忆与学习**:事实、偏好、做法(做法需批准)、用户画像、加密存储;个人技能与 App 知识草稿的起草—收下—试用—核实流程。
-- **知识**:内置 App、网站知识与技能(`core/src/main/resources/` 下,清单见构建生成的索引和 README),统一格式,查找 / 阅读两对工具。
-- **Token 用量**:每次模型调用在源头记账(服务商、模型、用途),本机按小时存 400 天;设置里一个页面看 24 小时 / 7 / 30 / 90 天 / 自定义的总用量、按服务商叠起来的趋势和服务商、模型排行。
-- **远程亮屏与解锁**:电脑连接(MCP)的 `mika_device_state` / `mika_wake_device` / `mika_unlock_device`,默认关、在手机上开启并保存 PIN 或密码;凭据加密存在本机,只定向输入到系统锁屏界面,失败一次即暂停,到手机上重新保存才再试(见 architecture §6)。
-- **小应用**:对话里让 Mika 做的小工具,各有自己的数据库、界面和版本;Mika 能查、能记、能改,定时、网页条件和通知三种数据来源自动往里写;可导出导入、从目录添加,随备份一起走;一直开着,是 Mika 的常规部分,没有开关。设计见 [mini-apps 设计稿](../design/specs/2026-11-30-mini-apps-design.md)。
-- **评测**:`eval/tasks/` 下的真机评测题,分调优池与保留池;假模型剧本与提示词金样测试。
-- **手机能力 v2(已做的部分)**:一次多步里每步可带等待条件(`do_steps` 的 `expect`、`expect_gone`、`expect_app`、`wait_stable: true`;等待在 `core/screen/uistate/UntilWait.kt`,手机、网页共用),等加载不再问模型;写操作后的读屏只发与上一屏的差异(`core/screen/uistate/InterfaceUpdate.kt`,差异省不了多少时发全量;窗口树只留结构和状态位,文字按编号放在元素里);工具分两层、用到才展开(`core/tool/ToolGroups.kt`、`ToolDispatcher.offeredNow`),工具变多也不撑大固定前缀。
-- **手机座位与并行**:不同对话随时能聊、能开新的,只有操作手机的任务占手机座位(`app/task/PhoneSeats.kt`),座位数按设备和设置定(见 architecture §8)。
-- **前台**:聊天和语音通话都先经前台(`core/frontdesk/`、`app/frontdesk/`):前台陪用户说话,把要办的事派给后台任务,看着任务板汇报进展;每条对话一个前台(见 architecture §18)。
-- **语音**:朗读、语音转文字、实时通话共用一个语音目录;借用对话服务商账号的语音模型走同一个密钥池,并有备援链;边说边出字的实时识别;手机自带识别之外可下载离线语音包(`app/voice/ondevice/`)(见 architecture §16)。
-- **语音通话与 AI 接打电话**:应用内语音通话(`app/voicecall/`,经前台派活);AI 替你接打电话(`app/calls/`、`core/calls/`):任务里用 `phone_call_dial` 等工具拨出,来电待命自动接听,通话里只能请示主人,结束后写摘要和跟进草稿(见 architecture §19)。
-- **渠道**:四个内置渠道:微信(`app/wechat/`)、Telegram(`app/telegram/`)、Discord(`app/discord/`)、Slack(`app/slack/`),都只认配对或绑定的主人私聊里的文字和图片,共用 `app/channel/` 的保活服务、任务路由与收件规则(用户说明见 [channels.md](../channels.md));飞书连接器(`companions/mika-feishu/`,电脑端配套程序,经任务接口给手机派活)。
-- **教 Mika**:做一遍示范,结束后自动整理成一份技能(有模型时由模型写,没有时按本机规则整理),给用户看总结,收下后才启用(见 architecture §11)。
-- **屏图**:按运行记录给每个 App 长一张页面结构图(`core/screen/map/`),进入 App 时随 App 知识带给模型,经验回放用它认屏、走偏时说明落在哪(见 architecture §20)。
-- **通知主动学习**:读选定 App 的通知,判定值不值得提醒、归纳成话题、联系人和每日归纳,按档位带进任务(`core/proactive/`、`app/proactive/`,见 architecture §21)。
-- **个人助手**:一个长期保留的单独对话(在「设置 › 偏好」打开「启动时打开个人助手」后,启动直接进入,「设置 › 能力」里也有一行),由它替你开任务、改任务、取消和记事(`core/personal/`、`app/personal/`)。
-- **流程**:把几步固定的事存成模板,每步作为一件任务按顺序跑,上一步的结果交给下一步(`app/workflow/`,见 architecture §22)。
-- **对话导出**:一条对话导出成 Markdown、HTML、JSON,或经系统打印另存为 PDF;带附件或截图时打成 zip(`core/export/`、`app/export/`)。
-- **插件**:设置里安装插件 zip,给 Mika 加它能读的技能(`app/plugin/`);官方插件与给作者看的示例在 `plugins/`。
-- **口袋防误触**:任务运行时手机被遮挡且环境暗,自动盖上一层防误触;可选任务停下后遮挡着就锁屏(`app/pocket/`)。
-- **本机拉起助手**:用 USB 启动命令启动过内置助手后,手机重启前助手停了或 Mika 更新,Mika 经本机的 adb 端口自己重新启动它,不用电脑(`HelperRestart.LocalPort`)。
-- **悬浮胶囊**:五步都已做(浮层与状态、点开的卡片、卡片里的输入、多件事、手感),加上点开后的扇形入口(`app/capsule/CapsuleArc.kt`)。
+- **Doing things in apps on a background virtual display**: the built-in phone helper (via Wireless debugging, paired once), virtual displays, reading the screen and operating through the accessibility service, supplementary reading with text recognition, takeover, and composite phone tools (query, consecutive commands, collecting across screens, find, extract, popups, wait, events, gestures, system commands).
+- **Built-in browser**: a WebView on a private virtual display with real input through the DevTools protocol; a desktop identity, a tab pool, sign-in state and the "Website sign-ins" setting, web page takeover, downloads and uploads, read-only scripts.
+- **Linux sandbox**: an Alpine runtime environment (arm64) shipped inside the APK, one workspace per conversation, network access by default, files in and out, scripts shipped with knowledge and skills, calling phone tools from the sandbox.
+- **Runtime**: Run and the inbox (steering a running task), the task center (one Run per conversation, queueing, different conversations in parallel), the delivery ledger, marking runs as interrupted and telling the user after a restart, unified resource coordination, assembly by capability, subtasks (read-only research).
+- **Main loop**: a single execution entry point, the tool registry and acting by tool attributes, observation at the center, answering by not calling a tool, `end_not_done`, system-generated sources, judging the outcome in the background after answering, limited retries on temporary model errors; the tool engine does not depend directly on UI state (guarded by `PackageDependencyTest`).
+- **Context**: cache partitions, append-only history, one-time compaction only when the context is nearly full, the user's own words never trimmed, restoring what is missing after compaction.
+- **Scheduled and conditional triggers**: one-off / fixed interval / daily or weekly at local time, fixed reminders, read-only condition checks with deduplication of state changes, observed condition values and comparison baselines, running every time the condition is met, cooldowns, doing it later when idle, detection of the exact alarm capability, rescheduling after a restart, results back to the original conversation, the plans page; plan queries and management inside a conversation are limited to that conversation. When the time zone changes, local-time plans that follow the device time zone are recalculated for the new time zone right away (`TriggerRuntime.syncTimeZone`, checked both on the time zone change broadcast and on app start). Settings > Notifications > "Scheduled task quiet hours" (`app/settings/ScheduledQuietHours.kt`; notifications of scheduled tasks are muted during this period); creating or editing a plan previews the times of the next few runs (`PlanEditorDialog`).
+- **Memory and learning**: facts, preferences, how-tos (how-tos need approval), the user profile, encrypted storage; the draft, accept, trial and verify flow for personal skills and app knowledge drafts.
+- **Knowledge**: built-in app knowledge, site knowledge and skills (under `core/src/main/resources/`; the list is in the index generated by the build and in the README), one unified format, and two pairs of tools for finding and reading.
+- **Token usage**: every model call is recorded at the source (provider, model, role) and stored on this phone by the hour for 400 days; one page in settings shows total usage over 24 hours / 7 / 30 / 90 days / a custom range, a trend stacked by provider, and rankings of providers and models.
+- **Remote wake and unlock**: `mika_device_state` / `mika_wake_device` / `mika_unlock_device` of the computer connection (MCP), off by default, turned on on the phone, where the PIN or password is saved; the credentials are stored encrypted on this phone and typed only into the system lock screen; after one failure it pauses and tries again only after the credential is saved again on the phone (see architecture §6).
+- **Mini apps**: small tools the user asks Mika to make in a conversation, each with its own database, UI and versions; Mika can query them, record into them and change them, and three kinds of data source, schedules, web page conditions and notifications, write into them automatically; they can be exported and imported, added from the directory, and travel with backups; they are always on, a regular part of Mika, with no switch. The design is in the [mini-apps design spec](../design/specs/2026-11-30-mini-apps-design.md).
+- **Evaluation**: on-device eval tasks under `eval/tasks/`, split into a tuning pool and a held-out pool; fake-model scripts and prompt golden-file tests.
+- **Phone capability v2 (the parts done)**: each step in a multi-step batch can carry a wait condition (`expect`, `expect_gone`, `expect_app`, `wait_stable: true` of `do_steps`; the waiting is in `core/screen/uistate/UntilWait.kt`, shared by phone and web), so waiting for loading no longer asks the model; reading the screen after a write operation sends only the difference from the previous screen (`core/screen/uistate/InterfaceUpdate.kt`; when the difference would not save much, the full screen is sent; the window tree keeps only structure and state bits, and the text is placed in the elements by ref); tools come in two layers and are opened only when used (`core/tool/ToolGroups.kt`, `ToolDispatcher.offeredNow`), so more tools do not bloat the fixed prefix.
+- **Phone seats and parallelism**: different conversations can chat and new ones can be started at any time; only tasks that operate the phone take a phone seat (`app/task/PhoneSeats.kt`), and the number of seats depends on the device and the settings (see architecture §8).
+- **Front desk**: chat and voice calls both go through the front desk first (`core/frontdesk/`, `app/frontdesk/`): the front desk talks with the user, dispatches what needs doing to background tasks, and watches the task board to report progress; one front desk per conversation (see architecture §18).
+- **Voice**: read aloud, speech to text and realtime calls share one voice catalog; voice models borrowed from a chat provider's account use the same key pool and have a fallback chain; realtime recognition that shows text while you speak; besides the phone's built-in recognition, offline voice packs can be downloaded (`app/voice/ondevice/`) (see architecture §16).
+- **Voice calls and AI answering and placing phone calls**: in-app voice calls (`app/voicecall/`, dispatching work through the front desk); AI answering and placing phone calls for you (`app/calls/`, `core/calls/`): a task dials out with tools such as `phone_call_dial`, incoming-call standby answers automatically, during a call it can only ask the owner for instructions, and afterwards it writes a summary and a follow-up draft (see architecture §19).
+- **Channels**: four built-in channels: WeChat (`app/wechat/`), Telegram (`app/telegram/`), Discord (`app/discord/`) and Slack (`app/slack/`), all of which only accept text and images in the private chat of the paired or bound owner, and share the keep-alive service, task routing and inbox rules of `app/channel/` (the user guide is [channels.md](../channels.en.md)); the Feishu connector (`companions/mika-feishu/`, a companion program on the computer that dispatches work to the phone through the task API).
+- **Teach Mika**: do a demonstration once, and afterwards it is automatically turned into a skill (written by the model when there is one, otherwise put together by local rules); the user is shown the summary, and it is enabled only after they accept it (see architecture §11).
+- **Screen map**: from run records, each app grows a map of its page structure (`core/screen/map/`), which is given to the model together with the app knowledge when entering the app; route replay uses it to recognize screens and, when it goes off course, to explain where it ended up (see architecture §20).
+- **Proactive learning from notifications**: reads the notifications of selected apps, judges whether they are worth a reminder, sums them up into topics, contacts and daily digests, and brings them into tasks according to the level (`core/proactive/`, `app/proactive/`, see architecture §21).
+- **Personal Assistant**: a separate long-lived conversation (after "Open Personal Assistant on launch" is turned on in Settings > Preferences, the app goes straight into it on launch, and Settings > Capabilities also has a row for it) that starts, revises and cancels tasks and notes things down for you (`core/personal/`, `app/personal/`).
+- **Workflows**: save a fixed sequence of steps as a template; each step runs as a task in order, and the result of one step is passed to the next (`app/workflow/`, see architecture §22).
+- **Conversation export**: export a conversation as Markdown, HTML or JSON, or save it as a PDF through system printing; with attachments or screenshots it is packed into a zip (`core/export/`, `app/export/`).
+- **Plugins**: install a plugin zip in settings to add skills that Mika can read (`app/plugin/`); official plugins and examples for authors are in `plugins/`.
+- **Pocket guard against accidental touches**: when the phone is covered and the surroundings are dark while a task is running, an overlay against accidental touches is put on automatically; optionally the screen is locked if it is still covered after the task stops (`app/pocket/`).
+- **Restarting the helper on this phone**: after the built-in helper has been started once with the USB start command, if the helper stops before the phone reboots, or Mika is updated, Mika restarts it itself through the local adb port, without a computer (`HelperRestart.LocalPort`).
+- **Floating capsule**: all five steps are done (the overlay and its states, the card that opens on tap, input in the card, multiple things at once, feel), plus the arc of shortcuts that opens on tap (`app/capsule/CapsuleArc.kt`).
 
-## 接下来
+## Next
 
-1. **真机跑真实任务**:失败按根因归类,在机制层面修,看同类任务一起变好。
-2. **重新打开核查与审批**(见下「已知问题」第 1 条)。
-3. **手机能力 v2 剩下的**:
-   - 更短的界面描述(差异已只发变化,元素本身还是完整写法);
-   - 按同一模型、同一任务测首个反馈时间、模型往返次数、读屏与动作耗时、完成率,以及聊天采集的漏读和重复。
-4. **定时任务的后续阶段**:登录态 App 内的条件监控;多步骤的监控编排;从用户明确说过的长期意图提出计划建议(用户采用后才生效)。
-5. **悬浮胶囊真机验收**:上真机逐项验收后,再看全屏播放时要不要自动缩起来、胶囊上的字要不要另加短句。
+1. **Run real tasks on real devices**: group failures by root cause, fix them at the mechanism level, and watch whole classes of tasks improve together.
+2. **Turn the check and approval back on** (see item 1 under "Known issues" below).
+3. **The rest of phone capability v2**:
+   - Shorter UI descriptions (differences already send only changes, but the elements themselves are still written out in full);
+   - With the same model and the same tasks, measure time to first feedback, the number of model round trips, screen reading and action durations, the completion rate, and missed and duplicated reads in chat collection.
+4. **Later phases of scheduled tasks**: condition monitoring inside signed-in apps; orchestration of multi-step monitoring; suggesting plans from long-term intentions the user has explicitly stated (taking effect only after the user adopts them).
+5. **On-device acceptance of the floating capsule**: after item-by-item acceptance on a real device, decide whether it should shrink automatically during full-screen playback and whether the text on the capsule needs separate short phrases.
 
-## 已知问题与暂缓
+## Known issues and deferred work
 
-1. **开发阶段关掉了最终核查**(用户决定:开发阶段保持关闭)。`app/task/RunAgentStage.kt` 和 `app/task/RunToolStage.kt` 里 `reviewFinalAnswer = false`:
-   - 回答一律记为「未核实」;学习看的是交出回答后的结局判定(`LearnGate`,见 architecture §3「结果判定」),不再看核查,所以技能草稿、App 知识、经验路线、试用转正式照常发生;核查以后打开了,跑过却没通过的照样挡住;
-   - 风险审批按全局的询问 / 自主(见 architecture §4):询问时花钱的一步,以及工具自己声明要确认的动作(打电话、发短信、删除手机数据等,见用户文档 modes.md)要同意;开了自主时连付款也不拦,`autonomous` 的提前返回(`ConfirmDecision.judge` 开头)排在「不对 Mika 自己动手」(`ownApp`)检查之前,所以这层保护在自主模式下也不生效(用户决定:暂不改。Agent 操作 Mika 自己的界面也可以是在帮用户办事,以后再定);
-2. **崩溃恢复的保护不全**:中断了的运行的善后(补送结果、告知用户、往对话记一轮「任务中断」)由 `RunRecovery`(`app/task/RunRecovery.kt`)做:进程被杀后用户一打开 App(`MikaApp.onCreate`)就能收到「已中断」,任务服务被销毁而进程还在时(`TaskService.onDestroy`)当场告知;是否告知过看送达账本,每个中断的运行只告知一次。仍然没有「连续异常重启就暂停附属服务」的保护。从中间续跑不做(屏幕状态回不去),只做「中断 → 告知 → 用户重新发起」。
-3. **网页只读脚本的待办**(`core/cap/web/ReadScript.kt`,审查提出,暂不做):
-   - 判断「是不是秘密输入框」只看只读环境建起之后的变化,在那之前就被改成 text 的密码框认不出。考虑和页面脚本共用一份「曾是密码框」的记号。
-   - 「曾经是秘密输入框」只盯主文档的变化,同源 iframe、shadow root 里被改成 text 的密码框认不出;autocomplete 标着银行卡的 `<select>` 读得到选中的值;值超出框的大小时,scrollWidth、scrollHeight 能看出长度或行数。
-   - 秘密 textarea 的字:isEqualNode 能拿它或它的文本节点和页面上已有的节点比是否相同;页面给含秘密 textarea 的 output 赋过 value 以后,defaultValue 里留着赋值前的字;页面把模型拿着的文本节点挪进另一个秘密 textarea(或把 value 属性节点挪到密码框上)、写进秘密再拿掉,模型中间没在新框里读过它时还按原来的框算,读得出。
-4. **剪贴板**:网页类编辑区靠粘贴输入,安卓 12 起主屏会短暂提示「正在访问剪贴板」;验证码、证件号这类敏感文字粘贴时会在剪贴板里停留约一秒。要彻底避免需要 Mika 自己当输入法提交文字,改动大,暂缓。
-5. **网页任务不进经验回放**:网页的动态内容和登录态差异会让对位频繁失败,先把手机上的回放跑稳。
-6. **需要第三方账号授权的技能脚本**(云文档、地图接口等)暂不做;要做需要一个安全保存服务凭据的入口。
-7. **记忆不做云同步与导出**;以后要做,需要单独设计加密导出。
-8. **真机待验证**:内置助手的各项系统操作、助手被杀或无线调试关闭后的自动恢复、重启后的自动恢复、长时间不用后授权失效的引导、网页渲染进程崩溃、Android 13–15 上精确闹钟授权与撤权、锁屏期间的定时任务,目前主要由单测和设备测试覆盖,还需要在真机上逐项跑过。
-9. **评测的不可逆题**:默认不跑,要跑须传 `-e evalAllowIrreversible true`;每道题用新对话。发送、删除题会真的做完(只碰题目自己带标记的数据、测试账号);询问模式下下单题停在确认卡片上(`EvalHooks` 的自动回答接得上),开了自主模式(设置 › 偏好 › 任务运行)时下单也没有这层安全网,会真的下单。
-10. **以后**:任务期间调暗屏幕省电。
+1. **The final check is turned off during development** (user decision: keep it off during development). In `app/task/RunAgentStage.kt` and `app/task/RunToolStage.kt`, `reviewFinalAnswer = false`:
+   - Answers are always recorded as "unverified"; learning looks at the outcome judgment after the answer is handed in (`LearnGate`, see architecture §3 "Outcome judgment"), no longer at the check, so skill drafts, app knowledge, learned routes and moving from trial to regular use happen as usual; once the check is turned on later, anything that ran it and did not pass will still be blocked;
+   - Risk approval follows the global Ask / Autonomous mode (see architecture §4): in Ask, a step that spends money, and actions whose tools declare that they need confirmation (placing calls, sending SMS, deleting phone data and so on, see the user documentation modes.md), need approval; with Autonomous on, not even payments are stopped, and the early return for `autonomous` (at the start of `ConfirmDecision.judge`) comes before the "don't act on Mika itself" (`ownApp`) check, so that protection does not take effect in Autonomous mode either (user decision: not changed for now. The agent operating Mika's own UI can also be helping the user get something done; to be decided later);
+2. **Crash recovery protection is incomplete**: the aftercare of an interrupted run (delivering the result late, telling the user, recording a "task interrupted" turn in the conversation) is done by `RunRecovery` (`app/task/RunRecovery.kt`): after the process is killed, the user receives "interrupted" as soon as they open the app (`MikaApp.onCreate`), and when the task service is destroyed while the process is still alive (`TaskService.onDestroy`), the user is told right then; whether they have been told is looked up in the delivery ledger, and each interrupted run is reported only once. There is still no protection that "pauses auxiliary services after repeated abnormal restarts". Resuming from the middle is not done (the screen state cannot be restored); only "interrupt → tell the user → the user starts again" is done.
+3. **To-dos for read-only web page scripts** (`core/cap/web/ReadScript.kt`, raised in review, not done for now):
+   - Deciding "is this a secret input field" only looks at changes made after the read-only environment was set up, so a password field changed to text before that is not recognized. Consider sharing one "was once a password field" mark with the page scripts.
+   - "Was once a secret input field" only watches changes in the main document, so password fields changed to text inside a same-origin iframe or a shadow root are not recognized; a `<select>` whose autocomplete marks it as a bank card can have its selected value read; when a value overflows the field, scrollWidth and scrollHeight reveal its length or number of lines.
+   - Text in a secret textarea: isEqualNode can compare it or its text node with nodes already on the page to see whether they are the same; after the page has assigned a value to an output that contains a secret textarea, defaultValue keeps the text from before the assignment; if the page moves a text node the model holds into another secret textarea (or moves the value attribute node onto a password field), writes a secret into it and then removes it, and the model has not read it in the new field in between, it is still counted as belonging to the original field and can be read.
+4. **Clipboard**: web-type editing areas are filled by pasting, and from Android 12 on the main screen briefly shows a notice that the clipboard was accessed; sensitive text such as verification codes and ID numbers stays in the clipboard for about one second while being pasted. Avoiding this completely would need Mika to commit the text as its own input method, which is a large change, so it is deferred.
+5. **Web tasks do not go into route replay**: dynamic content on web pages and differences in sign-in state would make alignment fail frequently, so replay on the phone is made stable first.
+6. **Skill scripts that need authorization from a third-party account** (cloud documents, map APIs and so on) are not done for now; doing them needs an entry point that stores service credentials securely.
+7. **Memory has no cloud sync or export**; if it is done later, encrypted export needs a separate design.
+8. **To be verified on real devices**: the various system operations of the built-in helper, automatic recovery after the helper is killed or Wireless debugging is turned off, automatic recovery after a reboot, guidance when authorization expires after a long time unused, web renderer process crashes, granting and revoking exact alarm permission on Android 13–15, and scheduled tasks while the screen is locked are currently covered mainly by unit tests and device tests, and still need to be run through one by one on real devices.
+9. **Irreversible eval tasks**: not run by default; to run them, pass `-e evalAllowIrreversible true`; each task uses a new conversation. Send and delete tasks really carry the action out (touching only data marked by the task itself and test accounts); in Ask mode, ordering tasks stop at the confirmation card (the automatic answers of `EvalHooks` can pick it up), but with Autonomous mode on (Settings > Preferences > Task running) ordering has no such safety net and will really place the order.
+10. **Later**: dim the screen during tasks to save power.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

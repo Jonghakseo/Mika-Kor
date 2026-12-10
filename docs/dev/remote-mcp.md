@@ -1,15 +1,15 @@
-# 自托管远程 CLI / MCP
+# Self-hosted remote CLI / MCP
 
-首版范围：单用户、单设备、单网关进程。网关提供 HTTPS CLI / MCP 转发，手机主动连接 WSS；不需要手机公网入站端口或额外 VPN。部署代码与英文说明见 [companions/relay/README.md](../../companions/relay/README.md)。
+Scope of the first version: one user, one device, one gateway process. The gateway provides HTTPS CLI / MCP forwarding, and the phone connects out over WSS; the phone needs no public inbound port and no extra VPN. The deployment code and the English guide are in [companions/relay/README.md](../../companions/relay/README.md).
 
-## 部署与配对
+## Deployment and pairing
 
-准备指向服务器的域名、Docker Compose、TCP 80/443 入站。不要把网关 HTTP 8787 端口直接发布到公网。
+Prepare a domain name pointing at the server, Docker Compose, and inbound TCP 80/443. Do not publish the gateway's HTTP port 8787 directly to the internet.
 
 ```sh
 cd companions/relay
 cp .env.example .env
-# 编辑 .env，设置 MIKA_DOMAIN，仅填写自己的域名，不带协议或路径
+# Edit .env and set MIKA_DOMAIN; fill in only your own domain name, without protocol or path
 docker compose build
 docker build --target caddy-check .
 docker compose run --rm relay -init-owner-key -owner-key-file /data/owner-key
@@ -18,13 +18,13 @@ docker compose cp relay:/data/owner-key ./owner-key
 chmod 600 owner-key
 ```
 
-在本机私下查看 owner-key 文件。它是管理密钥，不是 MCP 令牌，不填进客户端配置。初始化不会覆盖旧密钥。Caddy 自动申请证书并代理 WebSocket；仅 Caddy 发布主机端口。域名和端口必须可达，保留数据与证书卷。
+View the owner-key file privately on this machine. It is the admin key, not the MCP token, and does not go into any client configuration. Initialization never overwrites an existing key. Caddy obtains the certificate automatically and proxies WebSocket; only Caddy publishes host ports. The domain and ports must be reachable, and the data and certificate volumes must be kept.
 
-浏览器打开网关 HTTPS 地址，输入管理密钥，点 Create pairing code。配对码五分钟有效、仅用一次。手机「设置 → 高级 → 连接电脑 → 远程」填写地址和配对码；配对后仍需显式打开「允许远程访问」。换手机前须撤销旧配对。
+Open the gateway's HTTPS address in a browser, enter the admin key and click Create pairing code. A pairing code is valid for five minutes and can be used only once. On the phone, fill in the address and the pairing code under Settings > Advanced > Connect a computer > Remote; after pairing, "Allow remote access" still has to be turned on explicitly. Before switching to another phone, the old pairing must be revoked.
 
-### 服务器已有 Nginx
+### When the server already runs Nginx
 
-80/443 已被现有 Nginx 使用时，改用独立的 [compose.nginx.yaml](../../companions/relay/compose.nginx.yaml)，不要与默认 Compose 文件合并。配置同一份 .env，以固定项目名执行：
+When ports 80/443 are already used by an existing Nginx, use the separate [compose.nginx.yaml](../../companions/relay/compose.nginx.yaml) instead, and do not merge it with the default Compose file. Configure the same .env and run with a fixed project name:
 
 ```sh
 docker compose -p mika-relay -f compose.nginx.yaml build
@@ -34,16 +34,16 @@ docker compose -p mika-relay -f compose.nginx.yaml cp relay:/data/owner-key ./ow
 chmod 600 owner-key
 ```
 
-网关仅发布到服务器 127.0.0.1:18787；Nginx 须在同一台主机。将 [nginx.conf.example](../../companions/relay/nginx.conf.example) 中的域名和证书路径改为实际值，作为独立虚拟主机配置加入现有 http 配置。证书须覆盖该域名，并已有续期及续期后平滑加载安排。先检查域名、map 名称和 18787 端口没有冲突，再 nginx -t，通过后平滑 reload；失败时只撤回新配置。示例保留 WebSocket 升级，关闭缓冲、代理重试和转发请求的访问日志。
+The gateway is published only on the server's 127.0.0.1:18787; Nginx must be on the same host. Change the domain name and certificate paths in [nginx.conf.example](../../companions/relay/nginx.conf.example) to the real values, and add it to the existing http configuration as a separate virtual host. The certificate must cover that domain, and renewal and a graceful reload after renewal must already be arranged. First check that the domain name, the map name and port 18787 do not conflict, then run nginx -t, and after it passes do a graceful reload; if it fails, withdraw only the new configuration. The example keeps the WebSocket upgrade and turns off buffering, proxy retries and access logs for forwarded requests.
 
-后续所有 Compose 命令沿用相同项目名和 -f 参数。回滚时禁用新虚拟主机，校验并平滑加载 Nginx，再 docker compose -p mika-relay -f compose.nginx.yaml down；保留数据卷。不要改为公网绑定后端端口，也不要在此部署中启动默认 Compose 文件的 Caddy。
+All later Compose commands use the same project name and -f argument. To roll back, disable the new virtual host, validate and gracefully reload Nginx, then run docker compose -p mika-relay -f compose.nginx.yaml down; keep the data volumes. Do not switch to binding the backend port publicly, and do not start the default Compose file's Caddy in this deployment.
 
-## 客户端与统一令牌
+## Clients and the unified token
 
-手机现有 `McpSettings` 访问令牌同时用于局域网、远程 CLI 和 MCP。网关不生成、校验、摘要保存或同步该令牌，只透明转发 `Authorization`，每个请求由手机 `RemoteAccess` 校验。局域网开关关闭时，已显式开启的远程连接仍可使用此令牌。USB 临时令牌继续仅用于回环入口，不能通过远程访问。
+The phone's existing `McpSettings` access token is used for the local network, the remote CLI and MCP alike. The gateway does not generate, verify, store a digest of or sync this token; it only forwards `Authorization` transparently, and every request is verified by `RemoteAccess` on the phone. When the local network switch is off, a remote connection that has been explicitly turned on can still use this token. The temporary USB token is still used only for the loopback entry point and cannot be used remotely.
 
-- MCP：手机选「MCP → 远程」，复制配置到支持自定义 Authorization 请求头的客户端，地址为 `https://你的域名/mcp`。
-- CLI：手机选「CLI / Skill → 远程」，复制访问令牌到电脑私密文件，运行页面上的连接命令。命令不携带令牌原文。
+- MCP: on the phone, choose "MCP > Remote" and copy the configuration into a client that supports a custom Authorization request header; the address is `https://<your domain>/mcp`.
+- CLI: on the phone, choose "CLI / Skill > Remote", copy the access token into a private file on the computer, and run the connect command shown on the page. The command does not contain the token itself.
 
 ```sh
 chmod 600 /path/to/token
@@ -52,41 +52,41 @@ mika --url https://mika.example.com --token-file /path/to/token doctor
 mika --url https://mika.example.com --token-file /path/to/token task list --limit 5
 ```
 
-每次远程调用都须传入 `--url` 和 `--token-file`；`mika connect` 只验证连接，不保存远程配置。两种协议都访问手机同一份任务服务，任务创建、查询、等待、回答、插话和取消行为与局域网一致。
+Every remote call must pass `--url` and `--token-file`; `mika connect` only verifies the connection and does not save the remote configuration. Both protocols reach the same task service on the phone, and creating, querying, waiting on, answering, steering and cancelling tasks behave the same as on the local network.
 
-### 经网关唤醒和解锁：默认关
+### Wake and unlock through the gateway: off by default
 
-远程唤醒和解锁让持有令牌的人在手机上输入锁屏 PIN/密码。局域网里能连上手机的只有同一网络的设备；经网关则是整个互联网，且网关本身能看到令牌。所以经网关来的请求默认**看不到**屏幕能力（`mika_device_state`、`mika_wake_device`、`mika_unlock_device` 与 `/api/v1/device`，`/api/v1` 的 capabilities 也不列 `device_state`），工具和端点根本不出现，而不是出现了再拒绝。要经网关唤醒、解锁，三项都得在手机上打开：「允许远程访问」、远程页的「允许经网关唤醒和解锁」（默认关，存在加密的网关配置里，配对或重新配对都回到关）、以及原有的「允许远程亮屏与解锁」。局域网和 USB 的行为不变。
+Remote wake and unlock let whoever holds the token enter the screen lock PIN/password on the phone. On the local network, only devices on the same network can reach the phone; through the gateway it is the whole internet, and the gateway itself can see the token. So by default requests that come through the gateway **cannot see** the screen capability (`mika_device_state`, `mika_wake_device`, `mika_unlock_device` and `/api/v1/device`, and the capabilities of `/api/v1` do not list `device_state` either): the tools and endpoints do not appear at all, rather than appearing and then refusing. To wake and unlock through the gateway, all three must be turned on on the phone: "Allow remote access", "Allow wake and unlock through the gateway" on the Remote page (off by default, stored in the encrypted gateway configuration, and reset to off by pairing or re-pairing), and the existing "Allow remote wake and unlock". Behaviour over the local network and USB is unchanged.
 
-在手机更换访问令牌后，局域网和远程的旧令牌立即失效，无须同步网关；客户端须更新配置。任务归属按令牌位（`RemoteOwnership.NETWORK`）而不是令牌值，换令牌后新令牌照样能查询、下载和导出原来的任务；USB 每次开机换令牌也是同样处理（`RemoteOwnership.USB`）。解除配对仅撤销设备通道，不更换访问令牌；重新配对后持有该令牌的客户端仍能访问。若需使这些客户端失效，应在手机更换令牌。
+After the access token is changed on the phone, the old token stops working immediately for both the local network and remote access, with no need to sync the gateway; clients must update their configuration. Task ownership follows the token slot (`RemoteOwnership.NETWORK`) rather than the token value, so after a token change the new token can still query, download and export the earlier tasks; USB, which changes its token on every boot, is handled the same way (`RemoteOwnership.USB`). Unpairing only revokes the device channel and does not change the access token; after re-pairing, clients that hold that token can still access the phone. If those clients need to be cut off, change the token on the phone.
 
-网关不提供 OAuth 授权发现、注册、授权或刷新。仅接受 OAuth 流程且不能配置 Bearer 请求头的客户端不在当前支持范围。浏览器 Origin 请求仍由手机拒绝；现有 MCP 使用无状态 JSON，不增加 SSE。
+The gateway does not provide OAuth authorization discovery, registration, authorization or refresh. Clients that only accept an OAuth flow and cannot configure a Bearer request header are not supported for now. Browser requests with an Origin are still rejected by the phone; the existing MCP uses stateless JSON, and no SSE is added.
 
-## 架构和凭据职责
+## Architecture and credential responsibilities
 
-| 凭据 | 用途 | 保留位置 |
+| Credential | Purpose | Where it is kept |
 | --- | --- | --- |
-| 手机访问令牌 | 统一的 CLI / MCP 请求鉴权 | 手机加密存储、用户配置的客户端 |
-| 设备通道凭据 | 配对手机建立 WSS、解除配对 | 手机加密存储、网关摘要 |
-| 管理密钥 | 创建配对码、管理解除配对 | 网关私密文件、进程内摘要 |
+| Phone access token | Unified authentication of CLI / MCP requests | Encrypted storage on the phone, clients configured by the user |
+| Device channel credential | The paired phone establishing WSS, unpairing | Encrypted storage on the phone, a digest on the gateway |
+| Admin key | Creating pairing codes, managing unpairing | A private file on the gateway, a digest in the process |
 
-`RemoteAccess.handle` 统一鉴权和协议错误，再进入 `RemoteEndpoints`；本地监听与远程通道共用任务服务。LAN 私有地址检查保留。远程请求使用非回环来源，不获得 USB 权限。失败冷却按调用方分开记：网关把它看到的调用方地址（IPv4 地址或 IPv6 的 /64 前缀）随请求带给手机，手机按「网关 + 调用方」计数，与本地监听的地址分开。一个调用方连续猜错只冷却它自己，冷却期间连正确令牌也不放行，不会把「猜对了」透露给它。网关在反向代理后面时所有连接都来自代理，须加 `-trust-proxy`，让网关从代理追加的最后一个 X-Forwarded-For 取调用方（只在直接对端是回环或私有地址时读取）；两份 Compose 文件已加上，Nginx 示例用 `$remote_addr` 覆盖该头。网关自己的管理密钥、配对和转发限流也按同一调用方计数。`McpRuntime` 为远程通道提供手机统一令牌，远程关闭时拒绝访问；配对本身不启用远程。
+`RemoteAccess.handle` handles authentication and protocol errors in one place before entering `RemoteEndpoints`; the local listener and the remote channel share the task service. The LAN private address check is kept. Remote requests use a non-loopback source and do not get USB privileges. Failure cooldowns are counted separately per caller: the gateway passes the caller address it sees (the IPv4 address or the /64 prefix of IPv6) to the phone along with the request, and the phone counts per "gateway + caller", separately from the addresses of the local listener. A caller that guesses wrong repeatedly only puts itself into cooldown, and during the cooldown not even the correct token is let through, so "guessed right" is never revealed to it. When the gateway sits behind a reverse proxy, all connections come from the proxy, so `-trust-proxy` must be added, so that the gateway takes the caller from the last X-Forwarded-For entry appended by the proxy (read only when the direct peer is a loopback or private address); both Compose files already add it, and the Nginx example overwrites that header with `$remote_addr`. The gateway's own rate limits for the admin key, pairing and forwarding are also counted per the same caller. `McpRuntime` provides the phone's unified token for the remote channel and refuses access when remote access is off; pairing by itself does not enable remote access.
 
-`RelayGateway` 校验 HTTPS 地址和配对响应，不跟随重定向。`RelayClient` 白名单放行 `/mcp`、`/api/v1` 和 `/api/v1/…` 的 GET/POST/DELETE，独立保留 query 及 Authorization、Origin、X-Mika-Client 和协议头；各端点方法、参数和任务权限由手机继续检查。网关不代理任意 URL 或 TCP。
+`RelayGateway` validates the HTTPS address and the pairing response, and does not follow redirects. `RelayClient` allows through, by whitelist, GET/POST/DELETE on `/mcp`, `/api/v1` and `/api/v1/…`, and separately keeps the query as well as the Authorization, Origin, X-Mika-Client and protocol headers; each endpoint's methods, parameters and task permissions are still checked by the phone. The gateway does not proxy arbitrary URLs or TCP.
 
-`RelaySettings` 使用独立 Keystore 密钥加密、原子保存设备配置，状态流仅含非秘密字段。`RelayNetwork` 感知网络切换，`McpService` 沿用前台服务和通知关闭动作。App 引导使用现有组件、中英繁体资源，切换引导不改变权限，复制时才读取令牌。
+`RelaySettings` saves the device configuration atomically, encrypted with a separate Keystore key, and its state flow contains only non-secret fields. `RelayNetwork` notices network changes, and `McpService` reuses the foreground service and the notification's close action. The in-app guide uses existing components and English, Simplified Chinese and Traditional Chinese resources; switching the guide does not change permissions, and the token is read only when copying.
 
-网关 Web UI 使用 Go 模板和嵌入的本地 CSS/JS，无框架、Node 构建或 CDN。配色、字号、间距、分组卡片和按钮尺寸映射 App 语义值，适配浅色/深色和窄屏。英语、简体中文、繁体中文三份词典覆盖界面、错误、表单校验、确认框；默认跟随浏览器，可单独选择，cookie 只保存语言。管理密钥不回填，配对管理不使用浏览器凭据存储，无 JS 时也可提交和确认。
+The gateway's web UI uses Go templates and embedded local CSS/JS, with no framework, Node build or CDN. Colors, font sizes, spacing, grouped cards and button sizes map to the app's semantic values, and it adapts to light/dark mode and narrow screens. Three dictionaries, English, Simplified Chinese and Traditional Chinese, cover the interface, errors, form validation and confirmation dialogs; by default it follows the browser, a language can be chosen separately, and the cookie stores only the language. The admin key is never filled back in, pairing management does not use the browser's credential storage, and submitting and confirming also work without JS.
 
-## 断线和撤销
+## Disconnection and revocation
 
-关闭远程立即关闭通道并保留配对；解除配对先关闭，再请求网关删除设备身份，断网时保留关闭状态以便重试。Web UI 的「解除手机配对」须确认后执行。
+Turning remote access off closes the channel immediately and keeps the pairing; unpairing first closes it and then asks the gateway to delete the device identity, and when the network is down, the closed state is kept so it can be retried. "Unpair phone" in the web UI runs only after confirmation.
 
-连接退避重建，操作不重放；每条请求有独立编号，同连接重复编号不执行。同时最多八个请求，正文上限 1 MiB，query 和头部各上限 8 KiB，超时 65 秒，覆盖手机最多 50 秒的状态等待。手机结果过大时返回错误，不因此撤销通道。
+Connections are rebuilt with backoff, and operations are not replayed; every request has its own ID, and a repeated ID on the same connection is not executed. At most eight requests at a time, a body limit of 1 MiB, limits of 8 KiB each for the query and the headers, and a timeout of 65 seconds, which covers the phone's state wait of at most 50 seconds. When a result on the phone is too large, an error is returned, and the channel is not revoked because of it.
 
-`device_offline` 表示无可用通道，`delivery_unknown` 表示可能已经执行但结果丢失；应查询任务状态，不自动重发任务、插话或解锁。CLI 对写请求的 HTTP 5xx 保守报告 `outcome_unknown`。取消等待不能撤销已执行动作。离线不积压命令。
+`device_offline` means there is no usable channel, and `delivery_unknown` means the request may have been executed but the result was lost; query the task status, and do not automatically resend a task, a steer message or an unlock. The CLI conservatively reports `outcome_unknown` for an HTTP 5xx on a write request. Cancelling a wait cannot undo an action that was already executed. Commands do not pile up while offline.
 
-## 验证与运维
+## Verification and operations
 
 ```sh
 cd companions/relay
@@ -97,8 +97,10 @@ cd ../..
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -PdevInstall
 ```
 
-跨语言测试启动真实 Go 网关，经生产 Kotlin 隧道和手机鉴权调用真实 Python CLI 与 MCP，验证共享任务、统一令牌轮换、USB 令牌拒绝和解除配对。普通 JVM 测试不要求 Go。界面测试为 `RelaySectionTest` 和 `ComputerAccessScreenTest`；开发包通过 `devInstall` 与正式版隔离。
+The cross-language test starts a real Go gateway and calls the real Python CLI and MCP through the production Kotlin tunnel and the phone's authentication, verifying shared tasks, rotation of the unified token, rejection of the USB token and unpairing. Ordinary JVM tests do not require Go. The UI tests are `RelaySectionTest` and `ComputerAccessScreenTest`; the dev build is kept separate from the release build through `devInstall`.
 
-`/healthz` 仅证明网关进程可用，不代表手机在线。代理须保留 Host、WebSocket 和协议头，用调用方地址覆盖 X-Forwarded-For，超时大于 65 秒，禁用请求自动重试。默认不记录正文或凭据，反向代理也须如此。备份包含设备身份，恢复旧备份可能恢复被撤销设备；管理密钥轮换需替换私密文件后重启，不改变手机令牌。
+`/healthz` only proves that the gateway process is available; it does not mean the phone is online. A proxy must keep Host, WebSocket and the protocol headers, overwrite X-Forwarded-For with the caller address, have a timeout longer than 65 seconds, and disable automatic request retries. By default no bodies or credentials are logged, and the reverse proxy must do the same. Backups contain the device identity, and restoring an old backup may restore a revoked device; rotating the admin key requires replacing the private file and restarting, and does not change the phone's token.
 
-HTTPS 在网关/代理终止，网关技术上能读取请求头和任务内容，须使用可信网关；该方案为手机鉴权的透明转发，不是客户端到手机的端到端加密。PIN/密码仍只在手机处理。Android 后台限制、强行停止、断网和重启会影响可用性，须单独验证证书、待机、网络切换及首次解锁限制。
+HTTPS terminates at the gateway/proxy, so technically the gateway can read request headers and task content, and a trusted gateway must be used; this scheme is transparent forwarding with authentication on the phone, not end-to-end encryption from the client to the phone. PINs/passwords are still handled only on the phone. Android background restrictions, force stop, network loss and reboots affect availability, and certificates, standby, network switching and the first-unlock restriction must be verified separately.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

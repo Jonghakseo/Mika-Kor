@@ -1,38 +1,40 @@
-# 教 Mika
+# Teach Mika
 
-人工示范是输入，产物是一份**待确认的知识型技能**：适用场景、入口线索和前置条件、策略、用户说明的原因、成功时能看到什么。不记录坐标宏，也不把一次示范重放成逐步点击。
+A human demonstration is the input, and the product is a **knowledge-type skill pending review**: when it applies, entry-point clues and preconditions, the strategy, the reasons the user explained, and what can be seen on success. No coordinate macro is recorded, and a single demonstration is not replayed as step-by-step taps.
 
-和「从办成的任务里学」分开。`RunLearning` / `LearnGate` / 经验路线只消化 Mika 自己做过的运行。示范采集不写入那条路，也不改路线回放。
+This is separate from "learning from tasks that got done". `RunLearning` / `LearnGate` / learned routes only digest runs that Mika did itself. Demonstration capture does not write into that path, and does not change route replay.
 
-## 入口
+## Entry points
 
-名称是「教 Mika」。
+The name is "Teach Mika".
 
-- 侧栏顶部「浏览器、教 Mika、AI 电话」一排三块里的「教 Mika」。
-- 对话输入栏「＋」打开的面板里。
-- 悬浮胶囊展开后的空闲卡片上。入口收在输入栏上方的箭头里,默认收起;点箭头才出现「教 Mika」,再点收起。学习中的「正在学习」浮层不在这里,暂停和结束也不会被收起。
-- 悬浮胶囊的扇形入口：在「设置 › 悬浮胶囊 › 点开胶囊后的入口」把固定四格中的一格换成「教 Mika」。
+- "Teach Mika" in the row of three tiles "Browser, Teach Mika, AI calls" at the top of the sidebar.
+- In the panel opened by "+" in the chat composer bar.
+- On the idle card after the floating capsule is expanded. The entry point is tucked into the arrow above the composer bar and is collapsed by default; "Teach Mika" appears only after tapping the arrow, and tapping again collapses it. The "Learning" overlay shown while learning is not here, and pause and end are not collapsed either.
+- The capsule's arc shortcuts: in Settings > Floating capsule > Capsule shortcuts, replace one of the four fixed slots with "Teach Mika".
 
-任务卡住时的入口这版不做。有任务在跑时不能开始示范；示范进行中（正在采集或暂停）不开始新任务，已排队的下一件留在队列里，不取出来执行。
+An entry point for when a task is stuck is not in this version. A demonstration cannot start while a task is running; while a demonstration is in progress (capturing or paused), no new task starts, and the next one already queued stays in the queue and is not taken out to run.
 
-## 采集
+## Capture
 
-开始前先写或确认一句目标。输入框里还没发出的字可以预填，但不能猜一句就自己开始。第一屏说明：步骤只留在本机；生成草稿时，若配置了模型，会把**脱敏摘要**发给当前模型。没有模型时只在本机整理。不要把「存在本机」说成「不会联网」。
+Before starting, the user first writes or confirms a one-sentence goal. Text in the composer that has not been sent yet can be used to prefill it, but Mika must not guess a sentence and start on its own. The first screen explains: the steps stay only on this phone; when the draft is generated, if a model is configured, a **redacted summary** is sent to the current model. Without a model, it is organized only on this phone. Do not describe "stored on this phone" as "does not go online".
 
-用户点「开始示范」之后才采集。采集中 Mika 不操作手机。屏幕上方有一条无障碍浮层，写着「正在学习」或「已暂停」，上面能暂停、继续和结束。它和悬浮胶囊用同一种窗口，不申请通知权限，也不申请「显示在其他应用上层」。通知可以有，但不是唯一出口；没有通知权限也能停。这条浮层加不上就不开始记录。浮层中途消失，或无障碍被关掉，示范改成已停下，不再记录，并说明原因。暂停、尚未开始、应用重启时都不采集。重启后上次若停在采集或暂停，记成已停下，要用户再点继续才采集；继续时同样必须先加上这条浮层。切到别的应用或回到 Mika 时浮层还在，不靠界面停在某一页。
+Capture starts only after the user taps "Start demonstration". During capture Mika does not operate the phone. At the top of the screen there is an accessibility overlay bar that says "Learning" or "Paused", from which the user can pause, continue and end. It uses the same kind of window as the floating capsule, and requests neither the notification permission nor "Display over other apps". There may be a notification, but it is not the only way out; it can be stopped without the notification permission. If this overlay bar cannot be added, recording does not start. If the overlay disappears midway, or the accessibility service is turned off, the demonstration changes to stopped, stops recording, and explains why. Nothing is captured while paused, before starting, or when the app restarts. After a restart, if it last stopped while capturing or paused, it is recorded as stopped, and the user must tap "Resume" again before capture resumes; when continuing, this overlay bar must likewise be added first. When switching to another app or returning to Mika, the overlay bar stays, and it does not rely on the UI staying on a particular page.
 
-事件来自无障碍里已有的点击、长按、文字变化、滚动、窗口切换。应用访问里禁用的应用不记。连续滚动、同一输入框的连续文字变化、短时间重复点击合并。不假定一次事件就是一个动作。不保存整屏图、录像或屏幕全文。
+Events come from the taps, long presses, text changes, scrolls and window changes already available through the accessibility service. Apps disabled in app access are not recorded. Consecutive scrolls, consecutive text changes in the same input field, and repeated taps within a short time are merged. It does not assume that one event is one action. No full-screen images, video recordings or full screen text are saved.
 
-密码、验证码、卡号等不写入步骤、日志或技能；目标或订正里命中敏感过滤的也不落盘。没有可靠节点的步骤标成信息不足，不编坐标。Mika 自己的界面事件丢掉，避免悬浮层污染轨迹。一次没走到的入口不能写成「不存在」。
+Passwords, verification codes, card numbers and the like are not written into steps, logs or skills; goals or corrections that hit the sensitive-content filter are not persisted to disk either. Steps without a reliable node are marked as insufficient information, and no coordinates are made up. Events from Mika's own UI are dropped, so that the overlay does not pollute the trace. An entry point that was not reached in one run cannot be written as "does not exist".
 
-## 复盘和草稿
+## Review and draft
 
-结束示范后可以改关键步骤、删掉误触。只有信息不足、说不清点了什么、窗口也认不出时才要求补充一句。来源分成观察到的、用户写明的、模型标明的推测。
+After finishing the demonstration, the user can edit key steps and delete accidental taps. A one-sentence addition is requested only when information is insufficient, it cannot be told what was tapped, and the window cannot be recognized either. Sources are divided into what was observed, what the user wrote explicitly, and guesses marked as such by the model.
 
-草稿走现有的五个小节和 `SkillDrafter.validate`，`source: demonstrated`，状态是待确认。不调用 `skill_save`，收下前目录里没有它，模型读不到。收下后仍是试用：正文标明还没有试跑成功；当前界面看不出入口或前置条件时停止套用，退回平常的查看和询问。
+The draft goes through the existing five sections and `SkillDrafter.validate`, with `source: demonstrated`, and its status is pending review. `skill_save` is not called; before it is accepted, it is not in the directory and the model cannot read it. After acceptance it is still on trial: the body states that it has not yet had a successful probe run; when the entry point or preconditions cannot be seen on the current UI, Mika stops applying it and falls back to ordinary looking and asking.
 
-放弃、拒绝草稿、删除技能、收下之后，都删掉本机轨迹。轨迹里只留合并后的步骤，不留原始事件。
+After discarding, rejecting the draft, deleting the skill, or accepting it, the trace on this phone is deleted. The trace keeps only the merged steps, not the raw events.
 
-## 这版不做
+## Not in this version
 
-不在保存前自动回放，因此也不会为了验证再去付款、发送或下单。不把未验证写成试跑成功。
+There is no automatic replay before saving, so it will not pay, send or place an order again just to verify. Unverified is not written as a successful probe run.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->

@@ -1,17 +1,17 @@
-# 模型组
+# Model groups
 
-模型组是「用途 → 一个或多个具体模型」之上的一层可选配置。一个组里的成员按策略选一个来回答；一次调用失败时，可以换组里的下一个成员继续，不用让整个任务失败。
+A model group is an optional layer of configuration on top of "role → one or more concrete models". One member of a group is picked by the strategy to answer; when a call fails, the next member in the group can take over, without failing the whole task.
 
-单模型配置保持原样。组只用在你想给主模型、看图模型或轻量模型配备用模型的时候。
+Single-model configuration stays as it is. Groups are only used when you want to give the main model, the vision model or the light model backup models.
 
-## 配置
+## Configuration
 
-- 设置 › 模型 › 模型组：新建、编辑、删除。
-- 每个组有名称、策略、成员列表；成员可以启停、上下调顺序。
-- 组可以被三个用途中的任意一个选中，和具体模型并列显示在用途选择页。
-- 主模型组要求所有启用成员都支持工具调用；看图组要求至少一个成员能看图。轻量组不强制，不支持工具的成员在需要工具时会跳过。
+- Settings > Model > Model groups: create, edit, delete.
+- Each group has a name, a strategy and a member list; members can be enabled or disabled and moved up or down.
+- A group can be chosen by any of the three roles, and is shown alongside concrete models on the role selection screen.
+- A main model group requires all enabled members to support tool calling; a vision group requires at least one member that can see images. A light group has no requirement; members that do not support tools are skipped when tools are needed.
 
-存储仍在 `files/settings/providers.json`：
+Storage is still `files/settings/providers.json`:
 
 ```json
 {
@@ -33,91 +33,93 @@
 }
 ```
 
-组成员引用 `providers` 里的配置 id。配置因此多了一种「被组引用」的生命周期，`ProviderStore.prune` 会把组成员算进「有人用」。
+Group members reference config ids in `providers`. A config therefore gains another lifecycle, "referenced by a group", and `ProviderStore.prune` counts group members as "in use".
 
-## 策略
+## Strategies
 
-- `failover`（默认）：按 `priority` 升序，前一个失败才用下一个。
-- `weighted`：新对话按权重选一个成员，之后粘住；不是按每个请求轮询。
-- `least-latency`：按近期成功率和延迟排序，样本少的成员保留探索。
-- `cost-first`：按成员的费用档位；目前还没有填费用档位的界面，先按优先级。
+- `failover` (default): in ascending `priority` order; the next one is only used when the previous one fails.
+- `weighted`: a new conversation picks a member by weight and then sticks to it; it is not round-robin per request.
+- `least-latency`: sorted by recent success rate and latency; members with few samples keep some exploration.
+- `cost-first`: by the members' cost level; there is no UI for filling in cost levels yet, so it falls back to priority for now.
 
-`sticky` 默认开：同一对话固定在一个成员上，保护前缀缓存。只有失败才会换。
+`sticky` is on by default: the same conversation stays on one member, which protects the prefix cache. It only switches on failure.
 
-## 失败转移
+## Failover
 
-| 错误 | 同成员重试 | 换成员 |
+| Error | Retry the same member | Switch member |
 | --- | --- | --- |
-| 限流、5xx、网络、流被断、代理连不上 | 组里多个候选时只试 1 次 | 是 |
-| 鉴权、额度、模型不存在/不可用、不支持工具、登录失效 | 否 | 是 |
-| 内容审核拒绝 | 否 | 否（不找更宽松的服务商） |
-| 上下文超长 | 交给压缩流程 | 否 |
-| 请求本身不对、解析失败、取消 | 否 | 否 |
+| Rate limit, 5xx, network, stream cut off, proxy unreachable | Only 1 try when the group has several candidates | Yes |
+| Auth, quota, model missing/unavailable, tools not supported, sign-in expired | No | Yes |
+| Content moderation refusal | No | No (does not look for a more permissive provider) |
+| Context too long | Handed to the compaction flow | No |
+| The request itself is wrong, parsing failed, cancelled | No | No |
 
-限流要等的时间（`Retry-After`，没有则按连续限流次数退避）超过 5 秒时：组里还有下一个候选，就不等、直接换；已经是最后一个候选时，这个组是主模型且配了备援就交给备援，否则照常等待后重试。限流冷却按模型名记，两个成员模型名相同时，换过去后仍要等完这段冷却才发请求。
+When the rate-limit wait (`Retry-After`, or, without it, a backoff based on the number of consecutive rate limits) is longer than 5 seconds: if the group still has a next candidate, it does not wait and switches right away; if this is already the last candidate, then if the group is the main model and a fallback is configured, it is handed to the fallback, otherwise it waits as usual and retries. Rate-limit cooldowns are recorded by model name, so when two members have the same model name, after switching it still has to wait out that cooldown before sending the request.
 
-换成员发生在请求开始前。流式已经吐字后要换人，会先清掉界面上的预览；半截回答不会进历史。已经执行过的工具不会因为换模型重做。
+Switching members happens before a request starts. If a switch is needed after streaming has already produced text, the preview in the UI is cleared first; a half-finished answer does not go into the history. Tools that have already run are not redone because the model changed.
 
-## 每成员的上下文与私有数据
+## Per-member context and private data
 
-`ModelCaller` 已经按模型分别保存压缩状态和用量锚点；组只是让它在一次调用里按成员选。选定成员后，压缩窗口、压缩触发点、图片上限都用这个成员自己的能力。主模型组的 `vision` 能力取排在最前的成员：主成员看不了图就不开截图，避免第一张图进入历史后把主成员永久排除；真正带图的请求仍只发给能看图的成员。
+`ModelCaller` already keeps compaction state and usage anchors separately per model; a group only lets it pick by member within one call. Once a member is chosen, the compaction window, the compaction trigger point and the image limit all use that member's own capabilities. The `vision` capability of a main model group is taken from the first member in order: if the primary member cannot see images, screenshots are not turned on, so that the first image entering the history does not permanently exclude the primary member; requests that really carry images are still only sent to members that can see images.
 
-不同服务商的思考内容和工具调用私有字段不能发给别家。`ModelCaller` 记下每条 assistant 消息是谁给的，换成员时去掉别家的 `Part.Thinking` 和 `Part.ToolCall.opaque`。不经过 `ModelCaller` 的一次性调用（起标题、分类、核查、看图）走 `GroupPool.complete`，只在发生转移时统一剥掉这些字段。
+Thinking content and private tool call fields from one provider cannot be sent to another. `ModelCaller` records who produced each assistant message, and when switching members it removes the other providers' `Part.Thinking` and `Part.ToolCall.opaque`. One-off calls that do not go through `ModelCaller` (titling, classification, checks, viewing images) go through `GroupPool.complete`, which strips these fields in one place only when a failover happens.
 
-## 健康与冷却
+## Health and cooldown
 
-`ModelHealthRegistry` 按「服务商 + 模型」记连续失败、冷却到什么时候、近期延迟；进程内共享，重启清空。限流按 `Retry-After`（没有则 30 秒），鉴权/额度类冷却 5 分钟，其余连续失败翻倍、最多 10 分钟。冷却结束后先放一个请求进去，成功了就恢复。
+`ModelHealthRegistry` records, per "provider + model", consecutive failures, when the cooldown ends, and recent latency; it is shared within the process and cleared on restart. Rate limits follow `Retry-After` (30 seconds without it), auth/quota errors cool down for 5 minutes, and other consecutive failures double each time, up to 10 minutes. When a cooldown ends, a single request is let through first, and if it succeeds the member is restored.
 
-冷却中的成员不参与选择。全部成员都不可用时抛 `ModelError.GroupUnavailable`，任务按模型失败结束并说明原因。
+Members in cooldown are not considered for selection. When no member is available, `ModelError.GroupUnavailable` is thrown, and the task ends as a model failure with the reason stated.
 
-## 观测
+## Observability
 
-- 用量账本不变：每个成员调用各自记在「服务商 × 模型 × 用途」下。
-- 运行记录里 `ModelReply` 增加 `group`；换成员时写一条 `RunEvent.State("model_route", "组 成员A -> 成员B 原因")`。不记录消息内容。
-- 组编辑页显示成员启停和策略；运行详情显示实际回答的模型。
+- The usage ledger does not change: each member call is recorded under its own "provider × model × role".
+- `ModelReply` in the run record gains `group`; when switching members a `RunEvent.State("model_route", "组 成员A -> 成员B 原因")` is written. Message content is not recorded.
+- The group edit screen shows member enabled state and the strategy; the run details show the model that actually answered.
 
-## 不做
+## Out of scope
 
-- 不做答案合并或投票。
-- 不做跨服务商的工具 schema 转换。
-- 不按请求轮询（会破坏前缀缓存）；加权是按对话分配。
-- 不做并行 racing；留了 `ModelGroup.raceReadOnly` 字段，v3 再实现。
+- No answer merging or voting.
+- No conversion of tool schemas across providers.
+- No round-robin per request (it would break the prefix cache); weighting is assigned per conversation.
+- No parallel racing; the `ModelGroup.raceReadOnly` field is reserved and will be implemented in v3.
 
-## 测试
+## Tests
 
-- `core`：`ModelGroupTest`、`ModelCallerGroupTest`、`FailoverPolicyTest`、`StripForeignPrivateTest`。
-- `app`：`ProviderStoreGroupTest`（存储往返、prune、退组、服务商删除、逐成员上下文）。
-- 现有 `ModelRouterTest`、`AgentLoopLightTest`、`PrefixStabilityTest` 保持通过；单模型行为不变。
+- `core`: `ModelGroupTest`, `ModelCallerGroupTest`, `FailoverPolicyTest`, `StripForeignPrivateTest`.
+- `app`: `ProviderStoreGroupTest` (storage round trip, prune, leaving a group, provider deletion, per-member context).
+- The existing `ModelRouterTest`, `AgentLoopLightTest` and `PrefixStabilityTest` keep passing; single-model behaviour does not change.
 
-## 相关文件
+## Related files
 
-- `core/src/main/kotlin/com/wangzan101/mika/core/model/ModelGroup.kt`：组、成员、策略、`ModelNeed`、`MemberKey`。
-- `core/src/main/kotlin/com/wangzan101/mika/core/agent/ModelPool.kt`：`ModelPool`、`SingleMemberPool`、`GroupPool`、健康/粘性、`FailoverPolicy`。
-- `core/src/main/kotlin/com/wangzan101/mika/core/agent/ModelCaller.kt`：按成员路由、逐个尝试、换成员时准备历史。
-- `app/src/main/java/com/wangzan101/mika/settings/ProviderStore.kt`：组存储、`RoleChoice.Group`、`modelFor` 建池、prune。
-- `app/src/main/java/com/wangzan101/mika/settings/ui/models/ModelGroupScreen.kt`：组列表和编辑。
+- `core/src/main/kotlin/com/wangzan101/mika/core/model/ModelGroup.kt`: groups, members, strategies, `ModelNeed`, `MemberKey`.
+- `core/src/main/kotlin/com/wangzan101/mika/core/agent/ModelPool.kt`: `ModelPool`, `SingleMemberPool`, `GroupPool`, health/stickiness, `FailoverPolicy`.
+- `core/src/main/kotlin/com/wangzan101/mika/core/agent/ModelCaller.kt`: routing by member, trying members one by one, preparing the history when switching members.
+- `app/src/main/java/com/wangzan101/mika/settings/ProviderStore.kt`: group storage, `RoleChoice.Group`, building the pool in `modelFor`, prune.
+- `app/src/main/java/com/wangzan101/mika/settings/ui/models/ModelGroupScreen.kt`: group list and editing.
 
-## 后续（v2/v3）
+## Follow-up (v2/v3)
 
-本 PR 只做 v1（故障转移、粘性、健康冷却、加权/延迟的运行时基础）。下面这些**没有实现**，按 v2/v3 另开 PR：
+This PR only does v1 (failover, stickiness, health cooldown, the runtime basis for weighting/latency). The items below are **not implemented** and will come in separate PRs for v2/v3:
 
 **v2**
 
-- 组编辑页的成员权重输入，让“加权”从现在的按对话轮换变成真正按权重分配。
-- 成员级思考档位/费用档位编辑入口（字段已在，只是没有 UI）。
-- 组级限额执行：`GroupLimits` 的 RPM、并发、每日 token/费用目前只存不执行。
-- 用量账本增加组维度：现在只按「服务商 × 模型 × 用途」记，同一模型在组内外无法区分。
-- 延迟策略细化：首字延迟、近期窗口、探索率可配、半开探测。
-- 可选：健康/冷却状态落盘，重启后仍避开已知坏成员。
+- A member weight input on the group edit screen, so that "weighted" goes from the current per-conversation rotation to real allocation by weight.
+- An entry point for editing per-member thinking effort level/cost level (the fields exist, there is just no UI).
+- Enforcing group-level limits: the RPM, concurrency and daily token/cost limits in `GroupLimits` are currently only stored, not enforced.
+- A group dimension in the usage ledger: it is currently only recorded by "provider × model × role", so the same model inside and outside a group cannot be told apart.
+- Finer latency strategy: time to first token, a recent window, configurable exploration rate, half-open probing.
+- Optional: persist health/cooldown state to disk, so that known bad members are still avoided after a restart.
 
 **v3**
 
-- 用户手填费用档位/单价，露出 cost-first；不抓取服务商价目表。
-- 并行 racing / best-of：只允许无工具、只读请求，每组显式开启，默认关；必须提示同一内容会发给多家。
-- 聚合/投票：涉及工具调用时没有良定义，不建议做；若做只限无工具纯文本且默认关。
-- 组导入/导出/模板：只导组结构和成员名，不含 Key；导入前展示成员和隐私提示。
-- 组级费用预算：依赖费用数据。
+- Users fill in cost levels/unit prices by hand, exposing cost-first; providers' price lists are not scraped.
+- Parallel racing / best-of: only allowed for tool-free, read-only requests, explicitly turned on per group, off by default; it must warn that the same content will be sent to several providers.
+- Aggregation/voting: not well defined when tool calls are involved, not recommended; if done, limited to tool-free plain text and off by default.
+- Group import/export/templates: only export the group structure and member names, without keys; show the members and a privacy notice before importing.
+- Group-level cost budget: depends on cost data.
 
-**明确不做**：流式中途换模型、跨服务商工具 schema 自动转换、把内容审核拒绝当故障转移理由、在模型组 PR 里做对话页模型切换/思考档位/Skill/MCP 挂载（这些见后续 PR1/PR2 设计）。
+**Explicitly out of scope**: switching models mid-stream, automatic conversion of tool schemas across providers, treating a content moderation refusal as a reason for failover, and doing chat-screen model switching/thinking effort level/Skill/MCP mounting in the model group PR (see the later PR1/PR2 designs for these).
 
-恢复时先完成真机验收、上游 review 和 CI；v2 在 #288 合入并稳定后做，v3 另开设计。
+When resuming, first finish real-device acceptance, upstream review and CI; v2 comes after #288 is merged and stable, and v3 gets a separate design.
+
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
