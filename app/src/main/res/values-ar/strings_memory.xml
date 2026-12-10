@@ -1,4 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="ok_yes">حسنًا</string>
     <string name="no_thanks">لا، شكرًا</string>
@@ -55,6 +56,12 @@
     <string name="skill_invalid_name">لا يجوز أن تحتوي أسماء المهارات إلا على أحرف إنجليزية صغيرة وأرقام وواصلات</string>
     <string name="skill_missing_description">يلزم وصف من سطر واحد</string>
     <string name="skill_missing_section">تلزم خمسة أقسام: المدخل، والخطوات، والمزالق الشائعة، ومعيار الإنجاز، ومتى يجب التوقف وتسليم المهمة</string>
+    <!-- Mika-Kor fork: names of the five skill sections, as the line above calls them; see docs/ko-fork/CHANGES.md K10. -->
+    <string name="skill_section_entry">المدخل</string>
+    <string name="skill_section_steps">الخطوات</string>
+    <string name="skill_section_pitfalls">المزالق الشائعة</string>
+    <string name="skill_section_done">معيار الإنجاز</string>
+    <string name="skill_section_handover">متى يجب التوقف وتسليم المهمة</string>
     <string name="skill_too_long">المهارة طويلة جدًا؛ الحد الأقصى 4000 حرف</string>
     <string name="skill_unknown_tool">تشير إلى أدوات لا يملكها Mika</string>
     <string name="memory_manual">كتبتها أنت</string>

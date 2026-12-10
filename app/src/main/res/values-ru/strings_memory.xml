@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="ok_yes">ОК</string>
     <string name="no_thanks">Нет, спасибо</string>
@@ -55,6 +56,12 @@
     <string name="skill_invalid_name">В названиях навыков можно использовать только строчные латинские буквы, цифры и дефисы</string>
     <string name="skill_missing_description">Нужно описание в одну строку</string>
     <string name="skill_missing_section">Нужны пять разделов: с чего начать, шаги, частые ошибки, что считать завершением и когда остановиться и передать управление</string>
+    <!-- Mika-Kor fork: names of the five skill sections, as the line above calls them; see docs/ko-fork/CHANGES.md K10. -->
+    <string name="skill_section_entry">С чего начать</string>
+    <string name="skill_section_steps">Шаги</string>
+    <string name="skill_section_pitfalls">Частые ошибки</string>
+    <string name="skill_section_done">Что считать завершением</string>
+    <string name="skill_section_handover">Когда остановиться и передать управление</string>
     <string name="skill_too_long">Навык слишком длинный; максимум 4000 символов</string>
     <string name="skill_unknown_tool">В нём упомянуты инструменты, которых у Mika нет</string>
     <string name="memory_manual">Написано вами</string>

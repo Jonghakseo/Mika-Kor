@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="ok_yes">OK</string>
     <string name="no_thanks">いいえ</string>
@@ -55,6 +56,12 @@
     <string name="skill_invalid_name">スキル名に使えるのは、英小文字、数字、ハイフンだけです</string>
     <string name="skill_missing_description">1 行の説明が必要です</string>
     <string name="skill_missing_section">5 つの項目が必要です: 入口、手順、よくある落とし穴、完了の基準、止めて引き継ぐタイミング</string>
+    <!-- Mika-Kor fork: names of the five skill sections, as the line above calls them; see docs/ko-fork/CHANGES.md K10. -->
+    <string name="skill_section_entry">入口</string>
+    <string name="skill_section_steps">手順</string>
+    <string name="skill_section_pitfalls">よくある落とし穴</string>
+    <string name="skill_section_done">完了の基準</string>
+    <string name="skill_section_handover">止めて引き継ぐタイミング</string>
     <string name="skill_too_long">スキルが長すぎます。4000 文字までです</string>
     <string name="skill_unknown_tool">Mika にないツールが含まれています</string>
     <string name="memory_manual">あなたが作成</string>

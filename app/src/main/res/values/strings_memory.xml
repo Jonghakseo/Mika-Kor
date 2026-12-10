@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="ok_yes">OK</string>
     <string name="no_thanks">No thanks</string>
@@ -55,6 +56,12 @@
     <string name="skill_invalid_name">Skill names may only use lowercase letters, digits and hyphens</string>
     <string name="skill_missing_description">Needs a one-line description</string>
     <string name="skill_missing_section">Needs five sections: entry, steps, common pitfalls, what counts as done, and when to stop and hand over</string>
+    <!-- Mika-Kor fork: names of the five skill sections, as the line above calls them; see docs/ko-fork/CHANGES.md K10. -->
+    <string name="skill_section_entry">Entry</string>
+    <string name="skill_section_steps">Steps</string>
+    <string name="skill_section_pitfalls">Common pitfalls</string>
+    <string name="skill_section_done">What counts as done</string>
+    <string name="skill_section_handover">When to stop and hand over</string>
     <string name="skill_too_long">The skill is too long; 4000 characters max</string>
     <string name="skill_unknown_tool">It mentions tools Mika doesn’t have</string>
     <string name="memory_manual">Written by you</string>

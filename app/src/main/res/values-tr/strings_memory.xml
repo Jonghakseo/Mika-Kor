@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="ok_yes">Tamam</string>
     <string name="no_thanks">Hayır teşekkürler</string>
@@ -55,6 +56,12 @@
     <string name="skill_invalid_name">Beceri adları yalnızca küçük harf, rakam ve kısa çizgi içerebilir</string>
     <string name="skill_missing_description">Tek satırlık bir açıklama gerekir</string>
     <string name="skill_missing_section">Beş bölüm gerekir: giriş, adımlar, sık karşılaşılan tuzaklar, neyin tamam sayılacağı ve ne zaman durup devredileceği</string>
+    <!-- Mika-Kor fork: names of the five skill sections, as the line above calls them; see docs/ko-fork/CHANGES.md K10. -->
+    <string name="skill_section_entry">Giriş</string>
+    <string name="skill_section_steps">Adımlar</string>
+    <string name="skill_section_pitfalls">Sık karşılaşılan tuzaklar</string>
+    <string name="skill_section_done">Neyin tamam sayılacağı</string>
+    <string name="skill_section_handover">Ne zaman durup devredileceği</string>
     <string name="skill_too_long">Beceri çok uzun; en fazla 4000 karakter</string>
     <string name="skill_unknown_tool">Mika\'da olmayan araçlardan söz ediyor</string>
     <string name="memory_manual">Sizin yazdığınız</string>

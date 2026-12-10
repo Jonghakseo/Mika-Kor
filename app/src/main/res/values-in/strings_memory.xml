@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="ok_yes">OK</string>
     <string name="no_thanks">Tidak, terima kasih</string>
@@ -55,6 +56,12 @@
     <string name="skill_invalid_name">Nama keterampilan hanya boleh berisi huruf kecil, angka, dan tanda hubung</string>
     <string name="skill_missing_description">Perlu deskripsi satu baris</string>
     <string name="skill_missing_section">Perlu lima bagian: titik masuk, langkah, jebakan umum, tanda selesai, dan kapan berhenti lalu menyerahkan</string>
+    <!-- Mika-Kor fork: names of the five skill sections, as the line above calls them; see docs/ko-fork/CHANGES.md K10. -->
+    <string name="skill_section_entry">Titik masuk</string>
+    <string name="skill_section_steps">Langkah</string>
+    <string name="skill_section_pitfalls">Jebakan umum</string>
+    <string name="skill_section_done">Tanda selesai</string>
+    <string name="skill_section_handover">Kapan berhenti lalu menyerahkan</string>
     <string name="skill_too_long">Keterampilan terlalu panjang; maksimal 4000 karakter</string>
     <string name="skill_unknown_tool">Menyebut alat yang tidak dimiliki Mika</string>
     <string name="memory_manual">Ditulis oleh Anda</string>

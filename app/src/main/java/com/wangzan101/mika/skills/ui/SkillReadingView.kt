@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.skills.ui
 
 import androidx.compose.foundation.background
@@ -65,7 +66,10 @@ internal fun SkillReadingView(markdown: String) {
                     if (title != null) Row(verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = if (caution) c.warn else c.accent)
-                        Text(title.text, Modifier.semantics { heading() }, style = MikaType.BodyStrong, color = c.ink)
+                        // 한국향 포크: 정해진 다섯 제목(문서에는 중국어로 고정돼 있다)은 화면 언어의 이름으로 보여 준다
+                        val shown = SkillSectionCopy.label(label)
+                        if (shown != null) Text(shown, Modifier.semantics { heading() }, style = MikaType.BodyStrong, color = c.ink)
+                        else Text(title.text, Modifier.semantics { heading() }, style = MikaType.BodyStrong, color = c.ink)
                     }
                     for (block in contents) {
                         if (block is MdBlock.ListBlock && block.start != null && label.startsWith("步骤")) {

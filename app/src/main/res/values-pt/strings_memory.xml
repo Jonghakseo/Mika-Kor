@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="ok_yes">OK</string>
     <string name="no_thanks">Não, obrigado</string>
@@ -55,6 +56,12 @@
     <string name="skill_invalid_name">Os nomes de habilidades só podem usar letras minúsculas, dígitos e hifens</string>
     <string name="skill_missing_description">Precisa de uma descrição de uma linha</string>
     <string name="skill_missing_section">Precisa de cinco seções: entrada, passos, armadilhas comuns, o que conta como concluído e quando parar e passar para você</string>
+    <!-- Mika-Kor fork: names of the five skill sections, as the line above calls them; see docs/ko-fork/CHANGES.md K10. -->
+    <string name="skill_section_entry">Entrada</string>
+    <string name="skill_section_steps">Passos</string>
+    <string name="skill_section_pitfalls">Armadilhas comuns</string>
+    <string name="skill_section_done">O que conta como concluído</string>
+    <string name="skill_section_handover">Quando parar e passar para você</string>
     <string name="skill_too_long">A habilidade é longa demais; no máximo 4000 caracteres</string>
     <string name="skill_unknown_tool">Ela cita ferramentas que o Mika não tem</string>
     <string name="memory_manual">Escrita por você</string>

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="ok_yes">تأیید</string>
     <string name="no_thanks">نه، ممنون</string>
@@ -55,6 +56,12 @@
     <string name="skill_invalid_name">نام مهارت فقط می‌تواند شامل حروف کوچک انگلیسی، عدد و خط تیره باشد</string>
     <string name="skill_missing_description">به توضیحی یک‌خطی نیاز دارد</string>
     <string name="skill_missing_section">به پنج بخش نیاز دارد: ورود، مراحل، خطاهای رایج، معیار پایان و زمان توقف و واگذاری کار</string>
+    <!-- Mika-Kor fork: names of the five skill sections, as the line above calls them; see docs/ko-fork/CHANGES.md K10. -->
+    <string name="skill_section_entry">ورود</string>
+    <string name="skill_section_steps">مراحل</string>
+    <string name="skill_section_pitfalls">خطاهای رایج</string>
+    <string name="skill_section_done">معیار پایان</string>
+    <string name="skill_section_handover">زمان توقف و واگذاری کار</string>
     <string name="skill_too_long">مهارت بیش از حد طولانی است؛ حداکثر ۴۰۰۰ نویسه</string>
     <string name="skill_unknown_tool">به ابزارهایی اشاره می‌کند که میکا ندارد</string>
     <string name="memory_manual">نوشتهٔ شما</string>
