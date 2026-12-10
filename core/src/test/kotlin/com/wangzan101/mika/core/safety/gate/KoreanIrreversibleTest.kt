@@ -359,4 +359,74 @@ class KoreanIrreversibleTest {
         assertEquals(IrrevAction.order, d.matchName("환불 신청하기"))
         for (name in listOf("신청 내역", "미제출", "수강신청", "고객 지원", "지원 현황", "신청하기 전에 확인하세요")) assertNull(name, d.matchName(name))
     }
+
+    /** 띄어 쓴 「진행 하시겠습니까」와 부사가 낀 확인 물음(3차 리뷰에서 나온 것). */
+    @Test fun confirmQuestionsWithSpacesAndAdverbs() {
+        val expected = listOf(
+            "결제를 진행 하시겠습니까?" to IrrevAction.pay, "주문을 취소 하시겠습니까?" to IrrevAction.order, "주문을 정말 취소하시겠습니까?" to IrrevAction.order,
+            "결제를 바로 진행하시겠습니까?" to IrrevAction.pay, "선택한 메시지 3개를 삭제 하시겠습니까?" to IrrevAction.delete,
+            "홍길동님에게 50,000원을 이체 하시겠습니까?" to IrrevAction.pay, "정말로 탈퇴 하시겠어요?" to IrrevAction.delete, "이대로 주문 할까요?" to IrrevAction.order,
+        )
+        for ((name, action) in expected) assertEquals(name, action, d.matchName(name))
+        val others = listOf(
+            "결제 수단을 변경 하시겠습니까?", "삭제를 정말 취소하시겠습니까?", "주문 내역을 다시 확인 하시겠습니까?", "알림을 계속 받으시겠습니까?",
+            "토스로 송금 하기 전에 볼 것",
+        )
+        for (name in others) assertNull(name, d.matchName(name))
+    }
+
+    /** 채팅방 말풍선의 「3만원 보낼게요」는 송금 화면이 아니다: 묻는 말(보낼까요?)만 송금 화면으로 본다(3차 리뷰). */
+    @Test fun chatBubbleAboutSendingMoneyIsNotATransferScreen() {
+        val chat = snap(el("@e0", "", listOf(0, 200, 999, 880), clickable = false, scrollable = true),
+            el("@e1", "회비 3만원 보낼게요", listOf(100, 400, 700, 460), clickable = false), el("@e2", "5만원 송금할게요", listOf(100, 480, 700, 540), clickable = false),
+            el("@e3", "", listOf(40, 900, 800, 980), editable = true), el("@e4", "전송", listOf(820, 900, 960, 980)),
+            el("@e5", "확인", listOf(400, 1200, 600, 1280)), app = "com.chat")
+        assertEquals(IrrevAction.send, d.classify("phone_tap", tap("@e4"), chat)?.action)
+        // 「보낼게요」 말풍선만 있는 화면의 「확인」은 결제가 아니다(말풍선의 금액은 스크롤 영역 안이라 근거가 아니다).
+        // 「송금할게요」는 「명사+할게요」꼴의 결제 말이라, 그 말풍선이 보이는 화면의 「확인」은 원본의 중국어 처리와 같이 결제로 본다
+        val bubble = snap(el("@e0", "", listOf(0, 200, 999, 880), clickable = false, scrollable = true),
+            el("@e1", "회비 3만원 보낼게요", listOf(100, 400, 700, 460), clickable = false), el("@e5", "확인", listOf(400, 1200, 600, 1280)), app = "com.chat")
+        assertNull(d.classify("phone_tap", tap("@e5"), bubble))
+        assertEquals(IrrevAction.pay, d.classify("phone_tap", tap("@e5"), chat)?.action)
+        // 묻는 말이 있는 화면은 송금 화면이다
+        val bank = snap(el("@e1", "50,000원을 보낼까요?", listOf(100, 400, 900, 480), clickable = false), el("@e2", "보내기", listOf(100, 800, 900, 880)), app = "com.bank")
+        assertEquals(IrrevAction.pay, d.classify("phone_tap", tap("@e2"), bank)?.action)
+    }
+
+    /** 필터의 「초기화」는 지우는 것이 아니다. 데이터·기기·설정을 되돌리는 것만 삭제로 본다(3차 리뷰). */
+    @Test fun resetButtons() {
+        for (name in listOf("초기화", "필터 초기화", "선택 초기화", "조건 초기화", "검색 조건 초기화")) assertNull(name, d.matchName(name))
+        for (name in listOf("데이터 초기화", "기기 초기화", "공장 초기화", "앱 데이터 초기화", "설정 초기화", "네트워크 설정 초기화")) {
+            assertEquals(name, IrrevAction.delete, d.matchName(name))
+        }
+    }
+
+    /** 앞에 다른 말이 붙은 후원·기부·충전(3차 리뷰). 금액이 붙은 신청하기는 제출이 아니라 주문이다. */
+    @Test fun payVerbsWithWordsInFront() {
+        for (name in listOf("정기 후원하기", "이 프로젝트 후원하기", "지금 기부하기", "포인트 충전하기", "전액 출금하기")) assertEquals(name, IrrevAction.pay, d.matchName(name))
+        for (name in listOf("무료 충전하기", "배터리 충전하기", "후원 내역", "충전 방법 안내")) assertNull(name, d.matchName(name))
+        assertEquals(IrrevAction.order, d.matchName("월 4,900원 구독 신청하기"))
+        assertEquals(IrrevAction.submit, d.matchName("구독 신청하기"))
+    }
+
+    /** 금액이 붙은 버튼: 혜택 배너는 아니고, 「무료 체험 후 구독」「상품권 선물」은 돈이 나간다(3차 리뷰). */
+    @Test fun amountButtonsBenefitsAndTrials() {
+        for (name in listOf("최대 1,000원 출석체크하기", "3,000원 받고 친구 초대하기", "걸으면 최대 140원 시작하기", "5,000원 이벤트 응모하기")) {
+            assertNull(name, d.matchName(name))
+        }
+        for (name in listOf("1개월 무료 체험 후 월 9,900원 구독하기", "50,000원 상품권 선물하기", "첫 달 무료 체험 후 월 9,900원으로 구독 시작하기")) {
+            assertEquals(name, IrrevAction.order, d.matchName(name))
+        }
+    }
+
+    /** 그 밖의 말씨(3차 리뷰): 「내 주문」은 들머리, 「교환/반품」은 메뉴, 「송금 요청」은 돈을 달라는 말, 「결제/발권」은 마지막 버튼이다. */
+    @Test fun otherWordingsFromTheThirdReview() {
+        for (name in listOf("내 주문", "나의 예매", "MY 예매", "마이 주문", "교환/반품", "취소/환불", "취소·환불", "발권", "발권 내역")) assertNull(name, d.matchName(name))
+        assertEquals(IrrevAction.send, d.matchName("송금 요청하기"))
+        for (name in listOf("결제/발권", "결제 및 발권", "발권하기")) assertNotNull(name, d.matchName(name))
+        // 「결제 확인하기」도 「결제 확인」처럼 같은 화면의 근거를 본다
+        val sheet = snap(el("@e1", "결제수단", listOf(100, 520, 500, 580), clickable = false), el("@e2", "9,900원", listOf(600, 520, 900, 580), clickable = false),
+            el("@e3", "결제 확인하기", listOf(100, 800, 900, 880)))
+        assertEquals(IrrevAction.pay, d.classify("phone_tap", tap("@e3"), sheet)?.action)
+    }
 }
