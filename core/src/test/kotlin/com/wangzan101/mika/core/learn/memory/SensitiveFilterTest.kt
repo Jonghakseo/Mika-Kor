@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.learn.memory
 
 import org.junit.Assert.assertEquals
@@ -120,5 +121,40 @@ class SensitiveFilterTest {
         for (text in listOf("密码为 12-32 位", "密码是 1-2-3 位", "密码是 8~16 位", "密码为 6/8 位", "password is 8-64 characters")) {
             assertNull(text, SensitiveFilter.hit(text))
         }
+    }
+
+    @Test fun koreanPasswordsAndCodesHit() {
+        assertEquals("password", SensitiveFilter.hit("비밀번호는 abcd1234야"))
+        assertEquals("password", SensitiveFilter.hit("현관 비밀번호: 4821"))
+        assertNotNull(SensitiveFilter.hit("결제 비밀번호 123456"))
+        assertNotNull(SensitiveFilter.hit("인증번호 482913"))
+        assertNotNull(SensitiveFilter.hit("와이파이 비번 qwer1234"))
+        assertNotNull(SensitiveFilter.hit("1234가 내 비밀번호야"))
+        assertNotNull(SensitiveFilter.hit("비밀번호는 P@ssw0rd!"))
+        assertNotNull(SensitiveFilter.hit("비밀번호를 \"hello2024\"로 바꿨어"))
+    }
+
+    /** 비밀번호를 가리키기만 하는 말, 규칙 설명은 막지 않는다. */
+    @Test fun koreanMentionsWithoutTheSecretAllowed() {
+        for (text in listOf(
+            "비밀번호는 iCloud 키체인에 저장해 둔다", "iPhone은 비밀번호 대신 Face ID를 쓴다", "비밀번호는 8~16자로 만든다",
+            "비밀번호 변경은 3개월마다 한다", "인증번호가 안 오면 스팸함을 확인한다", "2024년에 비밀번호를 바꿨다", "암호화폐 시세는 매일 아침에 본다",
+        )) assertNull(text, SensitiveFilter.hit(text))
+    }
+
+    @Test fun koreanResidentNumberHit() {
+        assertEquals("id_number", SensitiveFilter.hit("주민등록번호 900101-1234568"))
+        assertEquals("id_number", SensitiveFilter.hit("900101-1234567")) // 하이픈이 있으면 검증 자리를 보지 않는다
+        assertEquals("id_number", SensitiveFilter.hit("9001011234568")) // 붙여 쓴 13자리는 검증 자리까지 맞아야 한다
+        assertEquals("id_number", SensitiveFilter.hit("주민번호는 9001011234567")) // 주민번호라고 적혀 있으면 검증 자리를 보지 않는다
+        assertEquals("id_number", SensitiveFilter.hit("외국인등록번호 ９００１０１－５２３４５６７")) // 전각 숫자
+    }
+
+    @Test fun koreanLookalikesAreNotResidentNumbers() {
+        assertNotEquals("id_number", SensitiveFilter.hit("주문번호 9001011234567")) // 검증 자리가 틀린 13자리
+        assertNotEquals("id_number", SensitiveFilter.hit("접수번호 991341-1234567")) // 13월
+        assertNotEquals("id_number", SensitiveFilter.hit("계좌 123456-12-123456"))
+        assertNotEquals("id_number", SensitiveFilter.hit("20241225-1234567"))
+        assertNull(SensitiveFilter.hit("내 번호는 010-1234-5678이고 생일은 1990-01-01이다"))
     }
 }
