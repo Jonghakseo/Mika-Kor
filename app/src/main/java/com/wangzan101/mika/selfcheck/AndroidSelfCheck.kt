@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.selfcheck
 
 import android.app.ActivityManager
@@ -851,7 +852,8 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         const val SETTINGS_ON_MAIN = "Settings opened on the main screen"
         /** 认系统设置的搜索入口:按资源 id 的末段,或按入口名字(中英文)。 */
         val SETTINGS_SEARCH_IDS = setOf("search", "search_icon", "search_action_bar_title", "search_button")
-        val SETTINGS_SEARCH_LABELS = setOf("Search", "Search settings", "搜索", "搜索设置", "搜尋", "搜尋設定")
+        // 한국향 포크: 한국어 기기의 이름. 순정 안드로이드 설정 앱의 한국어 문자열이다(search_settings "검색", homepage_search "설정 검색")
+        val SETTINGS_SEARCH_LABELS = setOf("Search", "Search settings", "搜索", "搜索设置", "搜尋", "搜尋設定", "검색", "설정 검색")
         /** 熄屏自检:唤醒锁上限(不点亮主屏)、等熄屏锁定的超时、各阶段的总预算。 */
         const val SCREEN_OFF_WAKE_LOCK_MS = 90_000L
         const val SCREEN_OFF_READY_MS = 45_000L
