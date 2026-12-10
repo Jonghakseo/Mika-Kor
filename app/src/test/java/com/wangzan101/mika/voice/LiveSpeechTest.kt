@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.voice
 
 import com.wangzan101.mika.core.model.ModelError
@@ -175,5 +176,10 @@ class LiveSpeechTest {
         assertEquals("hello world", joinAsr(listOf("hello", "", "world")))
         assertEquals("hello.World", joinAsr(listOf("hello.", "World")))
         assertEquals("", joinAsr(emptyList()))
+        // 한글은 띄어 쓴다: 문장 조각 사이, 영문과 한글 사이에 공백을 넣는다. 문장부호로 끝난 조각 뒤는 영문과 같이 그대로 붙인다
+        assertEquals("안녕하세요 오늘 날씨 알려줘", joinAsr(listOf("안녕하세요", "오늘 날씨 알려줘")))
+        assertEquals("iPhone 사 줘", joinAsr(listOf("iPhone", "사 줘")))
+        assertEquals("안녕하세요.오늘", joinAsr(listOf("안녕하세요.", "오늘")))
+        assertEquals("你好안녕", joinAsr(listOf("你好", "안녕")))
     }
 }
