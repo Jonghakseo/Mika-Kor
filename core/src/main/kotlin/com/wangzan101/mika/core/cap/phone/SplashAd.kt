@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.phone
 
 import com.wangzan101.mika.core.screen.uistate.ScreenPort
@@ -40,6 +41,9 @@ object SplashAd {
     private val CLOSE_AD_TEXT = Regex("^$COUNT?(关闭|關閉|close)$AD_WORD$COUNT?$|^$COUNT(关闭|關閉|close)$", RegexOption.IGNORE_CASE)
     private val PUNCT = Regex("[\\s|｜/()（）\\[\\]【】<>《》·•:：,，.。>»›-]+")
     private val SKIP_ID = Regex("skip|splash_?close|ad_?close|close_?ad", RegexOption.IGNORE_CASE)
+    // 한국어는 어순이 다르다:「광고 건너뛰기」「건너뛰기 3」「5초 후 건너뛰기」「광고 닫기」「3초 후 닫기」. 「닫기」만으로는 안 건다
+    private val KO_COUNT = "(\\d{1,2}초?후?)"
+    private val KO_SKIP_TEXT = Regex("^$KO_COUNT?(광고)?(건너뛰기|스킵)$KO_COUNT?$|^$KO_COUNT?광고닫기$KO_COUNT?$|^" + KO_COUNT + "닫기$")
 
     /** 整页有意义的元素不多于这个数时才去识字(控件树基本读不出东西)。 */
     const val OCR_PAGE_ELEMENTS = 10
@@ -47,7 +51,7 @@ object SplashAd {
     fun isSkipText(raw: String): Boolean {
         val t = raw.replace(PUNCT, "").lowercase()
         if (t.isEmpty() || t.length > 12) return false
-        return SKIP_TEXT.matches(t) || CLOSE_AD_TEXT.matches(t)
+        return SKIP_TEXT.matches(t) || CLOSE_AD_TEXT.matches(t) || KO_SKIP_TEXT.matches(t)
     }
 
     /**

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.cap.phone
 
 import com.wangzan101.mika.core.assembly.toolDispatcher
@@ -173,5 +174,14 @@ class SplashAdTest {
         // 60 毫秒时界面变了就醒,不等满一秒(醒来后可能再补一小段最短间隔)
         assertTrue(testScheduler.currentTime - start <= 60 + SplashAdSkipper.MIN_GAP_MS)
         wake.close()
+    }
+
+    @Test fun recognisesKoreanSkipLabels() {
+        listOf("건너뛰기", "건너뛰기 3", "광고 건너뛰기", "5초 후 건너뛰기", "3 | 건너뛰기", "스킵", "광고 닫기", "3초 후 닫기")
+            .forEach { assertTrue(it, SplashAd.isSkipText(it)) }
+        // 닫기만 있는 버튼, 안내 단계 건너뛰기 문장, 오늘 하루 보지 않기는 시작 광고가 아니다
+        listOf("닫기", "이 단계를 건너뛰고 계속 진행하기", "오늘 하루 보지 않기", "광고", "자세히 보기", "건너뛰기 설정 방법")
+            .forEach { assertFalse(it, SplashAd.isSkipText(it)) }
+        assertEquals("건너뛰기 3", SplashAd.pick(scan(node("자세히 보기", listOf(100, 850, 900, 900)), node("건너뛰기 3")), "com.shop")?.text)
     }
 }

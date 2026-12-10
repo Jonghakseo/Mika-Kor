@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.uistate
 
 import org.junit.Assert.assertEquals
@@ -79,5 +80,23 @@ class BackAffordanceTest {
     @Test fun noCandidateReturnsNull() {
         val list = listOf(el("@e1", "正文", role = "TextView", clickable = false, centerX = 500, centerY = 1000))
         assertNull(BackAffordance.find(list, 1080, 2400))
+    }
+
+    @Test fun picksKoreanBackLabels() {
+        for (name in listOf("뒤로", "뒤로가기", "이전", "위로 이동", "상위 메뉴로 이동", "뒤로 가기 버튼")) {
+            val list = listOf(
+                el("@e1", "설정", role = "Button", clickable = true, centerX = 500, centerY = 500),
+                el("@e2", name, role = "ImageButton", clickable = true, centerX = 500, centerY = 1500),
+            )
+            assertEquals(name, "@e2", BackAffordance.find(list, 1080, 2400)?.ref)
+        }
+    }
+
+    /** 되감기, 이전 곡, 이전 페이지는 뒤로가기가 아니다. */
+    @Test fun koreanSeekAndPagingLabelsAreNotBack() {
+        for (name in listOf("10초 뒤로", "이전 곡", "이전 페이지", "뒤로 감기")) {
+            val list = listOf(el("@e1", name, role = "Button", clickable = true, centerX = 500, centerY = 1500))
+            assertNull(name, BackAffordance.find(list, 1080, 2400))
+        }
     }
 }

@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.screen.uistate
 
 /**
@@ -11,9 +12,12 @@ object BackAffordance {
         "返回", "后退", "回退", "返回键", "向上导航",
         "back", "navigate up", "previous",
         "←", "↩", "‹", "＜",
+        "뒤로", "뒤로가기", "뒤로 가기", "이전", "이전으로", "이전 화면", "위로 이동", "위로 탐색", "상위 메뉴로 이동",
     )
     // 不含 "back":它的子串会误伤 feedback/backup/background
-    private val CONTAINS = listOf("返回", "后退", "回退", "向上导航", "previous", "navigate up")
+    // 한국어:「뒤로」「이전」만으로는 넣지 않는다.「10초 뒤로」(되감기),「이전 곡」「이전 페이지」가 걸린다
+    private val CONTAINS = listOf("返回", "后退", "回退", "向上导航", "previous", "navigate up",
+        "뒤로가기", "뒤로 가기", "위로 이동", "위로 탐색", "상위 메뉴로 이동")
     private val ICON_ROLES = setOf("ImageButton", "AppCompatImageButton", "ImageView", "Image")
     // 返回控件的资源 id 末段(去掉包名和 /id/ 前缀)
     private val RESOURCE_SEGMENTS = setOf("back", "navigate_up", "arrow_back", "btn_back", "toolbar_back", "action_bar_up")
