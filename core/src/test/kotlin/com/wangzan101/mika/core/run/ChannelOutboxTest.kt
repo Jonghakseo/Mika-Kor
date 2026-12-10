@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.run
 
 import com.wangzan101.mika.core.action.ConfirmChoice
@@ -208,6 +209,16 @@ class ChannelOutboxTest {
             assertEquals(it, true, ChannelCommands.isStop(it))
         }
         listOf("取消", "停", "停止播放", "please stop the music", "").forEach {
+            assertEquals(it, false, ChannelCommands.isStop(it))
+        }
+    }
+
+    @Test fun koreanStopWordsAreExactCommandsOnly() {
+        listOf("중지", "멈춰", "멈춰 줘", "그만", "작업 취소", "전부 중지", "/중지", " 중지 ").forEach {
+            assertEquals(it, true, ChannelCommands.isStop(it))
+        }
+        // 문장 속의 말, 선택지에 답하는 「취소」는 명령이 아니다
+        listOf("취소", "음악 중지해 줘", "알람 멈춰 줘", "그만 보내도 돼", "중지하지 마").forEach {
             assertEquals(it, false, ChannelCommands.isStop(it))
         }
     }
