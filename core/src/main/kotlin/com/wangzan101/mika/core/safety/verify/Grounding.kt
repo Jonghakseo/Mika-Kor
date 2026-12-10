@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.safety.verify
 
 /**
@@ -15,6 +16,11 @@ package com.wangzan101.mika.core.safety.verify
  * 比对前两边统一写法:全角半角(NFKC)、零宽字符、引用编号与脚注、千分位、万/亿折算、标点与空白;两边都按行比,
  * 回答的一行不和下一行拼起来(行首的列表编号按行去掉),材料不拼成一整串;「当前 App:」这一行不算屏上文字。
  * 引用编号的边界用显式的前后断言,不用 \b:Java 的 \b 把汉字当作单词字符,「@e46显示」里的 46 会被当成回答里的数。
+ *
+ * 한국어도 같은 규칙으로 본다. 수량 단위 만·억·천, 단위 원·킬로미터·시간·분·도 같은 말, 날짜 「12월 10일」「2026년 12월 10일」,
+ * 상대 날짜 오늘·내일·모레·어제·X요일, 어림 「약」「대략」「정도」「쯤」을 중국어 표와 같은 자리에 넣었다.
+ * 두 단위 이상을 이어 쓴 금액(「3만 5천원」「1억 2천만」)과 「오전·오후 N시 M분」은 비교 전에 두 쪽 모두 숫자(35000, 15:30)로 바꾼다.
+ * 세는 말(개·명·건)은 중국어의 条·个처럼 확인 대상이 아니다.
  */
 internal object Grounding {
     private val QUOTED = Regex("「([^」]*)」|『([^』]*)』|“([^”]*)”|\"([^\"]*)\"|‘([^’]*)’")
@@ -23,7 +29,7 @@ internal object Grounding {
      * 数后面的亿/万/千是数量级(中间只能隔空白,App 常排成「1561 万热度」;隔了标点就不是);
      * 「千米」「千克」「千瓦」里的千是单位的一部分,不是数量级。行首、引文开头的序号(「5 千与千寻」)先按 [ORDINAL] 去掉。
      */
-    private val NUMBER = Regex("(?<!\\d)(?<!\\d[.,])\\d+(?:[.,]\\d+)*(?!\\d)([ \\t]*(?:[亿万]|千(?![米克瓦卡帕焦])))?")
+    private val NUMBER = Regex("(?<!\\d)(?<!\\d[.,])\\d+(?:[.,]\\d+)*(?!\\d)([ \\t]*(?:[亿万억만]|千(?![米克瓦卡帕焦])|천))?")
     private val THOUSANDS = Regex("^\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?$")
     private val DIGITS = Regex("\\d+")
     /** 紧跟在数后面、说明它是个量的字(序号后面不会是它们):单位、数量级、量词。 */
@@ -33,18 +39,22 @@ internal object Grounding {
     private val ORDINAL = Regex(
         "第[ \\t]*\\d+[ \\t]*(?=[条个集页项张篇步名位行章节轮次题])|前[ \\t]*\\d+[ \\t]*(?=[个条名位项篇张])|(?i:top)[ \\t]*\\d+|(?i:no)\\.[ \\t]*\\d+|#\\d+" +
             "|(?m)^[ \\t]*\\d+[ \\t]*[.、)）](?!\\d)" +
+            // 한국어 순번: N번째, N위(N위안은 금액)
+            "|\\d+[ \\t]*(?=번째|위(?!안))" +
             // 行首或引文开头的序号后面隔个空格就是名字(「5 千与千寻…」):不是值
             "|(?m)(?:^|(?<=[「『“\"‘]))[ \\t]*\\d{1,3}[ \\t]*[.、](?!\\d)|(?m)(?:^|(?<=[「『“\"‘]))[ \\t]*\\d{1,3}[ \\t]+(?=\\p{L})(?!$UNIT_WORDS)",
     )
     /** 日期和时刻;用 . 分隔的只认年.月.日三段,免得把 1561.5 当成日期。 */
     private val DATE = Regex(
-        "(?<!\\d)(?:\\d{4}\\s*[-/年]\\s*\\d{1,2}(?:\\s*[-/月]\\s*\\d{1,2}\\s*[日号]?)?|\\d{4}\\.\\d{1,2}\\.\\d{1,2}" +
-            "|\\d{1,2}\\s*月\\s*\\d{1,2}\\s*[日号]?|\\d{1,2}\\s*:\\s*\\d{2}(?:\\s*:\\s*\\d{2})?)(?!\\d)",
+        "(?<!\\d)(?:\\d{4}\\s*[-/年년]\\s*\\d{1,2}(?:\\s*[-/月월]\\s*\\d{1,2}\\s*[日号일]?)?|\\d{4}\\.\\d{1,2}\\.\\d{1,2}" +
+            "|\\d{1,2}\\s*[月월]\\s*\\d{1,2}\\s*[日号일]?|\\d{1,2}\\s*:\\s*\\d{2}(?:\\s*:\\s*\\d{2})?)(?!\\d)",
     )
     /** 紧跟在数后面、说明它是个量值的单位(计数用的量词「条」「个」不算:那是回答自己数出来的)。 */
     private val UNIT_AFTER = Regex(
         "^\\s*(?:%|‰|元|块|角|美元|欧元|日元|港元|英镑|℃|°|度|公里|千米|米|厘米|毫米|公斤|千克|斤|克|吨|小时|分钟|秒|毫秒|岁|英寸|寸|折|星" +
-            "|(?:km|cm|mm|kg|mAh|GB|MB|KB|TB|Hz|ms|[kKwWmgGM])(?![A-Za-z]))",
+            "|(?:km|cm|mm|kg|mAh|GB|MB|KB|TB|Hz|ms|[kKwWmgGM])(?![A-Za-z])" +
+            // 한국어 단위. 분기·분의(3분의 1)의 분은 시간이 아니다
+            "|원|달러|유로|엔|위안|파운드|도|킬로미터|킬로그램|킬로|센티미터|센티|밀리미터|미터|그램|톤|시간|분(?![기의])|밀리초|초|살|세|인치|퍼센트)",
     )
     private val CURRENCY_BEFORE = Regex("[¥$€£]\\s*$")
     private val ZERO_WIDTH = Regex("[\\u200B\\u200C\\u200D\\uFEFF\\u2060]")
@@ -60,7 +70,37 @@ internal object Grounding {
         "[(\\[【]\\s*@[ev]\\d+(?:\\s*[,、]\\s*@[ev]\\d+)*\\s*[)\\]】]|(?<![A-Za-z0-9_])@[ev]\\d+(?!\\d)",
     )
     private val FOOTNOTE = Regex("\\[\\^?\\d{1,3}]|【\\d{1,3}】")
-    private val MAGNITUDE = mapOf("亿" to 8, "万" to 4, "千" to 3)
+    private val MAGNITUDE = mapOf("亿" to 8, "万" to 4, "千" to 3, "억" to 8, "만" to 4, "천" to 3)
+
+    /** 두 단위 이상 이어 쓴 한국어 금액(3만 5천원, 1억 2천만, 3만 5000원)과 2천만. 한 단위만 쓴 것(3만, 1.2억)은 [NUMBER]가 맡는다. */
+    private val KO_AMOUNT = Regex("(?<![\\d.,])(?:\\d+(?:\\.\\d+)?[ \\t]*(?:천[ \\t]*만|억|만|천)[ \\t]*)+(?:\\d{1,4}(?=[ \\t]*원))?")
+    private val KO_AMOUNT_PART = Regex("(\\d+(?:\\.\\d+)?)[ \\t]*(천[ \\t]*만|억|만|천)?")
+    private val KO_POWER = mapOf("억" to 8, "천만" to 7, "만" to 4, "천" to 3)
+    private const val KO_TEN_MILLION = 7
+
+    /** [KO_AMOUNT]를 숫자로 바꾼다. 단위가 큰 것부터 차례로 내려가지 않으면 그대로 둔다. */
+    private fun koreanAmounts(s: String): String = KO_AMOUNT.replace(s) { m ->
+        val parts = KO_AMOUNT_PART.findAll(m.value).toList()
+        val powers = parts.map { p -> KO_POWER[p.groupValues[2].filterNot(Char::isWhitespace)] ?: 0 }
+        val single = parts.size == 1 && powers.single() != KO_TEN_MILLION
+        if (single || powers.zipWithNext().any { (a, b) -> b >= a }) return@replace m.value
+        parts.zip(powers).fold(java.math.BigDecimal.ZERO) { sum, (p, e) -> sum + p.groupValues[1].toBigDecimal().movePointRight(e) }
+            .stripTrailingZeros().toPlainString()
+    }
+
+    /** 오전·오후가 붙은 한국어 시각(오후 3시 30분, 오전 9시 반, 오후 3:30). 오전·오후가 없는 「3시」는 오전인지 오후인지 몰라 바꾸지 않는다. */
+    private val KO_TIME = Regex("(오전|오후|새벽)[ \\t]*(\\d{1,2})(?:[ \\t]*시(?:[ \\t]*(\\d{1,2})[ \\t]*분|[ \\t]*(반))?|:(\\d{2})(?!\\d))")
+    private const val NOON = 12
+    private const val HOUR_MINUTES = 60
+
+    private fun koreanTimes(s: String): String = KO_TIME.replace(s) { m ->
+        val (half, h, mm, halfWord, colon) = m.destructured
+        val hour = h.toInt()
+        val minute = mm.toIntOrNull() ?: colon.toIntOrNull() ?: if (halfWord.isNotEmpty()) HOUR_MINUTES / 2 else 0
+        if (hour > NOON || minute >= HOUR_MINUTES) return@replace m.value
+        val h24 = if (half == "오후") (if (hour < NOON) hour + NOON else hour) else (if (hour == NOON) 0 else hour)
+        "$h24:" + minute.toString().padStart(2, '0')
+    }
     const val APP_HEADER = "当前 App:"
     /** 依据里的文字片段太短会碰巧和任何屏幕都对得上(「屏上」「设置」),不算。 */
     private const val MIN_FRAGMENT = 4
@@ -138,7 +178,7 @@ internal object Grounding {
 
     /** 两边比对前统一写法:全角半角(NFKC)、零宽字符、排版标记、引用编号与脚注。 */
     private fun canon(s: String): String =
-        stripRefs(java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKC).replace(ZERO_WIDTH, "").replace(MARKUP, ""))
+        stripRefs(koreanAmounts(koreanTimes(java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKC).replace(ZERO_WIDTH, "").replace(MARKUP, ""))))
 
     private fun norm(s: String) = s.filter { it.isLetterOrDigit() }
 
@@ -255,21 +295,23 @@ internal object Grounding {
     /** 对得上返回 true,对不上返回 false;回答里没有可核对的东西时返回 null。 */
     fun found(goal: String, answer: String, screens: List<String>): Boolean? = check(goal, answer, screens).found
 
-    /** 相对的日子:今天、明天、后天、昨天,周X / 星期X。 */
-    private val RELATIVE_DAY = Regex("今天|今日|明天|明日|后天|昨天|昨日|(?:周|星期|礼拜)([一二三四五六日天])")
+    /** 相对的日子:今天、明天、后天、昨天,周X / 星期X。한국어: 오늘, 내일, 모레, 어제, X요일. */
+    private val RELATIVE_DAY = Regex("今天|今日|明天|明日|后天|昨天|昨日|(?:周|星期|礼拜)([一二三四五六日天])|오늘|내일|모레|어제|([월화수목금토일])요일")
     private val WEEKDAY_CHARS = "一二三四五六日"
+    private val KO_WEEKDAY_CHARS = "월화수목금토일"
     /** 周X 换算成具体日期时看的范围:昨天到一周后。 */
     private const val WEEK_AHEAD = 7L
 
     /** [word] 按 [today] 换算出的日期(周X 在昨天到一周后之间可能有两个)。 */
     private fun resolve(word: MatchResult, today: java.time.LocalDate): List<java.time.LocalDate> = when (word.value) {
-        "今天", "今日" -> listOf(today)
-        "明天", "明日" -> listOf(today.plusDays(1))
-        "后天" -> listOf(today.plusDays(2))
-        "昨天", "昨日" -> listOf(today.minusDays(1))
+        "今天", "今日", "오늘" -> listOf(today)
+        "明天", "明日", "내일" -> listOf(today.plusDays(1))
+        "后天", "모레" -> listOf(today.plusDays(2))
+        "昨天", "昨日", "어제" -> listOf(today.minusDays(1))
         else -> {
-            val c = word.groupValues[1].replace("天", "日")
-            val dow = java.time.DayOfWeek.of(WEEKDAY_CHARS.indexOf(c) + 1)
+            val ko = word.groupValues[2]
+            val index = if (ko.isNotEmpty()) KO_WEEKDAY_CHARS.indexOf(ko) else WEEKDAY_CHARS.indexOf(word.groupValues[1].replace("天", "日"))
+            val dow = java.time.DayOfWeek.of(index + 1)
             (-1L..WEEK_AHEAD).map(today::plusDays).filter { it.dayOfWeek == dow }
         }
     }
@@ -324,6 +366,9 @@ internal object Grounding {
     private val UNITS: List<Pair<String, Unit>> = listOf(
         "公里" to Unit("length", java.math.BigDecimal(1000)), "千米" to Unit("length", java.math.BigDecimal(1000)), "km" to Unit("length", java.math.BigDecimal(1000)),
         "米" to Unit("length", java.math.BigDecimal.ONE), "m" to Unit("length", java.math.BigDecimal.ONE),
+        "킬로미터" to Unit("length", java.math.BigDecimal(1000)), "미터" to Unit("length", java.math.BigDecimal.ONE),
+        "원" to Unit("krw", java.math.BigDecimal.ONE), "킬로그램" to Unit("mass", java.math.BigDecimal(1000)), "그램" to Unit("mass", java.math.BigDecimal.ONE),
+        "시간" to Unit("time", java.math.BigDecimal(3600)), "분" to Unit("time", java.math.BigDecimal(60)), "퍼센트" to Unit("percent", java.math.BigDecimal.ONE),
         "人民币" to Unit("cny", java.math.BigDecimal.ONE), "RMB" to Unit("cny", java.math.BigDecimal.ONE), "元" to Unit("cny", java.math.BigDecimal.ONE),
         "块" to Unit("cny", java.math.BigDecimal.ONE), "¥" to Unit("cny", java.math.BigDecimal.ONE),
         "千克" to Unit("mass", java.math.BigDecimal(1000)), "公斤" to Unit("mass", java.math.BigDecimal(1000)), "kg" to Unit("mass", java.math.BigDecimal(1000)),
@@ -341,7 +386,9 @@ internal object Grounding {
     private fun operandUnit(before: String, after: String): Unit? =
         unitOf(before, after) ?: (before + after.trim()).takeIf { it.isNotBlank() }?.let { Unit("other:" + it.lowercase(), java.math.BigDecimal.ONE) }
     /** 紧挨在数前面、明说是约数的记号。 */
-    private val APPROX_BEFORE = Regex("(?:约|≈)\\s*[¥$€£]?\\s*$")
+    private val APPROX_BEFORE = Regex("(?:约|≈|(?<![가-힣])(?:약|대략))\\s*[¥$€£]?\\s*$")
+    /** 수 뒤에서 어림을 밝히는 한국어(3만원 정도, 5km쯤). 사이에는 단위 몇 글자만 올 수 있다. */
+    private val APPROX_AFTER = Regex("^[ \\t]*[^\\s\\d]{0,4}?[ \\t]*(?:정도|쯤|가량|안팎|내외)")
 
     /**
      * [x] 是 [d] 取整的结果:不是约数时只认按 [x] 写出的最后一位取整(整数要相等,小数按小数位);
@@ -492,7 +539,8 @@ internal object Grounding {
             NUMBER.findAll(line).mapNotNull { m ->
                 val n = num(m)
                 val x = n.scaled?.toBigDecimalOrNull() ?: return@mapNotNull null
-                if (!APPROX_BEFORE.containsMatchIn(line.substring(0, m.range.first))) return@mapNotNull null
+                val approx = APPROX_BEFORE.containsMatchIn(line.substring(0, m.range.first)) || APPROX_AFTER.containsMatchIn(line.substring(m.range.last + 1))
+                if (!approx) return@mapNotNull null
                 (n.value + n.magnitude).takeIf { known.any { roundsTo(x, it, approx = true) } }
             }.toList()
         }
