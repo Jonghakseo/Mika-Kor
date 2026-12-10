@@ -1,3 +1,4 @@
+# Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 name: Feishu connector
 
 on:
@@ -15,7 +16,7 @@ permissions:
   contents: read
 
 jobs:
-  # 纯 Python 包:Linux 覆盖最低和较新的 Python,Windows 覆盖路径和换行差异。
+  # Pure Python package: Linux covers the lowest and a newer Python, Windows covers path and line-ending differences.
   test:
     strategy:
       fail-fast: false
@@ -34,7 +35,7 @@ jobs:
       - run: python -m pip install ./companions/mika-feishu
       - run: python -m unittest discover -s companions/mika-feishu/tests -v
 
-  # macOS 托管机器常排不上队(排队超时会让 main 上的运行变红):只在 PR 上跑一份。
+  # Hosted macOS runners often cannot get a slot (a queue timeout turns the run on main red): run one copy only on PRs.
   test-macos:
     if: github.event_name == 'pull_request'
     runs-on: macos-latest

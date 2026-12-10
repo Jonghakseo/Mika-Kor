@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="voice_placeholder_idle">打字，或按住说话</string>
     <string name="voice_placeholder_busy">打字插话，或按住说话</string>
@@ -43,7 +44,7 @@
     <string name="voice_permission_title">要允许录音才能按住说话</string>
     <string name="voice_permission_body">按住说话时要录音才能听到你。之前没有允许，手机不会再问了：到系统设置里 Mika 的权限页，打开「麦克风」就能用。</string>
     <string name="voice_permission_open">去设置</string>
-    <!-- 悬浮胶囊:长按说话 -->
+    <!-- Floating capsule: press and hold to talk -->
     <string name="capsule_voice_talk">说话</string>
     <string name="capsule_voice_send">发出</string>
     <string name="capsule_voice_answer_title">回答 Mika</string>

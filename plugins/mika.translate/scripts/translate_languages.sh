@@ -1,5 +1,6 @@
 #!/system/bin/sh
-# translate_languages —— 打印「语言怎么选」的说明文档。
+# Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
+# translate_languages - print the "How to choose the language" guide.
 set -u
 ARGS="${1:-${MIKA_ARGS_FILE:-}}"
 NAME=$(sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\([a-z-]*\)".*/\1/p' "$ARGS" 2>/dev/null | head -n 1)

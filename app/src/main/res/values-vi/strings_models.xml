@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="model_context_title">Ngữ cảnh và nén ngữ cảnh</string>
     <string name="model_context_note">Các trường để trống sẽ dùng giá trị tự động. Cài đặt áp dụng ở tác vụ tiếp theo cho mọi vai trò dùng nhà cung cấp và mô hình này.</string>
@@ -96,7 +97,7 @@
     </plurals>
     <string name="models_used_by">được dùng làm %1$s</string>
 
-    <!-- 用 ChatGPT 登录 -->
+    <!-- Sign in with ChatGPT -->
     <string name="chatgpt_use_plan_title">Dùng gói ChatGPT của bạn</string>
     <string name="chatgpt_use_plan_body">Hoàn thành các yêu cầu AI đủ điều kiện trong ứng dụng này bằng mức sử dụng đã bao gồm trong gói ChatGPT hoặc số dư tín dụng của bạn. Hoạt động với ChatGPT Plus và Pro. Bản thân Mika miễn phí; Mika không thu bất kỳ khoản phí nào.</string>
     <string name="chatgpt_continue">Tiếp tục với ChatGPT</string>

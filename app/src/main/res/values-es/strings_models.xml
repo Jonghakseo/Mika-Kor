@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="model_context_title">Contexto y compactación</string>
     <string name="model_context_note">Los campos en blanco usan valores automáticos. Los ajustes se aplican en la próxima tarea a todos los roles que usen este proveedor y modelo.</string>
@@ -100,7 +101,7 @@
     </plurals>
     <string name="models_used_by">usado como %1$s</string>
 
-    <!-- 用 ChatGPT 登录 -->
+    <!-- Sign in with ChatGPT -->
     <string name="chatgpt_use_plan_title">Usa tu plan de ChatGPT</string>
     <string name="chatgpt_use_plan_body">Completa las solicitudes de IA admisibles de esta app con el uso incluido en tu plan de ChatGPT o en tu saldo de créditos. Funciona con ChatGPT Plus y Pro. Mika es gratis; Mika no cobra nada.</string>
     <string name="chatgpt_continue">Continuar con ChatGPT</string>

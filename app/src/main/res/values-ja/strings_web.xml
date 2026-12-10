@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="web_logout_partial">一部のログイン情報が残っている可能性があります。すべて消去するには「すべてログアウト」を使ってください。</string>
     <string name="web_challenged_note">このサイトで、Mika は最近 CAPTCHA かアクセスのブロックにぶつかりました。繰り返し起こる場合は、このサイトのデータ(Cookie とウェブストレージ)を消去して、もう一度ログインしてください。</string>
@@ -25,7 +26,7 @@
     <string name="web_takeover_login">Mika のブラウザでログインしてから、「完了」をタップしてください</string>
     <string name="web_takeover_waiting">Mika があなたを待っています: %1$s</string>
     <string name="web_reason_security">セキュリティ確認</string>
-    <!-- 任务结束后留在后台运行的那一页 -->
+    <!-- The page left running in the background after a task ends -->
     <string name="kept_notif_title">バックグラウンドで動作中のウェブページ</string>
     <string name="kept_row_detail">%1$s · あと %2$s で閉じます</string>
     <string name="kept_close">ページを閉じる</string>

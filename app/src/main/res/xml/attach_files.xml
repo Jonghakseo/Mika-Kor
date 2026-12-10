@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 对话页附件:相机拍的照片、系统分享文件的私有副本、点开已发附件时复制出来的那一份;工作区本身不开放 -->
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
+<!-- Chat screen attachments: photos taken with the camera, private copies of files shared from the system, and the copy made when opening a sent attachment; the workspace itself is not exposed -->
 <paths>
     <cache-path name="camera" path="attach/camera/" />
     <cache-path name="viewing" path="attach/viewing/" />
     <files-path name="library" path="library-attachments/" />
     <cache-path name="library-viewing" path="library-viewing/" />
     <files-path name="shared" path="shared-drafts/" />
-    <!-- 技能分享成 zip 时临时写出的那一份 -->
+    <!-- The temporary copy written out when a skill is shared as a zip -->
     <cache-path name="skill-share" path="skill-share/" />
 </paths>

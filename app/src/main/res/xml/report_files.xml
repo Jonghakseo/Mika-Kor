@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 任务报告分享用的临时正文;每次分享重新生成,系统清理缓存时一并清掉 -->
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
+<!-- Temporary body text for sharing task reports; regenerated on every share, cleared along with the cache when the system clears it -->
 <paths>
     <cache-path name="reports" path="report-share/" />
 </paths>

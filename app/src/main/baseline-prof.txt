@@ -1,5 +1,6 @@
-# 预先编译清单:安装后系统按它把这些代码提前编译成机器码,第一次进各个页面就不用边解释边跑。
-# 界面库自带清单,这里只补 Mika 自己的代码:启动和各个页面(Application、界面、设置、对话存储)。
+# Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
+# Precompilation list: after install the system compiles this code to machine code ahead of time, so the first visit to each screen does not run it interpreted.
+# The UI libraries ship their own lists; this one only adds Mika's own code: startup and each screen (Application, UI, settings, conversation storage).
 HSPLcom/wangzan101/mika/MikaApp;->**(**)**
 HSPLcom/wangzan101/mika/ui/**;->**(**)**
 HSPLcom/wangzan101/mika/settings/**;->**(**)**

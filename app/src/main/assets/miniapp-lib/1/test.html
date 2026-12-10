@@ -1,15 +1,16 @@
 <!doctype html>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <!--
-  组件库开发用页面：在这个目录跑 python3 -m http.server，用浏览器打开 test.html 目测每个组件。
-  桥是假的，数据在内存里两张表（entries 花销、todos 待办）。查询按 SQL 原文认（下面 QUERIES），不是真的 SQL。
-  地址参数：
-    ?wire=1      假的是原生的 MikaBridge（经 __mikaReply、__mikaChanged），组件库自己定义 window.mika；不带时直接给假的 window.mika
-    ?host=zh     像宿主那样注入中文 mikaStrings 和主题变量；不带时看组件库的缺省值
-    ?selftest=1  打开后自己提交表单、勾清单、撤销、删除，检查列表、数字、图都跟着刷新；结果写进 #selftest 和控制台
-  不进 APK：app/build.gradle.kts 的 androidResources.ignoreAssetsPatterns 把它排除了（小应用只引用 mika-ui.js、mika-ui.css）。
-  无界面自检：在这个目录 python3 -m http.server 8000，再
+  Development page for the component library: run python3 -m http.server in this directory and open test.html in a browser to eyeball each component.
+  The bridge is fake; the data is two in-memory tables (entries for expenses, todos for to-dos). Queries are matched by their exact SQL text (QUERIES below), not run as real SQL.
+  URL parameters:
+    ?wire=1      fake the native MikaBridge (via __mikaReply, __mikaChanged) and let the component library define window.mika itself; without it, a fake window.mika is provided directly
+    ?host=zh     inject Chinese mikaStrings and theme variables the way the host does; without it, you see the component library's defaults
+    ?selftest=1  after loading, submit the form, tick the checklist, undo and delete by itself, and check that the list, numbers and charts all refresh; results go to #selftest and the console
+  Not in the APK: androidResources.ignoreAssetsPatterns in app/build.gradle.kts excludes it (mini apps only reference mika-ui.js and mika-ui.css).
+  Headless self-check: run python3 -m http.server 8000 in this directory, then
     chrome --headless=new --dump-dom 'http://localhost:8000/test.html?wire=1&host=zh&selftest=1' --virtual-time-budget=5000
-  （macOS 上 chrome 是 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"）输出里的 #selftest 写着 SELFTEST PASS 或失败项。
+  (on macOS, chrome is "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"). #selftest in the output reads SELFTEST PASS or lists the failures.
 -->
 <html lang="en">
 <head>
@@ -23,7 +24,7 @@
     var DAY = 86400000;
     var now = Date.now();
     var today = new Date();
-    // 本月第 n 天（n 为 0 时是今天），日历测试不跨月
+    // Day n of this month (today when n is 0); calendar tests do not cross months
     function day(n) {
       var d = n ? new Date(today.getFullYear(), today.getMonth(), n) : today;
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -51,14 +52,14 @@
         add_todo: { title: 'Add to-do', kind: 'insert', table: 'todos' },
         check: { title: 'Done', kind: 'update', table: 'todos', params: ['done'] },
         check_now: { title: 'Check prices now', kind: 'ask_mika', goal: 'Look up today\'s prices' },
-        // 脚本动作：tidy 能跑；sort_out 像没有沙箱的手机那样带着 unavailable（原生的 schema 这样给）
+        // Script actions: tidy can run; sort_out carries unavailable, as on a phone without a sandbox (the native schema gives it this way)
         tidy: { title: 'Tidy up', kind: 'script', file: 'scripts/tidy.py', writes: ['check'] },
         sort_out: { title: 'Sort out', kind: 'script', file: 'scripts/sort.py', writes: ['check'], unavailable: 'no_sandbox' },
         summarize: { title: 'Summarize', kind: 'ai', prompt: 'Summarize this month' },
       },
     };
 
-    // 每张表的行；_source 有用户、Mika、数据来源三种；有一条备注里是 HTML，必须原样当文字显示
+    // Rows of each table; _source is one of three: the user, Mika, a data source; one note contains HTML, which must be shown verbatim as text
     var DB = {
       entries: [
         { _id: 1, _created: now - 9 * DAY, _updated: now - 9 * DAY, _source: 'user', amount: 3200, category: 'Food', note: 'Lunch', at: now - 9 * DAY },
@@ -92,7 +93,7 @@
       }, 10);
     }
 
-    // 页面上用到的每条 SQL（原文）→ 结果；组件自己拼的清单查询按正则认
+    // Every SQL statement used on the page (exact text) -> result; checklist queries that components build themselves are matched by regex
     var QUERIES = {
       'SELECT coalesce(sum(amount), 0) / 100.0 FROM entries': function () {
         return [{ 'coalesce(sum(amount), 0) / 100.0': sum(DB.entries, function (r) { return r.amount; }) / 100 }];
@@ -179,7 +180,7 @@
     function undo(a) {
       var target = a.batch;
       if (target === undefined) {
-        // 按行撤销：插入这一行的那一批
+        // Undo by row: the batch that inserted this row
         var ins = log.filter(function (e) { return e.table === a.table && e.row === a.row && e.op === 'insert'; }).pop();
         if (!ins) fail('no_batch', 'no insert of ' + a.table + ' row ' + a.row);
         target = ins.batch;
@@ -230,7 +231,7 @@
     }
 
     if (params.has('wire')) {
-      // 假原生：和真桥一样异步回 __mikaReply，回的是 JSON 文字
+      // Fake native side: like the real bridge, it replies asynchronously through __mikaReply, with JSON text
       window.MikaBridge = {
         call: function (id, method, argsJson) {
           setTimeout(function () {
@@ -264,7 +265,7 @@
     }
 
     if (params.get('host') === 'zh') {
-      // 像宿主那样注入：中文文案、主题变量
+      // Inject the way the host does: Chinese strings, theme variables
       document.documentElement.lang = 'zh';
       window.mikaStrings = {
         submit: '提交', saved: '已记下', delete: '删除', confirmDelete: '删除？', deleted: '已删除',
@@ -349,7 +350,7 @@
   </p>
 
   <script>
-  // ?selftest=1：提交表单、勾清单、撤销、删除，检查各组件跟着数据变化刷新
+  // ?selftest=1: submit the form, tick the checklist, undo, delete, and check that each component refreshes as the data changes
   (function () {
     if (!new URLSearchParams(location.search).has('selftest')) return;
     var problems = [];
@@ -359,7 +360,7 @@
     function $(sel) { return document.querySelector(sel); }
     function rows() { return document.querySelectorAll('#list .mk-row').length; }
     function stat() { return $('mika-stat .mk-stat-value').textContent; }
-    // 故意写错的两个组件之外不该有看得见的错误
+    // Apart from the two deliberately broken components, there should be no visible errors
     function unexpectedErrors() { return document.querySelectorAll('.mk-error:not([hidden]):not(.expect-error .mk-error)').length; }
     function shownError(id) { var e = document.querySelector('#' + id + ' .mk-error:not([hidden])'); return e ? e.textContent : ''; }
     function canvas(id) { var c = document.querySelector('#' + id + ' canvas'); return c ? c.toDataURL() : ''; }
@@ -374,7 +375,7 @@
       check(document.querySelectorAll('.mk-cal-item').length >= 3, 'calendar shows items');
       check(shownError('badtable').indexOf('no_table') >= 0, 'unknown table shows an error in the form: ' + shownError('badtable'));
       check(shownError('badcolumn').indexOf('no_column') >= 0, 'unknown column shows an error in the form: ' + shownError('badcolumn'));
-      // mika-run 只给脚本动作用：ai 动作的按钮要带「AI」标记（设计稿 §13），不归它；写错动作名也当场报出来
+      // mika-run is only for script actions: buttons for ai actions must carry the "AI" mark (design doc §13) and are not its job; a misspelled action name is also reported right away
       check(shownError('runai').indexOf('not_script') >= 0 && !$('#runai button'), 'mika-run on an ai action shows an error, no button: ' + shownError('runai'));
       check(shownError('runnone').indexOf('no_action') >= 0 && !$('#runnone button'), 'mika-run on a missing action shows an error, no button: ' + shownError('runnone'));
       check(document.querySelectorAll('mika-list')[1].querySelectorAll('.mk-row').length === 3, 'action list shows 3 rows');
@@ -396,14 +397,14 @@
         check(window.__fake.toasts.length === 1, 'toast after submit');
         check($('#list .mk-row-text').textContent.indexOf('<i>selftest</i>') >= 0, 'new row on top, as text');
 
-        // 必填没填：不提交
+        // Required field empty: do not submit
         form.requestSubmit();
         return wait(100);
       });
     }).then(function () {
       check(rows() === 6, 'empty required amount is not submitted');
 
-      // 勾清单：第一条没做完的勾上，刷新后仍是勾上的（排到后面）
+      // Checklist: tick the first unfinished item; after refresh it is still ticked (moved to the end)
       var first = $('#checklist input[type=checkbox]:not(:checked)');
       var title = first.parentNode.textContent;
       first.click();
@@ -413,7 +414,7 @@
         check($('mika-stat[label="Open to-dos"] .mk-stat-value').textContent === '3', 'open to-dos stat refreshed');
       });
     }).then(function () {
-      // 列表里 Mika 记的那行：点标记 → 撤销这条（按行撤销）
+      // The row Mika recorded in the list: tap the mark -> undo this one (undo by row)
       var badge = Array.prototype.filter.call(document.querySelectorAll('#list mika-source-badge'), function (b) { return b.getAttribute('source') === 'mika:r42'; })[0];
       check(badge.getAttribute('table') === 'entries' && badge.getAttribute('row') === '3', 'badge knows table and row');
       badge.querySelector('.mk-badge').click();
@@ -423,14 +424,14 @@
         check(document.getElementById('list').textContent.indexOf('Headphones') < 0, 'Headphones row gone');
       });
     }).then(function () {
-      // 删除要点两下
+      // Delete takes two taps
       var del = $('#list .mk-del');
       del.click();
       check(del.classList.contains('mk-armed'), 'first tap arms delete');
       del.click();
       return wait(300).then(function () { check(rows() === 4, 'second tap deletes, got ' + rows()); });
     }).then(function () {
-      // mika-run：能跑的点了就跑、提示脚本的说明；跑不了的置灰、写明原因，点了也不调桥
+      // mika-run: a runnable one runs when tapped and shows the script's description; one that can't run is greyed out with the reason stated, and tapping it does not call the bridge
       var on = $('#runon button'), off = $('#runoff button');
       check(on && !on.disabled, 'runnable action button is enabled');
       check(off && off.disabled, 'action this phone cannot run is greyed');

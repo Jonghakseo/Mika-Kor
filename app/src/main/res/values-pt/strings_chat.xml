@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="chat_confirmed_goals">Objetivos confirmados: %1$d/%2$d</string>
     <string name="chat_last_confirmed_goals">Última confirmação: %1$d/%2$d</string>
@@ -326,7 +327,7 @@
     <string name="plus_reuse_hint">Frases · listas · fluxos</string>
     <string name="plus_reuse_phrases">Frases salvas</string>
     <string name="drawer_calls">Chamadas IA</string>
-    <!-- 空对话滚动条里的灵感示例;点了填进输入框 -->
+    <!-- Idea examples in the empty chat's scrolling strip; tapping one fills it into the composer -->
     <string name="chat_idea_maps">Me leve à cafeteria mais próxima</string>
     <string name="chat_idea_camera">Abra a câmera e tire uma foto</string>
     <string name="chat_idea_sms">Mande para a mãe: cheguei em casa</string>
@@ -336,7 +337,7 @@
     <string name="chat_idea_email">O que dizem meus últimos e-mails?</string>
     <string name="chat_idea_screenshot">Encontre minha captura de tela mais recente</string>
     <string name="chat_idea_meeting">Adicione uma reunião amanhã às 15h</string>
-    <!-- 空对话推广卡上的一句话说明;完整提示词点了才填进输入框 -->
+    <!-- One-line description on the empty chat's promo card; the full prompt is filled into the composer only when tapped -->
     <string name="chat_example_github_star_blurb">Apoie o projeto de código aberto Mika</string>
     <string name="chat_example_follow_blurb">Siga o autor e entre no chat</string>
     <string name="chat_example_group_summary_blurb">Resuma as mensagens não lidas de hoje</string>

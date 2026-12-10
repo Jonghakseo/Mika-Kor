@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- GitHub 标志,路径取自 simple-icons(CC0)。空对话里点名 github.com 的示例用它 -->
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
+<!-- GitHub logo, path taken from simple-icons (CC0). Used by the empty-chat example that names github.com -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
     <path android:fillColor="#FF000000"

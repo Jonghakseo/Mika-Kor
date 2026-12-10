@@ -1,6 +1,7 @@
 #!/bin/sh
-# 一键还原:把 persona.conf 恢复成默认(全是注释,等于不修改提示词)。
-# 原来的内容先备份到 .runtime/backups/,随时能拿回来。
+# Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
+# One-tap reset: restore persona.conf to the default (all comments, so the prompt is not changed).
+# The previous content is backed up to .runtime/backups/ first and can be retrieved at any time.
 args="$1"
 [ -n "$args" ] || args="$MIKA_ARGS_FILE"
 

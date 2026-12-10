@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- AI 电话的操作反馈、结束原因:码见 calls/CallMsg.kt -->
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
+<!-- AI call action feedback and end reasons: see calls/CallMsg.kt for the codes -->
 <resources>
     <string name="calls_msg_with_route">%1$s %2$s</string>
     <string name="calls_msg_audio_restore_unconfirmed">%1$s。音声の復元は未確認です</string>

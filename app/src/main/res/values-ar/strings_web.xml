@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="web_logout_partial">قد تبقى بعض جلسات تسجيل الدخول؛ استخدم «تسجيل الخروج من الكل» لمسح كل شيء.</string>
     <string name="web_challenged_note">واجه Mika مؤخرًا اختبار CAPTCHA أو حظر وصول على هذا الموقع. إذا تكرر ذلك، فامسح بيانات هذا الموقع (ملفات تعريف الارتباط ومساحة تخزين الويب) وسجّل الدخول مجددًا.</string>
@@ -25,7 +26,7 @@
     <string name="web_takeover_login">سجّل الدخول في متصفح Mika، ثم انقر على «تم»</string>
     <string name="web_takeover_waiting">Mika بانتظارك: %1$s</string>
     <string name="web_reason_security">فحص أمني</string>
-    <!-- 任务结束后留在后台运行的那一页 -->
+    <!-- The page left running in the background after a task ends -->
     <string name="kept_notif_title">صفحة ويب تعمل في الخلفية</string>
     <string name="kept_row_detail">%1$s · تُغلق خلال %2$s</string>
     <string name="kept_close">إغلاق الصفحة</string>

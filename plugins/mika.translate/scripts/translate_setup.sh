@@ -1,6 +1,7 @@
 #!/system/bin/sh
-# doc —— 给插件的技能用：把插件目录下的说明文档打印出来（App 里没有 cat 之外的读物，统一走这里）。
-# 本来想用 cat，留着这个占位是为了以后文档变多时能按章节取；现在只支持整篇。
+# Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
+# doc - for the plugin's skills: print a guide from the plugin directory (the app has no reader other than cat, so everything goes through here).
+# The original idea was to use cat; this placeholder is kept so that sections can be fetched once there are more docs; for now only whole documents are supported.
 set -u
 ARGS="${1:-${MIKA_ARGS_FILE:-}}"
 NAME=$(sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\([a-z_]*\)".*/\1/p' "$ARGS" 2>/dev/null | head -n 1)

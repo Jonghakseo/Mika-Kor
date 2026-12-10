@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 走网络代理时 Mika 自己下的更新安装包:只有应用专属外部目录里的 Download/updates/ -->
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
+<!-- Update install packages that Mika downloads itself when going through a network proxy: only Download/updates/ in the app-specific external directory -->
 <paths>
     <external-files-path name="updates" path="Download/updates/" />
 </paths>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Mika 作为默认数字助理:会话和占位的识别服务;长按电源键 / 主屏幕键叫出,锁屏上不叫出。组件全名不能改。 -->
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
+<!-- Mika as the default digital assistant: session and placeholder recognition service; summoned by long-pressing the power button / home button, not summoned on the lock screen. The full component names must not change. -->
 <voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:sessionService="com.wangzan101.mika.assist.MikaVoiceSessionService"
     android:recognitionService="com.wangzan101.mika.assist.MikaRecognitionService"

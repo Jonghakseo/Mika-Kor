@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <lint>
-    <!-- Compose 的这条检查在 Kotlin 2(K2)下认不出 lambda 里的 `value = ...`,
-         项目里报的每一处其实都赋了值;等 lint 修好再打开 -->
+    <!-- Under Kotlin 2 (K2) this Compose check does not recognise `value = ...` inside a lambda,
+         every place it reports in the project does assign the value; turn it back on once lint is fixed -->
     <issue id="ProduceStateDoesNotAssignValue" severity="ignore" />
 </lint>

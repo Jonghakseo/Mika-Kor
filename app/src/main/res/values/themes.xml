@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
-    <!-- 主界面的窗口底色和界面令牌的页面底色一致,启动时不闪白;深色见 values-night -->
+    <!-- The main window background matches the page background of the UI tokens, so launch does not flash white; for dark mode see values-night -->
     <style name="Theme.Mika" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/mika_bg</item>
     </style>

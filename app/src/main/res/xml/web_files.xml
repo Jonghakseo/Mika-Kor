@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 网页上传只交中转区里的副本(缓存目录下的 webupload/,沙箱碰不到);工作区本身不开放 -->
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
+<!-- Web page uploads hand over only the copy in the staging area (webupload/ under the cache directory, out of reach of the sandbox); the workspace itself is not exposed -->
 <paths>
     <cache-path name="webupload" path="webupload/" />
 </paths>

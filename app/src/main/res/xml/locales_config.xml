@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 系统「应用语言」里能选的语言(安卓 13 起);和设置页的语言开关是同一个值 -->
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
+<!-- Languages selectable in the system "App languages" setting (Android 13 and later); the same value as the language switch on the settings screen -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en" />
     <locale android:name="ar" />

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="model_context_title">Bağlam ve sıkıştırma</string>
     <string name="model_context_note">Boş alanlar otomatik değerleri kullanır. Ayarlar, bu sağlayıcıyı ve modeli kullanan tüm roller için sonraki görevde geçerli olur.</string>
@@ -101,7 +102,7 @@
     </plurals>
     <string name="models_used_by">%1$s olarak kullanılıyor</string>
 
-    <!-- 用 ChatGPT 登录 -->
+    <!-- Sign in with ChatGPT -->
     <string name="chatgpt_use_plan_title">ChatGPT planınızı kullanın</string>
     <string name="chatgpt_use_plan_body">Bu uygulamadaki uygun yapay zeka isteklerini, kullanımınız ChatGPT planınıza veya kredi bakiyenize dahil olacak şekilde tamamlayın. ChatGPT Plus ve Pro ile çalışır. Mika\'nın kendisi ücretsizdir; Mika tarafından hiçbir ücret alınmaz.</string>
     <string name="chatgpt_continue">ChatGPT ile devam et</string>

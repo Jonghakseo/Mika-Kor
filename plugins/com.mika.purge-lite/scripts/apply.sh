@@ -1,6 +1,7 @@
 #!/bin/sh
-# 一键应用:检查 persona.conf 能不能用,并当场试跑一次(只看,不改任何文件)。
-# 参数:没有必填项;可选 {"model":"模型名"} 指定按哪个模型试跑。
+# Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
+# One-tap apply: check whether persona.conf is usable and do a trial run right away (look only, no file is changed).
+# Arguments: none required; optional {"model":"<model name>"} picks the model to run the trial for.
 args="$1"
 [ -n "$args" ] || args="$MIKA_ARGS_FILE"
 

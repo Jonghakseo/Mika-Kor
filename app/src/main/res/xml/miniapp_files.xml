@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 小应用页面分享、打开的文件:data/files 里的那份先复制到这里再交出去;系统清理缓存时一并清掉 -->
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
+<!-- Files that mini app pages share or open: the copy in data/files is first copied here and then handed over; cleared along with the cache when the system clears it -->
 <paths>
     <cache-path name="miniapp" path="miniapp-share/" />
 </paths>

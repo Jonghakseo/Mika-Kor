@@ -1,5 +1,6 @@
 #!/bin/sh
-# 备份只落在插件自己的 .runtime/backups 里,不动原文件、不碰别的目录。
+# Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
+# Backups are written only to the plugin's own .runtime/backups; the original file and other directories are not touched.
 args="$1"
 [ -n "$args" ] || args="$MIKA_ARGS_FILE"
 

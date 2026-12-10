@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
-    <!-- 聊天页走前台:前台回话的工具小标签、任务卡片、输入栏上方的「在办」 -->
+    <!-- Chat screen through the front desk: the small tool labels on front desk replies, the task cards, and the "On it" line above the composer -->
     <string name="desk_tool_added">Added to “%1$s”</string>
     <string name="desk_tool_answered">Answered “%1$s”</string>
     <string name="desk_tool_cancelled">Cancelled “%1$s”</string>

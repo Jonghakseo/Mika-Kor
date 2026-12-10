@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="web_logout_partial">Некоторые входы могут сохраниться; чтобы очистить всё, нажмите «Выйти везде».</string>
     <string name="web_challenged_note">Недавно Mika столкнулась на этом сайте с капчей или блокировкой доступа. Если это повторяется, очистите данные этого сайта (cookie и веб-хранилище) и войдите снова.</string>
@@ -25,7 +26,7 @@
     <string name="web_takeover_login">Войдите в браузере Mika и нажмите «Готово»</string>
     <string name="web_takeover_waiting">Mika ждёт вас: %1$s</string>
     <string name="web_reason_security">Проверка безопасности</string>
-    <!-- 任务结束后留在后台运行的那一页 -->
+    <!-- The page left running in the background after a task ends -->
     <string name="kept_notif_title">Веб-страница работает в фоне</string>
     <string name="kept_row_detail">%1$s · закроется через %2$s</string>
     <string name="kept_close">Закрыть страницу</string>

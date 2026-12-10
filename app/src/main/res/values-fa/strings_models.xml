@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="model_context_title">زمینه و خلاصه‌سازی</string>
     <string name="model_context_note">فیلدهای خالی از مقادیر خودکار استفاده می‌کنند. تنظیمات از کار بعدی برای همهٔ نقش‌هایی که از این ارائه‌دهنده و مدل استفاده می‌کنند اعمال می‌شود.</string>
@@ -95,7 +96,7 @@
     </plurals>
     <string name="models_used_by">استفاده به‌عنوان %1$s</string>
 
-    <!-- 用 ChatGPT 登录 -->
+    <!-- Sign in with ChatGPT -->
     <string name="chatgpt_use_plan_title">استفاده از اشتراک ChatGPT</string>
     <string name="chatgpt_use_plan_body">درخواست‌های واجد شرایط این برنامه با سهمیهٔ اشتراک ChatGPT یا موجودی اعتبار شما انجام می‌شوند. با ChatGPT Plus و Pro کار می‌کند. خود میکا رایگان است و هزینه‌ای دریافت نمی‌کند.</string>
     <string name="chatgpt_continue">ادامه با ChatGPT</string>

@@ -1,5 +1,6 @@
 #!/bin/sh
-# 只看前 N 行,别把整份文件灌进上下文。
+# Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
+# Look at the first N lines only; don't pour the whole file into the context.
 args="$1"
 [ -n "$args" ] || args="$MIKA_ARGS_FILE"
 

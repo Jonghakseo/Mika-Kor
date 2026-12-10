@@ -1,6 +1,7 @@
+# Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 name: CI
 
-# 只做 CI：单元测试、Android 打包、CLI 契约和网关集成。发布（CD）仍是手工流程。
+# CI only: unit tests, Android packaging, CLI contract and gateway integration. Release (CD) is still a manual process.
 on:
   pull_request:
   push:
@@ -10,8 +11,8 @@ on:
 permissions:
   contents: read
 
-# 同一个 PR 推新提交时取消上一次还没跑完的，main 上的推送各自跑完。
-# 推送和手动触发按 run_id 各占一组，不会被后来的运行取消。
+# When a PR gets a new commit, cancel the previous run that has not finished; pushes to main each run to completion.
+# Pushes and manual triggers each get their own group by run_id and are never cancelled by later runs.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
@@ -27,7 +28,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      # 默认缓存策略：默认分支可写，其他分支（含 PR）只读。
+      # Default cache policy: the default branch can write, other branches (including PRs) are read-only.
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
@@ -60,7 +61,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      # 具体命令见 tools/check.sh（本地同一份）。
+      # The exact commands are in tools/check.sh (the same file used locally).
       - name: CLI contract and tool tests
         run: tools/check.sh cli
       - name: Upload test reports
@@ -84,14 +85,14 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      # compileSdk 36；构建工具版本取 AGP 8.7.3 的默认值。action 顺带接受 SDK 许可。
+      # compileSdk 36; the build tools version is the AGP 8.7.3 default. The action also accepts the SDK licenses.
       - uses: android-actions/setup-android@v4
         with:
           packages: "platform-tools platforms;android-36 build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      # 单测、调试包、设备测试编译（不执行）和 Lint，命令见 tools/check.sh。
+      # Unit tests, debug build, device test compilation (not run) and Lint; commands are in tools/check.sh.
       - name: Unit tests, debug build, device test compilation and lint
         run: tools/check.sh app
       - name: Upload test reports
@@ -124,7 +125,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      # Go 单测和 Kotlin→网关→隧道全链路，命令见 tools/check.sh。
+      # Go unit tests and the full Kotlin -> gateway -> tunnel chain; commands are in tools/check.sh.
       - name: Relay unit and integration tests
         run: tools/check.sh relay
       - name: Upload test reports
