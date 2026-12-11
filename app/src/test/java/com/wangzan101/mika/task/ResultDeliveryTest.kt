@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.chat.SharedFile
@@ -77,6 +78,35 @@ class ResultDeliveryTest {
         assertEquals(DeliveryState.Failed, ResultDelivery.send(outbox, channel, peer, result))
         ResultDelivery.send(outbox, channel, peer, result)
         assertEquals(listOf(result.id, "result:run:image:0", "failed:result:run"), channel.sent.map { it.id })
+    }
+
+    // When the text was delivered and only images were not sent, say the text arrived and how many images were not sent, not that the whole result "failed to deliver"
+    @Test fun deliveredTextWithFailedImagesSaysTheTextArrived() = runTest {
+        val outbox = Outbox()
+        val channel = RecordingChannel { if (it is Delivery.Image) SendOutcome.Failed else SendOutcome.Delivered }
+        ResultDelivery.prepare(outbox, channel, peer, result, listOf(file("one.png", 1), file("two.jpg", 2)))
+        assertEquals(DeliveryState.Failed, ResultDelivery.send(outbox, channel, peer, result))
+
+        val notice = channel.sent.last() as Delivery.Notice
+        assertEquals("failed:result:run", notice.id)
+        assertEquals("上次任务的文字结果已送达，但有 2 张图片没能发出；请在对话里查看", notice.text)
+
+        // Sending again does not add another notice
+        val sent = channel.sent.toList()
+        ResultDelivery.send(outbox, channel, peer, result)
+        assertEquals(sent, channel.sent)
+    }
+
+    // When the text itself was not sent, keep "result notification failed to deliver"
+    @Test fun failedTextKeepsTheDeliveryFailureNotice() = runTest {
+        val outbox = Outbox()
+        val channel = RecordingChannel { if (it is Delivery.Result) SendOutcome.Failed else SendOutcome.Delivered }
+        ResultDelivery.prepare(outbox, channel, peer, result, listOf(file("one.png", 1)))
+        assertEquals(DeliveryState.Failed, ResultDelivery.send(outbox, channel, peer, result))
+
+        val notice = channel.sent.last() as Delivery.Notice
+        assertEquals("failed:result:run", notice.id)
+        assertEquals("上次任务已完成，但结果通知送达失败；请在对话里查看", notice.text)
     }
 
     @Test fun textOnlyChannelsDoNotReceiveImageDeliveries() = runTest {

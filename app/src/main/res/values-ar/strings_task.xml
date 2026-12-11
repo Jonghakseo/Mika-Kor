@@ -14,6 +14,14 @@
     <string name="recovered_result">نتيجة المهمة المستعادة</string>
     <string name="recover_delivery_failed">انتهت المهمة الأخيرة، لكن تعذّر إرسال إشعار نتيجتها. تحقق من المحادثة.</string>
     <string name="recover_maybe_delivered">ربما أُرسلت النتيجة الأخيرة بالفعل. تحقق من المحادثة أولًا لتجنب تكرارها.</string>
+    <plurals name="recover_images_failed">
+        <item quantity="zero">تم إرسال النتيجة النصية للمهمة الأخيرة، لكن تعذّر إرسال أي صورة (%1$d). تحقق من المحادثة.</item>
+        <item quantity="one">تم إرسال النتيجة النصية للمهمة الأخيرة، لكن تعذّر إرسال صورة واحدة (%1$d). تحقق من المحادثة.</item>
+        <item quantity="two">تم إرسال النتيجة النصية للمهمة الأخيرة، لكن تعذّر إرسال صورتين (%1$d). تحقق من المحادثة.</item>
+        <item quantity="few">تم إرسال النتيجة النصية للمهمة الأخيرة، لكن تعذّر إرسال %1$d صور. تحقق من المحادثة.</item>
+        <item quantity="many">تم إرسال النتيجة النصية للمهمة الأخيرة، لكن تعذّر إرسال %1$d صورة. تحقق من المحادثة.</item>
+        <item quantity="other">تم إرسال النتيجة النصية للمهمة الأخيرة، لكن تعذّر إرسال %1$d صورة. تحقق من المحادثة.</item>
+    </plurals>
     <string name="recover_interrupted_turn">توقفت المهمة قبل اكتمالها. يمكنك تشغيلها مجددًا.</string>
     <string name="recover_interrupted">%1$s: توقفت؛ يمكنك إعادة تشغيلها من المحادثة</string>
     <string name="gate_pick_app">يسأل «%1$s» أي خيار تستخدم. يُرجى الاختيار على الشاشة</string>

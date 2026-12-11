@@ -14,6 +14,11 @@
     <string name="recovered_result">Resultado de tarefa recuperado</string>
     <string name="recover_delivery_failed">A última tarefa terminou, mas a notificação do resultado falhou. Veja a conversa.</string>
     <string name="recover_maybe_delivered">O último resultado pode já ter sido entregue. Veja primeiro a conversa para não fazer duas vezes.</string>
+    <plurals name="recover_images_failed">
+        <item quantity="one">O resultado em texto da última tarefa foi entregue, mas não foi possível enviar %1$d imagem. Veja a conversa.</item>
+        <item quantity="many">O resultado em texto da última tarefa foi entregue, mas não foi possível enviar %1$d imagens. Veja a conversa.</item>
+        <item quantity="other">O resultado em texto da última tarefa foi entregue, mas não foi possível enviar %1$d imagens. Veja a conversa.</item>
+    </plurals>
     <string name="recover_interrupted_turn">A tarefa foi interrompida. Você pode iniciá-la de novo.</string>
     <string name="recover_interrupted">%1$s: interrompida, você pode reiniciá-la na conversa</string>
     <string name="gate_pick_app">“%1$s” está perguntando qual usar. Escolha na tela</string>

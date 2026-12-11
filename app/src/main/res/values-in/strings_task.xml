@@ -14,6 +14,9 @@
     <string name="recovered_result">Hasil tugas yang dipulihkan</string>
     <string name="recover_delivery_failed">Tugas terakhir selesai, tetapi notifikasi hasilnya gagal. Periksa obrolan.</string>
     <string name="recover_maybe_delivered">Hasil terakhir mungkin sudah terkirim. Periksa obrolan dulu agar tidak dikerjakan dua kali.</string>
+    <plurals name="recover_images_failed">
+        <item quantity="other">Hasil teks tugas terakhir sudah terkirim, tetapi %1$d gambar gagal dikirim. Periksa obrolan.</item>
+    </plurals>
     <string name="recover_interrupted_turn">Tugas terhenti. Anda bisa memulainya lagi.</string>
     <string name="recover_interrupted">%1$s: terhenti, Anda bisa memulainya lagi di obrolan</string>
     <string name="gate_pick_app">“%1$s” menanyakan mana yang akan dipakai. Silakan pilih di layar</string>

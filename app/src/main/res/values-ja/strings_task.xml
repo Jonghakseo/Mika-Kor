@@ -14,6 +14,9 @@
     <string name="recovered_result">復旧したタスクの結果</string>
     <string name="recover_delivery_failed">前回のタスクは完了しましたが、結果の通知に失敗しました。チャットをご確認ください。</string>
     <string name="recover_maybe_delivered">前回の結果は、すでに届いている可能性があります。二重に実行しないよう、先にチャットをご確認ください。</string>
+    <plurals name="recover_images_failed">
+        <item quantity="other">前回のタスクのテキスト結果は届きましたが、%1$d 枚の画像を送信できませんでした。チャットをご確認ください。</item>
+    </plurals>
     <string name="recover_interrupted_turn">タスクが中断されました。もう一度開始できます。</string>
     <string name="recover_interrupted">%1$s: 中断されました。チャットから再開できます</string>
     <string name="gate_pick_app">「%1$s」がどれを使うか尋ねています。画面で選んでください</string>

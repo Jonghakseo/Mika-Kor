@@ -14,6 +14,10 @@
     <string name="recovered_result">نتیجهٔ بازیابی‌شدهٔ کار</string>
     <string name="recover_delivery_failed">آخرین کار پایان یافت، اما ارسال اعلان نتیجه ناموفق بود. گفتگو را بررسی کنید.</string>
     <string name="recover_maybe_delivered">ممکن است آخرین نتیجه قبلاً ارسال شده باشد. ابتدا گفتگو را بررسی کنید تا کار دوباره انجام نشود.</string>
+    <plurals name="recover_images_failed">
+        <item quantity="one">نتیجهٔ متنی آخرین کار رسید، اما %1$d تصویر ارسال نشد. گفتگو را بررسی کنید.</item>
+        <item quantity="other">نتیجهٔ متنی آخرین کار رسید، اما %1$d تصویر ارسال نشد. گفتگو را بررسی کنید.</item>
+    </plurals>
     <string name="recover_interrupted_turn">کار قطع شد. می‌توانید آن را دوباره شروع کنید.</string>
     <string name="recover_interrupted">%1$s: قطع شد؛ می‌توانید آن را در گفتگو دوباره شروع کنید</string>
     <string name="gate_pick_app">«%1$s» می‌پرسد از کدام مورد استفاده کند. لطفاً روی صفحه انتخاب کنید</string>

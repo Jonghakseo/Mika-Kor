@@ -14,6 +14,10 @@
     <string name="recovered_result">Kurtarılan görev sonucu</string>
     <string name="recover_delivery_failed">Son görev bitti, ancak sonuç bildirimi başarısız oldu. Sohbeti kontrol edin.</string>
     <string name="recover_maybe_delivered">Son sonuç zaten teslim edilmiş olabilir. İki kez yapmamak için önce sohbeti kontrol edin.</string>
+    <plurals name="recover_images_failed">
+        <item quantity="one">Son görevin metin sonucu iletildi, ancak %1$d görsel gönderilemedi. Sohbeti kontrol edin.</item>
+        <item quantity="other">Son görevin metin sonucu iletildi, ancak %1$d görsel gönderilemedi. Sohbeti kontrol edin.</item>
+    </plurals>
     <string name="recover_interrupted_turn">Görev kesildi. Yeniden başlatabilirsiniz.</string>
     <string name="recover_interrupted">%1$s: kesildi, sohbette yeniden başlatabilirsiniz</string>
     <string name="gate_pick_app">\“%1$s\” hangisinin kullanılacağını soruyor. Lütfen ekranda seçin</string>

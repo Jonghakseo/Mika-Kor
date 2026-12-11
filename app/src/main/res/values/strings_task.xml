@@ -14,6 +14,10 @@
     <string name="recovered_result">Recovered task result</string>
     <string name="recover_delivery_failed">The last task finished, but its result notification failed. Check the chat.</string>
     <string name="recover_maybe_delivered">The last result may already have been delivered. Check the chat first to avoid doing it twice.</string>
+    <plurals name="recover_images_failed">
+        <item quantity="one">The last task’s text result was delivered, but %1$d image couldn’t be sent. Check the chat.</item>
+        <item quantity="other">The last task’s text result was delivered, but %1$d images couldn’t be sent. Check the chat.</item>
+    </plurals>
     <string name="recover_interrupted_turn">The task was interrupted. You can start it again.</string>
     <string name="recover_interrupted">%1$s: interrupted, you can restart it in the chat</string>
     <string name="gate_pick_app">“%1$s” is asking which one to use. Please choose on screen</string>

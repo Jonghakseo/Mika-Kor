@@ -1,3 +1,4 @@
+// Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.R
@@ -8,6 +9,7 @@ import com.wangzan101.mika.core.run.Delivery
 import com.wangzan101.mika.core.run.DeliveryState
 import com.wangzan101.mika.core.run.Outbox
 import com.wangzan101.mika.i18n.tr
+import com.wangzan101.mika.i18n.trPlural
 
 /** Text and exported images have independent receipts; an uncertain image is never resent on recovery. */
 internal object ResultDelivery {
@@ -39,9 +41,15 @@ internal object ResultDelivery {
         if (state != DeliveryState.Delivered) {
             val failed = state == DeliveryState.Failed
             val notice = if (failed) RunRecovery.failedNotice(result.id) else RunRecovery.uncertainNotice(result.id)
-            outbox.deliver(channel, peer, Delivery.Notice(
-                notice, peer.threadId,
-                tr(if (failed) R.string.recover_delivery_failed else R.string.recover_maybe_delivered)))
+            // The text went first and already arrived: do not call the whole result a "delivery failure"; say plainly how many images were not sent
+            val failedImages = states.drop(1).count { it == DeliveryState.Failed }
+            val textDelivered = states.first() == DeliveryState.Delivered
+            val message = if (failed && textDelivered && failedImages > 0) {
+                trPlural(R.plurals.recover_images_failed, failedImages)
+            } else {
+                tr(if (failed) R.string.recover_delivery_failed else R.string.recover_maybe_delivered)
+            }
+            outbox.deliver(channel, peer, Delivery.Notice(notice, peer.threadId, message))
         }
         return state
     }

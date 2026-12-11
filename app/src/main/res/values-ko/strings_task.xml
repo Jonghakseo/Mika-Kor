@@ -14,6 +14,9 @@
     <string name="recovered_result">복구된 작업 결과</string>
     <string name="recover_delivery_failed">지난 작업은 끝났지만 결과 알림을 보내지 못했어요. 채팅을 확인하세요.</string>
     <string name="recover_maybe_delivered">지난 결과가 이미 전달됐을 수 있어요. 두 번 하지 않도록 채팅을 먼저 확인하세요.</string>
+    <plurals name="recover_images_failed">
+        <item quantity="other">지난 작업의 텍스트 결과는 전달됐지만 이미지 %1$d장은 보내지 못했어요. 채팅을 확인하세요.</item>
+    </plurals>
     <string name="recover_interrupted_turn">작업이 중단됐어요. 다시 시작할 수 있어요.</string>
     <string name="recover_interrupted">%1$s: 중단됨, 채팅에서 다시 시작할 수 있어요</string>
     <string name="gate_pick_app">“%1$s”이(가) 어떤 것을 쓸지 묻고 있어요. 화면에서 선택하세요</string>

@@ -14,6 +14,11 @@
     <string name="recovered_result">Resultado de la tarea recuperado</string>
     <string name="recover_delivery_failed">La última tarea terminó, pero falló la notificación de su resultado. Mira el chat.</string>
     <string name="recover_maybe_delivered">Puede que el último resultado ya se haya entregado. Mira primero el chat para no hacerlo dos veces.</string>
+    <plurals name="recover_images_failed">
+        <item quantity="one">El resultado de texto de la última tarea se entregó, pero no se pudo enviar %1$d imagen. Mira el chat.</item>
+        <item quantity="many">El resultado de texto de la última tarea se entregó, pero no se pudieron enviar %1$d imágenes. Mira el chat.</item>
+        <item quantity="other">El resultado de texto de la última tarea se entregó, pero no se pudieron enviar %1$d imágenes. Mira el chat.</item>
+    </plurals>
     <string name="recover_interrupted_turn">La tarea se interrumpió. Puedes iniciarla de nuevo.</string>
     <string name="recover_interrupted">%1$s: interrumpida, puedes reiniciarla en el chat</string>
     <string name="gate_pick_app">“%1$s” pregunta cuál usar. Elige en la pantalla</string>

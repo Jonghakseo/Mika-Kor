@@ -14,6 +14,9 @@
     <string name="recovered_result">恢复的任务结果</string>
     <string name="recover_delivery_failed">上次任务已完成，但结果通知送达失败；请在对话里查看</string>
     <string name="recover_maybe_delivered">上次结果可能已送达，请先在对话里查看，避免重复处理</string>
+    <plurals name="recover_images_failed">
+        <item quantity="other">上次任务的文字结果已送达，但有 %1$d 张图片没能发出；请在对话里查看</item>
+    </plurals>
     <string name="recover_interrupted_turn">任务中断了，可以重新发起。</string>
     <string name="recover_interrupted">%1$s：运行中断，可在对话里重新发起</string>
     <string name="gate_pick_app">「%1$s」在问用哪个，请在屏幕上选一下</string>

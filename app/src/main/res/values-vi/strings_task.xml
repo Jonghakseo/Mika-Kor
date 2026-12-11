@@ -14,6 +14,9 @@
     <string name="recovered_result">Kết quả tác vụ đã khôi phục</string>
     <string name="recover_delivery_failed">Tác vụ trước đã hoàn thành, nhưng thông báo kết quả của nó bị lỗi. Kiểm tra phần trò chuyện.</string>
     <string name="recover_maybe_delivered">Kết quả trước có thể đã được gửi rồi. Kiểm tra phần trò chuyện trước để tránh làm hai lần.</string>
+    <plurals name="recover_images_failed">
+        <item quantity="other">Kết quả văn bản của tác vụ trước đã được gửi, nhưng %1$d ảnh không gửi được. Kiểm tra phần trò chuyện.</item>
+    </plurals>
     <string name="recover_interrupted_turn">Tác vụ đã bị gián đoạn. Bạn có thể bắt đầu lại.</string>
     <string name="recover_interrupted">%1$s: đã bị gián đoạn, bạn có thể khởi động lại trong phần trò chuyện</string>
     <string name="gate_pick_app">“%1$s” đang hỏi dùng cái nào. Vui lòng chọn trên màn hình</string>
