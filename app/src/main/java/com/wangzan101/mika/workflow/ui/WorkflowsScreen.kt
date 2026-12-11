@@ -114,6 +114,7 @@ private fun attemptPillTone(phase: AttemptPhase?) = when (phase) {
 private fun stepProblem(problem: String): String {
     val known = when (problem) {
         "interrupted" -> R.string.workflow_interrupted
+        "stopped" -> R.string.workflow_stopped
         "start_failed" -> R.string.workflow_start_failed
         PauseFlag.REASON -> R.string.workflow_stopped_paused
         "result_too_long" -> R.string.workflow_result_too_long

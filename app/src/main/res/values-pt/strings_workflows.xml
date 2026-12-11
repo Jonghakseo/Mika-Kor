@@ -6,6 +6,7 @@
     <string name="workflow_continue">Continuar</string>
     <string name="workflow_review_note">Confira a conversa desta etapa antes de continuar.</string>
     <string name="workflow_interrupted">A execução foi interrompida; algumas ações podem já ter ocorrido.</string>
+    <string name="workflow_stopped">Você parou esta etapa; algumas ações podem já ter ocorrido.</string>
     <string name="workflow_start_failed">Não foi possível iniciar esta etapa.</string>
     <string name="workflow_result_too_long">O resultado é longo demais. Edite antes de continuar.</string>
     <string name="workflow_view_chat">Ver conversa</string>

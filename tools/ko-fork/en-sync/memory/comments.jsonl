@@ -19729,6 +19729,7 @@
 {"zh": ["用户亲手操作的标签:撤销视口仿真,交给 WebView 的宽视口与总览模式,能双指缩放"], "en": ["A tab the user operates by hand: undo the viewport emulation and leave it to WebView's wide viewport and overview mode, so pinch zoom works"]}
 {"zh": ["用户亲手看、亲手点:电脑版也不定死缩放,能双指放大"], "en": ["The user views and taps by hand: even the desktop version does not fix the zoom, so pinch-to-zoom works"]}
 {"zh": ["用户从 Mika 发起配对后，打开无线调试和配对窗口。系统 WLAN 提示由用户确认。"], "en": ["After the user starts pairing from Mika, open Wireless debugging and the pairing window. The system WLAN prompt is confirmed by the user."]}
+{"zh": ["用户停下这一步时记下原因:暂停 Mika 引起的沿用暂停的说法,其余(界面、渠道、胶囊等)记为被用户停止"], "en": ["When the user stops this step, record why: a stop caused by pausing Mika keeps the pause wording, anything else (screen, channel, capsule, etc.) is recorded as stopped by the user"]}
 {"zh": ["用户允许保存图片到相册;默认关。"], "en": ["The user allows saving images to the gallery; off by default."]}
 {"zh": ["用户允许把音频存进音乐库;默认关。"], "en": ["The user allows saving audio to the music library; off by default."]}
 {"zh": ["用户允许模型主动说话;默认关。"], "en": ["The user allows the model to speak on its own; off by default."]}

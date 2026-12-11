@@ -6,6 +6,7 @@
     <string name="workflow_continue">Devam et</string>
     <string name="workflow_review_note">Bu adımın gözden geçirilmesi gerekiyor. Devam etmeden önce konuşmasını kontrol edin.</string>
     <string name="workflow_interrupted">Yürütme kesildi; bu adım zaten eylem yapmış olabilir.</string>
+    <string name="workflow_stopped">Bu adımı durdurdunuz; adım zaten eylem yapmış olabilir.</string>
     <string name="workflow_start_failed">Bu adım başlatılamadı.</string>
     <string name="workflow_result_too_long">Sonuç çok uzun. Devam etmeden önce düzenleyin.</string>
     <string name="workflow_view_chat">Konuşmayı görüntüle</string>

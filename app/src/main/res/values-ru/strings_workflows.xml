@@ -6,6 +6,7 @@
     <string name="workflow_continue">Продолжить</string>
     <string name="workflow_review_note">Проверьте диалог этого шага и выберите, как продолжить.</string>
     <string name="workflow_interrupted">Выполнение прервано; действия могли уже произойти.</string>
+    <string name="workflow_stopped">Вы остановили этот шаг; действия могли уже произойти.</string>
     <string name="workflow_start_failed">Не удалось начать этот шаг.</string>
     <string name="workflow_result_too_long">Результат слишком длинный. Измените его перед продолжением.</string>
     <string name="workflow_view_chat">Открыть диалог</string>

@@ -6,6 +6,7 @@
     <string name="workflow_continue">Lanjutkan</string>
     <string name="workflow_review_note">Periksa percakapan langkah ini sebelum melanjutkan.</string>
     <string name="workflow_interrupted">Eksekusi terputus; tindakan mungkin sudah dilakukan.</string>
+    <string name="workflow_stopped">Anda menghentikan langkah ini; tindakan mungkin sudah dilakukan.</string>
     <string name="workflow_start_failed">Langkah ini tidak dapat dimulai.</string>
     <string name="workflow_result_too_long">Hasil terlalu panjang. Edit sebelum melanjutkan.</string>
     <string name="workflow_view_chat">Lihat percakapan</string>

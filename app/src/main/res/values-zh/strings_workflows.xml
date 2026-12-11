@@ -6,6 +6,7 @@
     <string name="workflow_continue">继续</string>
     <string name="workflow_review_note">这一步需要处理，请先查看执行对话，再决定如何继续。</string>
     <string name="workflow_interrupted">执行中断，这一步可能已经进行了操作。</string>
+    <string name="workflow_stopped">你停止了这一步，它可能已经进行了一部分操作。</string>
     <string name="workflow_start_failed">没能开始这一步。</string>
     <string name="workflow_result_too_long">结果太长，请编辑后再继续。</string>
     <string name="workflow_view_chat">查看执行对话</string>

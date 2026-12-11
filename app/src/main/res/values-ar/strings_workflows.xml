@@ -6,6 +6,7 @@
     <string name="workflow_continue">متابعة</string>
     <string name="workflow_review_note">راجع محادثة هذه الخطوة قبل المتابعة.</string>
     <string name="workflow_interrupted">انقطع التنفيذ؛ ربما نُفذت بعض الإجراءات بالفعل.</string>
+    <string name="workflow_stopped">أوقفت هذه الخطوة؛ ربما نُفذت بعض الإجراءات بالفعل.</string>
     <string name="workflow_start_failed">تعذر بدء هذه الخطوة.</string>
     <string name="workflow_result_too_long">النتيجة طويلة جدًا. عدّلها قبل المتابعة.</string>
     <string name="workflow_view_chat">عرض المحادثة</string>
