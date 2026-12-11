@@ -156,6 +156,8 @@ fun SettingsScreen(
     onPauseOpened: () -> Unit = {},
     /** Sub-pages under models (usage, voice input, read aloud, call mode, voice services, image/video models), opened through Activity routing. */
     onOpenModelRoute: ((SettingsModelRoute) -> Unit)? = null,
+    /** Opens the run conversation of one workflow step (the workflow page's "View conversation"). */
+    onOpenConversation: ((String) -> Unit)? = null,
 ) {
     val configs by store.configs.collectAsState()
     val roles by store.roles.collectAsState()
@@ -453,7 +455,7 @@ fun SettingsScreen(
             onOpenChecklists = { page = SettingsPage.Checklists },
             onOpenWorkflows = { page = SettingsPage.Workflows })
         SettingsPage.Checklists -> SavedChecklistsScreen(savedChecklists, onBack = back)
-        SettingsPage.Workflows -> WorkflowsScreen(workflows, onBack = back)
+        SettingsPage.Workflows -> WorkflowsScreen(workflows, onBack = back, onOpenConversation = onOpenConversation)
         SettingsPage.Capsule -> CapsuleScreen(
             capsuleMode, onMode = {
                 flags.setCapsuleMode(it)

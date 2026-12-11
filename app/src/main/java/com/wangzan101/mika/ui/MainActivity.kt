@@ -890,6 +890,8 @@ private fun MikaRoot(
                 onOpenPersonal = { nav.show(Route.Personal) },
                 onOpenPlans = { nav.push(Route.Plans) },
                 onOpenMiniApps = { nav.push(Route.MiniApps) },
+                // The workflow page's "View conversation": switch to that step's conversation and go back to the chat page
+                onOpenConversation = { id -> app.chat.openWorkflowConversation(id); nav.reset() },
                 onOpenPersonas = if (personasOn) ({ nav.push(Route.Persona) }) else null,
                 autonomous = autonomous, onAutonomous = app.approvalControl::setAutonomous,
                 updateVersion = updateState.update?.version, onOpenAbout = { nav.push(Route.About) },

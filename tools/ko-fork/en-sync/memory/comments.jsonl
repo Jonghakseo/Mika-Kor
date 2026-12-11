@@ -14893,6 +14893,7 @@
 {"zh": ["打开根目录;[create] 时根目录自己还不存在就先建(根目录是宿主给的路径,不在沙箱里)。"], "en": ["Opens the root directory; with [create], creates it first if it doesn't exist yet (the root directory is a path given by the host, not inside the sandbox)."]}
 {"zh": ["打开模型组管理页;上手流程不显示入口。"], "en": ["Opens the model group management page; the setup flow doesn't show the entry point."]}
 {"zh": ["打开模型组管理页。"], "en": ["Opens the model group management page."]}
+{"zh": ["打开流程某一步的执行对话(流程页的「查看执行对话」)。"], "en": ["Opens the run conversation of one workflow step (the workflow page's \"View conversation\")."]}
 {"zh": ["打开测试包的认证器,等它出现在系统的账号认证器表里,这条用例才有意义。"], "en": ["Turn on the test package's authenticator and wait for it to appear in the system's account authenticator list; only then does this test case mean anything."]}
 {"zh": ["打开用户终端前要求的最低剩余空间(和 run_command 一致)。"], "en": ["Minimum free space required before opening the user terminal (same as run_command)."]}
 {"zh": ["打开的 PDF:各页的原始尺寸先读好(排版占位用),画页时一页一页来(渲染器同时只能开一页)。"], "en": ["An open PDF: each page's original size is read upfront (as layout placeholders), and pages are rendered one at a time (the renderer can have only one page open at once)."]}
@@ -19146,6 +19147,7 @@
 {"zh": ["流断了:不等满 600 秒,立即失败,交给上层重连"], "en": ["Stream broken: fail immediately instead of waiting the full 600 seconds, leave reconnecting to the upper layer"]}
 {"zh": ["流的内容写进 [target],最多写清单大小加一个字节就停;大小和 SHA-256 都对上返回 true。"], "en": ["Writes the stream's content into [target], stopping after at most the manifest size plus one byte; returns true when both size and SHA-256 match."]}
 {"zh": ["流程因权限等原因返回时，用户可能刚好已经手动解锁；实际系统状态才是依据。"], "en": ["When the flow returns for reasons such as permissions, the user may just have unlocked manually; the actual system state is what counts."]}
+{"zh": ["流程页的「查看执行对话」:切到那一步的对话,回到对话页"], "en": ["The workflow page's \"View conversation\": switch to that step's conversation and go back to the chat page"]}
 {"zh": ["流里先吐了半截再被拦:半截不收"], "en": ["Partial output in the stream, then blocked: the partial output isn't kept"]}
 {"zh": ["流里的 `response.failed` / `error`,以及 HTTP 出错时内容里的 `error.code`。认不出的代码为 null。"], "en": ["`response.failed` / `error` in the stream, and `error.code` in the body of an HTTP error. Null for codes that aren't recognized."]}
 {"zh": ["流里的坏帧/空流和断流同一类:重试;非流式的格式不对是确定性的,不重试(下面 BadResponse())"], "en": ["A bad frame / empty stream within a stream is the same class as a dropped stream: retried; a malformed non-streaming response is deterministic and not retried (BadResponse() below)"]}
