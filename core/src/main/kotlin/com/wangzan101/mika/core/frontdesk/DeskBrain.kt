@@ -54,6 +54,9 @@ interface DeskBrain {
     /** Something the assistant said verbatim (greeting, closing line). */
     fun remember(assistantText: String)
 
+    /** Something the user said that was answered without the model (a prepared line) or not answered at all. */
+    fun heard(userText: String) {}
+
     /** Earlier turns of the conversation, so the first reply already knows them; ignored once the history has started. */
     fun seed(prior: List<Turn>)
 }
@@ -164,6 +167,8 @@ class LlmBrain(
         val merged = last.parts.filterIsInstance<Part.Text>().joinToString("") { it.text } + "\n" + text
         this[lastIndex] = Message(role, listOf(Part.Text(merged)), if (author == Author.User) Author.User else last.author)
     }
+
+    override fun heard(userText: String) = addUser(userText, Author.User)
 
     override fun remember(assistantText: String) {
         synchronized(lock) {

@@ -14,6 +14,8 @@ import com.wangzan101.mika.BuildConfig
 import com.wangzan101.mika.R
 import com.wangzan101.mika.voice.cascade.CallUse
 import com.wangzan101.mika.voice.cascade.CascadeCallProvider
+import com.wangzan101.mika.calls.persona.PersonaCalls
+import com.wangzan101.mika.calls.persona.PersonaPrompt
 import com.wangzan101.mika.voice.model.VoiceErrorCategory
 import com.wangzan101.mika.voice.model.VoiceModelError
 import kotlinx.coroutines.CancellationException
@@ -97,8 +99,16 @@ internal suspend fun CallRuntime.runWork(w: Work) {
         // Standard calls: the owning task's state is given to the phone front desk as a trailing note each turn, and the system prompt stays byte-for-byte unchanged
         val languageTag = callLanguageTag()
         val ownerBackground = w.ownerTask?.let { PhoneDesk.background(it, languageTag = languageTag) }
+        // Call persona (call settings > Call persona): only used on Korean calls (Korean fork; upstream: Chinese calls), off when it cannot be read. Standard outgoing calls with a task also prepare and pick lines when that switch is on
+        val persona = if (PersonaCalls.appliesTo(languageTag)) withContext(Dispatchers.IO) { personas.snapshot() }?.takeIf { it.enabled } else null
+        val planner = if (standard && persona != null && persona.scripted && w.direction == CallDirection.OUTGOING) {
+            w.task?.let { withContext(Dispatchers.IO) { PersonaCalls.planner(app, persona, it) } }
+        } else null
+        w.planner = planner
+        planner?.start()
         val provider = if (standard) CascadeCallProvider(cascade, CallUse.Phone, background = ownerBackground,
-            meter = w.ownerConversationId?.let(app.conversations::meter)) else if (migrated) {
+            meter = w.ownerConversationId?.let(app.conversations::meter), planner = planner,
+            ignoreMarks = if (persona?.focus == true) PersonaPrompt.IGNORE_MARKS else emptyList()) else if (migrated) {
             try {
                 realtimeController.callProvider()
             } catch (e: VoiceModelError) {
@@ -132,13 +142,20 @@ internal suspend fun CallRuntime.runWork(w: Work) {
         }
         validateTarget(w)
         // The existing call prompt first, then the phone front desk instructions; realtime calls write the owning task's state at the start into the prompt, and push changes afterwards
-        val systemPrompt = PhoneDesk.systemPrompt(
+        val basePrompt = PhoneDesk.systemPrompt(
             CallPolicy.prompt(w.config.systemPrompt, w.direction, ownerRules, task = w.task, languageTag = languageTag) + CallRuntime.phoneDtmfPrompt(languageTag),
             task = w.task.takeIf { w.direction == CallDirection.OUTGOING },
             openingOwnerTask = if (standard) null else PhoneDesk.renderOwnerTask(w.ownerTask?.value, languageTag = languageTag),
             canCue = PhoneDesk.canCue(standard, profile.protocol),
             languageTag = languageTag,
         )
+        // The persona goes after the call prompt; realtime voice prompts have a length limit, and when it does not fit the call goes on without the persona
+        val personaPrompt = persona?.let { basePrompt + PersonaPrompt.systemBlock(it, standard, outgoing = w.direction == CallDirection.OUTGOING) }
+        val systemPrompt = when {
+            personaPrompt == null || standard -> personaPrompt ?: basePrompt
+            runCatching { provider.validate(profile, personaPrompt, enablePhoneDtmf = true) }.isSuccess -> personaPrompt
+            else -> basePrompt
+        }
         try {
             provider.validate(profile, systemPrompt, enablePhoneDtmf = true)
         } catch (_: IllegalArgumentException) {
@@ -280,6 +297,7 @@ internal suspend fun CallRuntime.runWork(w: Work) {
         withContext(NonCancellable) {
             w.mediaStage = MediaStage.RELEASE
             runCatching { w.session?.close() }.onFailure { debugMediaException(w, it) }
+            w.planner?.close()
             val restored = try { restoreAudio(w) } finally { releaseCallWakeLock(w) }
             if (w.stopReason.value == FAREWELL_ENDING) {
                 val target = w.track

@@ -55,6 +55,10 @@ private sealed interface Heard {
  *
  * When the other side talks over the assistant ([bargeIn]) the reply stops; without barge-in, input is ignored while
  * the assistant is audible.
+ *
+ * With a [planner] (outgoing persona calls) each finished utterance first asks it whether to play a prepared line, stay
+ * quiet, or let the brain answer after a short filler. With [ignoreMarks] (the persona focus rule) a brain reply that
+ * starts with one of the marks is not spoken.
  */
 class CascadeVoiceSession internal constructor(
     private val brain: DeskBrain,
@@ -79,6 +83,10 @@ class CascadeVoiceSession internal constructor(
     listenLevels: UtteranceDetector.Levels? = null,
     /** Read-aloud that plays while synthesising; on an error before any sound, falls back to [speak]. null means whole-sentence synthesis. */
     private val speakStream: ((String) -> Flow<PcmAudioOut>)? = null,
+    /** Asked first each turn whether to say a prepared line; closed by whoever created it. */
+    private val planner: TurnPlanner? = null,
+    /** A model reply that starts with one of these is not spoken (focus rule: this line is skipped). */
+    private val ignoreMarks: List<String> = emptyList(),
 ) : CallRealtimeSession {
     /** Synthesized speech: 16-bit mono PCM at [sampleRate]. */
     class PcmAudioOut(val pcm: ByteArray, val sampleRate: Int)
@@ -131,6 +139,7 @@ class CascadeVoiceSession internal constructor(
 
     init {
         scope.launch { thinkLoop() }
+        planner?.bind { text -> if (!closed && text.isNotBlank()) pieces(text).forEach(::prepare) }
     }
 
     override fun sendPcm16(bytes: ByteArray, byteCount: Int): Boolean {
@@ -163,6 +172,7 @@ class CascadeVoiceSession internal constructor(
     override fun sendGreeting(text: String): Boolean {
         if (closed || text.isBlank()) return false
         synchronized(lock) {
+            planner?.said(text)
             startReply {
                 brain.remember(text)
                 it.say(text)
@@ -331,12 +341,79 @@ class CascadeVoiceSession internal constructor(
                     else -> {
                         held = ""
                         emit(VolcRealtimeEvent.UserTranscript(text, isFinal = true, isCompleteFinal = true, isCurrentTurn = true))
-                        startReply { brain.reply(text, it) }
+                        val p = planner
+                        startReply { if (p != null) planned(p, text, it) else live(text, it) }
                     }
                 }
                 return false
             }
         }
+    }
+
+    /** The model comes up with this reply live; with [ignoreMarks], a reply that starts with a mark is not spoken. Returns the text said aloud. */
+    private suspend fun live(text: String, ctx: ReplyContext): String {
+        val gate = IgnoreGate(ignoreMarks, ctx)
+        brain.reply(text, gate)
+        gate.finish()
+        return gate.spoken.toString()
+    }
+
+    /** The planner first decides how to answer: stay quiet, say a prepared line, or say a filler and let the model reply live. A planner error is handled as a live reply. */
+    private suspend fun planned(p: TurnPlanner, text: String, ctx: ReplyContext) {
+        val turn = try {
+            p.turn(text)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            PlannedTurn.Live("")
+        }
+        when (turn) {
+            PlannedTurn.Quiet -> brain.heard(text)
+            is PlannedTurn.Say -> {
+                brain.heard(text)
+                brain.remember(turn.text)
+                p.said(turn.text)
+                ctx.say(turn.text)
+            }
+            is PlannedTurn.Live -> {
+                if (turn.filler.isNotBlank()) ctx.say(turn.filler + "\n")
+                val reply = live(text, ctx)
+                p.said(listOf(turn.filler, reply).filter { it.isNotBlank() }.joinToString(" "))
+            }
+        }
+    }
+
+    /**
+     * Holds back the first few characters of the model's reply to see whether it starts with a "skip" mark: if so, nothing is said; if not, it is passed on as usual.
+     * The mark starts a whole reply, so only the first few characters after leading whitespace are checked.
+     */
+    private class IgnoreGate(private val marks: List<String>, private val inner: ReplyContext) : ReplyContext {
+        private val head = StringBuilder()
+        private var decided = marks.isEmpty()
+        private var ignored = false
+        val spoken = StringBuilder()
+
+        override suspend fun say(delta: String) {
+            if (ignored) return
+            if (decided) return pass(delta)
+            head.append(delta)
+            val t = head.trimStart().toString()
+            if (marks.any { it.startsWith(t) && t.length < it.length }) return
+            decided = true
+            if (marks.any { t.startsWith(it) }) ignored = true else pass(head.toString())
+        }
+
+        /** The reply ended undecided (only the first part of a mark, or whitespace): treated as skipped. */
+        fun finish() {
+            decided = true
+        }
+
+        private suspend fun pass(delta: String) {
+            spoken.append(delta)
+            inner.say(delta)
+        }
+
+        override suspend fun callTool(name: String, arguments: JsonObject): JsonObject? = inner.callTool(name, arguments)
     }
 
     /** Records one failure; true (and the call is failed) when it cannot recover. */

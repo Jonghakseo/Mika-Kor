@@ -63,6 +63,7 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
     openStandbyChecklist: Boolean = false, onStandbyChecklistOpened: () -> Unit = {}) {
     var instructionsOpen by rememberSaveable { mutableStateOf(false) }
     var templatesOpen by rememberSaveable { mutableStateOf(false) }
+    var personaOpen by rememberSaveable { mutableStateOf(false) }
     var voiceProfilesOpen by rememberSaveable { mutableStateOf(false) }
     var handledFocusRequest by rememberSaveable { mutableIntStateOf(0) }
     val workspaceState = rememberSaveableStateHolder()
@@ -71,6 +72,7 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
         if (focusRequest > 0 && focusRequest != handledFocusRequest) {
             instructionsOpen = false
             templatesOpen = false
+            personaOpen = false
             voiceProfilesOpen = false
             handledFocusRequest = focusRequest
         }
@@ -80,14 +82,16 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
         if (openStandbyChecklist) {
             instructionsOpen = false
             templatesOpen = false
+            personaOpen = false
             voiceProfilesOpen = false
         }
     }
     // None of the subpages here are navigation routes; the system back key must close the subpage first, not exit the whole Calls page directly
-    BackHandler(enabled = voiceProfilesOpen || instructionsOpen || templatesOpen) {
+    BackHandler(enabled = voiceProfilesOpen || instructionsOpen || templatesOpen || personaOpen) {
         voiceProfilesOpen = false
         instructionsOpen = false
         templatesOpen = false
+        personaOpen = false
     }
     // The calls pages use a minimal list: light grey page, pure white groups, icons without a backing tile
     val subPage = when {
@@ -95,6 +99,7 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
         voiceProfilesOpen -> 2
         instructionsOpen -> 3
         templatesOpen -> 4
+        personaOpen -> 5
         else -> 0
     }
     PlainListTheme {
@@ -107,9 +112,10 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
                 2 -> CallVoiceProfilesScreen(runtime) { voiceProfilesOpen = false }
                 3 -> CallInstructionsScreen(runtime.instructions) { instructionsOpen = false }
                 4 -> CallTemplatesScreen(runtime.templates) { templatesOpen = false }
+                5 -> CallPersonaScreen(runtime.personas) { personaOpen = false }
                 else -> workspaceState.SaveableStateProvider("call-workspace") {
                     CallSettingsWorkspace(runtime, taskDraft, onBack, onInstructions ?: { instructionsOpen = true },
-                        { voiceProfilesOpen = true }, { templatesOpen = true }, standalone, onHelperSetup, onAbout, updateAvailable, focusRequest, initialHistoryCallId,
+                        { voiceProfilesOpen = true }, { templatesOpen = true }, { personaOpen = true }, standalone, onHelperSetup, onAbout, updateAvailable, focusRequest, initialHistoryCallId,
                         openStandbyChecklist, onStandbyChecklistOpened)
                 }
             }
@@ -121,6 +127,7 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
 private fun CallSettingsWorkspace(
     runtime: CallRuntime, taskDraft: CallTaskDraft,
     onBack: () -> Unit, onInstructions: () -> Unit, onVoiceProfiles: () -> Unit, onTemplates: () -> Unit,
+    onPersona: () -> Unit,
     standalone: Boolean, onHelperSetup: () -> Unit, onAbout: () -> Unit, updateAvailable: Boolean,
     focusRequest: Int,
     initialHistoryCallId: String?,
@@ -130,6 +137,7 @@ private fun CallSettingsWorkspace(
     val config by runtime.settings.state.collectAsState()
     val state by runtime.state.collectAsState()
     val history by runtime.history.collectAsState()
+    val persona by runtime.personas.state.collectAsState()
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var controlBusy by remember { mutableStateOf(false) }
@@ -365,6 +373,8 @@ private fun CallSettingsWorkspace(
                             onProfile = { dialog = CallDialog.Profile }.takeIf { canConfigure },
                             onResume = { perform(priority = true) { runtime.resumeAutoAnswer() } },
                             onInstructions = onInstructions,
+                            onPersona = onPersona,
+                            personaSummary = personaSummary(persona),
                         )
                         CallWorkspaceTab.Task -> {
                             if (missing.isNotEmpty()) CallReadyCard(missing, config, false, ::openDeviceSettings)
@@ -641,6 +651,8 @@ internal fun CallReceivePage(
     onSetup: () -> Unit, onToggle: (Boolean) -> Unit, onRules: () -> Unit, onBypass: () -> Unit,
     onProfile: (() -> Unit)?,
     onResume: () -> Unit, onInstructions: () -> Unit, onStartStandby: () -> Unit,
+    onPersona: (() -> Unit)? = null,
+    personaSummary: String = "",
 ) {
     // When everything is ready it no longer takes up a card; a hint shows at the top only when something is missing
     if (missing.isNotEmpty()) CallReadyCard(missing, config, standby = false, onOpen = onSetup)
@@ -703,6 +715,10 @@ internal fun CallReceivePage(
         }
         ListRow(MikaIcons.Doc, stringResource(R.string.calls_instructions_entry), onClick = onInstructions,
             modifier = Modifier.testTag("call-instructions")) { RowChevron() }
+        if (onPersona != null) {
+            ListRow(MikaIcons.Person, stringResource(R.string.call_persona_title), onClick = onPersona,
+                modifier = Modifier.testTag("call-persona-entry")) { RowValue(personaSummary); RowChevron() }
+        }
     }
 }
 

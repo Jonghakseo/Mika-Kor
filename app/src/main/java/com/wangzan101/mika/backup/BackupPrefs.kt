@@ -64,6 +64,9 @@ object BackupPrefs {
         "mika_call_templates.xml" to listOf(
             EncryptedPrefKey.Exact("encrypted_templates_v1", "mika-call-templates"),
         ),
+        "mika_call_persona.xml" to listOf(
+            EncryptedPrefKey.Exact("encrypted_persona_v1", "mika-call-persona"),
+        ),
         "mika_call_history.xml" to listOf(
             EncryptedPrefKey.Exact("encrypted_calls_v1", "mika-call-history"),
         ),

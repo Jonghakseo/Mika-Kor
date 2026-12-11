@@ -123,6 +123,10 @@ class CascadeEngine(private val context: Context, private val environment: Voice
         prior: List<Turn> = emptyList(),
         background: DeskBackground? = null,
         meter: ConversationMeter? = null,
+        /** Line picking of outgoing persona calls (see [TurnPlanner]); closed by the caller. */
+        planner: TurnPlanner? = null,
+        /** A model reply that starts with one of these marks is not spoken (the persona focus rule). */
+        ignoreMarks: List<String> = emptyList(),
     ): CascadeVoiceSession {
         blocker(use)?.let { throw VoiceModelError.IncompleteConfig("Standard call is not ready: $it") }
         val listen = listenRef(use)!!
@@ -163,6 +167,8 @@ class CascadeEngine(private val context: Context, private val environment: Voice
             strictTailMs = if (use == CallUse.Phone) PHONE_STRICT_TAIL_MS else 0L,
             listenLevels = if (use == CallUse.Phone) PHONE_LEVELS else null,
             meter = meter,
+            planner = planner,
+            ignoreMarks = ignoreMarks,
         )
     }
 

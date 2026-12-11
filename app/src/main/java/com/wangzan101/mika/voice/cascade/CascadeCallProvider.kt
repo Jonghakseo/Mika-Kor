@@ -23,6 +23,8 @@ class CascadeCallProvider(
     /** Trailing note of the phone front desk (status of the task this call belongs to), fetched before each model call; null when there is no owning task. */
     private val background: DeskBackground? = null,
     private val meter: ConversationMeter? = null,
+    private val planner: TurnPlanner? = null,
+    private val ignoreMarks: List<String> = emptyList(),
 ) : CallRealtimeProvider {
     override fun validate(profile: CallVoiceProfile, systemPrompt: String, enablePhoneDtmf: Boolean) {
         engine.blocker(use)?.let { throw VoiceModelError.IncompleteConfig("Standard call is not ready: $it") }
@@ -37,6 +39,7 @@ class CascadeCallProvider(
     ): CallRealtimeSession {
         // Carrier calls: dial pad + phone front desk (only asking the owner)
         val tools = if (enablePhoneDtmf) VolcRealtimeProtocol.phoneCallTools(languageTag).map { LlmBrain.toolSpec(it as JsonObject) } else emptyList()
-        return engine.open(use, systemPrompt, tools, language, background = background, meter = meter)
+        return engine.open(use, systemPrompt, tools, language, background = background, meter = meter,
+            planner = planner, ignoreMarks = ignoreMarks)
     }
 }

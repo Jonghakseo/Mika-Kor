@@ -216,6 +216,10 @@ internal object CallPolicy {
         return java.util.Locale.forLanguageTag(languageTag).language.equals("zh", ignoreCase = true)
     }
 
+    /** Korean fork: whether the call is in Korean. Unlike [isChineseLanguage], a blank tag is not Korean (callers always pass the resolved app language). */
+    internal fun isKoreanLanguage(languageTag: String?): Boolean =
+        !languageTag.isNullOrBlank() && java.util.Locale.forLanguageTag(languageTag).language.equals("ko", ignoreCase = true)
+
     private fun displayLanguage(languageTag: String?): String {
         val locale = languageTag?.takeIf { it.isNotBlank() }?.let(java.util.Locale::forLanguageTag) ?: return "English"
         return locale.getDisplayLanguage(java.util.Locale.ENGLISH).takeIf { it.isNotBlank() } ?: "English"
@@ -341,7 +345,7 @@ internal object CallPolicy {
             append("\nClosing: judge for yourself, from the context and the other party's responses, whether everything for this call has been covered; you need not wait for them to say goodbye. If it is settled with no open questions, wrap up naturally and briefly in $lang, ending with a short closing line, and ask no more questions in that turn. If the other party explicitly asks to hang up or says goodbye, reply only with a short polite goodbye in $lang. Keep listening through plain pauses, ordinary thanks while the matter is still open, or while they are still asking something; do not wrap up early.")
             append("\nCRITICAL LANGUAGE RULE: Default spoken language for this call is $lang. Do NOT speak Chinese unless the other party speaks Chinese first.")
             // 한국향 포크: 한국어 통화에만 짧은 통화 예절을 덧붙인다. 위 영어 지침은 원본 그대로 둔다
-            if (java.util.Locale.forLanguageTag(languageTag.orEmpty()).language.equals("ko", ignoreCase = true)) {
+            if (isKoreanLanguage(languageTag)) {
                 append("\nKorean phone etiquette: always speak politely in 존댓말 (해요체 or 합쇼체); never use 반말.")
                 // 건 전화에서는 원본 지침이 "인사만 들리면 짧게 받고 바로 용건을 말하라, 상대에게 되묻지 말라"고 하므로 "말씀하세요"를 권하지 않는다
                 if (direction == CallDirection.OUTGOING) {
