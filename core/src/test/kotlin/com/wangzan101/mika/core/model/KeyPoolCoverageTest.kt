@@ -262,6 +262,87 @@ class KeyPoolCoverageTest {
 
     // 한국향 포크: 원본에는 여기에 동영상 어댑터가 키를 바꿔 가며 다시 보내는지 보는 테스트가 있었다. 그 어댑터(중국 서비스의 것)를 빼면서 같이 뺐다
 
+    /** OpenAI video (same shape as upstream's video adapter test before it, which the fork removed with the China-only adapter): a rejected submit is resent with the next key; once the job exists, polling and download use the submitting key. */
+    @Test fun `openai video submit rotates and later polls and downloads keep the submitting key`() = runBlocking {
+        val server = MockWebServer().also { it.start() }
+        try {
+            server.enqueue(MockResponse().setResponseCode(429).setBody("""{"error":{"message":"slow down","type":"rate_limit_exceeded"}}"""))
+            server.enqueue(MockResponse().setBody("""{"id":"video_1","status":"queued"}"""))
+            server.enqueue(MockResponse().setBody("""{"id":"video_1","status":"completed"}"""))
+            server.enqueue(MockResponse().setBody("mp4"))
+            val pool = Pool("k1", "k2")
+            val model = OpenAiVideosModel(server.url("/v1").toString().trimEnd('/'), "", "sora-2",
+                OpenAiVideos.capabilities("sora-2"), OkHttpClient(), pollMs = 1, timeoutMs = 5_000,
+                keySupplier = pool.next, onKeyRejected = pool.reject)
+
+            val out = model.generate(VideoRequest("a cat", 5, "16:9", "720p"))
+
+            assertEquals("video_1", out.jobId)
+            assertEquals("mp4", out.bytes?.decodeToString())
+            assertEquals(listOf("k1" to 429), pool.rejected)
+            assertEquals(
+                listOf("Bearer k1", "Bearer k2", "Bearer k2", "Bearer k2"),
+                (1..4).map { server.takeRequest().getHeader("Authorization") },
+            )
+        } finally { server.shutdown() }
+    }
+
+    @Test fun `openai video submit rotates on an invalid key and rethrows when the pool runs out`() = runBlocking {
+        val server = MockWebServer().also { it.start() }
+        try {
+            fun rejected() = MockResponse().setResponseCode(401).setBody("""{"error":{"message":"Incorrect API key","type":"invalid_api_key"}}""")
+            server.enqueue(rejected())
+            server.enqueue(rejected())
+            val pool = Pool("k1", "k2")
+            val model = OpenAiVideosModel(server.url("/v1").toString().trimEnd('/'), "", "sora-2",
+                OpenAiVideos.capabilities("sora-2"), OkHttpClient(), pollMs = 1, timeoutMs = 5_000,
+                keySupplier = pool.next, onKeyRejected = pool.reject)
+
+            val error = runCatching { model.generate(VideoRequest("a cat", 5, "16:9", "720p")) }.exceptionOrNull()
+
+            assertTrue(error is ModelError.Auth)
+            assertEquals(listOf("k1" to 401, "k2" to 401), pool.rejected)
+            assertEquals(2, server.requestCount)
+        } finally { server.shutdown() }
+    }
+
+    /** Without a pool, as before: one key, thrown when rejected, no resend. */
+    @Test fun `openai video submit without a pool does not rotate`() = runBlocking {
+        val server = MockWebServer().also { it.start() }
+        try {
+            server.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":{"message":"Incorrect API key","type":"invalid_api_key"}}"""))
+            val model = OpenAiVideosModel(server.url("/v1").toString().trimEnd('/'), "", "sora-2",
+                OpenAiVideos.capabilities("sora-2"), OkHttpClient(), pollMs = 1, timeoutMs = 5_000)
+
+            val error = runCatching { model.generate(VideoRequest("a cat", 5, "16:9", "720p")) }.exceptionOrNull()
+
+            assertTrue(error is ModelError.Auth)
+            assertEquals(1, server.requestCount)
+        } finally { server.shutdown() }
+    }
+
+    /** The wiring puts the pool in VideoEndpoint: the backend must hand it to the adapter. */
+    @Test fun `openai video backend hands the pool to the adapter`() = runBlocking {
+        val server = MockWebServer().also { it.start() }
+        try {
+            fun rejected() = MockResponse().setResponseCode(401).setBody("""{"error":{"message":"Incorrect API key","type":"invalid_api_key"}}""")
+            server.enqueue(rejected())
+            server.enqueue(rejected())
+            val pool = Pool("k1", "k2")
+            val model = OpenAiVideos.create(VideoEndpoint(server.url("/v1").toString().trimEnd('/'), "", "sora-2", OkHttpClient(),
+                nextKey = pool.next, onKeyRejected = pool.reject))
+
+            val error = runCatching { model.generate(VideoRequest("a cat", 5, "16:9", "720p")) }.exceptionOrNull()
+
+            assertTrue(error is ModelError.Auth)
+            assertEquals(listOf("k1" to 401, "k2" to 401), pool.rejected)
+            assertEquals(
+                listOf("Bearer k1", "Bearer k2"),
+                (1..2).map { server.takeRequest().getHeader("Authorization") },
+            )
+        } finally { server.shutdown() }
+    }
+
     /** Calls that throw failures directly: each key tried at most once, and when the pool has no other usable key, the last exception is rethrown as is. */
     @Test fun `failure based rotation tries each key once and rethrows the last failure`() = runTest {
         val pool = Pool("k1", "k2")
