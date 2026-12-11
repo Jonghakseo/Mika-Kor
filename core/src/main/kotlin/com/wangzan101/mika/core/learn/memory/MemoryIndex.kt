@@ -93,9 +93,10 @@ object Tokenize {
 /**
  * Builds an inverted index over content + keywords and scores with BM25 (k1=1.2, b=0.75; keyword tf counts double).
  * With few memories, IDF is smoothed as if there were at least [MIN_CORPUS] items; otherwise with one or two memories nothing passes the threshold.
- * Only "relevant" items are returned: a keyword matched, or at least two distinct query terms (character pairs/words) hit,
+ * [search] returns only "relevant" items: a keyword matched, or at least two distinct query terms (character pairs/words) hit,
  * or the only term hit appears in this item alone and is one of its keywords.
  * Single characters only contribute to the score; they do not count towards these three conditions.
+ * [lookup] is the user looking things up: any item whose content or keywords contain the query words counts, and it is listed even when the same word is in several items.
  */
 class MemoryIndex(private val items: List<MemoryItem>) {
     private val docs: List<Map<String, Int>> = items.map { item ->
@@ -109,24 +110,37 @@ class MemoryIndex(private val items: List<MemoryItem>) {
     private val keywordTerms: List<Set<String>> = items.map { it.keywords.flatMap { k -> Tokenize.terms(k.lowercase(Locale.ROOT)) }.toSet() }
 
     /** Sorted by score, highest first. */
-    fun search(query: String, limit: Int, includePending: Boolean = false): List<Pair<MemoryItem, Double>> {
+    fun search(query: String, limit: Int, includePending: Boolean = false): List<Pair<MemoryItem, Double>> =
+        rank(query, limit, includePending, literal = false)
+
+    /**
+     * The user looking things up (the settings page's search box, finding the item to edit or delete from what the user said): on top of [search],
+     * items whose content or keywords contain the query words are also returned; it does not matter that the same word is in several items, or that this item does not list it as a keyword.
+     * The query is split on whitespace, and every word must match somewhere in the content or in one of the keywords.
+     * Sorted by score, highest first; items that only contain the text but whose terms do not match (such as English inflections) score 0 and come last.
+     */
+    fun lookup(query: String, limit: Int, includePending: Boolean = false): List<Pair<MemoryItem, Double>> =
+        rank(query, limit, includePending, literal = true)
+
+    private fun rank(query: String, limit: Int, includePending: Boolean, literal: Boolean): List<Pair<MemoryItem, Double>> {
         val eligible = items.indices.filter { includePending || items[it].status == MemoryStatus.active }
         if (eligible.isEmpty() || limit <= 0) return emptyList()
+        val q = query.lowercase(Locale.ROOT)
+        val words = if (literal) q.split(SPACE).filter { it.isNotEmpty() }.distinct() else emptyList()
+        val terms = Tokenize.terms(q, withUnigrams = true).distinct().filter { it !in STOP_TERMS }
+        if (words.isEmpty() && terms.isEmpty()) return emptyList()
+        val termSet = terms.toSet()
         val corpus = max(eligible.size, MIN_CORPUS).toDouble()
         val avgLen = eligible.sumOf { lengths[it] }.toDouble() / eligible.size
-        val q = query.lowercase(Locale.ROOT)
-        val terms = Tokenize.terms(q, withUnigrams = true).distinct().filter { it !in STOP_TERMS }
-        if (terms.isEmpty()) return emptyList()
-        val termSet = terms.toSet()
         val df = terms.associateWith { t -> eligible.count { t in docs[it] } }
         val idf = df.mapValues { (_, n) -> ln(1 + (corpus - n + 0.5) / (n + 0.5)) }
 
         return eligible.mapNotNull { i ->
+            val item = items[i]
             val doc = docs[i]
             val matched = terms.filter { it in doc }
-            if (matched.isEmpty()) return@mapNotNull null
             val multi = matched.filterNot(Tokenize::isUnigram)
-            val keywordHit = items[i].keywords.any { kw ->
+            val keywordHit = item.keywords.any { kw ->
                 val k = kw.lowercase(Locale.ROOT)
                 val kt = Tokenize.terms(k)
                 q.contains(k) || (kt.isNotEmpty() && kt.all { it in termSet })
@@ -134,13 +148,17 @@ class MemoryIndex(private val items: List<MemoryItem>) {
             // Only one term hit: that term must appear in this item alone and be one of its keywords (a hit on a common word like "以后" (later) does not count)
             val relevant = keywordHit || multi.size >= 2 ||
                 (multi.size == 1 && df.getValue(multi.single()) == 1 && multi.single() in keywordTerms[i])
-            if (!relevant) return@mapNotNull null
+            // When the user is looking things up, items whose content or keywords contain the searched words are also listed, however rare the word is and whether or not it is a keyword
+            val contains = words.isNotEmpty() && words.all { w ->
+                item.content.contains(w, ignoreCase = true) || item.keywords.any { it.contains(w, ignoreCase = true) }
+            }
+            if (!contains && !(matched.isNotEmpty() && relevant)) return@mapNotNull null
             val norm = K1 * (1 - B + B * lengths[i] / avgLen.coerceAtLeast(1.0))
             val score = matched.sumOf { t ->
                 val tf = doc.getValue(t)
                 idf.getValue(t) * tf * (K1 + 1) / (tf + norm)
             }
-            items[i] to score
+            item to score
         }.sortedByDescending { it.second }.take(limit)
     }
 
@@ -149,6 +167,8 @@ class MemoryIndex(private val items: List<MemoryItem>) {
         const val B = 0.75
         const val KEYWORD_TF = 2
         const val MIN_CORPUS = 50
+        // The query is split on whitespace: the full-width space of Chinese input methods and a pasted NBSP also count as separators
+        val SPACE = Regex("[\\s\\u3000\\u00A0]+")
         // Applies only to query terms: two-character spoken function-word combinations that appear in nearly every sentence; they alone cannot make an item relevant
         val STOP_TERMS = setOf(
             "帮我", "给我", "一下", "我的", "不要", "这个", "那个", "可以", "一个", "用户",

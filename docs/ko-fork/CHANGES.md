@@ -246,9 +246,10 @@
 - 리뷰에서 고친 것:
   - 로마자·숫자 바로 뒤에 붙은 조사("KTX에서"의 "에서")를 낱말로 세던 것을 뺐다. 조사만 같은 두 문장("Slack에서 Zoom으로…"와 "KTX에서 iPhone으로…")이 관련 있다고 나왔다.
   - "이랑", "이라고", "이라는"을 뗄 때 앞 음절에 받침이 없으면 "이"를 남긴다. "아이랑"이 "아"로 잘려 "아이"에 관한 기억을 찾지 못했다. "고양이랑"처럼 받침 있는 음절 뒤의 "이"는 여전히 조사로 보고 뗀다("고양"으로 잘린다).
+- 원본 동기화(원본 33dd48f4c, #1299): 설정 화면 검색과 memory_search는 원본이 새로 만든 `lookup`(내용이나 검색어에 그 말이 들어 있으면 모두 보여 줌)을 쓴다. 위의 한글 자르기는 그대로이고, `MemoryIndexTest`에 한국어 사례("부산"이 두 기억에 있을 때 둘 다 나옴)를 넣었다. `lookup`의 "들어 있음" 판정은 글자 그대로라서 "부산에서"로 찾으면 "부산에 산다"는 이 판정으로는 나오지 않는다(기존 관련성 판정은 그대로 적용된다).
 - 알려진 한계: 형태소 분석이 아니다. "보내줘"와 "보냈어"처럼 활용이 다르면 겹치는 음절이 줄어든다. 줄임말("카톡")은 원래 말("카카오톡")과 이어지지 않는다(이 경우는 기억의 검색어가 잇는다).
-- 바뀐 파일: `core/.../learn/memory/MemoryIndex.kt`, `MemoryIndexTest.kt`
-- 확인: `MemoryIndexTest` 21개(한국어 사례 5개 추가), `MemoryToolsTest` 47개, `MemoryContextTest` 15개 통과.
+- 바뀐 파일: `core/.../learn/memory/MemoryIndex.kt`, `MemoryIndexTest.kt`. 원본 동기화 뒤에는 `lookup`을 부르는 `core/.../general/MemoryTools.kt`와 `app/.../memory/ui/MemoryViewModel.kt`도 관련 있다.
+- 확인: `MemoryIndexTest` 21개(한국어 사례 5개 추가), `MemoryToolsTest` 47개, `MemoryContextTest` 15개 통과. 원본 동기화 뒤에는 `MemoryIndexTest`가 25개(원본 3개, 한국어 `lookup` 사례 1개 추가)다.
 
 ### 12. 글로벌 앱 지식의 한국어 별칭
 

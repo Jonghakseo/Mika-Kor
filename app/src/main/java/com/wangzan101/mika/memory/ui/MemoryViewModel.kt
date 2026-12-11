@@ -162,7 +162,8 @@ class MemoryViewModel(
 
     private fun filtered(items: List<MemoryItem>, query: String): List<MemoryItem> =
         if (query.isBlank()) items.sortedByDescending { it.updatedAt }
-        else MemoryIndex(items).search(query, items.size.coerceAtLeast(1), includePending = true).map { it.first }
+        // The user is looking things up: list every item whose content or keywords contain the searched words
+        else MemoryIndex(items).lookup(query, items.size.coerceAtLeast(1), includePending = true).map { it.first }
 
     private fun row(m: MemoryItem) = Row(m.id, m.kind, m.content, m.keywords, sourceLine(m.source), m.pinned, m.status == MemoryStatus.pending, m.replaces)
 

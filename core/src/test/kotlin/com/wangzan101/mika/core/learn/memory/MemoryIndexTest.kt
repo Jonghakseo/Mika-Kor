@@ -168,4 +168,40 @@ class MemoryIndexTest {
         val index = MemoryIndex(distractors(10) + target)
         assertEquals(target, index.search("아이랑 놀이터 갈 시간 알려 줘", limit = 8).firstOrNull()?.first)
     }
+
+    // The user looking things up: when the same word is in several items, all of them must be listed (recall by relevance only accepts a word one item has alone; the settings page search cannot work that way)
+    @Test fun lookupFindsEveryItemContainingTheSharedWord() {
+        val home = mem("用户住在上海")
+        val food = mem("用户喜欢上海菜")
+        val index = MemoryIndex(listOf(home, food))
+        assertTrue(index.search("上海", 8).isEmpty())
+        assertEquals(setOf(home, food), index.lookup("上海", 8).map { it.first }.toSet())
+    }
+
+    @Test fun lookupMatchesKeywordsAndKeepsPendingOutByDefault() {
+        val keyworded = mem("用户喜欢本帮菜", keywords = listOf("上海"))
+        val pending = mem("点上海菜先看评价", kind = MemoryKind.procedure, status = MemoryStatus.pending)
+        val index = MemoryIndex(distractors(10) + keyworded + pending)
+        assertEquals(listOf(keyworded), index.lookup("上海", 8).map { it.first })
+        assertEquals(setOf(keyworded, pending), index.lookup("上海", 8, includePending = true).map { it.first }.toSet())
+    }
+
+    @Test fun lookupNeedsEveryQueryWordAndKeepsCaseInsensitive() {
+        val target = mem("用户住在上海,不吃香菜")
+        val index = MemoryIndex(listOf(target) + distractors(10))
+        assertEquals(listOf(target), index.lookup("上海 香菜", 8).map { it.first })
+        assertTrue(index.lookup("上海 葱", 8).isEmpty())
+        val ride = mem("Use DiDi for rides")
+        assertEquals(listOf(ride), MemoryIndex(listOf(ride)).lookup("didi", 8).map { it.first })
+    }
+
+    /** 사용자가 직접 찾을 때(설정 화면 검색, 고치거나 지울 기억 찾기): 같은 말이 여러 기억에 있어도 모두 보여 준다. */
+    @Test fun koreanLookupFindsEveryItemContainingTheSharedWord() {
+        val home = mem("사용자는 부산에 산다")
+        val food = mem("사용자는 부산 돼지국밥을 좋아한다")
+        val index = MemoryIndex(listOf(home, food) + distractors(10))
+        assertTrue(index.search("부산", 8).isEmpty())
+        assertEquals(setOf(home, food), index.lookup("부산", 8).map { it.first }.toSet())
+        assertEquals(listOf(food), index.lookup("부산 국밥", 8).map { it.first })
+    }
 }

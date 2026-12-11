@@ -89,6 +89,15 @@ class MemoryViewModelTest {
         assertEquals(3, vm.ui.value.rows.size)
     }
 
+    // The search on the settings page is the user looking things up: when the same word is in several memories, list them all; it must not show "Nothing found"
+    @Test fun searchListsEveryMemoryContainingTheWord() = runTest {
+        store.add(MemoryKind.fact, "用户住在上海", listOf("家"), MemorySource("manual", atMs = 1)).getOrThrow()
+        store.add(MemoryKind.preference, "用户喜欢上海菜", listOf("口味"), MemorySource("manual", atMs = 1)).getOrThrow()
+        val vm = vm()
+        vm.search("上海"); runCurrent()
+        assertEquals(setOf("用户住在上海", "用户喜欢上海菜"), vm.ui.value.rows.map { it.content }.toSet())
+    }
+
     @Test fun editPersists() = runTest {
         val vm = vm()
         val id = vm.ui.value.rows.first { it.kind == MemoryKind.fact }.id
