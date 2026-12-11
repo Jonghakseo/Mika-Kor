@@ -36,6 +36,8 @@ interface TriggerOutcomes {
  * Two entry points: [recover] after a process restart (called both at app start and at task service start, done only once per process, later calls do nothing;
  * the app comes up before any service in the process, so on the first call no run newly opened by this process can be misjudged),
  * and [settleInterrupted] when the task service is destroyed while the process is still alive. **Never resumes from the middle**: the screen state can't be brought back.
+ * On its first call [recover] also clears the notifications the previous process left in the notification shade that nobody will answer any more ([clearStaleNotices], see `TaskService.clearStaleAttention`):
+ * whether the app starts, the task service starts, or Mika is reopened after a full quit, run aftercare in the process always goes through here, so entry points added later will not miss it either.
  *
  * "Already reported" has no field of its own; it is read from the delivery ledger: a run without a reply records a notice `interrupted:<run>`, an uncertain or failed delivery records the matching notice;
  * if there is an entry, it is not handled again. A run whose reply was delivered goes straight to Ended. So both entry points, called any number of times, report only once.
@@ -52,6 +54,7 @@ class RunRecovery(
     private val appLabel: (String) -> String = { it },
     private val languageTag: () -> String? = { null },
     private val scheduledLocalChannel: Channel? = null,
+    private val clearStaleNotices: () -> Unit = {},
 ) {
     private val done = AtomicBoolean(false)
     private val lock = Mutex()
@@ -60,6 +63,7 @@ class RunRecovery(
     fun recover(live: Set<RunId> = emptySet()): List<StoredRun> {
         if (!done.compareAndSet(false, true)) return emptyList()
         val interrupted = store.interruptUnfinished(live)
+        runCatching(clearStaleNotices)
         settleInterrupted()
         return interrupted
     }

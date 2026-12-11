@@ -64,6 +64,17 @@ class RunRecoveryTest {
 
     private fun run(id: String, phase: RunPhase = RunPhase.Running) = StoredRun(RunId(id), "thread-$id", "目标 $id", phase)
 
+    // The first run aftercare in a process clears the "Needs you" notifications the previous process left: even with no unfinished run (whichever entry point), and later calls do not clear again
+    @Test fun firstRecoveryClearsStaleNoticesOnce() = runTest(UnconfinedTestDispatcher()) {
+        val rig = Rig(this)
+        var cleared = 0
+        val recovery = RunRecovery(rig.store, rig.outbox, { rig.channel }, NoTriggers, rig.conversations, this,
+            clearStaleNotices = { cleared++ })
+        recovery.recover()
+        recovery.recover(setOf(RunId("live")))
+        assertEquals(1, cleared)
+    }
+
     @Test fun pendingImageSurvivesAnAlreadyDeliveredTextResult() = runTest(UnconfinedTestDispatcher()) {
         val rig = Rig(this, "wechat")
         val peer = ChannelPeer("wechat", "owner", "thread-a")

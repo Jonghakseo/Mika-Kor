@@ -316,7 +316,9 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         }, conversations, scope, records = com.wangzan101.mika.record.RunStore(app).reader(), label = labels::label,
             appLabel = { com.wangzan101.mika.task.ConfirmationNotifier.appLabel(app, it) },
             languageTag = { com.wangzan101.mika.i18n.AppLanguage.resolved(app).tag },
-            scheduledLocalChannel = localChannel(scheduled = true))
+            scheduledLocalChannel = localChannel(scheduled = true),
+            // The "Needs you" notifications a task in the previous process posted while waiting for the user: the task is gone, so clear them too
+            clearStaleNotices = { TaskService.clearStaleAttention(app) })
     }
 
     /** Site registry (websites signed in to and the like): shared by the settings page and the tab pool. */

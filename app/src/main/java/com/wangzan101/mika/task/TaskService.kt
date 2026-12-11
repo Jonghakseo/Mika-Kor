@@ -306,6 +306,8 @@ class TaskService : Service() {
         keeper.close(KeptPageClose.AppExit)
         getSystemService(NotificationManager::class.java).cancel(ID_KEPT)
         if (center.runs().isNotEmpty()) {
+            // These tasks will never get their answer: clear the "Needs you" notifications they posted while waiting for the user too
+            clearStaleAttention(this)
             // After marking as interrupted, do the aftercare right away (scheduled windows, redelivery, notifying, writing into the conversation): the process is still alive, so don't wait for the next start; use the App-level scope so it finishes even if the service is gone
             center.store.interruptUnfinished()
             val app = application as com.wangzan101.mika.MikaApp
@@ -332,6 +334,24 @@ class TaskService : Service() {
             nm.deleteNotificationChannel(OLD_CHANNEL_RESULT)
             CHANNEL_IMPORTANCE.forEach { (id, importance) -> nm.createNotificationChannel(NotificationChannel(id, names.getValue(id), importance)) }
         }
+
+        /**
+         * After the process or the task service is gone, clear the "Needs you" notifications tasks posted while waiting for the user: the task is gone, the "Reply", "Approve" and other buttons on the notification do nothing when tapped,
+         * and leaving them makes people think the task is still waiting for them. On a normal finish the task clears it itself (see the part that cancels `ID_ATTENTION` when a run ends); when the process is killed it never gets to.
+         * Notifications on the same channel without buttons are left alone: the relock reminder and the "please unlock manually" prompt must stay until the user handles them.
+         */
+        internal fun clearStaleAttention(context: Context) = runCatching {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            nm.activeNotifications.filter { staleAttention(it.notification.channelId, it.notification.actions?.isNotEmpty() == true) }
+                .forEach { nm.cancel(it.tag, it.id) }
+        }
+
+        /**
+         * Whether this notification is a "Needs you" notification a task posted while waiting for the user: recognized by channel and buttons, not by id (each task's id differs, see [SLOT_STRIDE]).
+         * **Convention**: every notification with buttons on [CHANNEL_ATTENTION] belongs to some run waiting for the user, and on a process restart (during run aftercare, see [RunRecovery.recover])
+         * or when the task service is destroyed it is cleared as a leftover. To post a notification with buttons on this channel that should survive across processes, use another channel or change the check here.
+         */
+        internal fun staleAttention(channel: String?, hasActions: Boolean) = channel == CHANNEL_ATTENTION && hasActions
 
         internal fun openApp(context: Context, threadId: String? = null): PendingIntent = PendingIntent.getActivity(
             context, threadId?.hashCode() ?: 0, openAppIntent(context, threadId),
