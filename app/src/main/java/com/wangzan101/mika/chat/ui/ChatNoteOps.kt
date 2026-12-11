@@ -69,6 +69,22 @@ internal class ChatNoteOps(private val vm: ChatViewModel, private val session: C
         }
     }
 
+    fun restoreRoute(runId: String, note: SkillNote) {
+        val id = note.route ?: return
+        scope.launch {
+            learning?.restoreRoute(id)
+            editNotes(runId) { ex -> ex.copy(skillNotes = ex.skillNotes - note) }
+        }
+    }
+
+    fun deleteRoute(runId: String, note: SkillNote) {
+        val id = note.route ?: return
+        scope.launch {
+            learning?.deleteRoute(id)
+            editNotes(runId) { ex -> ex.copy(skillNotes = ex.skillNotes - note) }
+        }
+    }
+
     private suspend fun editNotes(runId: String, change: (Exchange) -> Exchange) {
         var saved: Exchange? = null
         _ui.update { ui ->

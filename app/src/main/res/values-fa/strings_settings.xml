@@ -114,6 +114,7 @@
     <string name="routes_clear_title">همهٔ مسیرهای ذخیره‌شده پاک شوند؟</string>
     <string name="routes_clear_body">پس از پاک کردن، میکا دفعهٔ بعد مراحل را دوباره قدم‌به‌قدم پیدا می‌کند. سایر تنظیمات تغییری نمی‌کنند.</string>
     <string name="routes_disabled_note">پس از چند بار ناهمخوانی خودکار متوقف شد. تا دوباره فعالش نکنید خودش اجرا نمی‌شود.</string>
+    <string name="route_disabled">این مسیر چند بار ناهمخوان بود، بنابراین موقتاً متوقف شد: %1$s</string>
     <string name="routes_enable">فعال‌سازی دوباره</string>
     <string name="routes_delete_title">این مسیر حذف شود؟</string>
     <string name="routes_delete_body">«%1$s» حذف می‌شود. مسیرهای دیگر می‌مانند؛ دفعهٔ بعد میکا این کار را دوباره قدم‌به‌قدم حل می‌کند.</string>

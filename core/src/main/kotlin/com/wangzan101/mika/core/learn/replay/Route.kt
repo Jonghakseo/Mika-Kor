@@ -46,6 +46,9 @@ data class Route(
     val successes: Int = 0,
     val consecutiveMisses: Int = 0,
     val missStep: Int? = null,
+    /** How many times in a row the same step could not be executed or judged for environmental reasons ([ReplayOutcome.Diverged.blocked]), and that step; too many also disables the route (a route that is stuck for good no longer runs for nothing every time). */
+    val consecutiveBlocked: Int = 0,
+    val blockedStep: Int? = null,
     val disabled: Boolean = false,
     val lastUsedMs: Long,
     /** Name for people to read: on import, taken from the shared title (with a number when saved as a copy); self-learned routes have none, and the UI shows the template text. Not part of the fingerprint. */

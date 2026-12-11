@@ -111,9 +111,11 @@ class ReplayerTest {
     @Test fun divergesOnMissingAnchor() = runTest {
         val s = Notes.screen()
         s.pages["home"] = listOf(Notes.home[1], ui("@e4", "text", "登录", listOf(0, 0, 999, 60), clickable = false))
-        val out = replayer(s).run(RouteChoice(Notes.route(), listOf("x天气")))
-        assertTrue(out is ReplayOutcome.Diverged); assertEquals(1, out.done)
-        assertFalse((out as ReplayOutcome.Diverged).executed)
+        val out = replayer(s).run(RouteChoice(Notes.route(), listOf("x天气"))) as ReplayOutcome.Diverged
+        assertEquals(1, out.done)
+        assertFalse(out.executed)
+        // The page does not match the record: a problem of the route itself, counted as a mismatch
+        assertFalse(out.blocked)
         assertTrue(s.taps.isEmpty()); assertTrue(s.typed.isEmpty())
     }
 
@@ -162,6 +164,8 @@ class ReplayerTest {
         assertTrue(out is ReplayOutcome.Diverged); assertEquals(1, out.done)
         // It was tapped, just without the expected change: the hand-back must let the model know this step has already been executed
         assertTrue((out as ReplayOutcome.Diverged).executed)
+        // The page is still, and the expected change simply did not appear: the route does not match
+        assertFalse(out.blocked)
         assertEquals(listOf("新建"), s.taps)
     }
 
@@ -259,5 +263,73 @@ class ReplayerTest {
         assertFalse(out.executed)
         assertEquals("app_in_use_by_other_task", out.error)
         assertEquals(1, s.opened)
+    }
+
+    // Refused before execution for environmental reasons (the user is using this app, another task holds it until the wait times out, the user cut in before the action): this step was not done and does not show a mismatch;
+    // things that do not clear up by themselves, such as the app not being installed, still count as mismatches
+    @Test fun environmentalRejectionsAreBlockedNotMisses() = runTest {
+        for ((code, blocked) in listOf("app_in_use_by_user" to true, "app_wait_timed_out" to true, "skipped_for_new_message" to true, "app_not_found" to false)) {
+            val s = Notes.screen()
+            val busy = object : ScreenPort by s {
+                override suspend fun openApp(packageName: String, cold: Boolean): ActionResult = ActionResult.Failed(code)
+            }
+            val out = replayer(busy).run(RouteChoice(Notes.route(), listOf("今天天气不错"))) as ReplayOutcome.Diverged
+            assertEquals(code, 0, out.done)
+            assertFalse(code, out.executed)
+            assertEquals(code, blocked, out.blocked)
+            assertTrue(s.taps.isEmpty())
+        }
+    }
+
+    // The user took over midway and touched the screen: the execution entry returns a refusal, and the replay hands back to the model (environmental reason) without throwing
+    @Test fun manualTakeoverIsBlockedNotACrash() = kotlinx.coroutines.runBlocking {
+        val s = Notes.screen().apply { page = "home"; pkg = "com.notes" }
+        val control = com.wangzan101.mika.core.run.ManualControl()
+        var reads = 0
+        val taken = object : ScreenPort by s {
+            // During the screen read in which the replay checks this step, the user asks to take over (takes over right after the read, then hands back)
+            override suspend fun snapshot(): ScreenSnapshot = s.snapshot().also {
+                if (++reads == 1) {
+                    kotlin.concurrent.thread { kotlinx.coroutines.runBlocking { control.begin(); control.end() } }
+                    while (control.state.value == com.wangzan101.mika.core.run.ManualControl.State.Automatic) Thread.sleep(5)
+                }
+            }
+        }
+        val d = toolDispatcher(taken).also { it.captureTargets = true; it.manualControl = control }
+        val out = replayerOn(d, Events()).run(RouteChoice(Notes.route(listOf(Notes.steps[1])), emptyList())) as ReplayOutcome.Diverged
+        assertEquals(0, out.done)
+        assertEquals(com.wangzan101.mika.core.run.ManualControl.CHANGED, out.error)
+        assertTrue(out.blocked)
+        assertTrue(s.taps.isEmpty())
+    }
+
+    // The page was still changing during the screen read and the check did not match: wait for it to settle and read again; if it matches, carry on as usual
+    @Test fun changingPageIsReadAgainAfterSettling() = runTest {
+        val s = Notes.screen()
+        var stable = false
+        val loading = object : ScreenPort by s {
+            override suspend fun snapshot(): ScreenSnapshot = s.snapshot().let {
+                if (!stable && s.page == "home") it.copy(elements = it.elements.take(1), changedDuringRead = true) else it
+            }
+            override suspend fun waitStable(timeoutMs: Long): Boolean { stable = true; return true }
+        }
+        val out = replayer(loading).run(RouteChoice(Notes.route(), listOf("今天天气不错")))
+        assertEquals(ReplayOutcome.Completed(3), out)
+        assertTrue(stable)
+        assertEquals(listOf("新建"), s.taps)
+    }
+
+    // After the wait the page is still changing (animations, marquees and the like) and does not match: it cannot be judged, so it counts as an environmental reason (too many in a row and RouteReplay disables the route)
+    @Test fun pageStillLoadingBeforeActionIsBlocked() = runTest {
+        val s = Notes.screen()
+        s.pages["home"] = listOf(Notes.home[1], ui("@e4", "text", "登录", listOf(0, 0, 999, 60), clickable = false))
+        val loading = object : ScreenPort by s {
+            override suspend fun snapshot() = s.snapshot().copy(changedDuringRead = true)
+        }
+        val out = replayer(loading).run(RouteChoice(Notes.route(), listOf("x天气"))) as ReplayOutcome.Diverged
+        assertEquals(1, out.done)
+        assertFalse(out.executed)
+        assertTrue(out.blocked)
+        assertTrue(s.taps.isEmpty()); assertTrue(s.typed.isEmpty())
     }
 }

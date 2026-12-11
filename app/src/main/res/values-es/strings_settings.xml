@@ -107,6 +107,7 @@
     <string name="routes_clear_title">¿Borrar todas las rutas guardadas?</string>
     <string name="routes_clear_body">Tras borrarlas, Mika volverá a resolver las cosas paso a paso la próxima vez. Los demás ajustes no se ven afectados.</string>
     <string name="routes_disabled_note">En pausa tras fallar varias veces. No se usará sola hasta que la reactives.</string>
+    <string name="route_disabled">Esta ruta no ha coincidido varias veces, así que está en pausa: %1$s</string>
     <string name="routes_enable">Reactivar</string>
     <string name="routes_delete_title">¿Eliminar esta ruta?</string>
     <string name="routes_delete_body">Se eliminará «%1$s». Las demás rutas se mantienen; la próxima vez Mika resolverá esto paso a paso.</string>

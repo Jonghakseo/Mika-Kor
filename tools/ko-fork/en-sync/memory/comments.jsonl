@@ -1032,6 +1032,7 @@
 {"zh": ["", "关掉主动能力:请求取消,没处理完的事件、通知原文和计数清掉。已经归纳出的(话题、联系人、句子、各级归纳)不动,", "由用户自己删。", ""], "en": ["", "Turning Proactive off: cancel requests, clear unprocessed events, notification text and counters. What was already learned (topics, contacts, lines, digests at each level) is left alone", "for the user to delete.", ""]}
 {"zh": ["", "关掉全部缓存的连接（备份恢复要换库文件前后）：开着的连接会接着读写已经被换掉的旧文件。", "下次 [db]、[readDb] 按盘上的文件重新打开。[reopened] 为真时（文件换完之后）每个登记着的小应用数据版本号加一，", "打开着的界面重读、重新取连接。", ""], "en": ["", "Closes all cached connections (before and after a backup restore replaces database files): an open connection would keep reading and writing the old file that has been replaced.", "The next [db] or [readDb] reopens from the file on disk. With [reopened] true (after the files are replaced) each registered mini app's data version number goes up by one,", "and open UIs reload and get their connections again.", ""]}
 {"zh": ["", "关掉动效再画:点阵球开着动效时每一帧都要下一帧,界面测试永远等不到空闲(ComposeNotIdle);", "关掉后球按形态和电平静止地画,形态的 testTag 不变。", ""], "en": ["", "Draw with motion turned off: with motion on, the dot-matrix ball asks for the next frame on every frame, and the UI test never gets to idle (ComposeNotIdle);", "with it off the ball is drawn still, according to its mode and level, and the mode's testTag is unchanged.", ""]}
+{"zh": ["", "其中属于环境原因、说明不了路线本身对不上的:用户正在自己的屏幕上用这个 App、别的任务占着它(等了也没等到)、", "动作前用户插了话。和「App 没装」「链接打不开」不同,过一会儿或换一次请求多半就好了。", "用户中途接管(manual_control_changed)以拒绝返回,在执行那里单独认。", ""], "en": ["", "Those among them that are environmental and do not show the route itself does not match: the user is using this app on their own screen, another task holds it (and waiting did not help),", "the user cut in before the action. Unlike \"app not installed\" or \"link cannot be opened\", these usually clear up after a while or on another request.", "A takeover by the user midway (manual_control_changed) comes back as a refusal and is recognized separately at execution.", ""]}
 {"zh": ["", "其余来源一个动作的总时限:只兜住卡死、自己又没有时限的动作。要比自带时限最长的工具(沙箱命令 timeoutSec 最多 600 秒、", "等别的任务放开 App 最多 180 秒)更长,不替它们提前掐断;追问、接管、确认等用户的时间不在动作里,不受它限。", ""], "en": ["", "Total time limit for one action from the other origins: only catches actions that hang and have no time limit of their own. It must be longer than the tool with the longest built-in limit (a sandbox command's timeoutSec up to 600 seconds,", "waiting for another task to release an App up to 180 seconds), so it does not cut them off early; time spent waiting on the user (follow-up questions, takeover, confirmation) is not part of the action and is not limited by it.", ""]}
 {"zh": ["", "兼容性自检在 Mika 虚拟屏上操作的那一页:一个计数按钮、一个输入框、一列能滚动的行、一行一直在跳的数字和一条来回变色的横条", "(画面一直在变,好看出虚拟屏会不会过几秒就不动了)。页面上写明这是 Mika 自己的测试页。", "", "清单里导出,但要求调用方持有 INTERACT_ACROSS_USERS_FULL(shell 和系统有,普通 App 拿不到),没有 intent-filter:", "只由内置助手以 shell 身份按组件名打开到 Mika 的屏上(见 [intent])。", "万一开到了主屏(屏号是 0),马上关掉,不打扰用户。控件用普通的 View 和资源 id;", "文字按 App 语言取([tr]),自检那边按同样的文字认控件(读屏时有字的控件不带资源 id)。", ""], "en": ["", "The page the compatibility self-check operates on Mika's virtual display: a counter button, an input field, a scrollable column of rows, a line of constantly ticking numbers and a bar that keeps changing color back and forth", "(the frame keeps changing, making it easy to see whether the virtual display freezes after a few seconds). The page states that it is Mika's own test page.", "", "Exported in the manifest, but callers must hold INTERACT_ACROSS_USERS_FULL (shell and system have it, ordinary Apps can't get it), and there's no intent-filter:", "only the built-in helper opens it as shell, by component name, onto Mika's display (see [intent]).", "If it ever opens on the main screen (display number 0), close it at once so the user isn't disturbed. Controls are plain Views with resource ids;", "text is taken by App language ([tr]), and the self-check recognizes controls by the same text (controls with text carry no resource id when the screen is read).", ""]}
 {"zh": ["", "兼容性自检的一项。列的顺序就是跑的顺序;[needs] 里有一项没过(失败或被跳过)这一项就跳过,并写明是缺了哪一项。", "[key] 是报告里的英文名,[timeoutMs] 是这一项最多跑多久(整次自检另有总时限,见 [SelfCheckRunner.TOTAL_BUDGET_MS])。", ""], "en": ["", "One item of the compatibility self-check. The listed order is the run order; when any item in [needs] didn't pass (failed or skipped), this item is skipped, stating which item was missing.", "[key] is the English name in the report, [timeoutMs] is the longest this item may run (the whole self-check has its own total limit, see [SelfCheckRunner.TOTAL_BUDGET_MS]).", ""]}
@@ -3032,6 +3033,7 @@
 {"zh": ["", "结果卡片上的回答和依据文字,只从这里取。新的回答不带依据段(来源由代码从证据账本里找,见 [evidenceSource]);", "旧的运行记录、对话文件里模型自己写在末尾的「依据:」段照旧拆出来。[evidence] 给了就直接用。", ""], "en": ["", "The answer and basis text on the result card come only from here. New answers have no basis section (the code finds the source in the evidence ledger, see [evidenceSource]);", "in old run records and conversation files, the \"依据:\" (Basis:) section the model wrote at the end itself is still split off as before. If [evidence] is given, it is used directly.", ""]}
 {"zh": ["", "结果卡片下的一行。只带种类和编号,不带记忆内容:对话文件是明文,内容每次从加密的记忆里现取([text])。", "[undoToken] 交给 [MemoryStore.undo];[pendingId] 是待批准的做法(「好」= approve,「不要」= 撤销或删除)。", ""], "en": ["", "One line under the result card. Carries only the kind and ID, not the memory content: conversation files are plain text, so the content is fetched fresh from the encrypted memory each time ([text]).", "[undoToken] goes to [MemoryStore.undo]; [pendingId] is a how-to awaiting approval (\"OK\" = approve, \"No thanks\" = undo or delete).", ""]}
 {"zh": ["", "结果卡片下的一行。只带种类和编号,不带记忆内容:对话文件是明文,内容每次从加密的记忆里现取([text])。", "[undoToken] 交给 [MemoryStore.undo];[pendingId] 是待批准的做法(「好」= approve,「不要」= 撤销这次改动:改已有条目的原来那份留着,新加的删掉)。", ""], "en": ["", "One line under the result card. Carries only the kind and ID, not the memory content: conversation files are plain text, so the content is fetched fresh from the encrypted memory each time ([text]).", "[undoToken] goes to [MemoryStore.undo]; [pendingId] is a how-to awaiting approval (\"OK\" = approve, \"No thanks\" = undo this change: for an edit of an existing item the original stays, a newly added one is deleted).", ""]}
+{"zh": ["", "结果卡片下的技能提示:「Mika 学会了一项技能:… · 看看」([draftId])、", "「这项技能最近不灵,先停用了 · 恢复 · 删除」([suspended] 是技能名);", "「一条记住的操作路线停用了 · 恢复 · 删除」([route] 是路线的编号)。", ""], "en": ["", "Skill notes under the result card: \"Mika learned a skill: ... · Take a look\" ([draftId]),", "\"This skill hasn't been working lately, so it's paused · Restore · Delete\" ([suspended] is the skill name);", "\"A remembered operation route was disabled · Restore · Delete\" ([route] is the route ID).", ""]}
 {"zh": ["", "结果卡片下的技能提示:「Mika 学会了一项技能:… · 看看」([draftId])、", "「这项技能最近不灵,先停用了 · 恢复 · 删除」([suspended] 是技能名)。", ""], "en": ["", "Skill notes under the result card: \"Mika learned a skill: ... · Take a look\" ([draftId]),", "\"This skill hasn't been working lately, so it's paused · Restore · Delete\" ([suspended] is the skill name).", ""]}
 {"zh": ["", "结果通知发出之后调用:记下用到的个人技能的结果、提取记忆、起草技能,提示挂到这一轮的结果卡片上并存进对话。", "在进程级的作用域里跑,服务退出也不中断。", ""], "en": ["", "Called after the result notification is sent: records the results of personal skills used, extracts memories, drafts skills, and attaches the notices to this turn's result card and saves them in the conversation.", "Runs in the process-level scope, so it is not interrupted when the service exits.", ""]}
 {"zh": ["", "结果里 guard 数组的每一项。完整的 JSON 直接解析;被截短时从 `\"guard\":[` 往后逐个取出完整的对象,", "截断处那个不完整的丢掉。", ""], "en": ["", "Each item of the guard array in the result. Complete JSON is parsed directly; when truncated, take complete objects one by one after `\"guard\":[`,", "dropping the incomplete one at the cut.", ""]}
@@ -6429,6 +6431,7 @@
 {"zh": ["一条写入不合规（枚举值不对）整批不写"], "en": ["If one write is invalid (wrong enum value) the whole batch isn't written"]}
 {"zh": ["一条删不掉(存储读写失败等)不挡住后面的;最后照实说几条失败"], "en": ["One that can't be deleted (storage read/write failure and so on) doesn't block the ones after it; at the end say truthfully how many failed"]}
 {"zh": ["一条办坏了不挡后面的"], "en": ["One notification failing doesn't block the ones after it"]}
+{"zh": ["一条办成过、已停用的路线,放在内存里的仓库。"], "en": ["An in-memory store holding a route that once got done and is now disabled."]}
 {"zh": ["一条办成过的做法。[template] 是把原话里的槽值换成 `{n}` 之后的句子。"], "en": ["A way of doing something that once succeeded. [template] is the sentence with the slot values in the user's words replaced by `{n}`."]}
 {"zh": ["一条匹配到的条目：模型可见的元素 + 定位信息。"], "en": ["One matched item: the element visible to the model + locating info."]}
 {"zh": ["一条原文最多留多少字。"], "en": ["At most how many characters are kept of one item of original text."]}
@@ -9596,6 +9599,7 @@
 {"zh": ["刚点过「归纳到现在」还没做的:删了就不做了"], "en": ["Just tapped \"sum up so far\" and it isn't made yet: once deleted, don't make it"]}
 {"zh": ["刚用账号登录成功的服务商 id:界面打开它的详情页(看账号和模型、设主模型),打开后清掉。"], "en": ["The id of the provider just signed in with an account: the UI opens its details page (see the account and models, set the main model), and it is cleared once opened."]}
 {"zh": ["刚结束的结果(办好了、没办成、已停止)先停着,停完才是提醒"], "en": ["A just-ended result (done, didn't get done, stopped) lingers first; only after that comes the notice"]}
+{"zh": ["刚被停用:记进运行记录(细节是路线的编号),结果卡片上据此告诉用户(见 [ROUTE_DISABLED_STATE])"], "en": ["Just disabled: record it in the run record (the detail is the route ID), and the result card tells the user from it (see [ROUTE_DISABLED_STATE])"]}
 {"zh": ["刚被认成状态显示、事件已经去掉的键(见 [forgetKey]):它被点开、划掉时不往回找。"], "en": ["Keys just recognized as a live update whose events were already removed (see [forgetKey]): when they are opened or dismissed, do not look back for an event."]}
 {"zh": ["刚越过目标往回走:一下一下来"], "en": ["Just overshot the target and going back: one at a time"]}
 {"zh": ["刚过完的那一周、那个月:只带完整的那份(「到现在为止」的不当成上周、上月)"], "en": ["The week and the month just over: only carry the complete one (a \"so far\" one is not taken as last week or last month)"]}
@@ -10153,6 +10157,7 @@
 {"zh": ["动作前的样子在滚完之后重看过:点没改什么就照实说没效果;模型手里那屏的位置已不准,标成过时"], "en": ["The before-action state was re-read after the scroll: if the tap changed nothing, say plainly it had no effect; the positions on the model's screen are no longer accurate, so mark it stale"]}
 {"zh": ["动作前看一眼、动作后的判断各有上限"], "en": ["The look before the action and the judgment after it each have a limit"]}
 {"zh": ["动作前看一眼最多花的时间;来不及就只按端口的事实判。"], "en": ["Maximum time spent on the look before the action; if there's no time, judge only from the port's facts."]}
+{"zh": ["动作前锚点:记录时的文字至少有两段(不足两段就全部)还在。"], "en": ["Anchors before the action: at least two of the texts recorded (all of them when fewer than two) are still there."]}
 {"zh": ["动作后两次取样都和动作前不同、两次之间又一样:变化留下来了,不是光标在闪。"], "en": ["Both samples after the action differ from the one before, and the two are the same as each other: the change stayed, it is not a blinking cursor."]}
 {"zh": ["动作后只读一屏:路线锚点和「有没有出现预期文字」都用它"], "en": ["Read only one screen after the action: used both for route anchors and for \"did the expected text appear\""]}
 {"zh": ["动作后新出现的文字(动作前那一屏没有的)。"], "en": ["Text that newly appeared after the action (not on the screen before the action)."]}
@@ -10406,6 +10411,7 @@
 {"zh": ["占着的任务一放开,等着的马上醒来(不用等到下一次轮询)。"], "en": ["As soon as the holding task releases, the waiter wakes immediately (no need to wait for the next poll)."]}
 {"zh": ["占着的任务已不在用它(App 自己关了):放给后来的"], "en": ["The holding task no longer uses it (the app closed itself): give it to the later one"]}
 {"zh": ["占着的任务已经不在了(没来得及放开):不算占着,也不算互相等。"], "en": ["The holding task is already gone (didn't get to release): it counts neither as holding nor as a mutual wait."]}
+{"zh": ["卡住之间有一次走过去了(没卡在这里):卡住的次数重新算"], "en": ["One run got past it between the stuck ones (not stuck here): the stuck count starts over"]}
 {"zh": ["卡住了,先等一会儿看系统自己会不会连上。"], "en": ["Stuck; first wait a while to see whether the system connects it by itself."]}
 {"zh": ["卡住提醒的记账:守卫报过几次「卡住」类提醒;每段字在每个地方(App 或网站)成功输过几次。"], "en": ["Bookkeeping for stuck advice: how many times the guard reported a \"stuck\" kind of notice; how many times each piece of text was typed successfully in each place (app or website)."]}
 {"zh": ["卡住的任务后面排着的同一对话消息也撤掉,不然停下后它们接着跑起来"], "en": ["Also withdraw the messages of the same conversation queued behind the stuck task, or they would start running after the stop"]}
@@ -11605,6 +11611,8 @@
 {"zh": ["同一次运行在改名前记下的样子:每个改过名的工具换回它的旧名。"], "en": ["The same run as recorded before the rename: every renamed tool is changed back to its old name."]}
 {"zh": ["同一次逻辑调用里第二个及以后的请求发出之前调(参数:这次调用已经发了几个);抛出就不发。"], "en": ["Called before the second and later requests within the same logical call are sent (argument: how many this call has already sent); if it throws, the request is not sent."]}
 {"zh": ["同一步既是开始/输入阶段又有证据页时，保留能直达证据的入口。"], "en": ["When the same step is both a start/input phase and has an evidence page, keep the entry that leads straight to the evidence."]}
+{"zh": ["同一步连续因为环境原因卡住这么多次也停用:环境偶发碰不到这么多次,长期卡住的路线不再每次白跑一遍。"], "en": ["Stuck on the same step for environmental reasons this many times in a row also disables the route: chance conditions do not hit this many times, and a route that is stuck for good no longer runs for nothing every time."]}
+{"zh": ["同一步连续因为环境原因没能执行或判断([ReplayOutcome.Diverged.blocked])的次数和那一步;太多也停用(长期卡住的路线不再每次白跑)。"], "en": ["How many times in a row the same step could not be executed or judged for environmental reasons ([ReplayOutcome.Diverged.blocked]), and that step; too many also disables the route (a route that is stuck for good no longer runs for nothing every time)."]}
 {"zh": ["同一步连续对不上这么多次就停用路线。"], "en": ["Disable the route after the same step fails to match this many times in a row."]}
 {"zh": ["同一段([CapsuleView.Shown.widthEpoch] 不变)里换成短句,胶囊不变窄;换了一段才重新定宽。"], "en": ["Within one span ([CapsuleView.Shown.widthEpoch] unchanged), switching to a shorter sentence does not make the capsule narrower; only a new span sets the width again."]}
 {"zh": ["同一段文字再分享一次也是另一个新对话,不留下两个空对话记录。"], "en": ["Sharing the same text again also makes another new conversation, without leaving two empty conversation records."]}
@@ -12127,7 +12135,9 @@
 {"zh": ["回放交还、批量停止、核查退回、接管或追问恢复。"], "en": ["Replay hand back, batch stop, sent back by the check, or resuming after a takeover or after asking the user."]}
 {"zh": ["回放和循环里一样:动作经执行入口,同一份守卫、确认关卡与记录。"], "en": ["Replay works as in the loop: actions go through the execution entry point, with the same guards, confirmation gate and recording."]}
 {"zh": ["回放按实际调用匹配结果后复用同一份错误译名，不从轮次或模型计划猜失败原因。"], "en": ["Replay matches results by the actual call and then reuses the same translated error name; the failure reason is not guessed from the turn or the model's plan."]}
+{"zh": ["回放时路线被停用了:结果卡片下提示一句,带上路线的编号(「恢复」「删除」按它找到这条路线)"], "en": ["A route was disabled during replay: a note under the result card, carrying the route ID (\"Restore\" and \"Delete\" find the route by it)"]}
 {"zh": ["回放期间界面上这一步的说明。"], "en": ["The note shown for this step in the UI during replay."]}
+{"zh": ["回放核对这一步的那次读屏时,用户申请接管(读完就接管,再交回)"], "en": ["During the screen read in which the replay checks this step, the user asks to take over (takes over right after the read, then hands back)"]}
 {"zh": ["回放沿用这次运行的 provenance:远程来源付款一律拒绝(见 ApprovalPolicy)"], "en": ["Replay reuses this run's provenance: payments from a remote source are always refused (see ApprovalPolicy)"]}
 {"zh": ["回放用:去掉只在服务端有意义的编号和状态,留下加密的思考"], "en": ["For replay: drop the ID and status that only mean something on the server, keep the encrypted thinking"]}
 {"zh": ["回放的动作也留下路线所需的记录,和工具结果按调用 id 配对"], "en": ["Replayed actions also leave the records a route needs, paired with tool results by call id"]}
@@ -12233,6 +12243,7 @@
 {"zh": ["回锁走无障碍的全局动作、守卫走通知;两样都不在就立不住「锁回去」的义务,不去解锁。", "熄屏一夜后无障碍服务可能正断开重连或在自动修复:和接手机时同一个有界等待,等不到照旧不解锁"], "en": ["Relocking uses an accessibility global action and the guard uses a notification; without both, the duty to \"lock it again\" can't be upheld, so do not unlock.", "After a night with the screen off the accessibility service may be disconnecting and reconnecting or repairing itself: the same bounded wait as when connecting the phone; if it doesn't come back, still don't unlock"]}
 {"zh": ["因为全局上限关掉它(发「limit」事件)。"], "en": ["Closes it because of the global limit (emits a \"limit\" event)."]}
 {"zh": ["因为哪几项上限截断了:`nodes`、`depth`、`text`、`output`(按先后)。"], "en": ["Which limits caused truncation: `nodes`, `depth`, `text`, `output` (in order of occurrence)."]}
+{"zh": ["因为环境原因没执行或没能判断的那一步(用户正用着这个 App、读不到屏……)不算对不上,单独计数:", "偶尔一次不影响;同一步连续卡住到 [ROUTE_BLOCKED_TO_DISABLE] 次(如页面一直在动、读屏一直失败)也停用"], "en": ["A step not executed or not judged for environmental reasons (the user is using this app, the screen cannot be read...) is not a mismatch and is counted separately:", "an occasional one does not matter; when the same step is stuck [ROUTE_BLOCKED_TO_DISABLE] times in a row (such as a page that keeps moving or screen reads that keep failing) the route is disabled too"]}
 {"zh": ["因为连不上而停着,不该比原因活得久:换了服务商或模型、重新开始看守,都马上再试"], "en": ["A pause caused by being unreachable should not outlive its cause: changing the provider or model, or restarting the watch, retries right away"]}
 {"zh": ["因为重建而停下、新实例还没起来的个数。"], "en": ["How many stopped for a recreation whose new instance has not started yet."]}
 {"zh": ["因模型失败、主模型在它那家还没测试通过时,提示去那家「重新测试」(见 [RetestHint])。测试换了主模型时不看设置里的配置。"], "en": ["On a model failure, when the main model hasn't passed its test with that provider yet, suggest \"Test again\" there (see [RetestHint]). When a test swapped the main model, the configuration in settings is not consulted."]}
@@ -13958,6 +13969,7 @@
 {"zh": ["应用访问的规则只在用户禁用了 App(或设置读不出来)时才进系统提示词;名单为空时一个字都不多。"], "en": ["The app access rule goes into the system prompt only when the user has blocked apps (or the setting can't be read); with an empty list, not a single extra character."]}
 {"zh": ["应用访问被挡:批里要停下,并把执行入口的说明原样带给模型。"], "en": ["App access blocked: the batch must stop, and the execution entry point's explanation goes to the model as is."]}
 {"zh": ["应用访问规则那一段(capabilities/app-access.md)。"], "en": ["The app access rules section (capabilities/app-access.md)."]}
+{"zh": ["应用访问设置不让动这个 App(或认不出前台)、以及别的拒绝:这一步没做,把错误码交还模型"], "en": ["App access settings do not allow touching this app (or the foreground cannot be recognized), and other refusals: this step was not done; hand the error code back to the model"]}
 {"zh": ["应用访问边界:工具和预览画面共用一份(接手机端口时建),窗口没变时核对结果直接沿用,预览不必每一帧都问窗口"], "en": ["App access boundary: tools and the preview frame share one (built when the phone port is connected); when the window has not changed the check result is reused, so the preview need not ask about the window on every frame"]}
 {"zh": ["应该静却没静成:任务进度上提示「该 App 可能会出声」。"], "en": ["Should have been muted but wasn't: the task progress shows \"This app may make sound\"."]}
 {"zh": ["底:一层很淡的紫晕;打开过的 App 把自己的颜色晕在身后"], "en": ["Base: a very faint purple haze; opened apps glow their own color behind themselves"]}
@@ -14987,7 +14999,9 @@
 {"zh": ["执行入口已把描述换成编号;走到这里还带着描述说明没经执行入口,不猜"], "en": ["The execution entry point has already turned the description into a ref; still carrying a description here means it did not go through the execution entry point, so do not guess"]}
 {"zh": ["执行入口看的这一步的目标(见 [ActionTarget]);只读,不执行任何动作。"], "en": ["The target of this step as seen by the execution entry point (see [ActionTarget]); read-only, it performs no action."]}
 {"zh": ["执行前为对外动作的间隔、这块屏的节奏等了多久;算进这次调用的等待。"], "en": ["How long it waited before execution for the outward action interval and this screen's pacing; counted in this call's wait time."]}
+{"zh": ["执行前因环境原因被拒(用户正用着这个 App、别的任务占着等超时、动作前用户插了话):这一步没做,不说明路线对不上;", "App 没装这类不会自己好的,照旧算对不上"], "en": ["Refused before execution for environmental reasons (the user is using this app, another task holds it until the wait times out, the user cut in before the action): this step was not done and does not show a mismatch;", "things that do not clear up by themselves, such as the app not being installed, still count as mismatches"]}
 {"zh": ["执行前就被拒(另一个任务占着 App):executed 为假,错误码交给模型"], "en": ["Refused before execution (another task holds the app): executed is false, and the error code goes to the model"]}
+{"zh": ["执行前就被拒的(App 被占着一类):这一步没做,说明不了路线对不对"], "en": ["Refused before execution (the app is held and the like): this step was not done, which says nothing about whether the route is right"]}
 {"zh": ["执行前按剩下的额度调整调用;不用调整原样返回。"], "en": ["Adjusts the call by the remaining allowance before execution; returned unchanged when no adjustment is needed."]}
 {"zh": ["执行前的停留里轻轻滚了几下;只进运行记录。"], "en": ["How many light scrolls happened during the dwell before execution; only goes into the run record."]}
 {"zh": ["执行前的守卫结论。"], "en": ["Guard verdicts before execution."]}
@@ -19766,6 +19780,8 @@
 {"zh": ["用户不重试、直接离开:通话页负责把 Failed 落进 Ended,前台服务据此收工"], "en": ["The user leaves directly without retrying: the call screen is responsible for turning Failed into Ended, and the foreground service shuts down accordingly"]}
 {"zh": ["用户中途复制了别的、或此刻读不到:不动"], "en": ["The user copied something else meanwhile, or it cannot be read right now: leave it"]}
 {"zh": ["用户中途换了 Mika 的语言:已开着的标签在下一次主文档加载前换过来(这里重设仿真,这一页就按新的语言请求)"], "en": ["The user changed Mika's language midway: tabs already open switch before the next main document load (emulation is reset here, so this page requests in the new language)"]}
+{"zh": ["用户中途接管、动了屏幕:这一步没做,说明不了路线对不对"], "en": ["The user took over midway and touched the screen: this step was not done, which says nothing about whether the route is right"]}
+{"zh": ["用户中途接管动过屏幕:执行入口以拒绝返回,回放交还模型(环境原因),不抛异常"], "en": ["The user took over midway and touched the screen: the execution entry returns a refusal, and the replay hands back to the model (environmental reason) without throwing"]}
 {"zh": ["用户为「语音转文字」做的选择,以及它在设置里的存取。具体用哪个引擎由 [SpeechResolver] 结合手机能力再定。"], "en": ["The user's choice for \"Speech to text\", and how it is stored in settings. Which engine is actually used is decided by [SpeechResolver] together with the phone's capabilities."]}
 {"zh": ["用户为图片生成选的服务商、模型和接口；Key 仍由 [ProviderStore] 按服务商保存，不复制到这里。"], "en": ["Provider, model and interface the user chose for image generation; the Key is still stored per provider by [ProviderStore], not copied here."]}
 {"zh": ["用户主动分享的授权浮层;不会先读取应用内容。"], "en": ["Authorization overlay for a share the user initiates; it does not read the app content first."]}
@@ -20020,6 +20036,7 @@
 {"zh": ["用户标为 TTS 的模型名，独立于对话用途和服务商模型列表。"], "en": ["Model names the user marked as TTS, independent of chat roles and the provider's model list."]}
 {"zh": ["用户正在处理当前页面时不在它上面打开别的网址"], "en": ["While the user is handling the current page, don't open another URL on it"]}
 {"zh": ["用户正在接管界面里操作这个页面:Agent 不能同时动它"], "en": ["The user is operating this page in the takeover UI: the Agent can't touch it at the same time"]}
+{"zh": ["用户正在用路线里的 App 时没能照着做:环境原因不算对不上,偶尔几次路线不停用;", "同一步一直卡住到上限也停用(长期卡住的路线不再每次白跑),并记下这一笔"], "en": ["The route could not be followed while the user was using its app: environmental reasons are not mismatches, and a few of them do not disable the route;", "stuck on the same step up to the limit disables it too (a route stuck for good no longer runs for nothing every time), and that is recorded"]}
 {"zh": ["用户正文恰好等于目标时由调用方优先按精确读回处理,不走这个歧义判断。"], "en": ["When the user's body text happens to equal the target, the caller handles it first as an exact readback and does not use this ambiguity check."]}
 {"zh": ["用户此刻在哪个对话,见 [CurrentChat];不是 `.json`,不进 [list]。"], "en": ["Which conversation the user is in at this moment, see [CurrentChat]; not `.json`, so not in [list]."]}
 {"zh": ["用户此刻有没有新插话在等(只看内存里的收件箱);有就在两个子步之间停下,交给循环去送。"], "en": ["Whether the user has a new steer waiting right now (only checks the in-memory inbox); if so, stop between two sub-steps and let the loop deliver it."]}
@@ -21208,6 +21225,8 @@
 {"zh": ["等解锁时不算在后台操作"], "en": ["Waiting for unlock does not count as operating in the background"]}
 {"zh": ["等读循环退出,保证之后取到的 PCM 不再变"], "en": ["Wait for the read loop to exit so the PCM taken afterwards no longer changes"]}
 {"zh": ["等跑正则的线程起来最多等多久；过了就连同排队一起算进时限。"], "en": ["The longest to wait for the regex thread to start; past that, the queueing counts toward the time limit too."]}
+{"zh": ["等过之后这一屏仍在变(动画、跑马灯、直播一类):核对不上说明不了路线对不上,按环境原因算(连续太多次也停用,见 RouteReplay)"], "en": ["The screen is still changing after the wait (animations, marquees, live streams and the like): a failed check does not show the route does not match, so it counts as an environmental reason (too many in a row also disables it, see RouteReplay)"]}
+{"zh": ["等过之后页面仍在变(动画、跑马灯一类)又对不上:判断不了,按环境原因算(连续太多次由 RouteReplay 停用)"], "en": ["After the wait the page is still changing (animations, marquees and the like) and does not match: it cannot be judged, so it counts as an environmental reason (too many in a row and RouteReplay disables the route)"]}
 {"zh": ["等运行环境就绪后在本任务的工作区里做 [op];联网设置在任务中途变了时结果里另说一句。"], "en": ["Waits for the runtime environment to be ready, then does [op] in this task's workspace; if the network setting changed mid-task, the result says so in an extra sentence."]}
 {"zh": ["等这个客户端的会话在设备端处理完;客户端断开后再看 [received] 要先调用,否则最后几条消息可能还没记下。"], "en": ["Wait until the device side has finished this client's session; call it before looking at [received] after the client disconnects, otherwise the last few messages may not be recorded yet."]}
 {"zh": ["等这次画面变化之后的首帧;等不到也继续保持保护,不能把旧帧放行。"], "en": ["Waits for the first frame after this screen change; if none arrives, the guard stays on; old frames must not be let through."]}
@@ -22862,6 +22881,7 @@
 {"zh": ["记住了:新标签打开同一网站也是手机版"], "en": ["Remembered: a new tab opening the same site gets the mobile version too"]}
 {"zh": ["记住办过的通知条数。"], "en": ["Number of handled notifications to remember."]}
 {"zh": ["记住多少个发出过的 snapshotId。"], "en": ["How many issued snapshotIds to remember."]}
+{"zh": ["记住的操作路线;为 null 时结果卡片上不提被停用的路线。"], "en": ["The remembered operation routes; when null, the result card does not mention disabled routes."]}
 {"zh": ["记住的模型数;还没列过时为空,服务不提供列表时说明。"], "en": ["Number of remembered models; empty when never listed, explained when the service offers no list."]}
 {"zh": ["记住的跳过按钮 id,只是本机的小表,不碰界面"], "en": ["Remembered skip-button ids, just a small table on this phone; doesn't touch UI"]}
 {"zh": ["记在引用的通知里最新那条的日子上"], "en": ["Counted on the day of the newest of the quoted notifications"]}
@@ -23480,6 +23500,8 @@
 {"zh": ["读屏时代替拖动:换到另一边。"], "en": ["Replaces dragging for the screen reader: switch to the other side."]}
 {"zh": ["读屏时另截一张画面给运行记录(看不了图的模型也留画面)。"], "en": ["When reading the screen, capture an extra frame for the run record (frames are kept even for models that can't view images)."]}
 {"zh": ["读屏时多一个「说话」代替长按;长按说话中胶囊亮蓝边。"], "en": ["With a screen reader there is an extra \"Talk\" in place of the long press; while holding to talk the capsule shows a blue edge."]}
+{"zh": ["读屏时页面还在变:最多等这么久让它稳定再重读。"], "en": ["The page was still changing during the screen read: wait at most this long for it to settle before reading again."]}
+{"zh": ["读屏时页面还在变、核对没对上:等它稳定下来重读一次,对上了就照常往下做"], "en": ["The page was still changing during the screen read and the check did not match: wait for it to settle and read again; if it matches, carry on as usual"]}
 {"zh": ["读屏是一对调用与结果(助手的调用在前,结果紧跟),各家接口的配对要求都满足"], "en": ["The screen read is a call/result pair (the assistant's call first, the result right after), satisfying every provider API's pairing requirement"]}
 {"zh": ["读屏没有手指可等:会话自己结束了就当按了「发出」"], "en": ["The screen reader has no finger to wait for: when the session ends by itself, treat it as pressing \"Send\""]}
 {"zh": ["读屏没有文字、视觉模型也没给所见文字:看不出要花钱,照样点"], "en": ["The screen read has no text and the vision model gave no seen text either: no sign of spending money, so it taps anyway"]}
@@ -23520,6 +23542,7 @@
 {"zh": ["读界面记一份(和账本里那一条一样,带编号);tap 带回的那一屏也记(见 actionReturnedScreenIsRecorded)"], "en": ["Reading the UI records one copy (the same as the ledger entry, with its ID); the screen returned by tap is recorded too (see actionReturnedScreenIsRecorded)"]}
 {"zh": ["读的时候就截住:超过 64 KB 不再往下读"], "en": ["Cut off while reading: stop reading past 64 KB"]}
 {"zh": ["读的时候界面还在动"], "en": ["The screen was still changing while being read"]}
+{"zh": ["读的时候页面还在变、核对又没对上:锚点、目标可能只是还没出来,等它稳定下来重读一次再核对"], "en": ["The page was still changing during the read and the check did not match: anchors and target may just not be there yet; wait for it to settle, read again and check again"]}
 {"zh": ["读的时间的上限。"], "en": ["Upper limit of the reading time."]}
 {"zh": ["读的是用户主屏上的窗口,应用访问边界看不到:被禁用的不读"], "en": ["This reads windows on the user's main screen, which the app access boundary can't see: blocked apps are not read"]}
 {"zh": ["读的重复(read_loop、repeating_action)都只提醒"], "en": ["Repeated reads (read_loop, repeating_action) only get a reminder"]}
@@ -23806,6 +23829,7 @@
 {"zh": ["路线:记住的操作路线。"], "en": ["Route: a remembered operation route."]}
 {"zh": ["路线只记能回放的那种界面上的做法:用过别的能力(网页、沙箱)的工具,照着回放不完整。"], "en": ["A route only records UI ways of doing things that can be replayed: with tools of other capabilities (web, sandbox), replaying it would be incomplete."]}
 {"zh": ["路线实际碰到的 App 从锚点里取;审核据此核对「步骤没走到声明的 App 之外」。"], "en": ["The apps a route actually touches are taken from the anchors; review uses them to check that \"the steps don't go outside the declared apps\"."]}
+{"zh": ["路线已经不在了(用户删掉过):不再提示"], "en": ["The route is gone (the user deleted it): no note"]}
 {"zh": ["路线用:写操作执行前从当时的读屏取的目标元素、锚点和那一屏。"], "en": ["For routes: the target element, anchors and screen taken from the screen read at the time, before a write is executed."]}
 {"zh": ["路线的大小上限:步数和落盘字节数。"], "en": ["Size limits of a route: number of steps and bytes on disk."]}
 {"zh": ["路线计数写不进去不影响任务"], "en": ["Failing to write route counts does not affect the task"]}
@@ -24096,6 +24120,7 @@
 {"zh": ["运行记录的因果顺序:观察到的内容跟在本次调用的工具结果后面,模型回复与工具结果之间不插别的。"], "en": ["Causal order of the run record: observed content follows this call's tool result, and nothing else is inserted between a model reply and the tool results."]}
 {"zh": ["运行记录的接收方。实现方自己吞掉写盘错误:记录失败不能影响任务。"], "en": ["Receiver of the run record. Implementations swallow their own disk write errors: a failure to record must not affect the task."]}
 {"zh": ["运行记录编号;还没开记录时为 null。进行中的任务也会从还活着的那次运行上取。"], "en": ["Run record ID; null while no record has been opened yet. For a task in progress it is also taken from the run that is still alive."]}
+{"zh": ["运行记录里「一条路线刚被停用」这一笔([com.wangzan101.mika.core.run.record.RunEvent.State] 的名字,细节是路线的编号)。"], "en": ["The \"a route was just disabled\" entry in the run record (the name of a [com.wangzan101.mika.core.run.record.RunEvent.State]; the detail is the route ID)."]}
 {"zh": ["运行记录里两套编号都有:模型编号不是端口编号"], "en": ["The run record has both sets of refs: the model ref is not the port ref"]}
 {"zh": ["运行记录里写的地方:App 是包名,站点是「网站 域名」(和以往的记录同一写法)。"], "en": ["The place written in the run record: an app is its package name, a site is \"网站 <domain>\" (the same form as past records)."]}
 {"zh": ["运行记录里判的结局;没有这条事件(旧记录、失败、取消)为 null。"], "en": ["The outcome judged in the run record; null when that event is absent (old record, failure, cancellation)."]}
@@ -24323,6 +24348,7 @@
 {"zh": ["这一套里结果是文字的工具,沙箱里的 `mika phone` 能调。"], "en": ["Tools in this set whose results are text can be called by `mika phone` in the sandbox."]}
 {"zh": ["这一家在账号登录里的样子:已登录的服务商 id(没有或已退出为 null)、正在登录、失败的原因。"], "en": ["How this provider looks in account sign-in: the signed-in provider id (null if none or signed out), signing in, and the failure reason."]}
 {"zh": ["这一小块里至少 [SPOT_MIN_POINTS] 个点的亮度明显变了才算变了。"], "en": ["The patch counts as changed only when the luminance of at least [SPOT_MIN_POINTS] points clearly changed."]}
+{"zh": ["这一屏对得上这一步:前台 App、动作前锚点、目标元素(有的话)都对上。"], "en": ["This screen fits this step: the foreground app, the anchors before the action and the target element (if any) all match."]}
 {"zh": ["这一屏截下来、整理好了;没截(前台是 Mika、认不出 App)为 null。"], "en": ["This screen, captured and processed; null when not captured (foreground is Mika, app not recognized)."]}
 {"zh": ["这一屏的 App 在禁止名单里:包名和名字,等用户在面板上放行。"], "en": ["This screen's app is on the blocklist: package name and name, waiting for the user to allow it on the panel."]}
 {"zh": ["这一屏的树里一个带名字的元素都没有:多半是刚切走/正在重绘/节点还没吐出来,值得再读一次。"], "en": ["This screen's tree has not a single named element: most likely it just switched away / is redrawing / nodes are not emitted yet, so it is worth reading again."]}
@@ -24353,6 +24379,7 @@
 {"zh": ["这一步出错的说明按单元截到 240 个（不带省略号）:切点落在 emoji 中间时退一格,不以半个代理结尾。"], "en": ["This step's error description is cut to 240 units (no ellipsis): when the cut lands inside an emoji it steps back one, so it never ends on half a surrogate pair."]}
 {"zh": ["这一步到了任务服务门口用户已暂停了 Mika:记失败,流程停在待确认,恢复后由用户决定。"], "en": ["The user had paused Mika by the time this step reached the task service: record a failure, the workflow stops at pending, and the user decides after resuming."]}
 {"zh": ["这一步发给模型之前先加的提醒;没有为 null。"], "en": ["The reminder added before this step is sent to the model; null when none."]}
+{"zh": ["这一步因为环境原因没执行或没能判断(用户正用着这个 App、别的任务占着、读不到屏、动作前的页面还在加载……):不说明路线本身对不上。"], "en": ["This step was not executed or could not be judged for environmental reasons (the user is using this app, another task holds it, the screen cannot be read, the page before the action is still loading...): it does not show that the route itself does not match."]}
 {"zh": ["这一步在界面上的说法:模型自己的话,没有时用工具的说法。"], "en": ["How this step is worded in the UI: the model's own words, or the tool's wording when there are none."]}
 {"zh": ["这一步已经不在了(记录刚被别处推进或删掉):收起弹窗,不留着一个永远不显示的状态"], "en": ["This step is no longer there (the record was just advanced or deleted elsewhere): close the dialog instead of keeping a state that will never be shown"]}
 {"zh": ["这一步点到的控件名(来自 action_target.target.name);取不到为 null。"], "en": ["The name of the control tapped in this step (from action_target.target.name); null when unavailable."]}
@@ -24723,6 +24750,7 @@
 {"zh": ["这次发出时折叠了 [folded] 步。返回之后的记账,以及要不要记一条压缩事件(折叠的步数或力度变了才记)。"], "en": ["[folded] steps were folded in this send. Returns the bookkeeping afterwards, and whether to record a compaction event (only when the number of folded steps or the strength changed)."]}
 {"zh": ["这次回复打进输入框的字(运行记录里打了码的不算)。"], "en": ["The text this reply typed into an input field (masked text in the run record does not count)."]}
 {"zh": ["这次回复真的驱动了这一步(改派掉的轻量模型回复不算)。"], "en": ["This reply actually drove this step (redirected light-model replies don't count)."]}
+{"zh": ["这次回放时路线被停用了:结果卡片上说一声,并给重新启用的入口(按路线编号找它此刻的名字)"], "en": ["A route was disabled during this replay: say so on the result card and offer a way to re-enable it (its current name is looked up by route ID)"]}
 {"zh": ["这次在手机上动过手的 App 里,有知识条目的那几个(按先后,每个一次)。没有条目的 App 没处附补充,不学。"], "en": ["Among the apps acted in on the phone this time, the ones that have a knowledge entry (in order, each once). Apps without an entry have nowhere to attach a supplement, so nothing is learned."]}
 {"zh": ["这次失败是不是代理的问题:[http] 连 [url] 时走了代理,且错在连代理、过代理那一段。"], "en": ["Whether this failure is a proxy problem: [http] went through a proxy to connect to [url], and the error was in connecting to or passing through the proxy."]}
 {"zh": ["这次对话前台派过的任务及各自阶段,按派单先后;收尾了的留在列表里,标成对应终态。"], "en": ["Tasks the front desk has dispatched in this conversation and the phase of each, in dispatch order; finished ones stay in the list, marked with their terminal state."]}
@@ -25456,6 +25484,8 @@
 {"zh": ["重新列出、地址换了,下次建模型用新的"], "en": ["Listed again with a changed address: the next model built uses the new one"]}
 {"zh": ["重新加载了:上一张读屏的编号都不算数"], "en": ["Reloaded: none of the refs of the last screen read count anymore"]}
 {"zh": ["重新发出(发出时间变了)但没有新消息:不算新"], "en": ["Posted again (the post time changed) but with no new message: not new"]}
+{"zh": ["重新启用一条停用的操作路线([id] 是路线编号);默认不做,测试里按需要换成记录调用。"], "en": ["Re-enables a disabled operation route ([id] is the route ID); does nothing by default, tests replace it with a call recorder as needed."]}
+{"zh": ["重新启用一条路线:清掉失误计数(见 [com.wangzan101.mika.core.learn.replay.restored]),下次又能照着做"], "en": ["Re-enable a route: clear its miss counts (see [com.wangzan101.mika.core.learn.replay.restored]) so it can be followed again next time"]}
 {"zh": ["重新启用后两把都回到轮换里;池是全进程共用的,别的测试留下的被拒 Key 不在这家的名单里"], "en": ["After enabling them again both keys are back in the rotation; the pool is shared by the whole process, so rejected keys left by other tests are not on this provider's list"]}
 {"zh": ["重新开始看守"], "en": ["Restart the watch"]}
 {"zh": ["重新开始看守(开关关了又开、回到前台):上一次因为连不上而停着的不接着停"], "en": ["Watching starts again (switch turned off and on, back in the foreground): a pause left from the previous watch failing to connect does not carry over"]}
@@ -25850,6 +25880,7 @@
 {"zh": ["页面不在时写回的汇报行也带上这件任务最近一轮存的小应用、写进小应用的几批(小应用卡片和「已记进…」那一行)"], "en": ["While the page is gone, the report row written back also carries the mini apps this task saved in its latest turn and the batches written into mini apps (mini app cards and the \"Recorded in ...\" row)"]}
 {"zh": ["页面不在时写回的汇报行也带上这件任务最近一轮导出的文件(文件卡片);办好了、没办成都带,只取这件任务自己的。"], "en": ["While the page is gone, the report row written back also carries the files exported in this task's latest turn (file cards); both done and not done carry them, only this task's own."]}
 {"zh": ["页面不在时由前台派出一件,返回子会话编号。"], "en": ["The front desk dispatches one task while the page is gone; returns the child conversation ID."]}
+{"zh": ["页面两次和记录对不上:路线停用,任务里记下这一笔(结果卡片据此告诉用户)"], "en": ["The page did not match the record twice: the route is disabled and the task records it (the result card tells the user from it)"]}
 {"zh": ["页面中段的像素;避开状态栏、顶部胶囊和底部导航条。"], "en": ["Pixels in the middle of the page; avoids the status bar, the capsule at the top and the bottom navigation bar."]}
 {"zh": ["页面关了:回到什么都没有。"], "en": ["The page closed: back to nothing."]}
 {"zh": ["页面关掉后,用户在主屏回到了这个 App 的原任务"], "en": ["After the page closed, the user went back to this app's original task on the main screen"]}
@@ -25861,6 +25892,7 @@
 {"zh": ["页面原样"], "en": ["Page unchanged"]}
 {"zh": ["页面发起的 ai：同一个小应用同时只跑一个，跑完（成了、出错、超时、取消）放开。"], "en": ["Page-initiated ai: only one at a time per mini app, released when it finishes (success, error, timeout, cancellation)."]}
 {"zh": ["页面名后面可以紧跟着字的语言:中日文词间不空格,韩文、土耳其文把助词/词尾直接接在名字后面。"], "en": ["Languages where text may follow a page name directly: Chinese and Japanese have no spaces between words, and Korean and Turkish attach particles/suffixes straight to the name."]}
+{"zh": ["页面和记录对不上:路线本身的问题,算一次对不上"], "en": ["The page does not match the record: a problem of the route itself, counted as a mismatch"]}
 {"zh": ["页面四周亮一圈光边:Mika 正在干活(不是在等你、不是暂停)。"], "en": ["A glowing edge around the page: Mika is working (not waiting for you, not paused)."]}
 {"zh": ["页面四周的一圈淡紫光边:Mika 正在这一页上干活。不挡触摸。"], "en": ["A light purple glowing border around the page: Mika is working on this page. Does not block touches."]}
 {"zh": ["页面回到前台时调:文件可能在别处被删了、装上了。"], "en": ["Called when the page returns to the foreground: files may have been deleted or installed elsewhere."]}
@@ -25903,6 +25935,7 @@
 {"zh": ["页面拿到的是中转区的副本;任务结束时删掉"], "en": ["The page gets the copy in the staging area; it is deleted when the task ends"]}
 {"zh": ["页面接着跑:计时器、画面帧都在涨"], "en": ["The page keeps running: timer and frames both keep growing"]}
 {"zh": ["页面是一整列滚动内容:先把这一行滚进视口再断言或点击。"], "en": ["The page is one scrolling column: scroll this row into the viewport before asserting or tapping."]}
+{"zh": ["页面是停着的,就是没出现预期变化:路线对不上"], "en": ["The page is still, and the expected change simply did not appear: the route does not match"]}
 {"zh": ["页面有弹框在等回话:别的动作都不做,先回话。"], "en": ["A page dialog is waiting for a reply: no other action is done; reply first."]}
 {"zh": ["页面有自己的返回处理时(设置页里的子页、侧栏)由它们先接;这里只管退回上一页"], "en": ["When a page has its own back handling (subpages in settings, the sidebar), it gets it first; this only goes back to the previous page"]}
 {"zh": ["页面标题(MAX_TITLE 个单元)、网址(MAX_URL 个单元)按单元截短:切点落在 emoji 中间时退一格。"], "en": ["The page title (MAX_TITLE units) and URL (MAX_URL units) are shortened by units: when the cut falls inside an emoji it steps back one."]}

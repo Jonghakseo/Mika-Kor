@@ -15,10 +15,11 @@ enum class SkillResult { verified, unverified, failed, verifier_rejected, unrevi
 
 /**
  * Skill notes under the result card: "Mika learned a skill: ... · Take a look" ([draftId]),
- * "This skill hasn't been working lately, so it's paused · Restore · Delete" ([suspended] is the skill name).
+ * "This skill hasn't been working lately, so it's paused · Restore · Delete" ([suspended] is the skill name);
+ * "A remembered operation route was disabled · Restore · Delete" ([route] is the route ID).
  */
 @kotlinx.serialization.Serializable
-data class SkillNote(val text: String, val draftId: String? = null, val suspended: String? = null)
+data class SkillNote(val text: String, val draftId: String? = null, val suspended: String? = null, val route: String? = null)
 
 /** Recent use results of personal skills and automatic suspension (suspended when it doesn't work during runs). */
 object SkillOutcomes {

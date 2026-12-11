@@ -60,6 +60,9 @@ interface LearningActions {
     fun viewSkill(draftId: String)
     suspend fun restoreSkill(name: String)
     suspend fun deleteSkill(name: String)
+    /** Re-enables a disabled operation route ([id] is the route ID); does nothing by default, tests replace it with a call recorder as needed. */
+    suspend fun restoreRoute(id: String) {}
+    suspend fun deleteRoute(id: String) {}
     /** Notes changed (that line removed after undo or approval): store into the conversation and notify the UI. */
     suspend fun save(notes: RunNotes)
 }

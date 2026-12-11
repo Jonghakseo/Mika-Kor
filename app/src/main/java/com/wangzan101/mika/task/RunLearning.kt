@@ -15,6 +15,9 @@ import com.wangzan101.mika.core.learn.knowledge.AppKnowledgeDrafter
 import com.wangzan101.mika.core.learn.knowledge.AppKnowledgeDraftStore
 import com.wangzan101.mika.core.learn.knowledge.AppKnowledgeStage
 import com.wangzan101.mika.core.learn.knowledge.AppRunInput
+import com.wangzan101.mika.core.learn.replay.ROUTE_DISABLED_STATE
+import com.wangzan101.mika.core.learn.replay.RouteImport
+import com.wangzan101.mika.core.learn.replay.RouteStore
 import com.wangzan101.mika.core.learn.memory.Change
 import com.wangzan101.mika.core.learn.memory.MemoryExtractor
 import com.wangzan101.mika.core.learn.memory.MemorySource
@@ -98,6 +101,8 @@ class RunLearning(
     private val appDrafts: AppKnowledgeDraftStore? = null,
     /** Screen map store for each app; when null, finishing does not grow maps. */
     private val screenMaps: ScreenMapStore? = null,
+    /** The remembered operation routes; when null, the result card does not mention disabled routes. */
+    private val routes: RouteStore? = null,
 ) {
     suspend fun learn(a: RunAftermath): RunNotes {
         yieldToForeground()
@@ -137,6 +142,14 @@ class RunLearning(
         if (done) draft(a, events, followed.toList())?.let(skillNotes::add)
         // App knowledge is also learned from runs that didn't get done or stumbled (AppKnowledgeDrafter judges from what happened whether it is worth it)
         if (a.origin == RunOrigin.Ui) skillNotes += draftApps(a, events)
+        // A route was disabled during this replay: say so on the result card and offer a way to re-enable it (its current name is looked up by route ID)
+        val disabled = events.filterIsInstance<RunEvent.State>().filter { it.name == ROUTE_DISABLED_STATE }
+        if (disabled.isNotEmpty()) skillNotes += withContext(Dispatchers.IO) {
+            val saved = routes?.all().orEmpty()
+            disabled.mapNotNull { e -> saved.firstOrNull { it.id == e.detail }?.let { r ->
+                SkillNote(tr(R.string.route_disabled, RouteImport.displayName(r)), route = r.id)
+            } }
+        }
         return RunNotes(a.conversationId, a.runId.orEmpty(), MemoryExtractor.notes(changes), a.usedMemory, skillNotes)
     }
 

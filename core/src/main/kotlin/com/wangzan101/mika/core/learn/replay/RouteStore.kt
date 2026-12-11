@@ -25,7 +25,10 @@ interface RouteStore {
 }
 
 /** Restores a disabled route: clears the miss count so it can be followed again next time. */
-fun Route.restored(): Route = copy(disabled = false, consecutiveMisses = 0, missStep = null)
+fun Route.restored(): Route = copy(disabled = false, consecutiveMisses = 0, missStep = null, consecutiveBlocked = 0, blockedStep = null)
+
+/** The "a route was just disabled" entry in the run record (the name of a [com.wangzan101.mika.core.run.record.RunEvent.State]; the detail is the route ID). */
+const val ROUTE_DISABLED_STATE = "route_disabled"
 
 /** Same template: compared on the plain text (mini app page values carry a pair of invisible markers, see [PageValues]). */
 fun sameTemplate(a: Route, b: Route): Boolean = PageValues.plain(a.template) == PageValues.plain(b.template)
@@ -43,5 +46,6 @@ fun replacing(r: Route, old: List<Route>): Route {
     // If the new route has no name (the title taken on import), the old one is kept
     val title = r.title ?: old.firstNotNullOfOrNull { it.title }
     val same = old.firstOrNull { samePath(it, r) } ?: return r.copy(successes = successes, title = title)
-    return r.copy(successes = successes, consecutiveMisses = same.consecutiveMisses, missStep = same.missStep, disabled = same.disabled, title = title)
+    return r.copy(successes = successes, consecutiveMisses = same.consecutiveMisses, missStep = same.missStep,
+        consecutiveBlocked = same.consecutiveBlocked, blockedStep = same.blockedStep, disabled = same.disabled, title = title)
 }

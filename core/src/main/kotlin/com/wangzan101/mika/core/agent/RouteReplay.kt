@@ -15,6 +15,7 @@ import com.wangzan101.mika.core.learn.replay.ReplayOutcome
 import com.wangzan101.mika.core.learn.replay.Replayer
 import com.wangzan101.mika.core.learn.replay.Route
 import com.wangzan101.mika.core.learn.replay.RouteMatcher
+import com.wangzan101.mika.core.learn.replay.ROUTE_DISABLED_STATE
 import com.wangzan101.mika.core.screen.map.ScreenMapStore
 import com.wangzan101.mika.core.tool.ToolDispatcher
 import com.wangzan101.mika.core.tool.Verb
@@ -84,15 +85,29 @@ internal class RouteReplay(
         )
         val out = replayer.run(choice)
         replayed = choice.route to out
+        var disabledNow = false
         update(choice.route.id) { r ->
             when (out) {
                 is ReplayOutcome.Diverged -> {
-                    val misses = if (r.missStep == out.done) r.consecutiveMisses + 1 else 1
-                    r.copy(consecutiveMisses = misses, missStep = out.done, disabled = r.disabled || misses >= ROUTE_MISSES_TO_DISABLE, lastUsedMs = clock())
+                    // A step not executed or not judged for environmental reasons (the user is using this app, the screen cannot be read...) is not a mismatch and is counted separately:
+                    // an occasional one does not matter; when the same step is stuck [ROUTE_BLOCKED_TO_DISABLE] times in a row (such as a page that keeps moving or screen reads that keep failing) the route is disabled too
+                    if (out.blocked) {
+                        val blocked = if (r.blockedStep == out.done) r.consecutiveBlocked + 1 else 1
+                        val off = blocked >= ROUTE_BLOCKED_TO_DISABLE
+                        disabledNow = !r.disabled && off
+                        r.copy(consecutiveBlocked = blocked, blockedStep = out.done, disabled = r.disabled || off, lastUsedMs = clock())
+                    } else {
+                        val misses = if (r.missStep == out.done) r.consecutiveMisses + 1 else 1
+                        disabledNow = !r.disabled && misses >= ROUTE_MISSES_TO_DISABLE
+                        r.copy(consecutiveMisses = misses, missStep = out.done, consecutiveBlocked = 0, blockedStep = null,
+                            disabled = r.disabled || misses >= ROUTE_MISSES_TO_DISABLE, lastUsedMs = clock())
+                    }
                 }
-                else -> r.copy(lastUsedMs = clock())
+                else -> r.copy(consecutiveBlocked = 0, blockedStep = null, lastUsedMs = clock())
             }
         }
+        // Just disabled: record it in the run record (the detail is the route ID), and the result card tells the user from it (see [ROUTE_DISABLED_STATE])
+        if (disabledNow) emit(RunEvent.State(clock(), ROUTE_DISABLED_STATE, choice.route.id))
         val steps = choice.route.steps
         val doneLines = steps.take(out.done).mapIndexed { i, st -> "${i + 1}. ${Replayer.describe(st, choice.slots)}" }.joinToString("\n")
         val head = when (out) {
@@ -135,7 +150,7 @@ internal class RouteReplay(
     suspend fun noteResult(end: TaskState, outcome: RunOutcome) {
         val (route, out) = replayed ?: return
         if (out !is ReplayOutcome.Completed || !LearnGate.done(end, outcome)) return
-        update(route.id) { it.copy(successes = it.successes + 1, consecutiveMisses = 0, missStep = null) }
+        update(route.id) { it.copy(successes = it.successes + 1, consecutiveMisses = 0, missStep = null, consecutiveBlocked = 0, blockedStep = null) }
     }
 
     private suspend fun update(id: String, change: (Route) -> Route) {
@@ -155,5 +170,7 @@ internal class RouteReplay(
         const val REPLAY_NOTE = "按以往的做法操作"
         /** Disable the route after the same step fails to match this many times in a row. */
         const val ROUTE_MISSES_TO_DISABLE = 2
+        /** Stuck on the same step for environmental reasons this many times in a row also disables the route: chance conditions do not hit this many times, and a route that is stuck for good no longer runs for nothing every time. */
+        const val ROUTE_BLOCKED_TO_DISABLE = 5
     }
 }

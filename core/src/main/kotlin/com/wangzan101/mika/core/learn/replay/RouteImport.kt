@@ -31,7 +31,7 @@ object RouteImport {
 
     /** Export: your own usage record (success/miss counts, disabled, last used time) is not taken along. */
     fun export(route: Route): RouteShare = RouteShare.of(
-        route.copy(successes = 0, consecutiveMisses = 0, missStep = null, disabled = false, lastUsedMs = 0L),
+        route.copy(successes = 0, consecutiveMisses = 0, missStep = null, consecutiveBlocked = 0, blockedStep = null, disabled = false, lastUsedMs = 0L),
         displayName(route),
     )
 
@@ -60,7 +60,7 @@ object RouteImport {
 
     /** On accept, saved as a route on this phone: a new ID, the name taken from the shared title, usage record starting from zero. */
     fun toLocal(share: RouteShare, id: String, nowMs: Long, title: String = share.title): Route = share.route.copy(
-        id = id, title = title, successes = 0, consecutiveMisses = 0, missStep = null, disabled = false, lastUsedMs = nowMs,
+        id = id, title = title, successes = 0, consecutiveMisses = 0, missStep = null, consecutiveBlocked = 0, blockedStep = null, disabled = false, lastUsedMs = nowMs,
     )
 
     /** When overwriting, [route] uses the ID of the route in the confirmation dialog and keeps that route's usage record. */

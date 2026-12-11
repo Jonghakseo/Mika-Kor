@@ -147,6 +147,7 @@ internal class RunTeardown(
             appDrafter = AppKnowledgeDrafter(k.light ?: k.model),
             appDrafts = memoryRuntime.appKnowledge(),
             screenMaps = memoryRuntime.screenMaps(),
+            routes = routeStore,
             ids = { UUID.randomUUID().toString() },
             autoApprove = env.evalHooks.autoApproveSkillDrafts,
             yieldToForeground = { while (service.hasActiveRuns()) delay(500) },

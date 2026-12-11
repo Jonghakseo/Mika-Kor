@@ -6,6 +6,8 @@ import com.wangzan101.mika.core.action.ActionExecutor
 import com.wangzan101.mika.core.action.ActionOutcome
 import com.wangzan101.mika.core.action.Origin
 import com.wangzan101.mika.core.model.Part
+import com.wangzan101.mika.core.run.ManualControl
+import com.wangzan101.mika.core.run.SKIPPED_FOR_NEW_MESSAGE
 import com.wangzan101.mika.core.run.record.Redactor
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.run.record.RunSink
@@ -39,6 +41,8 @@ sealed interface ReplayOutcome {
         override val done: Int, val expected: String, val seen: String, val executed: Boolean = false, val error: String? = null,
         /** Which screen it landed on and where it can go from there (given when there is a screen map; used in the hand-back text). */
         val screenMap: String? = null,
+        /** This step was not executed or could not be judged for environmental reasons (the user is using this app, another task holds it, the screen cannot be read, the page before the action is still loading...): it does not show that the route itself does not match. */
+        val blocked: Boolean = false,
     ) : ReplayOutcome
     /** The next step is an irreversible action (or can't be judged); stop before it and hand back to the model to go through the normal confirmation flow. */
     data class StoppedForConfirmation(override val done: Int) : ReplayOutcome
@@ -67,28 +71,33 @@ class Replayer(
             emit(RunEvent.Replay(clock(), choice.route.id, i + 1, total, matched, Redactor.text(detail)))
 
         for ((i, step) in steps.withIndex()) {
-            fun diverged(why: String, seen: String, executed: Boolean = false, error: String? = null, screenMap: String? = null): ReplayOutcome {
+            fun diverged(why: String, seen: String, executed: Boolean = false, error: String? = null, screenMap: String? = null, blocked: Boolean = false): ReplayOutcome {
                 event(i, false, why)
-                return ReplayOutcome.Diverged(i, describe(step, choice.slots) + " ($why)", seen, executed, error, screenMap)
+                return ReplayOutcome.Diverged(i, describe(step, choice.slots) + " ($why)", seen, executed, error, screenMap, blocked)
             }
             val verb = tools.index[step.tool]?.takeIf { it.routable }?.verb ?: return diverged("not a replayable action", "")
             // Wait first if the screen is locked or taken; after waiting, read the screen, and both the check and the execution go by the screen after the wait (the execution entry point does not wait a second time)
             try { gate() } catch (_: com.wangzan101.mika.core.safety.gate.ScreenRecoveryRequired) {
-                return diverged("screen changed during lock; read the current state before continuing", "")
+                return diverged("screen changed during lock; read the current state before continuing", "", blocked = true)
             } catch (e: TargetAppRestoreFailed) {
-                return diverged("could not restore the target app", e.message.orEmpty(), error = TargetAppRestoreFailed.CODE)
+                return diverged("could not restore the target app", e.message.orEmpty(), error = TargetAppRestoreFailed.CODE, blocked = true)
             }
-            val snap = read() ?: return diverged("the screen could not be read", "")
+            var snap = read() ?: return diverged("the screen could not be read", "", blocked = true)
+            // The page was still changing during the read and the check did not match: anchors and target may just not be there yet; wait for it to settle, read again and check again
+            if (snap.changedDuringRead && !fits(snap, step, choice.slots)) {
+                tools.settle(SETTLE_MS)
+                snap = read() ?: return diverged("the screen could not be read", "", blocked = true)
+            }
             if (snap.protected) return diverged("the page is protected", PROTECTED_SEEN)
             val seen = summary(snap)
+            // The screen is still changing after the wait (animations, marquees, live streams and the like): a failed check does not show the route does not match, so it counts as an environmental reason (too many in a row also disables it, see RouteReplay)
+            val loading = snap.changedDuringRead
             step.before.packageName?.let { if (snap.packageName != it) return diverged("the foreground app is not $it", seen) }
-            val names = snap.elements.map { it.name.trim() }.toSet()
-            val need = minOf(2, step.before.texts.size)
-            if (step.before.texts.count { it in names } < need) return diverged("the page before the action does not match", seen)
+            if (!anchored(snap, step)) return diverged("the page before the action does not match", seen, blocked = loading)
 
             val args = build(step, choice.slots) ?: return diverged("the slots in the arguments cannot be filled", seen)
             val target = step.target?.let { sel ->
-                find(snap, sel, choice.slots) ?: return diverged("the target element is not unique or not found", seen)
+                find(snap, sel, choice.slots) ?: return diverged("the target element is not unique or not found", seen, blocked = loading)
             }
             if (verb == Verb.Tap && target == null) return diverged("the tap has no target to check", seen)
             // Only open links still present in the reference material at this moment: if the material changed, the link recorded in the route is no longer allowed
@@ -115,9 +124,12 @@ class Replayer(
                         "this run cannot get approval for a payment step", seen,
                         error = "approval_unavailable",
                     )
-                    else -> error("unexpected refusal ${o.code}")
+                    // The user took over midway and touched the screen: this step was not done, which says nothing about whether the route is right
+                    ManualControl.CHANGED -> return diverged("the user took over the screen", seen, error = o.code, blocked = true)
+                    // App access settings do not allow touching this app (or the foreground cannot be recognized), and other refusals: this step was not done; hand the error code back to the model
+                    else -> return diverged("the action was refused", seen, error = o.code)
                 }
-                is ActionOutcome.Cancelled -> return diverged("cancelled", seen)
+                is ActionOutcome.Cancelled -> return diverged("cancelled", seen, blocked = true)
             }
             val exec = out.exec
             // Read only one screen after the action: used both for route anchors and for "did the expected text appear"
@@ -126,7 +138,10 @@ class Replayer(
             val now = fresh?.let { if (it.protected) PROTECTED_SEEN else summary(it) } ?: seen
             if (exec.outcome != null || exec.content["ok"] != JsonPrimitive(true)) {
                 val error = (exec.content["error"] as? JsonPrimitive)?.contentOrNull
-                return diverged("the action failed" + error?.let { ": $it" }.orEmpty(), now, executed = exec.outcome != null || error !in NOT_EXECUTED, error = error)
+                // Refused before execution (the app is held and the like): this step was not done, which says nothing about whether the route is right
+                val executed = exec.outcome != null || error !in NOT_EXECUTED
+                return diverged("the action failed" + error?.let { ": $it" }.orEmpty(), now, executed = executed, error = error,
+                    blocked = !executed && error in BLOCKED_BEFORE)
             }
             val shown = fresh?.elements?.map { it.name.trim() }?.toSet().orEmpty()
             val landed = exec.content["changed"] == JsonPrimitive(true) || exec.content["verification"] == JsonPrimitive("match") ||
@@ -153,6 +168,17 @@ class Replayer(
         }
         return ReplayOutcome.Completed(total)
     }
+
+    /** Anchors before the action: at least two of the texts recorded (all of them when fewer than two) are still there. */
+    private fun anchored(s: ScreenSnapshot, step: RouteStep): Boolean {
+        val names = s.elements.map { it.name.trim() }.toSet()
+        return step.before.texts.count { it in names } >= minOf(2, step.before.texts.size)
+    }
+
+    /** This screen fits this step: the foreground app, the anchors before the action and the target element (if any) all match. */
+    private fun fits(s: ScreenSnapshot, step: RouteStep, slots: List<String>): Boolean =
+        (step.before.packageName == null || s.packageName == step.before.packageName) && anchored(s, step) &&
+            (step.target == null || find(s, step.target, slots) != null)
 
     private suspend fun read(): ScreenSnapshot? = try {
         // Read the screen the route is on at this moment (the one of the most recent action)
@@ -211,7 +237,21 @@ class Replayer(
             "invalid_arguments", "unknown_tool", "invalid_link", "link_unresolved", "ref_expired", "app_in_use_by_other_task",
             "app_wait_would_deadlock", "app_wait_timed_out",
             "app_in_use_by_user", "app_not_found", "no_app_open", "confirmation_required", "batch_stopped",
+            SKIPPED_FOR_NEW_MESSAGE,
         )
+
+        /**
+         * Those among them that are environmental and do not show the route itself does not match: the user is using this app on their own screen, another task holds it (and waiting did not help),
+         * the user cut in before the action. Unlike "app not installed" or "link cannot be opened", these usually clear up after a while or on another request.
+         * A takeover by the user midway (manual_control_changed) comes back as a refusal and is recognized separately at execution.
+         */
+        private val BLOCKED_BEFORE = setOf(
+            "app_in_use_by_user", "app_in_use_by_other_task", "app_wait_would_deadlock", "app_wait_timed_out",
+            SKIPPED_FOR_NEW_MESSAGE,
+        )
+
+        /** The page was still changing during the screen read: wait at most this long for it to settle before reading again. */
+        private const val SETTLE_MS = 1_500L
 
         /** 15% of the screen width (0-999 coordinates). */
         private const val NEAR = 150.0

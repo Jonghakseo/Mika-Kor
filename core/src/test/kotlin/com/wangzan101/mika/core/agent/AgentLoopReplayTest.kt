@@ -13,8 +13,11 @@ import com.wangzan101.mika.core.learn.replay.Events
 import com.wangzan101.mika.core.learn.replay.MemRoutes
 import com.wangzan101.mika.core.learn.replay.Notes
 import com.wangzan101.mika.core.learn.replay.PagedScreen
+import com.wangzan101.mika.core.learn.replay.ROUTE_DISABLED_STATE
 import com.wangzan101.mika.core.learn.replay.RouteMatcher
 import com.wangzan101.mika.core.learn.replay.ui
+import com.wangzan101.mika.core.screen.uistate.ActionResult
+import com.wangzan101.mika.core.screen.uistate.ScreenPort
 import com.wangzan101.mika.core.safety.verify.Verifier
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -32,10 +35,10 @@ class AgentLoopReplayTest {
     private val pass = """{"checks": [{"criterion": "t", "status": "met", "quote": "新笔记"}], "verdict": "pass", "reason": "屏上有"}"""
     private val goal = "在备忘录里写今天天气不错"
 
-    private class Run(val sink: Events, val main: FakeModel, val store: MemRoutes, val screen: PagedScreen)
+    private class Run(val sink: Events, val main: FakeModel, val store: MemRoutes, val screen: ScreenPort)
 
     private fun run(
-        screen: PagedScreen = Notes.screen(), store: MemRoutes = MemRoutes(Notes.route()), main: FakeModel = FakeModel(finish),
+        screen: ScreenPort = Notes.screen(), store: MemRoutes = MemRoutes(Notes.route()), main: FakeModel = FakeModel(finish),
         matcher: ChatModel = FakeModel(text(pick)), flags: SpeedFlags = SpeedFlags(replay = true), verifier: Verifier? = null,
         task: String = goal,
         /** The outcome judged after the answer is handed in (in the product it is judged after the result reaches the user); a route records a success only when the task got done. */
@@ -143,12 +146,56 @@ class AgentLoopReplayTest {
         assertTrue(m.requests.isEmpty())
     }
 
+    // The route could not be followed while the user was using its app: environmental reasons are not mismatches, and a few of them do not disable the route;
+    // stuck on the same step up to the limit disables it too (a route stuck for good no longer runs for nothing every time), and that is recorded
+    @Test fun blockedStepsDisableOnlyAfterTheirOwnLimit() {
+        val store = MemRoutes(Notes.route())
+        fun busy() = Notes.screen().let { s -> object : ScreenPort by s {
+            override suspend fun openApp(packageName: String, cold: Boolean) = ActionResult.Failed("app_in_use_by_user")
+        } }
+        val limit = RouteReplay.ROUTE_BLOCKED_TO_DISABLE
+        assertTrue(limit > RouteReplay.ROUTE_MISSES_TO_DISABLE)
+        val runs = List(limit - 1) { run(screen = busy(), store = store) }
+        val r1 = store.m["r1"]!!
+        assertFalse(r1.disabled)
+        assertEquals(0, r1.consecutiveMisses)
+        assertEquals(limit - 1, r1.consecutiveBlocked)
+        assertTrue(runs.all { r -> r.sink.all.none { it is RunEvent.State && it.name == ROUTE_DISABLED_STATE } })
+        val last = run(screen = busy(), store = store)
+        assertTrue(store.m["r1"]!!.disabled)
+        assertEquals(listOf("r1"), last.sink.all.filterIsInstance<RunEvent.State>().filter { it.name == ROUTE_DISABLED_STATE }.map { it.detail })
+    }
+
+    // One run got past it between the stuck ones (not stuck here): the stuck count starts over
+    @Test fun blockedCountResetsWhenReplayGetsPast() {
+        val store = MemRoutes(Notes.route())
+        fun busy() = Notes.screen().let { s -> object : ScreenPort by s {
+            override suspend fun openApp(packageName: String, cold: Boolean) = ActionResult.Failed("app_in_use_by_user")
+        } }
+        repeat(RouteReplay.ROUTE_BLOCKED_TO_DISABLE - 1) { run(screen = busy(), store = store) }
+        run(store = store)
+        repeat(RouteReplay.ROUTE_BLOCKED_TO_DISABLE - 1) { run(screen = busy(), store = store) }
+        assertFalse(store.m["r1"]!!.disabled)
+    }
+
+    // The page did not match the record twice: the route is disabled and the task records it (the result card tells the user from it)
+    @Test fun disablingRouteIsRecorded() {
+        val store = MemRoutes(Notes.route())
+        fun broken() = Notes.screen().apply { pages["home"] = listOf(ui("@e4", "text", "请先登录", listOf(0, 0, 999, 60), clickable = false)) }
+        val first = run(screen = broken(), store = store)
+        assertTrue(first.sink.all.none { it is RunEvent.State && it.name == ROUTE_DISABLED_STATE })
+        val second = run(screen = broken(), store = store)
+        val noted = second.sink.all.filterIsInstance<RunEvent.State>().filter { it.name == ROUTE_DISABLED_STATE }
+        assertEquals(listOf("r1"), noted.map { it.detail })
+    }
+
     @Test fun replayOffNoMatcherCall() {
         val m = FakeModel()
-        val r = run(matcher = m, flags = SpeedFlags.OFF)
+        val s = Notes.screen()
+        val r = run(screen = s, matcher = m, flags = SpeedFlags.OFF)
         assertTrue(m.requests.isEmpty())
         assertTrue(r.sink.all.none { it is RunEvent.Replay })
-        assertTrue(r.screen.typed.isEmpty())
+        assertTrue(s.typed.isEmpty())
     }
 
     @Test fun noModelCallsDuringReplay() {
