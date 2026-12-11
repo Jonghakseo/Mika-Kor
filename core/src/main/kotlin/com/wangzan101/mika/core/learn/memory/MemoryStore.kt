@@ -166,6 +166,17 @@ class MemoryStore(
         true
     }
 
+    /**
+     * "No thanks" on a how-to pending approval (shared by the result card and "To review" in settings). If the item is no longer pending (approved elsewhere): leave it alone,
+     * and do not undo even if the undo token is still valid. [token] is the undo token of that add or edit: while still valid (no restart since), undo it;
+     * once expired (tokens live only in memory), go by whether the item has old content: an edit of an existing item restores the original and keeps it in effect ([revertPending]); only a brand-new item is deleted.
+     */
+    fun rejectPending(id: String, token: String?): Boolean = synchronized(lock) {
+        if (_items.value.none { it.id == id && it.status == MemoryStatus.pending }) return false
+        if (token != null && undo(token)) return true
+        revertPending(id) || forget(id).isSuccess
+    }
+
     fun setPinned(id: String, pinned: Boolean): Unit = synchronized(lock) {
         if (!loaded) return
         val cur = _items.value

@@ -16,7 +16,8 @@ class AppLearningActions(private val context: Context, private val memory: Memor
 
     override suspend fun undo(token: String) = io { store.undo(token) }
     override suspend fun approve(pendingId: String) = io { store.approve(pendingId) }
-    override suspend fun forget(memoryId: String) = io { store.forget(memoryId).isSuccess }
+    /** "No thanks" on the result card: undo while the undo token is still valid; after a restart the token is expired, the how-to approved before is kept, and only a brand-new item is deleted. */
+    override suspend fun reject(memoryId: String, token: String?) = io { store.rejectPending(memoryId, token) }
     override fun viewSkill(draftId: String) = memory.requestOpen(MemoryOpen(draftId))
     // Clear old outcomes on restore, so that one hitch next time doesn't disable it again right away
     override suspend fun restoreSkill(name: String) {

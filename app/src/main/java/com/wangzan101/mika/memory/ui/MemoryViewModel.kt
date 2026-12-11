@@ -138,12 +138,10 @@ class MemoryViewModel(
     }
     fun approve(id: String) { store.approve(id) }
     /**
-     * "No thanks" on a how-to pending approval: if it edits an existing item, the original is restored and stays in effect; only a new item, which has no old content, is deleted.
+     * "No thanks" on a how-to pending approval: if it edits an existing item, the original is restored and stays in effect; only a new item, which has no old content, is deleted (the same rule as the result card, see [MemoryStore.rejectPending]).
      */
     fun reject(id: String) {
-        val item = store.items.value.firstOrNull { it.id == id } ?: return
-        if (item.status != MemoryStatus.pending) return
-        if (item.replaces.isNullOrBlank()) delete(id) else store.revertPending(id)
+        if (store.rejectPending(id, token = null) && store.items.value.none { it.id == id }) onForgotten(id)
     }
 
     fun requestClear() = local.update { it.copy(clearStage = 1) }

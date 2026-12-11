@@ -52,8 +52,11 @@ interface TaskActions {
 interface LearningActions {
     suspend fun undo(token: String): Boolean
     suspend fun approve(pendingId: String): Boolean
-    /** When the undo token is no longer valid (after a restart), "No thanks" deletes that pending how-to directly. */
-    suspend fun forget(memoryId: String): Boolean
+    /**
+     * "No thanks" on a how-to pending approval on the result card: if it edits an existing item, the original is restored and stays in effect; only a brand-new item is deleted.
+     * [token] is the undo token of that add or edit: while still valid (no restart since), it is undone; once expired, it is handled by whether the item now has old content.
+     */
+    suspend fun reject(memoryId: String, token: String?): Boolean
     fun viewSkill(draftId: String)
     suspend fun restoreSkill(name: String)
     suspend fun deleteSkill(name: String)

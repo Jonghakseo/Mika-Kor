@@ -130,6 +130,67 @@ class MemoryStoreTest {
         assertFalse(s.revertPending(added.item.id)) // Already in effect
     }
 
+    /** "No thanks" on the result card while the undo token is still there: undo this edit; the how-to approved before stays in effect. */
+    @Test fun rejectPendingUndoesTheChangeWhileTheTokenIsValid() {
+        val s = store()
+        val added = s.add(MemoryKind.procedure, "点外卖先比价", emptyList(), said).getOrThrow()
+        assertTrue(s.approve(added.item.id))
+        val auto = MemorySource(type = "user_said", quote = "以后先看优惠券", conversationId = "c1", atMs = 2L)
+        val updated = s.update(added.item.id, "点外卖先看优惠券", emptyList(), auto).getOrThrow()
+        assertTrue(s.rejectPending(added.item.id, updated.undoToken))
+        val restored = s.items.value.single()
+        assertEquals("点外卖先比价", restored.content)
+        assertEquals(MemoryStatus.active, restored.status)
+    }
+
+    /** After a restart the undo token is expired: "No thanks" on an edit of an existing how-to restores the original; only "No thanks" on a new how-to deletes it. */
+    @Test fun rejectPendingAfterRestartRestoresTheApprovedProcedureOrDeletesANewOne() {
+        val p = FakePersistence()
+        val before = store(p)
+        val edited = before.add(MemoryKind.procedure, "点外卖先比价", emptyList(), said).getOrThrow()
+        before.approve(edited.item.id)
+        before.update(edited.item.id, "点外卖先看优惠券", emptyList(), said)
+        val fresh = before.add(MemoryKind.procedure, "订奶茶去冰", emptyList(), said).getOrThrow()
+
+        // Restart: same file, new store; the earlier undo tokens are no longer recognized
+        val s = store(p)
+        assertFalse(s.undo(edited.undoToken!!)); assertFalse(s.undo(fresh.undoToken!!))
+        assertTrue(s.rejectPending(edited.item.id, edited.undoToken))
+        val restored = s.items.value.first { it.id == edited.item.id }
+        assertEquals("点外卖先比价", restored.content)
+        assertEquals(MemoryStatus.active, restored.status)
+
+        assertTrue(s.rejectPending(fresh.item.id, fresh.undoToken))
+        assertEquals(listOf("点外卖先比价"), s.items.value.map { it.content })
+    }
+
+    /** This one was already approved elsewhere and is in effect: a stale "No thanks" on the result card does not delete it. */
+    @Test fun rejectPendingLeavesAnApprovedProcedureAlone() {
+        val s = store()
+        val added = s.add(MemoryKind.procedure, "点外卖先比价", emptyList(), said).getOrThrow()
+        assertTrue(s.approve(added.item.id))
+        assertFalse(s.rejectPending(added.item.id, "expired"))
+        assertEquals(listOf(added.item.copy(status = MemoryStatus.active)), s.items.value)
+    }
+
+    /** The undo token is still valid but it was already approved in settings: an add is not deleted, an edit is not reverted, and the approved content stays in effect. */
+    @Test fun rejectPendingKeepsAnApprovedChangeEvenWithAValidToken() {
+        val s = store()
+        val fresh = s.add(MemoryKind.procedure, "订奶茶去冰", emptyList(), said).getOrThrow()
+        assertTrue(s.approve(fresh.item.id))
+        assertFalse(s.rejectPending(fresh.item.id, fresh.undoToken))
+
+        val edited = s.add(MemoryKind.procedure, "点外卖先比价", emptyList(), said).getOrThrow()
+        assertTrue(s.approve(edited.item.id))
+        val updated = s.update(edited.item.id, "点外卖先看优惠券", emptyList(), said).getOrThrow()
+        assertEquals(MemoryStatus.pending, updated.item.status)
+        assertTrue(s.approve(edited.item.id))
+        assertFalse(s.rejectPending(edited.item.id, updated.undoToken))
+
+        assertEquals(setOf("订奶茶去冰", "点外卖先看优惠券"), s.items.value.map { it.content }.toSet())
+        assertTrue(s.items.value.all { it.status == MemoryStatus.active })
+    }
+
     /** A new item pending approval has no old content: it cannot be "restored", and the caller still treats it as a deletion. */
     @Test fun revertPendingRefusesANewPendingProcedure() {
         val s = store()

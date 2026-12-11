@@ -36,11 +36,11 @@ internal class ChatNoteOps(private val vm: ChatViewModel, private val session: C
         }
     }
 
-    /** How-to: "No thanks" undoes this addition; if the token is gone, delete that item directly. */
+    /** How-to: "No thanks" rejects this change: for an edit of an existing item, the version approved before is kept; a brand-new item is deleted. */
     fun rejectNote(runId: String, note: MemoryNote) {
+        val id = note.pendingId ?: return
         scope.launch {
-            val undone = note.undoToken?.let { learning?.undo(it) } ?: false
-            if (!undone) note.pendingId?.let { learning?.forget(it) }
+            learning?.reject(id, note.undoToken)
             editNotes(runId) { ex -> ex.copy(memoryNotes = ex.memoryNotes - note) }
         }
     }

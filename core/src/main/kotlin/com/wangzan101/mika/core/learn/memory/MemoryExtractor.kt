@@ -21,7 +21,7 @@ enum class NoteKind { added, updated, forgot, pending }
 
 /**
  * One line under the result card. Carries only the kind and ID, not the memory content: conversation files are plain text, so the content is fetched fresh from the encrypted memory each time ([text]).
- * [undoToken] goes to [MemoryStore.undo]; [pendingId] is a how-to awaiting approval ("OK" = approve, "No thanks" = undo or delete).
+ * [undoToken] goes to [MemoryStore.undo]; [pendingId] is a how-to awaiting approval ("OK" = approve, "No thanks" = undo this change: for an edit of an existing item the original stays, a newly added one is deleted).
  */
 @kotlinx.serialization.Serializable
 data class MemoryNote(val kind: NoteKind, val memoryId: String, val undoToken: String?, val pendingId: String?) {

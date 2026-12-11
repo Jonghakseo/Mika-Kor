@@ -2350,7 +2350,7 @@ class ChatViewModelTest {
     private val learning = object : LearningActions {
         override suspend fun undo(token: String): Boolean { learnCalls += "undo:$token"; return token != "expired" }
         override suspend fun approve(pendingId: String): Boolean { learnCalls += "approve:$pendingId"; return true }
-        override suspend fun forget(memoryId: String): Boolean { learnCalls += "forget:$memoryId"; return true }
+        override suspend fun reject(memoryId: String, token: String?): Boolean { learnCalls += "reject:$memoryId:$token"; return true }
         override fun viewSkill(draftId: String) { learnCalls += "view:$draftId" }
         override suspend fun restoreSkill(name: String) { learnCalls += "restore:$name" }
         override suspend fun deleteSkill(name: String) { learnCalls += "delete:$name" }
@@ -2412,9 +2412,9 @@ class ChatViewModelTest {
         assertEquals("要我以后都这样做吗?点外卖先比价", vm.noteText(procedure))
         vm.approveNote("r1", procedure); runCurrent()
         assertEquals(listOf("approve:p1"), learnCalls)
-        // Token already expired on "No thanks": that how-to is deleted directly
+        // "No thanks" carries the undo token from then: undo while the token is valid; once expired (after a restart), restore or delete by whether there is old content
         vm.rejectNote("r1", vm.ui.value.exchanges.single().memoryNotes.single()); runCurrent()
-        assertEquals(listOf("approve:p1", "undo:expired", "forget:p2"), learnCalls)
+        assertEquals(listOf("approve:p1", "reject:p2:expired"), learnCalls)
         assertTrue(vm.ui.value.exchanges.single().memoryNotes.isEmpty())
     }
 
