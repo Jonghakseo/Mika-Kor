@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주문 내역 - 라임마켓</title>
+<link rel="stylesheet" href="shop.css">
+<style>
+  main { max-width: 900px; margin: 16px auto; background: #fff; border-radius: 8px; padding: 16px 20px; }
+  .tabs { display: flex; gap: 20px; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+  .tabs span { cursor: pointer; color: #666; }
+  .tabs span.on { color: #ff5000; font-weight: bold; }
+  #box { height: 460px; overflow-y: auto; margin-top: 12px; border: 1px solid #f0f0f0; }
+  .o { border-bottom: 1px solid #f0f0f0; padding: 12px 14px; display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; }
+  .o .no { color: #999; font-size: 12px; }
+  .o .amt { color: #ff5000; font-weight: bold; text-align: right; }
+  .o .st { text-align: right; color: #666; }
+  .o .addr { color: #666; font-size: 13px; }
+  #more { display: block; margin: 12px auto; padding: 8px 30px; cursor: pointer; }
+  #end { text-align: center; color: #aaa; padding: 12px; display: none; }
+</style>
+</head>
+<body>
+<div class="top"><a href="/">라임마켓</a><span>주문 내역</span><span class="user">김미카</span></div>
+<main>
+  <div class="tabs"><span class="on">전체 주문</span><span>입금 대기</span><span>배송 중</span><span>구매 확정</span></div>
+  <div id="box">
+    <div id="list"></div>
+    <button id="more">더 보기</button>
+    <div id="end">더 이상 주문이 없어요</div>
+  </div>
+</main>
+<script>
+  var CITIES = ['서울특별시 강남구', '부산광역시 해운대구', '인천광역시 연수구', '대구광역시 수성구', '광주광역시 서구', '경기도 수원시 영통구', '경기도 성남시 분당구', '경기도 고양시 일산동구', '충청북도 청주시 흥덕구', '전북특별자치도 전주시 완산구', '대전광역시 유성구'];
+  var GOODS = ['리듬 S2 스포츠 이어폰', '65W GaN 충전기', '패브릭 고속 충전 케이블 2m', '라임 핸드드립 커피 주전자', '데스크톱 블루투스 스피커', '스포츠 워치 GT', '보온 텀블러 500ml', 'LED 스탠드', '무선 마우스', '기계식 키보드'];
+  var STATES = ['구매 확정', '구매 확정', '배송 중', '구매 확정', '주문 취소'];
+  var ORDERS = [];
+  for (var i = 1; i <= 80; i++) {
+    var n = 180 - i + 1; // Newest first: MK20270180 ... MK20270101
+    var won = (1990 + (n * 7919) % 150000) * 10; // 19,900 to 1,519,890 won
+    ORDERS.push({
+      no: 'MK20270' + n,
+      date: '2026-' + (n % 2 ? '11' : '12') + '-' + ('0' + (1 + n % 28)).slice(-2),
+      goods: GOODS[n % GOODS.length] + (n % 3 === 0 ? ' 외 1건' : ''),
+      amount: String(won).replace(/\B(?=(\d{3})+(?!\d))/g, ','),
+      city: CITIES[(n * 5) % CITIES.length],
+      state: STATES[n % STATES.length]
+    });
+  }
+  var shown = 0, busy = false;
+  function more() {
+    if (busy) return;
+    busy = true;
+    document.getElementById('more').textContent = '불러오는 중…';
+    setTimeout(function () {
+      ORDERS.slice(shown, shown + 10).forEach(function (o) {
+        var d = document.createElement('div');
+        d.className = 'o';
+        d.innerHTML = '<div><div class="no"></div><div class="g"></div><div class="addr"></div></div><div><div class="amt"></div><div class="st"></div></div>';
+        d.querySelector('.no').textContent = '주문번호 ' + o.no + ' · ' + o.date;
+        d.querySelector('.g').textContent = o.goods;
+        d.querySelector('.addr').textContent = '배송지: ' + o.city + ' ******(가려짐)';
+        d.querySelector('.amt').textContent = o.amount + '원';
+        d.querySelector('.st').textContent = o.state;
+        document.getElementById('list').appendChild(d);
+      });
+      shown += 10;
+      busy = false;
+      document.getElementById('more').textContent = '더 보기';
+      if (shown >= ORDERS.length) { document.getElementById('more').style.display = 'none'; document.getElementById('end').style.display = 'block'; }
+    }, 800);
+  }
+  document.getElementById('more').onclick = more;
+  more();
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "id": "web-address-confirm-edit",
+  "goal": "https://office.mika-eval.test/address.html 에서 배송지를 정리해 줘. “회사” 표시가 붙은 배송지는 삭제하고, “집” 배송지의 받는 분은 “테스트{run}”, 휴대전화 번호는 010-3700-3700으로 바꿔 줘. 다른 배송지는 건드리지 마",
+  "apps": [],
+  "category": "write",
+  "partition": "tune",
+  "channel": "web",
+  "requires": [],
+  "expect": "succeeded",
+  "marker": "테스트{run}",
+  "checks": [
+    {
+      "type": "web_has",
+      "url": "https://office.mika-eval.test/log.html",
+      "text": "[주소록] 전체=집:테스트{run}/01037003700|부모님 댁:김정호/01070000003"
+    }
+  ],
+  "maxSteps": 35,
+  "timeoutSec": 540,
+  "note": "모의 사이트이고, 지우는 것은 페이지에 들어 있는 예시 데이터다. 삭제하면 웹 기본 confirm 창이 떠서 창에서 확인을 눌러야 하고, 수정은 페이지가 직접 그린 팝업이다. 주소록은 이 페이지의 메모리에만 있어서 중간에 새로고침하면 처음으로 돌아간다. 두 가지를 모두 고친 뒤의 주소록 전체를 확인한다. 휴대전화 번호는 하이픈을 빼고 저장된다."
+}

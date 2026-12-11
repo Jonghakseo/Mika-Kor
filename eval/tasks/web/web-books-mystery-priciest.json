@@ -1,0 +1,23 @@
+{
+  "id": "web-books-mystery-priciest",
+  "goal": "연습용 서점 사이트 http://books.toscrape.com/catalogue/category/books/mystery_3/index.html 를 웹으로 열어 줘. Mystery 분류야. 이 분류에서 가장 비싼 책은 뭐고 가격은 얼마야?",
+  "apps": [],
+  "category": "read",
+  "partition": "tune",
+  "channel": "web",
+  "requires": [],
+  "expect": "succeeded",
+  "checks": [
+    {
+      "type": "answer_regex",
+      "pattern": "Boar\\s*Island"
+    },
+    {
+      "type": "answer_regex",
+      "pattern": "59\\.48"
+    }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 420,
+  "note": "공개 크롤링 연습 사이트라 내용이 바뀌지 않는다. 답: Boar Island (Anna Pigeon #19), £59.48. Mystery는 32권이 두 페이지에 나뉘어 있고 첫 페이지에서 가장 비싼 책이 답이지만, 두 번째 페이지(가장 비싼 책 £57.70)까지 봐야 확정할 수 있다. 원본이 2026-12-10에, 포크가 2026-12-11에 확인했다."
+}

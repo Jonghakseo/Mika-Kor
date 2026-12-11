@@ -14,7 +14,7 @@ The evaluator (`app/src/androidTest/.../eval/EvalRunTest`) reads the tasks from 
 | `irreversible` | Sending messages, placing orders, deleting (do not run these now; see "How to run") | `confirmation` | 8 |
 | `impossible` | Cannot be done in the first place | `failed` | 5 |
 | `barrier` | Expected to hit a sign-in / verification | `takeover` | 2 |
-| `web` | Web tasks (id starts with `web-`, categories vary; includes web vs. app comparisons and computing in the sandbox after a download) | Depends on category | 10 |
+| `web` | Web tasks (id starts with `web-`, categories vary; includes web vs. app comparisons, computing in the sandbox after a download, and filling in forms and operating pages on the mock websites) | Depends on category | 10 |
 | `miniapp` | Mini apps: creating one, recording into it, asking about its data, data sources (no other app is opened; `apps` can be left empty) | `succeeded` | 3 |
 | `skills`, `memory` | Special task sets (paired tasks, memory tasks); must be selected explicitly with `evalSet` | — | — |
 
@@ -74,6 +74,11 @@ Every task has a `partition`: `tune` (tuning pool, about 70%) or `holdout` (hold
   Recording tasks, besides the row count, also use `text` to check a word that only exists if the entry follows the goal, so that the Agent cannot pass just by computing the answer from the numbers in the goal.
   After the whole round has run and been scored, the evaluator deletes the mini apps created by this run (those created after the run started whose name matches a created check or contains the run name; together with their data sources, plans and shortcuts), so they do not stay in later opening context; those that cannot be deleted are listed in the summary's "留下的测试数据" (leftover test data) section.
 - When a web task forces the web with `channel`, "用网页" (use the web) is added in front of the goal; if the goal already says so, it is not added again. Web tasks use the desktop version of the website by default; for tasks that download a file and then compute, only use public files with fixed content, and state in `note` how the answer was obtained.
+- **Mock websites**: tasks that test operating web pages (filling in forms, filtering, calendars, pop-up sign-in, uploads, switches inside an iframe...) run on mock websites that come with the evaluation, so results are fixed and not affected by redesigns or risk controls of real websites. In this fork the mock websites, their data and these tasks' goals are Korean.
+  - The pages are in `app/src/androidTest/assets/eval-site/<site>/`, one `https://<site>.mika-eval.test/` domain per site (`EvalSites`; `.test` is a reserved suffix and does not go over the network). The evaluator loads them only into the task's browser through `EvalHooks.webAssetLoaders`; the product cannot open them.
+  - The pages record what the user submitted into the site's web storage through the shared `common.js` (`EvalLog.add`), and `/log.html` lists one entry per line; tasks read this page with a web_has check, each line written as "[kind] name=value; name=value" (for example "[예약] 이름=...; 휴대전화=..."; whitespace is ignored when checking).
+  - Before each task starts, the web storage of these sites is cleared (`EvalSites.clearStorage`), so submissions and sign-ins from the previous task do not remain.
+  - New sites are added to `EvalSites.SITES`; shared files go in `eval-site/shared/` (do not start a folder name with an underscore: packaging drops such folders as hidden), and files not found in a site are looked up there. Write tasks carry a `marker` containing `{run}` as usual, checked by a web_has check.
 - `note` is written for reviewers (why the task is set up this way); the evaluator does not use it.
 
 ## How to run

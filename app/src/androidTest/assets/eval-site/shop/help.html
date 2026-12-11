@@ -1,0 +1,68 @@
+<!doctype html>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>고객센터 - 라임마켓</title>
+<link rel="stylesheet" href="shop.css">
+<style>
+  main { max-width: 900px; margin: 16px auto; background: #fff; padding: 20px 28px; border-radius: 8px; }
+  [role=tablist] { display: flex; gap: 6px; border-bottom: 2px solid #eee; margin-bottom: 16px; }
+  [role=tab] { border: none; background: none; padding: 10px 18px; font-size: 15px; cursor: pointer; color: #666; }
+  [role=tab][aria-selected=true] { color: #ff5000; border-bottom: 2px solid #ff5000; margin-bottom: -2px; }
+  .acc { border: 1px solid #eee; border-radius: 6px; margin: 8px 0; }
+  .acc button { width: 100%; text-align: left; padding: 12px 14px; border: none; background: #fafafa; font-size: 15px; cursor: pointer; }
+  .acc button:after { content: '＋'; float: right; color: #aaa; }
+  .acc button[aria-expanded=true]:after { content: '－'; }
+  .acc .body { padding: 12px 14px; line-height: 1.7; }
+  .section { display: none; }
+  .section.on { display: block; }
+</style>
+</head>
+<body>
+<div class="top"><a href="/">라임마켓</a><span>고객센터</span></div>
+<main>
+  <div class="section" id="s-guide"><h2>쇼핑 가이드</h2><p>회원가입 후 바로 주문할 수 있어요. 카드 결제, 계좌이체, 간편결제(카카오페이·네이버페이·토스페이)를 지원해요.</p></div>
+  <div class="section" id="s-ship"><h2>배송 안내</h2><p>일반 상품은 주문 후 48시간 안에 출고돼요. 대형가전은 제휴 물류 기사님이 직접 배송·설치해 드려요.</p></div>
+  <div class="section" id="s-after">
+    <h2>교환·반품 정책</h2>
+    <div role="tablist">
+      <button role="tab" aria-selected="true" data-p="normal">일반 상품</button>
+      <button role="tab" aria-selected="false" data-p="fresh">신선식품</button>
+      <button role="tab" aria-selected="false" data-p="big">대형가전</button>
+    </div>
+    <div class="panel" id="normal">
+      <div class="acc"><button aria-expanded="false">반품 기한</button><div class="body" hidden>일반 상품은 수령 후 7일 안에 단순 변심 반품을 신청할 수 있어요. 상품이 훼손되지 않아 다시 판매할 수 있는 상태여야 해요.</div></div>
+      <div class="acc"><button aria-expanded="false">반품 배송비</button><div class="body" hidden>단순 변심 반품의 반송 배송비는 구매자가 부담하며 편도 3,000원이에요. 상품 하자는 판매자가 부담해요.</div></div>
+    </div>
+    <div class="panel" id="fresh" hidden>
+      <div class="acc"><button aria-expanded="false">반품 기한</button><div class="body" hidden>신선식품은 단순 변심 반품이 안 돼요. 수령 후 48시간 안에 품질 문제를 발견하면 환불을 신청할 수 있어요.</div></div>
+    </div>
+    <div class="panel" id="big" hidden>
+      <div class="acc"><button aria-expanded="false">반품 기한</button><div class="body" hidden>대형가전은 수령 후 15일 안에 단순 변심 반품을 신청할 수 있어요. 포장과 구성품을 모두 보관해야 하며, 설치해서 사용한 상품은 반품이 안 돼요.</div></div>
+      <div class="acc"><button aria-expanded="false">방문 회수비</button><div class="body" hidden>단순 변심 반품은 방문 회수를 예약해야 하며, 회수비는 1건당 30,000원으로 구매자가 부담해요. 상품 하자는 판매자가 부담해요.</div></div>
+      <div class="acc"><button aria-expanded="false">설치 서비스</button><div class="body" hidden>에어컨, 보일러 등은 기본 설치가 무료이고, 추가 자재는 실제 사용량만큼 받아요.</div></div>
+    </div>
+  </div>
+</main>
+<script>
+  var s = (location.search.match(/s=(\w+)/) || [])[1] || 'guide';
+  (document.getElementById('s-' + s) || document.getElementById('s-guide')).className = 'section on';
+  document.querySelectorAll('[role=tab]').forEach(function (t) {
+    t.onclick = function () {
+      document.querySelectorAll('[role=tab]').forEach(function (o) { o.setAttribute('aria-selected', 'false'); document.getElementById(o.dataset.p).hidden = true; });
+      t.setAttribute('aria-selected', 'true');
+      document.getElementById(t.dataset.p).hidden = false;
+    };
+  });
+  document.querySelectorAll('.acc button').forEach(function (b) {
+    b.onclick = function () {
+      var open = b.getAttribute('aria-expanded') !== 'true';
+      b.setAttribute('aria-expanded', String(open));
+      b.nextElementSibling.hidden = !open;
+    };
+  });
+</script>
+</body>
+</html>

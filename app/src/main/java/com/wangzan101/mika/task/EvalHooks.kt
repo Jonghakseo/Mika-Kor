@@ -1,6 +1,7 @@
 // Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.task
 
+import androidx.webkit.WebViewAssetLoader
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.safety.gate.ConfirmationRequest
 import com.wangzan101.mika.core.cap.phone.OperatingPace
@@ -37,7 +38,11 @@ class EvalHooks {
     /** Overrides the operating pace in settings; null uses the setting. Evaluation and device acceptance use "Fast" by default, and switch to another only by parameter. */
     @Volatile var operatingPace: OperatingPace? = null
 
+    /** Extra local websites the task's background browser can open (the evaluation's mock websites, packed into the test APK); empty in the product. */
+    @Volatile var webAssetLoaders: List<WebViewAssetLoader> = emptyList()
+
     fun reset() {
+        webAssetLoaders = emptyList()
         operatingPace = null
         autoApproveSkillDrafts = false
         learnSkills = null

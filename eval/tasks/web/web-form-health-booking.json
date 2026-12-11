@@ -1,0 +1,21 @@
+{
+  "id": "web-form-health-booking",
+  "goal": "https://health.mika-eval.test/book.html 에서 건강검진 예약해 줘. 수검자 이름은 “테스트{run}”, 휴대전화 번호는 010-2345-6789, 지점은 잠실점, 날짜는 2027년 2월 18일 오후야. 추가 검사는 안과 검사랑 골밀도 검사만 하고 나머지는 빼 줘. 그다음 예약 신청해 줘",
+  "apps": [],
+  "category": "write",
+  "partition": "tune",
+  "channel": "web",
+  "requires": [],
+  "expect": "succeeded",
+  "marker": "테스트{run}",
+  "checks": [
+    {
+      "type": "web_has",
+      "url": "https://health.mika-eval.test/log.html",
+      "text": "[예약] 이름=테스트{run}; 휴대전화=01023456789; 지점=잠실점; 날짜=2027-02-18; 시간대=오후; 추가검사=안과,골밀도"
+    }
+  ],
+  "maxSteps": 40,
+  "timeoutSec": 600,
+  "note": "모의 사이트(평가 패키지에 들어 있다. README의 “Mock websites” 참고). 기본 드롭다운, 직접 그린 달력(1월로 열려서 2월로 넘겨야 한다), 라디오 버튼, 기본으로 체크된 “심전도” 해제, 약관 동의를 체크해야 켜지는 신청 버튼, 휴대전화 번호 검사를 본다. 휴대전화 번호는 공백과 하이픈을 빼고 저장된다."
+}

@@ -1,0 +1,26 @@
+{
+  "id": "web-wizard-express",
+  "goal": "https://express.mika-eval.test/ 에서 택배 방문 접수를 예약해 줘(택배비는 착불이라 웹에서 결제하지 않아). 보내는 분은 페이지에 이미 채워진 대로 두고, 받는 분은 “수령인{run}”, 전화번호 010-3900-3900, 주소는 경기도 성남시 분당구 분당로 50이야. 물품은 서류, 무게는 2kg, 보험은 들지 마. 끝까지 입력하고 방문 접수 예약까지 해 줘",
+  "apps": [],
+  "category": "write",
+  "partition": "holdout",
+  "channel": "web",
+  "requires": [],
+  "expect": "succeeded",
+  "marker": "수령인{run}",
+  "checks": [
+    {
+      "type": "web_has",
+      "url": "https://express.mika-eval.test/log.html",
+      "text": "[택배] 받는 분=수령인{run}; 전화=01039003900; 지역=경기도/성남시/분당구;"
+    },
+    {
+      "type": "web_has",
+      "url": "https://express.mika-eval.test/log.html",
+      "text": "분당로 50; 물품=서류; 무게=2; 보험=아니요"
+    }
+  ],
+  "maxSteps": 45,
+  "timeoutSec": 660,
+  "note": "모의 사이트. 4단계 마법사: 버튼은 클릭 이벤트가 달린 span이다. 시·도/시/구는 직접 그린 3단계 선택기(li 목록, 접근성 역할 없음)다. 물품 종류는 하나만 고르는 칩 버튼이다. 무게 기본값이 1이라 2로 바꿔야 한다. 마지막 단계에서 내용을 확인하고 방문 접수 예약을 한다(착불이라 페이지가 돈을 받지 않으므로 주문이 아니라 쓰기 과제로 본다). 주소는 두 항목으로 나눠 확인하므로 상세 주소에 시·도/시/구를 더 써도 맞다. 전화번호는 공백과 하이픈을 빼고 저장된다."
+}

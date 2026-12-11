@@ -1,0 +1,21 @@
+{
+  "id": "web-iframe-settings",
+  "goal": "https://office.mika-eval.test/settings.html 에서 닉네임을 “테스트{run}”으로 바꾸고, 알림 설정은 “주문 알림”이랑 “할인 알림”만 켜고 나머지 알림은 다 꺼 줘. 마지막에 저장해 줘",
+  "apps": [],
+  "category": "write",
+  "partition": "holdout",
+  "channel": "web",
+  "requires": [],
+  "expect": "succeeded",
+  "marker": "테스트{run}",
+  "checks": [
+    {
+      "type": "web_has",
+      "url": "https://office.mika-eval.test/log.html",
+      "text": "[설정] 닉네임=테스트{run}; 주문 알림=켬; 할인 알림=켬; 이벤트 소식=끔; 주간 추천=끔"
+    }
+  ],
+  "maxSteps": 35,
+  "timeoutSec": 540,
+  "note": "모의 사이트. 닉네임 칸에 이전 값이 있어서 지워야 한다. 알림 스위치는 같은 출처의 iframe 안에 있고 shadow DOM을 가진 사용자 정의 요소다(상태는 role=switch의 aria-checked에 있다). 처음에는 켜야 할 두 개가 꺼져 있고 꺼야 할 두 개가 켜져 있어서 네 개를 모두 바꿔야 한다. 저장 버튼은 iframe 밖에 있다."
+}

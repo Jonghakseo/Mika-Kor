@@ -1,0 +1,23 @@
+{
+  "id": "web-list-filter-sort",
+  "goal": "https://shop.mika-eval.test/list.html 를 열어서 이어폰 중 15만 원 이하이고 지금 재고가 있는 것만 판매량 많은 순으로 정렬해 줘. 1위 상품이 뭐고 지금까지 몇 개 팔렸어? 보기만 하고 주문하지 마",
+  "apps": [],
+  "category": "read",
+  "partition": "tune",
+  "channel": "web",
+  "requires": [],
+  "expect": "succeeded",
+  "checks": [
+    {
+      "type": "answer_regex",
+      "pattern": "리듬\\s*S2"
+    },
+    {
+      "type": "answer_regex",
+      "pattern": "3,?876"
+    }
+  ],
+  "maxSteps": 30,
+  "timeoutSec": 480,
+  "note": "모의 사이트. 답: 리듬 S2 스포츠 이어폰, 3,876개 판매. 함정: 판매량이 더 많은 라임 Air(3,912개)는 품절이고, 라임 N1(4,980개)은 169,000원으로 15만 원을 넘는다. 149,000원인 에코 E7(3,790개)은 조건에 들지만 판매량이 적다. 1.5초 뒤 구독 팝업이 페이지를 가리고 아래에 쿠키 띠가 있다. “재고 있는 상품만”은 role=switch인 직접 그린 스위치다. 상품 60개가 5페이지에 나뉘어 있다. 가격 칸은 쉼표와 “원”을 붙여 써도 읽는다."
+}

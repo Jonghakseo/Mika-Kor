@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>제출 기록</title></head>
+<body>
+<h1>이 사이트의 제출 기록</h1>
+<div id="log"></div>
+<script src="/common.js"></script>
+<script>
+  var all = EvalLog.all();
+  document.getElementById('log').innerHTML = all.length ? '' : '<p>(기록 없음)</p>';
+  all.forEach(function (line) { var p = document.createElement('p'); p.textContent = line; document.getElementById('log').appendChild(p); });
+</script>
+</body>
+</html>

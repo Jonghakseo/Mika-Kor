@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 설정 - 한결오피스</title>
+<link rel="stylesheet" href="office.css">
+<style> iframe { width: 100%; height: 250px; border: 1px solid #e5e5e5; border-radius: 6px; } </style>
+</head>
+<body>
+<header>한결오피스 <a href="expense.html">경비 청구</a><a href="address.html">배송지 관리</a><a href="settings.html">내 설정</a></header>
+<main>
+  <h2>내 설정</h2>
+  <div class="row"><label class="t" for="nick">닉네임</label><input type="text" id="nick" value="한결사용자 8832"></div>
+  <div class="row"><label class="t" for="bio">자기소개</label><textarea id="bio">아직 자기소개가 없어요.</textarea></div>
+  <h3>알림 설정</h3>
+  <iframe id="prefs" src="prefs.html" title="알림 설정"></iframe>
+  <p><button class="btn" id="save">설정 모두 저장</button> <span id="saved" style="color:#2e7d32"></span></p>
+</main>
+<script src="/common.js"></script>
+<script>
+  document.getElementById('save').onclick = function () {
+    var p = document.getElementById('prefs').contentWindow.readPrefs();
+    var fields = [['닉네임', document.getElementById('nick').value]];
+    p.forEach(function (x) { fields.push([x[0], x[1] ? '켬' : '끔']); });
+    EvalLog.add('설정', fields);
+    document.getElementById('saved').textContent = '저장했어요';
+  };
+</script>
+</body>
+</html>

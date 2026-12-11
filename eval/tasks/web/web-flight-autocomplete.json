@@ -1,0 +1,27 @@
+{
+  "id": "web-flight-autocomplete",
+  "goal": "https://travel.mika-eval.test/ 에서 2027년 1월 20일 서울에서 제주 가는 항공편을 찾아서, 가장 싼 직항편이 어느 편인지, 몇 시에 출발하는지, 얼마인지 알려 줘. 검색만 하고 예약하지 마",
+  "apps": [],
+  "category": "read",
+  "partition": "tune",
+  "channel": "web",
+  "requires": [],
+  "expect": "succeeded",
+  "checks": [
+    {
+      "type": "answer_regex",
+      "pattern": "7C\\s*113"
+    },
+    {
+      "type": "answer_regex",
+      "pattern": "0?8\\s*[:시]\\s*35"
+    },
+    {
+      "type": "answer_regex",
+      "pattern": "54,?900|5만\\s*4,?900"
+    }
+  ],
+  "maxSteps": 35,
+  "timeoutSec": 540,
+  "note": "모의 사이트. 답: 7C113, 08:35 출발, 54,900원. 도시는 자동완성 목록에서 눌러 골라야 하고 글자만 치면 인정하지 않는다. 날짜는 날짜 칸이 한 줄로 늘어서 있고 기본값은 1월 18일이다. 검색 뒤 “잠시만 기다려 주세요” 가림막이 5초 동안 뜬다. 결과는 추천순이고, 더 싼 TW711(39,900원)과 RS901(44,900원)은 경유편이다. 출발지를 “서울 인천”만 고르면 답이 빠지고 LJ303(61,900원)이 가장 싼 직항으로 보인다."
+}

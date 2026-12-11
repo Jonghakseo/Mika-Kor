@@ -104,7 +104,7 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         create = { childSpec, childResources ->
             val childWeb = if (childSpec.parallelChild) {
                 WebStack.childPort(service, childSpec.id.value, metrics.widthPixels, metrics.heightPixels,
-                    metrics.densityDpi, childResources)
+                    metrics.densityDpi, childResources, env.evalHooks.webAssetLoaders)
             } else web
             val childTools = toolDispatcher(privatePhone, model.capabilities.vision,
                 web = childWeb, webPacing = { PagePacing.human() }, webPlacePace = { PlacePace.of(catalog.sitePace(it)) },

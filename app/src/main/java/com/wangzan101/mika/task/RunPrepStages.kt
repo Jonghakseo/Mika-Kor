@@ -130,6 +130,7 @@ internal suspend fun TaskRun.assembleWeb(a: RunAssembly, ph: RunPhone): LazyWebP
     val web = if (!webInstalled) null else LazyWebPort {
         val stack = resources.acquire(Dispatchers.Main, WebStack::close) { WebStack.create(
                 service, key, metrics.widthPixels, metrics.heightPixels, metrics.densityDpi,
+                assetLoaders = env.evalHooks.webAssetLoaders,
                 // Downloads and uploads go through the workspace resolved for the current task: it is just a folder in the app's private directory and does not require the sandbox to be installed
                 workspace = SandboxDirs(service).let { d -> WebStack.Workspace(d.workspace(workspaceKey), d.gate, d.tree) },
             ) }

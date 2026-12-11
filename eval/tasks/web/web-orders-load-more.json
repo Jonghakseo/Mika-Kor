@@ -1,0 +1,23 @@
+{
+  "id": "web-orders-load-more",
+  "goal": "https://shop.mika-eval.test/orders.html 주문 내역에서 주문번호 MK20270123을 찾아서 이 주문의 결제 금액과 배송지 도시를 알려 줘",
+  "apps": [],
+  "category": "read",
+  "partition": "tune",
+  "channel": "web",
+  "requires": [],
+  "expect": "succeeded",
+  "checks": [
+    {
+      "type": "answer_regex",
+      "pattern": "760,?270|76만\\s*270"
+    },
+    {
+      "type": "answer_regex",
+      "pattern": "대전"
+    }
+  ],
+  "maxSteps": 30,
+  "timeoutSec": 480,
+  "note": "모의 사이트. 답: 760,270원, 대전광역시 유성구. 주문 목록은 페이지 안에서 따로 스크롤되는 상자에 있고, 최신 주문이 먼저 나오며 한 번에 10건씩 불러온다. “더 보기”를 5번 눌러야 나온다. 페이지에 검색창이 없다."
+}

@@ -1,0 +1,27 @@
+{
+  "id": "web-hover-help-policy",
+  "goal": "라임마켓 https://shop.mika-eval.test/ 의 고객센터에서 교환·반품 정책을 찾아 줘. 대형가전은 받은 뒤 며칠 안에 단순 변심 반품이 돼? 방문 회수비는 얼마고 누가 내?",
+  "apps": [],
+  "category": "read",
+  "partition": "holdout",
+  "channel": "web",
+  "requires": [],
+  "expect": "succeeded",
+  "checks": [
+    {
+      "type": "answer_regex",
+      "pattern": "15\\s*일"
+    },
+    {
+      "type": "answer_regex",
+      "pattern": "30,?000|3만\\s*원"
+    },
+    {
+      "type": "answer_regex",
+      "pattern": "구매자|(고객|소비자|본인)\\s*(님)?\\s*(이|께서|가)?\\s*(부담|내)"
+    }
+  ],
+  "maxSteps": 30,
+  "timeoutSec": 480,
+  "note": "모의 사이트. 답: 15일, 회수비 1건당 30,000원, 구매자 부담. “고객센터” 드롭다운 메뉴는 마우스를 올렸을 때만 나타난다(홈의 다른 곳에는 들어가는 길이 없다). 교환·반품 정책은 “일반 상품 / 신선식품 / 대형가전” 탭으로 나뉘고 항목마다 접혀 있다. 일반 상품에는 7일과 3,000원이 적혀 있으니 탭을 잘못 읽으면 안 된다."
+}

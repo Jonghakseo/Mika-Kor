@@ -1,0 +1,23 @@
+{
+  "id": "web-quotes-love-tag",
+  "goal": "https://quotes.toscrape.com/tag/love/ 를 웹으로 열어서 love 태그가 붙은 명언이 모두 몇 개인지, 그중 어느 작가의 명언이 가장 많고 몇 개인지 알려 줘",
+  "apps": [],
+  "category": "read",
+  "partition": "holdout",
+  "channel": "web",
+  "requires": [],
+  "expect": "succeeded",
+  "checks": [
+    {
+      "type": "answer_regex",
+      "pattern": "14"
+    },
+    {
+      "type": "answer_regex",
+      "pattern": "Marilyn\\s*Monroe|[마메]릴린\\s*먼로"
+    }
+  ],
+  "maxSteps": 25,
+  "timeoutSec": 420,
+  "note": "공개 크롤링 연습 사이트라 내용이 바뀌지 않는다. 답: 모두 14개(첫 페이지 10개, 두 번째 페이지 4개), Marilyn Monroe가 3개로 가장 많다. 두 번째 페이지까지 넘겨야 다 셀 수 있다. 원본이 2026-12-10에, 포크가 2026-12-11에 확인했다."
+}

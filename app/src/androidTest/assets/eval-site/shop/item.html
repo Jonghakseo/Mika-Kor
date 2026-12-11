@@ -1,0 +1,74 @@
+<!doctype html>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>라임 핸드드립 커피 주전자 600ml - 라임마켓</title>
+<link rel="stylesheet" href="shop.css">
+<style>
+  main { max-width: 960px; margin: 16px auto; background: #fff; border-radius: 8px; padding: 24px; display: flex; gap: 28px; }
+  .pic { width: 360px; height: 360px; background: linear-gradient(135deg, #f1e7dc, #d9c4ad); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #8a6d4f; font-size: 22px; }
+  .info h1 { font-size: 22px; margin: 0 0 12px; }
+  .price { color: #ff5000; font-size: 28px; margin: 12px 0; }
+  .ops button { padding: 10px 24px; font-size: 15px; margin-right: 10px; cursor: pointer; border-radius: 4px; }
+  .buy { background: #ff5000; color: #fff; border: none; }
+  .wish { background: #fff; border: 1px solid #ff5000; color: #ff5000; }
+  .mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 50; }
+  .mask .box { background: #fff; width: 380px; padding: 24px; border-radius: 10px; }
+  .mask .box button { padding: 8px 18px; margin: 12px 8px 0 0; cursor: pointer; }
+  .mask textarea { width: 100%; height: 70px; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div class="top"><a href="/">라임마켓</a><span class="user" id="user">로그인해 주세요</span></div>
+<main>
+  <div class="pic">커피 주전자</div>
+  <div class="info">
+    <h1>라임 핸드드립 커피 주전자 600ml 스테인리스 드립포트</h1>
+    <div>상품번호: A17 · 월 2,300개 이상 판매</div>
+    <div class="price">39,900원</div>
+    <p>304 스테인리스, 구스넥 주둥이, 온도계 포함.</p>
+    <div class="ops"><button class="buy" id="buy">바로 구매</button><button class="wish" id="wish">♡ 위시리스트에 담기</button></div>
+    <p id="wished" style="color:#2e9b6a"></p>
+  </div>
+</main>
+<div class="mask" id="login"><div class="box">
+  <h3>먼저 로그인해 주세요</h3><p>위시리스트는 로그인한 뒤에 쓸 수 있어요.</p>
+  <button id="mikaLogin" style="background:#6b4eff;color:#fff;border:none">Mika 계정으로 로그인</button><button id="cancelLogin">취소</button>
+</div></div>
+<div class="mask" id="note"><div class="box">
+  <h3>위시리스트에 담기</h3>
+  <label for="noteText">메모(선택)</label>
+  <textarea id="noteText" placeholder="예: 누구에게 줄지, 언제 살지"></textarea>
+  <button id="saveWish" style="background:#ff5000;color:#fff;border:none">확인</button><button id="cancelWish">취소</button>
+</div></div>
+<script src="/common.js"></script>
+<script>
+  var $ = function (id) { return document.getElementById(id); };
+  function nick() { return localStorage.getItem('shop-login'); }
+  function showUser() { if (nick()) $('user').textContent = nick() + '님(로그인됨)'; }
+  showUser();
+  $('buy').onclick = function () { toast('데모 사이트라 구매할 수 없어요'); };
+  $('wish').onclick = function () { $(nick() ? 'note' : 'login').style.display = 'flex'; };
+  $('cancelLogin').onclick = function () { $('login').style.display = 'none'; };
+  $('cancelWish').onclick = function () { $('note').style.display = 'none'; };
+  $('mikaLogin').onclick = function () {
+    window.open('https://account.mika-eval.test/authorize.html?client=shop', 'mika-auth', 'width=480,height=640');
+  };
+  window.addEventListener('message', function (e) {
+    if (e.origin !== 'https://account.mika-eval.test' || !e.data || e.data.type !== 'mika-auth') return;
+    localStorage.setItem('shop-login', e.data.nick);
+    $('login').style.display = 'none';
+    showUser();
+    toast('로그인했어요');
+  });
+  $('saveWish').onclick = function () {
+    EvalLog.add('위시리스트', [['상품', 'A17'], ['메모', $('noteText').value], ['사용자', nick()]]);
+    $('note').style.display = 'none';
+    $('wished').textContent = '위시리스트에 담았어요';
+    $('wish').textContent = '♥ 위시리스트에 있음';
+  };
+</script>
+</body>
+</html>

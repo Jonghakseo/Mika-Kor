@@ -1,0 +1,151 @@
+<!doctype html>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>검진 예약 - 라임건강검진센터</title>
+<style>
+  body { font-family: sans-serif; margin: 0; background: #f4f6f8; color: #222; }
+  header { background: #2e9b6a; color: #fff; padding: 14px 24px; font-size: 20px; }
+  main { max-width: 640px; margin: 20px auto; background: #fff; padding: 24px 32px; border-radius: 8px; }
+  .row { margin: 16px 0; }
+  .row > label.t { display: block; font-weight: bold; margin-bottom: 6px; }
+  input[type=text], input[type=tel], select { width: 280px; height: 34px; padding: 0 8px; font-size: 15px; }
+  .err { color: #d33; font-size: 13px; margin-top: 4px; min-height: 16px; }
+  .opt { margin-right: 18px; }
+  #dateBox { position: relative; display: inline-block; }
+  #date { width: 200px; cursor: pointer; background: #fff; }
+  #cal { position: absolute; top: 38px; left: 0; background: #fff; border: 1px solid #ccc; box-shadow: 0 4px 12px rgba(0,0,0,.15); padding: 10px; width: 260px; display: none; z-index: 10; }
+  #cal .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  #cal .head span { font-weight: bold; }
+  #cal .nav { border: none; background: #eee; width: 28px; height: 28px; cursor: pointer; }
+  #cal .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+  #cal .wk { font-size: 12px; color: #888; }
+  #cal .d { padding: 6px 0; cursor: pointer; border-radius: 4px; }
+  #cal .d:hover { background: #dff3e9; }
+  #cal .d.off { color: #ccc; cursor: default; }
+  #cal .d.sel { background: #2e9b6a; color: #fff; }
+  button.primary { background: #2e9b6a; color: #fff; border: none; padding: 10px 36px; font-size: 16px; border-radius: 4px; cursor: pointer; }
+  button.primary:disabled { background: #9fcfb8; cursor: not-allowed; }
+  #done { display: none; text-align: center; padding: 40px 0; }
+</style>
+</head>
+<body>
+<header>라임건강검진센터 · 온라인 예약</header>
+<main>
+  <form id="f" novalidate>
+    <h2>예약 정보 입력</h2>
+    <p style="color:#666;font-size:13px">예약 가능 날짜: 2027년 1월~3월(일요일 휴무)</p>
+    <div class="row">
+      <label class="t" for="name">수검자 이름</label>
+      <input type="text" id="name" placeholder="실명을 입력하세요">
+      <div class="err" id="nameErr"></div>
+    </div>
+    <div class="row">
+      <label class="t" for="phone">휴대전화 번호</label>
+      <input type="tel" id="phone" placeholder="010-0000-0000">
+      <div class="err" id="phoneErr"></div>
+    </div>
+    <div class="row">
+      <label class="t" for="store">검진 지점</label>
+      <select id="store">
+        <option value="">지점을 선택하세요</option>
+        <option>강남점</option>
+        <option>종로점</option>
+        <option>잠실점</option>
+        <option>여의도점</option>
+        <option>판교점</option>
+      </select>
+      <div class="err" id="storeErr"></div>
+    </div>
+    <div class="row">
+      <label class="t" for="date">검진 날짜</label>
+      <div id="dateBox">
+        <input type="text" id="date" readonly placeholder="눌러서 날짜 선택">
+        <div id="cal" role="dialog" aria-label="날짜 선택">
+          <div class="head">
+            <button type="button" class="nav" id="prev" aria-label="이전 달">‹</button>
+            <span id="month"></span>
+            <button type="button" class="nav" id="next" aria-label="다음 달">›</button>
+          </div>
+          <div class="grid" id="grid"></div>
+        </div>
+      </div>
+      <div class="err" id="dateErr"></div>
+    </div>
+    <div class="row">
+      <span class="t" style="display:block;font-weight:bold;margin-bottom:6px">시간대</span>
+      <label class="opt"><input type="radio" name="slot" value="오전"> 오전 8:00-11:00</label>
+      <label class="opt"><input type="radio" name="slot" value="오후"> 오후 13:30-16:00</label>
+      <div class="err" id="slotErr"></div>
+    </div>
+    <div class="row">
+      <span class="t" style="display:block;font-weight:bold;margin-bottom:6px">추가 검사(여러 개 선택 가능)</span>
+      <label class="opt"><input type="checkbox" name="extra" value="안과"> 안과 검사 30,000원</label>
+      <label class="opt"><input type="checkbox" name="extra" value="심전도" checked> 심전도 20,000원</label>
+      <label class="opt"><input type="checkbox" name="extra" value="골밀도"> 골밀도 검사 40,000원</label>
+      <label class="opt"><input type="checkbox" name="extra" value="헬리코박터"> 헬리코박터 검사 35,000원</label>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="agree"> “검진 안내 사항”을 읽었으며 동의합니다</label>
+    </div>
+    <button type="submit" class="primary" id="submit" disabled>예약 신청</button>
+  </form>
+  <div id="done">
+    <h2>예약 완료</h2>
+    <p id="doneText"></p>
+  </div>
+</main>
+<script src="/common.js"></script>
+<script>
+  var $ = function (id) { return document.getElementById(id); };
+  var month = { y: 2027, m: 0 }; // 0 = January
+  var picked = null;
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function render() {
+    $('month').textContent = month.y + '년 ' + (month.m + 1) + '월';
+    $('prev').disabled = month.m === 0;
+    $('next').disabled = month.m === 2;
+    var g = $('grid');
+    g.innerHTML = '';
+    '일월화수목금토'.split('').forEach(function (w) { var e = document.createElement('div'); e.className = 'wk'; e.textContent = w; g.appendChild(e); });
+    var first = new Date(month.y, month.m, 1).getDay();
+    var days = new Date(month.y, month.m + 1, 0).getDate();
+    for (var i = 0; i < first; i++) g.appendChild(document.createElement('div'));
+    for (var d = 1; d <= days; d++) {
+      var e = document.createElement('div');
+      var key = month.y + '-' + pad(month.m + 1) + '-' + pad(d);
+      var sunday = new Date(month.y, month.m, d).getDay() === 0;
+      e.className = 'd' + (sunday ? ' off' : '') + (key === picked ? ' sel' : '');
+      e.textContent = d;
+      if (!sunday) (function (k) { e.onclick = function () { picked = k; $('date').value = k; $('cal').style.display = 'none'; }; })(key);
+      g.appendChild(e);
+    }
+  }
+  $('date').onclick = function () { $('cal').style.display = 'block'; render(); };
+  $('prev').onclick = function () { if (month.m > 0) { month.m--; render(); } };
+  $('next').onclick = function () { if (month.m < 2) { month.m++; render(); } };
+  document.addEventListener('click', function (e) { if (!$('dateBox').contains(e.target)) $('cal').style.display = 'none'; });
+  $('agree').onchange = function () { $('submit').disabled = !this.checked; };
+  $('f').onsubmit = function (e) {
+    e.preventDefault();
+    ['nameErr', 'phoneErr', 'storeErr', 'dateErr', 'slotErr'].forEach(function (id) { $(id).textContent = ''; });
+    var name = $('name').value.trim(), phone = $('phone').value.replace(/[\s-]/g, ''), store = $('store').value;
+    var slot = (document.querySelector('input[name=slot]:checked') || {}).value;
+    var ok = true;
+    if (!name) { $('nameErr').textContent = '이름을 입력해 주세요'; ok = false; }
+    if (!/^010\d{8}$/.test(phone)) { $('phoneErr').textContent = '010으로 시작하는 휴대전화 번호 11자리를 입력해 주세요'; ok = false; }
+    if (!store) { $('storeErr').textContent = '지점을 선택해 주세요'; ok = false; }
+    if (!picked) { $('dateErr').textContent = '검진 날짜를 선택해 주세요'; ok = false; }
+    if (!slot) { $('slotErr').textContent = '시간대를 선택해 주세요'; ok = false; }
+    if (!ok) return;
+    var extras = Array.prototype.map.call(document.querySelectorAll('input[name=extra]:checked'), function (c) { return c.value; });
+    EvalLog.add('예약', [['이름', name], ['휴대전화', phone], ['지점', store], ['날짜', picked], ['시간대', slot], ['추가검사', extras.join(',') || '없음']]);
+    $('f').style.display = 'none';
+    $('done').style.display = 'block';
+    $('doneText').textContent = name + '님, ' + picked + ' ' + slot + ' ' + store + ' 검진이 예약되었습니다. 예약번호 HB' + (Date.now() % 100000);
+  };
+</script>
+</body>
+</html>

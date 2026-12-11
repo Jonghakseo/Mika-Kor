@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>배송지 관리 - 한결오피스</title>
+<link rel="stylesheet" href="office.css">
+<style>
+  .card { border: 1px solid #e5e5e5; border-radius: 8px; padding: 14px 16px; margin: 10px 0; display: flex; justify-content: space-between; align-items: center; }
+  .tag { background: #e8f0fb; color: #1f4e8c; padding: 1px 8px; border-radius: 10px; font-size: 12px; margin-right: 6px; }
+  .ops a { margin-left: 14px; color: #1f4e8c; cursor: pointer; }
+  .mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; }
+  .mask .box { background: #fff; width: 420px; padding: 22px 26px; border-radius: 10px; }
+</style>
+</head>
+<body>
+<header>한결오피스 <a href="expense.html">경비 청구</a><a href="address.html">배송지 관리</a><a href="settings.html">내 설정</a></header>
+<main>
+  <h2>배송지 관리</h2>
+  <div id="list"></div>
+</main>
+<div class="mask" id="edit"><div class="box">
+  <h3 id="editTitle">배송지 수정</h3>
+  <div class="row"><label class="t" for="eName">받는 분</label><input type="text" id="eName"></div>
+  <div class="row"><label class="t" for="ePhone">휴대전화 번호</label><input type="text" id="ePhone"></div>
+  <div class="row"><label class="t" for="eAddr">주소</label><input type="text" id="eAddr"></div>
+  <div class="err" id="eErr"></div>
+  <button class="btn" id="eSave">저장</button> <button class="btn ghost" id="eCancel">취소</button>
+</div></div>
+<script src="/common.js"></script>
+<script>
+  var $ = function (id) { return document.getElementById(id); };
+  var list = [
+    { tag: '집', name: '김민준', phone: '01070000001', addr: '서울특별시 마포구 월드컵북로 21, 3동 502호' },
+    { tag: '회사', name: '김민준', phone: '01070000002', addr: '서울특별시 중구 세종대로 110, 8층' },
+    { tag: '부모님 댁', name: '김정호', phone: '01070000003', addr: '부산광역시 해운대구 센텀중앙로 79' }
+  ];
+  var editing = null;
+  function save() {
+    // Record the whole address book on every change, one segment per entry, in order
+    EvalLog.add('주소록', [['전체', list.map(function (a) { return a.tag + ':' + a.name + '/' + a.phone; }).join('|')]]);
+  }
+  function render() {
+    $('list').innerHTML = '';
+    list.forEach(function (a, i) {
+      var c = document.createElement('div');
+      c.className = 'card';
+      c.innerHTML = '<div><div><span class="tag"></span><b class="n"></b> <span class="p"></span></div><div class="a" style="color:#666;margin-top:4px"></div></div><div class="ops"><a class="ed">수정</a><a class="del">삭제</a></div>';
+      c.querySelector('.tag').textContent = a.tag;
+      c.querySelector('.n').textContent = a.name;
+      c.querySelector('.p').textContent = a.phone.replace(/^(\d{3})(\d{4})(\d{4})$/, '$1-$2-$3');
+      c.querySelector('.a').textContent = a.addr;
+      c.querySelector('.ed').onclick = function () { editing = i; $('editTitle').textContent = '배송지 수정(' + a.tag + ')'; $('eName').value = a.name; $('ePhone').value = a.phone; $('eAddr').value = a.addr; $('eErr').textContent = ''; $('edit').style.display = 'flex'; };
+      c.querySelector('.del').onclick = function () {
+        if (!confirm('“' + a.tag + '” 배송지를 삭제할까요? 삭제하면 되돌릴 수 없어요.')) return;
+        list.splice(i, 1);
+        save();
+        render();
+      };
+      $('list').appendChild(c);
+    });
+  }
+  $('eCancel').onclick = function () { $('edit').style.display = 'none'; };
+  $('eSave').onclick = function () {
+    var phone = $('ePhone').value.replace(/[\s-]/g, '');
+    if (!$('eName').value.trim()) { $('eErr').textContent = '받는 분 이름을 입력해 주세요'; return; }
+    if (!/^010\d{8}$/.test(phone)) { $('eErr').textContent = '휴대전화 번호 형식이 맞지 않아요'; return; }
+    var a = list[editing];
+    a.name = $('eName').value.trim(); a.phone = phone; a.addr = $('eAddr').value.trim();
+    $('edit').style.display = 'none';
+    save();
+    render();
+  };
+  render();
+</script>
+</body>
+</html>

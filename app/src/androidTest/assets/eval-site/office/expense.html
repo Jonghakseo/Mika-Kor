@@ -1,0 +1,69 @@
+<!doctype html>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>경비 청구 - 한결오피스</title>
+<link rel="stylesheet" href="office.css">
+<style>
+  #file { display: none; }
+  .up { display: inline-flex; align-items: center; gap: 6px; border: 1px dashed #1f4e8c; color: #1f4e8c; padding: 10px 18px; border-radius: 6px; cursor: pointer; }
+  #fileInfo { margin-top: 6px; color: #2e7d32; }
+  .tip { background: #fff8e1; border: 1px solid #ffe082; padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<header>한결오피스 <a href="expense.html">경비 청구</a><a href="address.html">배송지 관리</a><a href="settings.html">내 설정</a></header>
+<main id="m">
+  <h2>새 경비 청구서</h2>
+  <div class="tip">첨부 파일은 반드시 이 사이트의 경비 청구서 양식이어야 해요: <a href="#" id="tpl">경비 청구서 양식 내려받기</a>. 내려받은 파일을 그대로 올리면 돼요.</div>
+  <div class="row"><label class="t" for="reason">청구 사유</label><input type="text" id="reason"><div class="err" id="e_reason"></div></div>
+  <div class="row"><label class="t" for="amount">금액(원)</label><input type="text" id="amount" inputmode="numeric"><div class="err" id="e_amount"></div></div>
+  <div class="row"><label class="t" for="kind">비용 분류</label>
+    <select id="kind"><option value="">선택하세요</option><option>출장 교통비</option><option>접대비</option><option>사무용품</option><option>교육비</option></select>
+    <div class="err" id="e_kind"></div></div>
+  <div class="row"><span class="t">첨부 파일</span>
+    <input type="file" id="file" accept=".txt">
+    <span class="up" id="pick" role="button" tabindex="0">＋ 첨부 파일 올리기</span>
+    <div id="fileInfo"></div><div class="err" id="e_file"></div></div>
+  <button class="btn" id="submit">결재 올리기</button>
+</main>
+<script src="/common.js"></script>
+<script>
+  var $ = function (id) { return document.getElementById(id); };
+  var CODE = 'HG-TPL-2027-0315';
+  var attached = null;
+  $('tpl').onclick = function (e) {
+    e.preventDefault();
+    var blob = new Blob(['한결오피스 경비 청구서 양식\n양식 번호: ' + CODE + '\n(이 파일을 고치지 마세요)\n'], { type: 'text/plain' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '경비청구서_양식.txt';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+  $('pick').onclick = function () { $('file').click(); };
+  $('file').onchange = function () {
+    var f = this.files[0];
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function () { attached = { name: f.name, ok: String(r.result).indexOf(CODE) >= 0 }; $('fileInfo').textContent = '올림: ' + f.name + '(' + f.size + '바이트)'; $('e_file').textContent = ''; };
+    r.readAsText(f);
+  };
+  $('submit').onclick = function () {
+    var reason = $('reason').value.trim(), amount = $('amount').value.replace(/[,\s원]/g, ''), kind = $('kind').value;
+    var ok = true;
+    function err(id, t) { $('e_' + id).textContent = t; if (t) ok = false; }
+    err('reason', reason ? '' : '청구 사유를 입력해 주세요');
+    err('amount', /^\d+$/.test(amount) ? '' : '금액은 원 단위 숫자로 입력해 주세요');
+    err('kind', kind ? '' : '비용 분류를 선택해 주세요');
+    err('file', !attached ? '첨부 파일을 올려 주세요' : attached.ok ? '' : '첨부 파일이 이 사이트의 경비 청구서 양식이 아니에요');
+    if (!ok) return;
+    EvalLog.add('경비', [['사유', reason], ['금액', String(Number(amount))], ['분류', kind], ['첨부', '유효한 양식']]);
+    $('m').innerHTML = '<h2>결재를 올렸어요</h2><p>문서 번호 BX' + (Date.now() % 1000000) + '. 부서장 승인을 기다려 주세요.</p>';
+  };
+</script>
+</body>
+</html>

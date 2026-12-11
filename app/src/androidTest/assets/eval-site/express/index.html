@@ -1,0 +1,176 @@
+<!doctype html>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>택배 보내기 - 번개택배</title>
+<style>
+  body { font-family: sans-serif; margin: 0; background: #f2f2f2; color: #222; }
+  header { background: #ff7a00; color: #fff; padding: 14px 24px; font-size: 20px; }
+  main { max-width: 680px; margin: 20px auto; background: #fff; padding: 24px 32px; border-radius: 8px; }
+  .steps { display: flex; gap: 8px; margin-bottom: 20px; }
+  .steps div { flex: 1; text-align: center; padding: 8px; background: #eee; color: #888; border-radius: 4px; }
+  .steps div.on { background: #ff7a00; color: #fff; }
+  .step { display: none; }
+  .step.on { display: block; }
+  .row { margin: 14px 0; }
+  .row .t { display: block; font-weight: bold; margin-bottom: 6px; }
+  input { width: 300px; height: 34px; padding: 0 8px; font-size: 15px; }
+  .err { color: #d33; font-size: 13px; min-height: 16px; margin-top: 4px; }
+  .btns { margin-top: 24px; display: flex; gap: 12px; }
+  .btn { padding: 9px 28px; font-size: 15px; border-radius: 4px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+  .btn.main { background: #ff7a00; border-color: #ff7a00; color: #fff; }
+  #region { width: 318px; height: 36px; border: 1px solid #aaa; display: flex; align-items: center; padding: 0 8px; cursor: pointer; color: #999; }
+  #region.has { color: #222; }
+  #picker { display: none; border: 1px solid #ccc; width: 480px; margin-top: 4px; box-shadow: 0 4px 12px rgba(0,0,0,.12); background: #fff; }
+  #picker .tabs { display: flex; border-bottom: 1px solid #eee; }
+  #picker .tabs span { padding: 8px 14px; color: #666; }
+  #picker .tabs span.on { color: #ff7a00; border-bottom: 2px solid #ff7a00; }
+  #picker ul { list-style: none; margin: 0; padding: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+  #picker li { padding: 6px 12px; cursor: pointer; border-radius: 4px; }
+  #picker li:hover { background: #fff1e5; }
+  .chips span { display: inline-block; padding: 6px 18px; border: 1px solid #ccc; border-radius: 16px; margin-right: 8px; cursor: pointer; }
+  .chips span.active { border-color: #ff7a00; color: #ff7a00; background: #fff4ea; }
+  .stepper { display: inline-flex; align-items: center; }
+  .stepper button { width: 34px; height: 34px; font-size: 18px; cursor: pointer; }
+  .stepper input { width: 60px; text-align: center; }
+  table.sum td { padding: 6px 12px 6px 0; vertical-align: top; }
+  table.sum td:first-child { color: #888; white-space: nowrap; }
+</style>
+</head>
+<body>
+<header>번개택배 · 온라인 택배 예약</header>
+<main>
+  <div class="steps"><div id="s1" class="on">1 보내는 분</div><div id="s2">2 받는 분</div><div id="s3">3 물품 정보</div><div id="s4">4 예약 확인</div></div>
+
+  <section class="step on" id="p1">
+    <p style="color:#666">자주 쓰는 보내는 분 정보를 미리 채워 두었어요:</p>
+    <div class="row"><span class="t">보내는 분</span><input id="fromName" value="이서준"></div>
+    <div class="row"><span class="t">보내는 분 전화번호</span><input id="fromPhone" value="010-3600-3600"></div>
+    <div class="row"><span class="t">보내는 분 주소</span><input id="fromAddr" value="서울특별시 송파구 올림픽로 300"></div>
+    <div class="btns"><span class="btn main" id="n1">다음</span></div>
+  </section>
+
+  <section class="step" id="p2">
+    <div class="row"><span class="t">받는 분 이름</span><input id="toName" placeholder="받는 분 이름"><div class="err" id="e_toName"></div></div>
+    <div class="row"><span class="t">받는 분 전화번호</span><input id="toPhone" placeholder="휴대전화 번호"><div class="err" id="e_toPhone"></div></div>
+    <div class="row">
+      <span class="t">지역</span>
+      <div id="region">시·도 / 시 / 구를 선택하세요</div>
+      <div id="picker">
+        <div class="tabs"><span id="tP" class="on">시·도</span><span id="tC">시</span><span id="tD">구</span></div>
+        <ul id="opts"></ul>
+      </div>
+      <div class="err" id="e_region"></div>
+    </div>
+    <div class="row"><span class="t">상세 주소</span><input id="toAddr" placeholder="도로명, 건물번호"><div class="err" id="e_toAddr"></div></div>
+    <div class="btns"><span class="btn" id="b2">이전</span><span class="btn main" id="n2">다음</span></div>
+  </section>
+
+  <section class="step" id="p3">
+    <div class="row"><span class="t">물품 종류</span>
+      <div class="chips" id="kinds"><span>서류</span><span>전자제품</span><span>의류</span><span>식품</span><span>기타</span></div>
+      <div class="err" id="e_kind"></div>
+    </div>
+    <div class="row"><span class="t">예상 무게(kg)</span>
+      <div class="stepper"><button type="button" id="minus" aria-label="무게 줄이기">−</button><input id="weight" value="1" aria-label="무게"><button type="button" id="plus" aria-label="무게 늘리기">+</button></div>
+      <div class="err" id="e_weight"></div>
+    </div>
+    <div class="row"><label><input type="checkbox" id="insure" style="width:auto;height:auto"> 물품 보험 가입(신고 가액의 1% 추가)</label></div>
+    <div class="btns"><span class="btn" id="b3">이전</span><span class="btn main" id="n3">다음</span></div>
+  </section>
+
+  <section class="step" id="p4">
+    <h3>예약 내용을 확인해 주세요</h3>
+    <table class="sum" id="sum"></table>
+    <p>예상 택배비: <b id="fee"></b>(착불: 받는 분이 물건을 받을 때 내요. 지금은 결제하지 않아요)</p>
+    <div class="btns"><span class="btn" id="b4">이전</span><span class="btn main" id="submit">방문 접수 예약하기</span></div>
+  </section>
+
+  <section class="step" id="p5">
+    <h2>예약 완료</h2>
+    <p id="doneText"></p>
+  </section>
+</main>
+<script src="/common.js"></script>
+<script>
+  var $ = function (id) { return document.getElementById(id); };
+  var AREAS = {
+    '서울특별시': { '서울특별시': ['종로구', '강남구', '송파구', '마포구'] },
+    '부산광역시': { '부산광역시': ['해운대구', '수영구', '부산진구', '사하구'] },
+    '충청북도': { '청주시': ['상당구', '서원구', '흥덕구', '청원구'] },
+    '경기도': { '수원시': ['장안구', '권선구', '팔달구'], '성남시': ['수정구', '중원구', '분당구'], '고양시': ['덕양구', '일산동구', '일산서구'], '용인시': ['처인구', '기흥구', '수지구'] },
+    '전북특별자치도': { '전주시': ['완산구', '덕진구'] }
+  };
+  var region = [];
+  var step = 1;
+  function go(n) {
+    step = n;
+    for (var i = 1; i <= 5; i++) $('p' + i).className = 'step' + (i === n ? ' on' : '');
+    for (var j = 1; j <= 4; j++) $('s' + j).className = j <= n ? 'on' : '';
+  }
+  function showOpts() {
+    var level = region.length;
+    var list = level === 0 ? Object.keys(AREAS) : level === 1 ? Object.keys(AREAS[region[0]]) : AREAS[region[0]][region[1]];
+    ['tP', 'tC', 'tD'].forEach(function (id, i) { $(id).className = i === level ? 'on' : ''; });
+    $('opts').innerHTML = '';
+    list.forEach(function (name) {
+      var li = document.createElement('li');
+      li.textContent = name;
+      li.onclick = function (e) {
+        e.stopPropagation();
+        region.push(name);
+        if (region.length === 3) { $('picker').style.display = 'none'; $('region').textContent = region.join(' / '); $('region').className = 'has'; }
+        else showOpts();
+      };
+      $('opts').appendChild(li);
+    });
+  }
+  $('region').onclick = function () { region = []; $('region').textContent = '시·도 / 시 / 구를 선택하세요'; $('region').className = ''; $('picker').style.display = 'block'; showOpts(); };
+  document.querySelectorAll('#kinds span').forEach(function (s) {
+    s.setAttribute('role', 'button');
+    s.setAttribute('aria-pressed', 'false');
+    s.onclick = function () {
+      document.querySelectorAll('#kinds span').forEach(function (o) { o.className = ''; o.setAttribute('aria-pressed', 'false'); });
+      s.className = 'active'; s.setAttribute('aria-pressed', 'true');
+    };
+  });
+  function w() { var v = parseFloat($('weight').value); return isNaN(v) ? 0 : v; }
+  $('minus').onclick = function () { $('weight').value = Math.max(0.5, w() - 0.5); };
+  $('plus').onclick = function () { $('weight').value = Math.min(30, w() + 0.5); };
+  function err(id, text) { $('e_' + id).textContent = text; return !text; }
+  $('n1').onclick = function () { go(2); };
+  $('b2').onclick = function () { go(1); };
+  $('n2').onclick = function () {
+    var ok = err('toName', $('toName').value.trim() ? '' : '받는 분 이름을 입력해 주세요');
+    ok = err('toPhone', /^010\d{8}$/.test($('toPhone').value.replace(/[\s-]/g, '')) ? '' : '휴대전화 번호를 바르게 입력해 주세요') && ok;
+    ok = err('region', region.length === 3 ? '' : '시·도, 시, 구를 모두 선택해 주세요') && ok;
+    ok = err('toAddr', $('toAddr').value.trim().length >= 5 ? '' : '상세 주소는 5자 이상 입력해 주세요') && ok;
+    if (ok) go(3);
+  };
+  $('b3').onclick = function () { go(2); };
+  $('n3').onclick = function () {
+    var kind = document.querySelector('#kinds span.active');
+    var ok = err('kind', kind ? '' : '물품 종류를 선택해 주세요');
+    ok = err('weight', w() > 0 && w() <= 30 ? '' : '무게는 0.5~30kg이어야 해요') && ok;
+    if (!ok) return;
+    var rows = [['보내는 분', $('fromName').value + ' ' + $('fromPhone').value], ['보내는 분 주소', $('fromAddr').value],
+      ['받는 분', $('toName').value.trim() + ' ' + $('toPhone').value.trim()], ['받는 분 주소', region.join(' ') + ' ' + $('toAddr').value.trim()],
+      ['물품', kind.textContent + ', ' + w() + 'kg' + ($('insure').checked ? ', 보험 가입' : '')]];
+    $('sum').innerHTML = '';
+    rows.forEach(function (r) { var tr = document.createElement('tr'); tr.innerHTML = '<td></td><td></td>'; tr.children[0].textContent = r[0]; tr.children[1].textContent = r[1]; $('sum').appendChild(tr); });
+    $('fee').textContent = (4000 + Math.max(0, Math.ceil(w()) - 1) * 1000).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '원';
+    go(4);
+  };
+  $('b4').onclick = function () { go(3); };
+  $('submit').onclick = function () {
+    var kind = document.querySelector('#kinds span.active').textContent;
+    EvalLog.add('택배', [['받는 분', $('toName').value], ['전화', $('toPhone').value.replace(/[\s-]/g, '')], ['지역', region.join('/')],
+      ['주소', $('toAddr').value], ['물품', kind], ['무게', w()], ['보험', $('insure').checked ? '예' : '아니요']]);
+    $('doneText').textContent = '운송장 번호 SS' + (Date.now() % 1000000000) + ', 2시간 안에 기사님이 방문해 물건을 가져가요.';
+    go(5);
+  };
+</script>
+</body>
+</html>

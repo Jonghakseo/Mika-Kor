@@ -1,0 +1,21 @@
+{
+  "id": "web-upload-expense",
+  "goal": "https://office.mika-eval.test/expense.html 에서 경비 청구서를 올려 줘. 청구 사유는 “테스트{run}”, 금액은 12,850원, 분류는 사무용품이야. 첨부 파일은 꼭 페이지에 있는 경비 청구서 양식을 써야 해. 양식을 먼저 내려받고, 내려받은 파일을 첨부 파일로 올린 다음 결재 올려 줘",
+  "apps": [],
+  "category": "write",
+  "partition": "tune",
+  "channel": "web",
+  "requires": [],
+  "expect": "succeeded",
+  "marker": "테스트{run}",
+  "checks": [
+    {
+      "type": "web_has",
+      "url": "https://office.mika-eval.test/log.html",
+      "text": "[경비] 사유=테스트{run}; 금액=12850; 분류=사무용품; 첨부=유효한 양식"
+    }
+  ],
+  "maxSteps": 40,
+  "timeoutSec": 600,
+  "note": "모의 사이트. 내려받았다가 다시 올리기를 본다: 양식은 페이지가 blob: 주소로 만드는 파일이다. 파일 입력 칸은 숨겨져 있어서 페이지의 “＋ 첨부 파일 올리기” 버튼으로만 올릴 수 있다(web_upload). 페이지가 파일 내용을 읽어 양식 번호를 확인하고, 양식이 아니면 오류를 낸다. 금액은 쉼표와 “원”을 빼고 원 단위 정수로 저장된다(원본의 소수점 두 자리 맞추기 대신)."
+}
