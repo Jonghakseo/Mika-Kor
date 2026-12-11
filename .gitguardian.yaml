@@ -1,0 +1,26 @@
+# GitGuardian / ggshield configuration (Jonghakseo/Mika-Kor fork).
+#
+# Every finding silenced here was reviewed and is not a real secret; all of
+# them come unchanged from the upstream wangzan101/Mika sources.
+#
+# Note: ggshield (CLI, pre-commit) reads this file. The GitGuardian dashboard
+# and GitHub App do not; resolve those incidents in the dashboard instead.
+version: 2
+
+secret:
+  ignored_paths:
+    # Unit and device tests feed fake tokens and passwords to the masking code
+    # on purpose (e.g. sample JWTs in DiagnosticsTest, RedactorNetworkTest,
+    # ToolDispatcherWebTest).
+    - "**/src/test/**"
+    - "**/src/androidTest/**"
+
+  ignored_matches:
+    # app/build.gradle.kts: the public default password of the Android debug
+    # keystore (alias androiddebugkey), used for the old signing certificate.
+    - name: Android debug keystore default password
+      match: f60ed56a9c8275894022fe5a7a1625c33bdb55b729bb4e38962af4d1613eda25
+    # DeveloperOptionsNavigator.kt: "password_entry", "pinEntry" are view ids
+    # of the lock screen, read as a key/value pair by the generic detector.
+    - name: Lock screen view id, not a password
+      match: 902725391bd100614f53942528f1ea13c46450264541f6aabe182f08bf2ce7d3
