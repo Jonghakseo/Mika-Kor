@@ -7084,6 +7084,7 @@
 {"zh": ["不带变化记录：撤销编号从头算，拷进来的行没有能撤的批次"], "en": ["No change records: undo numbers start over, and copied rows have no batch that can be undone"]}
 {"zh": ["不带屏幕的往返把裁剪线推过 d2"], "en": ["Round trips without a screen push the cut line past d2"]}
 {"zh": ["不带引号的 url( 到 ) 为止是一个记号,里面的注释记号、引号不算数;:is() 丢掉这一项,后面的照样生效"], "en": ["An unquoted url( up to ) is one token; comment markers and quotes inside it do not count; :is() drops this item and the ones after it still apply"]}
+{"zh": ["不带引用的长回复照旧是普通消息。"], "en": ["A long reply without a quote stays plain messages as before."]}
 {"zh": ["不带数据在前，是默认"], "en": ["Without data comes first and is the default"]}
 {"zh": ["不带条件的步不等,结果里也没有 wait"], "en": ["Steps without a condition don't wait, and the result has no wait"]}
 {"zh": ["不带状态的「文件与计算环境」页内容,便于测试。不支持的设备整组不显示。"], "en": ["Stateless \"Files & computing environment\" page content, easy to test. On unsupported devices the whole group is hidden."]}
@@ -9441,6 +9442,7 @@
 {"zh": ["切到没有任务的 b 开第二个任务:a 的那一问一答停到一边,a 接着跑"], "en": ["Switching to b, which has no task, and starting a second task: a's exchange is set aside, and a keeps running"]}
 {"zh": ["切回 A:仍取回编辑前的草稿,而不是编辑时输入的文字"], "en": ["Back to A: still gets the pre-edit draft back, not the text typed while editing"]}
 {"zh": ["切回来照样能用;任务结束时还回去,不销毁"], "en": ["Switching back still works; at task end it is handed back, not destroyed"]}
+{"zh": ["切成几条时每一条都引用同一条消息,不让后面几条变成频道里的普通消息(和 Slack 的消息列一样)"], "en": ["When split into several messages, every part quotes the same message, so the later parts do not become plain channel messages (same as Slack threads)"]}
 {"zh": ["切成几条时每条都挂进同一个消息列,不让后面几条落到频道顶层"], "en": ["When split into several messages, attach each one to the same thread, so the later ones don't land at the channel's top level"]}
 {"zh": ["切换启动通道:停掉旧通道上的助手并按新通道重新连接或更新状态。"], "en": ["Switches the start channel: stop the helper on the old channel and reconnect or update the state for the new one."]}
 {"zh": ["切换启动通道。"], "en": ["Switches the start channel."]}
@@ -25534,6 +25536,7 @@
 {"zh": ["镜像失败就换下一个来源;失败的那个不留半截文件。"], "en": ["If a mirror fails, move on to the next source; the failed one leaves no partial file."]}
 {"zh": ["镜像设置下 API 的 403 只说明它不代理 API,还要继续试发布页。"], "en": ["With a mirror set, a 403 from the API only means it does not proxy the API; the release page still has to be tried."]}
 {"zh": ["长回复切成几条时每一条都挂在同一个消息列里,返回的仍是第一条的 ts。"], "en": ["When a long reply is split into several messages, each one goes into the same thread, and the returned ts is still the first one's."]}
+{"zh": ["长回复被切成几条时每一条都引用同一条消息：只给第一条带的话，后面几条是频道里的普通消息。"], "en": ["When a long reply is split into several messages, every part quotes the same message: if only the first did, the later parts would be plain channel messages."]}
 {"zh": ["长字段(长字符串、大数组/对象)换成 [OMITTED_READ],结局字段留着;不是 JSON 的整段换掉。"], "en": ["Long fields (long strings, large arrays/objects) are replaced with [OMITTED_READ], outcome fields kept; non-JSON is replaced whole."]}
 {"zh": ["长屏手机的画面(高约为宽的 2.2 倍):最底下一截涂成绿色,小窗按画面比例定高,底部不能被裁掉"], "en": ["A tall phone's frame (height about 2.2 times the width): the bottom strip is painted green; the small window's height follows the frame's aspect ratio, and the bottom must not be cropped"]}
 {"zh": ["长度超出文件(录音时没写回长度、或文件被截断)按读到文件末尾处理"], "en": ["A length past the end of the file (length not written back during recording, or a truncated file) is treated as reading to the end of the file"]}

@@ -219,7 +219,8 @@ class DiscordApi(
         chunks.forEachIndexed { idx, chunk ->
             val payload = buildJsonObject {
                 put("content", chunk)
-                if (idx == 0 && !replyToMessageId.isNullOrBlank()) {
+                // When split into several messages, every part quotes the same message, so the later parts do not become plain channel messages (same as Slack threads)
+                if (!replyToMessageId.isNullOrBlank()) {
                     put("message_reference", buildJsonObject {
                         put("message_id", replyToMessageId)
                         put("fail_if_not_exists", false)

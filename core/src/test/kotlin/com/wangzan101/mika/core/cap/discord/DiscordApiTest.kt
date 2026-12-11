@@ -180,4 +180,47 @@ class DiscordApiTest {
             server.shutdown()
         }
     }
+
+    /** When a long reply is split into several messages, every part quotes the same message: if only the first did, the later parts would be plain channel messages. */
+    @Test fun longReplyReferencesTheSameMessageFromEveryPart() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            server.enqueue(MockResponse().setBody("""{"id":"msg-1"}"""))
+            server.enqueue(MockResponse().setBody("""{"id":"msg-2"}"""))
+            val api = DiscordApi(OkHttpClient(), baseUrl = server.url("/api/v10").toString().trimEnd('/'))
+
+            val first = api.sendMessage("Bot token", "c1", "a".repeat(2000) + "\n\n" + "b".repeat(100), replyToMessageId = "m-mention")
+
+            assertEquals("msg-1", first)
+            assertEquals(2, server.requestCount)
+            repeat(2) {
+                val body = server.takeRequest().body.readUtf8()
+                assertTrue(body, body.contains("\"message_reference\":{\"message_id\":\"m-mention\""))
+            }
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    /** A long reply without a quote stays plain messages as before. */
+    @Test fun longReplyWithoutAReferenceStaysPlain() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            server.enqueue(MockResponse().setBody("""{"id":"msg-1"}"""))
+            server.enqueue(MockResponse().setBody("""{"id":"msg-2"}"""))
+            val api = DiscordApi(OkHttpClient(), baseUrl = server.url("/api/v10").toString().trimEnd('/'))
+
+            assertEquals("msg-1", api.sendMessage("Bot token", "c1", "a".repeat(2000) + "\n\n" + "b".repeat(100)))
+
+            assertEquals(2, server.requestCount)
+            repeat(2) {
+                val body = server.takeRequest().body.readUtf8()
+                assertFalse(body, body.contains("message_reference"))
+            }
+        } finally {
+            server.shutdown()
+        }
+    }
 }
