@@ -228,6 +228,32 @@ class RunRecoveryTest {
         assertEquals(RunPhase.Interrupted, rig.store.get(RunId("a"))?.phase)
     }
 
+    // The process is reclaimed while a scheduled task is still queued and never started: it did nothing, so it is not interrupted, and no "interrupted" or "result needs checking" notice is written
+    @Test fun queuedScheduledRunIsNotInterruptedOrReported() = runTest(UnconfinedTestDispatcher()) {
+        val rig = Rig(this)
+        rig.store.save(run("q", RunPhase.Queued).copy(triggerWindowKey = "plan:1"))
+
+        val interrupted = rig.recovery.recover()
+
+        assertTrue(interrupted.isEmpty())
+        assertEquals(RunPhase.Queued, rig.store.get(RunId("q"))?.phase)
+        assertTrue(rig.channel.sent.isEmpty())
+        assertTrue(rig.conversations.turns("thread-q").isEmpty())
+    }
+
+    // Control: a scheduled run that really ran is still reported as interrupted; a queued run without a scheduled window has no time slot to dispatch again, so it is unchanged too
+    @Test fun startedScheduledRunAndQueuedChatRunStillReportInterruption() = runTest(UnconfinedTestDispatcher()) {
+        val rig = Rig(this)
+        rig.store.save(run("started", RunPhase.Running).copy(triggerWindowKey = "plan:2"))
+        rig.store.save(run("chat", RunPhase.Queued))
+
+        val interrupted = rig.recovery.recover()
+
+        assertEquals(setOf(RunId("started"), RunId("chat")), interrupted.map { it.id }.toSet())
+        assertEquals(RunPhase.Interrupted, rig.store.get(RunId("started"))?.phase)
+        assertEquals(RunPhase.Interrupted, rig.store.get(RunId("chat"))?.phase)
+    }
+
     // An interrupted run that was reported long ago is not reported again
     @Test fun alreadyToldRunIsNotToldAgain() = runTest(UnconfinedTestDispatcher()) {
         val rig = Rig(this)

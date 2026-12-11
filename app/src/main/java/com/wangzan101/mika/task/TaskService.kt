@@ -309,6 +309,7 @@ class TaskService : Service() {
             // These tasks will never get their answer: clear the "Needs you" notifications they posted while waiting for the user too
             clearStaleAttention(this)
             // After marking as interrupted, do the aftercare right away (scheduled windows, redelivery, notifying, writing into the conversation): the process is still alive, so don't wait for the next start; use the App-level scope so it finishes even if the service is gone
+            // Scheduled runs still queued that never started are not marked interrupted (see RunStore.interruptUnfinished); recoverAfterServiceStop below dispatches them again as queued or reports "didn't start"
             center.store.interruptUnfinished()
             val app = application as com.wangzan101.mika.MikaApp
             center.runs().forEach { r -> r.workflowAttemptId?.let(app::workflowInterrupted) }

@@ -62,6 +62,8 @@ class RunRecovery(
     /** The marking is done synchronously here (runs opened later are not touched); the aftercare is done slowly in [scope]. Returns the runs marked as interrupted this time; empty if this is not the first call. */
     fun recover(live: Set<RunId> = emptySet()): List<StoredRun> {
         if (!done.compareAndSet(false, true)) return emptyList()
+        // A scheduled task still in the queue that never started running does not count as interrupted (see RunStore.interruptUnfinished), and no "interrupted" or "result needs checking" notice is written;
+        // the scheduler side dispatches its time slot again (see the window recovery in TriggerRuntime).
         val interrupted = store.interruptUnfinished(live)
         runCatching(clearStaleNotices)
         settleInterrupted()

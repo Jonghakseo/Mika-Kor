@@ -34,13 +34,26 @@ interface RunStore {
     fun get(id: RunId): StoredRun?
     fun all(): List<StoredRun>
 
-    /** On restart mark each one as interrupted; tool calls must not be silently run again. [live] holds runs still running at this moment, which are left alone. */
+    /**
+     * On a process restart or when the task service is destroyed, mark each one as interrupted; tool calls must not be silently run again. [live] holds runs still running at this moment, which are left alone.
+     * Scheduled runs that never started ([neverStartedScheduled]) are left alone too: they did nothing, and the scheduler side dispatches them again for the original time slot or reports "didn't start".
+     * Both moments (restart aftercare, task service destroyed) go through here, so the rule is written only in this one place.
+     */
     fun interruptUnfinished(live: Set<RunId> = emptySet()): List<StoredRun> {
-        val interrupted = all().filter { it.phase != RunPhase.Ended && it.phase != RunPhase.Interrupted && it.id !in live }
+        val interrupted = all().filter {
+            it.phase != RunPhase.Ended && it.phase != RunPhase.Interrupted && it.id !in live && !it.neverStartedScheduled
+        }
         interrupted.forEach { save(it.copy(phase = RunPhase.Interrupted)) }
         return interrupted
     }
 }
+
+/**
+ * This time the scheduled task was only put in the queue and never started running; the process was reclaimed or restarted before it began.
+ * It did nothing: on restart it does not count as "interrupted", no "result needs checking" prompt is shown, and the scheduler side dispatches it again for the original time slot.
+ */
+val StoredRun.neverStartedScheduled: Boolean
+    get() = phase == RunPhase.Queued && triggerWindowKey != null
 
 class MemoryRunStore : RunStore {
     private val records = linkedMapOf<RunId, StoredRun>()

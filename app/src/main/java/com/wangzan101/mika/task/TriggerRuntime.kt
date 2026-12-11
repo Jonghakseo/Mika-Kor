@@ -23,6 +23,7 @@ import com.wangzan101.mika.core.trigger.TriggerDefinition
 import com.wangzan101.mika.core.trigger.TriggerEngine
 import com.wangzan101.mika.core.trigger.ConditionOutcome
 import com.wangzan101.mika.core.trigger.TriggerSnapshot
+import com.wangzan101.mika.core.trigger.TriggerWindow
 import com.wangzan101.mika.core.trigger.TriggerWindowState
 import com.wangzan101.mika.core.trigger.rescheduledTo
 import com.wangzan101.mika.core.trigger.EditedSchedule
@@ -30,7 +31,10 @@ import com.wangzan101.mika.core.trigger.afterCheck
 import com.wangzan101.mika.core.trigger.conditionCheckGoal
 import com.wangzan101.mika.core.trigger.revertFire
 import com.wangzan101.mika.core.run.PauseFlag
+import com.wangzan101.mika.core.run.RunPhase
+import com.wangzan101.mika.core.run.RunStore
 import com.wangzan101.mika.core.run.StoredRun
+import com.wangzan101.mika.core.run.neverStartedScheduled
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.MikaPause
 import java.io.File
@@ -219,9 +223,7 @@ object TriggerRuntime {
         val window = store.claimNow(id, System.currentTimeMillis()) ?: error(tr(R.string.trigger_busy))
         try {
             if (trigger.reminderText != null) deliverReminder(context, store, trigger, window.key)
-            else TaskService.startTrigger(context, trigger.goal, trigger.threadId, window.key,
-                trigger.conditionCheckGoal(ZoneId.systemDefault()), trigger.conditionGoal, trigger.preauthorizedCallNumber, trigger.miniappId, trigger.miniappFeed,
-                trigger.channelPeer)
+            else startTrigger(context, trigger, window.key)
             store.mark(window.key, TriggerWindowState.Dispatched)
         } catch (e: Exception) {
             reportStartFailure(context, store, trigger, window.key, e)
@@ -241,29 +243,65 @@ object TriggerRuntime {
     }
 
     private fun recoverActive(context: Context, store: FileTriggerStore, reason: String) {
+        val app = context.applicationContext as MikaApp
+        val runs = app.runStore.all()
         store.windows().filter { it.state in setOf(
             TriggerWindowState.Claimed, TriggerWindowState.Dispatched, TriggerWindowState.ActionDispatched,
-        ) }.forEach {
-            val trigger = store.get(it.triggerId)
-            if (trigger?.reminderText != null) {
-                runCatching { deliverReminder(context, store, trigger, it.key) }
-                    .onFailure { error -> store.mark(it.key, TriggerWindowState.Unknown, error::class.simpleName) }
-            } else {
-                store.mark(it.key, TriggerWindowState.Unknown, reason)
-                if (trigger != null && !hasSavedResult(context, it.key))
-                    runCatching { reportUncertain(context, trigger, it.key) }
-                        .onFailure { error -> Log.w("MikaTrigger", "could not report recovered task", error) }
+        ) }.forEach { window ->
+            val trigger = store.get(window.triggerId)
+            when {
+                trigger?.reminderText != null -> runCatching { deliverReminder(context, store, trigger, window.key) }
+                    .onFailure { error -> store.mark(window.key, TriggerWindowState.Unknown, error::class.simpleName) }
+                // This time's task is still queued and never started running: dispatch it again, as if it were still queued; do not write "result needs checking" and do not prompt the user to verify
+                trigger != null && neverStartedScheduledRun(runs, window.key) != null ->
+                    restartQueued(context, app.runStore, store, trigger, window, runs)
+                else -> {
+                    store.mark(window.key, TriggerWindowState.Unknown, reason)
+                    if (trigger != null && !hasSavedResult(context, window.key))
+                        runCatching { reportUncertain(context, trigger, window.key) }
+                            .onFailure { error -> Log.w("MikaTrigger", "could not report recovered task", error) }
+                }
             }
         }
     }
+
+    /**
+     * The task dispatched for this time slot never started running (the process was reclaimed/restarted while it was still queued, or the task service went away while it was queued): dispatch it again for the original time slot, as if it were still queued.
+     * The old run record will never get a result, so record it as ended; when it cannot be dispatched, or the user has already done a full quit, report "didn't start" (window recorded as Failed),
+     * not "result needs checking", and do not leave the window in progress (if it stayed, claimDue/claimNow would keep skipping this plan).
+     */
+    private fun restartQueued(context: Context, runs: RunStore, store: FileTriggerStore,
+        trigger: TriggerDefinition, window: TriggerWindow, all: List<StoredRun>) {
+        // The old run record will never get a result: first record it as ended; the result comes from the run dispatched again now (or from the "didn't start" report)
+        all.filter { it.triggerWindowKey == window.key && it.neverStartedScheduled }
+            .forEach { queued -> runCatching { runs.save(queued.copy(phase = RunPhase.Ended)) } }
+        // A condition plan dispatches a read-only check in the check phase; the action run after the check passed is recognized by ActionDispatched
+        val checking = window.state != TriggerWindowState.ActionDispatched
+        try {
+            // Full quit: this time does not run any more (the task service also refuses at its door), so report "didn't start" just as when it cannot be dispatched
+            check(!FeatureFlags.get(context).quitRequested()) { "Mika quit before the queued run started" }
+            startTrigger(context, trigger, window.key, checking)
+        } catch (error: Exception) {
+            runCatching { reportStartFailure(context, store, trigger, window.key, error) }
+                .onFailure { failure -> Log.w("MikaTrigger", "could not report restart failure", failure) }
+            return
+        }
+        // One already recorded before dispatch (Claimed) has now been dispatched; record it as dispatched, as TriggerEngine.fire does
+        if (window.state == TriggerWindowState.Claimed) runCatching { store.mark(window.key, TriggerWindowState.Dispatched) }
+    }
+
+    /** Hand this time [key] of the plan to the task service; with [checking], a condition plan first dispatches the read-only check (the same for a plan without a condition). Shared by due runs, Run now, and redispatch after restart. */
+    private fun startTrigger(context: Context, trigger: TriggerDefinition, key: String, checking: Boolean = true) =
+        TaskService.startTrigger(context, trigger.goal, trigger.threadId, key,
+            if (checking) trigger.conditionCheckGoal(ZoneId.systemDefault()) else null,
+            if (checking) trigger.conditionGoal else null,
+            trigger.preauthorizedCallNumber, trigger.miniappId, trigger.miniappFeed, trigger.channelPeer)
 
     private fun engine(context: Context, store: FileTriggerStore) = TriggerEngine(store,
         { at -> arm(context, at) }, isIdle = { !((context.applicationContext as MikaApp).taskState.busy.value) },
         paused = MikaPause.get(context)) { trigger, window ->
             if (trigger.reminderText != null) deliverReminder(context, store, trigger, window.key)
-            else try { TaskService.startTrigger(context, trigger.goal, trigger.threadId, window.key,
-                    trigger.conditionCheckGoal(ZoneId.systemDefault()), trigger.conditionGoal, trigger.preauthorizedCallNumber,
-                    trigger.miniappId, trigger.miniappFeed, trigger.channelPeer) }
+            else try { startTrigger(context, trigger, window.key) }
                 catch (e: Exception) { reportStartFailure(context, store, trigger, window.key, e); throw e }
         }
 
@@ -342,6 +380,13 @@ object TriggerRuntime {
     private const val PROMPTED = "exact_alarm_prompted"
     private const val KEY_DEVICE_ZONE = "device_timezone"
 }
+
+/**
+ * Whether the run dispatched for this time slot is still queued and never started running: if so, it is dispatched again after restart instead of being treated as result unknown.
+ * A run that already started, a run marked interrupted by aftercare, or no such run in the ledger at all, is reported the original way.
+ */
+internal fun neverStartedScheduledRun(runs: List<StoredRun>, windowKey: String): StoredRun? =
+    runs.firstOrNull { it.triggerWindowKey == windowKey && it.neverStartedScheduled }
 
 /**
  * Write a scheduled run's "uncertain" result into the conversation, with the conversation epoch at the time this run was created (see [StoredRun.epoch]):

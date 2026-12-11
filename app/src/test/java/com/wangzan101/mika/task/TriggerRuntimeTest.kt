@@ -8,6 +8,7 @@ import com.wangzan101.mika.core.run.RunPhase
 import com.wangzan101.mika.core.run.StoredRun
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -56,5 +57,17 @@ class TriggerRuntimeTest {
         assertEquals("unverified", written.status)
         assertEquals(message, written.outcome)
         assertEquals("看天气", written.userText)
+    }
+
+    // On restart recovery: the task dispatched for this time slot is still queued and never started -> dispatch it again, not treated as result unknown
+    @Test fun onlyARunStillQueuedBeforeItStartedIsRestarted() {
+        val queued = StoredRun(RunId("run-queued"), thread, "看天气", RunPhase.Queued, triggerWindowKey = key)
+        assertEquals(queued.id, neverStartedScheduledRun(listOf(queued), key)?.id)
+
+        // One that already started, or that aftercare marked interrupted, is still reported as result unknown; the same for another plan or no record in the ledger
+        assertNull(neverStartedScheduledRun(listOf(queued.copy(phase = RunPhase.Running)), key))
+        assertNull(neverStartedScheduledRun(listOf(queued.copy(phase = RunPhase.Interrupted)), key))
+        assertNull(neverStartedScheduledRun(listOf(queued.copy(triggerWindowKey = "plan:other")), key))
+        assertNull(neverStartedScheduledRun(emptyList(), key))
     }
 }
