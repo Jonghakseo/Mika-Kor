@@ -193,6 +193,25 @@ class ScheduleTaskTest {
         assertEquals("\"plan_not_found\"", missing.content["reason"]?.toString())
     }
 
+    // Like edit, the reschedule result says whether the plan is on after the change: one the user paused is still false, and the model reports that truthfully
+    @Test fun rescheduleResultReportsWhetherThePlanIsOn() = runBlocking {
+        for (enabled in listOf(true, false)) {
+            val plan = TriggerDefinition("plan-1", "conversation", "查快递", Long.MAX_VALUE, enabled = enabled)
+            val admin = object : ScheduleAdmin {
+                override fun list(threadId: String) = if (threadId == "conversation") listOf(plan) else emptyList()
+                override fun setEnabled(threadId: String, id: String, enabled: Boolean) = false
+                override fun remove(threadId: String, id: String) = false
+                override fun reschedule(threadId: String, id: String, atMs: Long) = true
+                override fun runNow(threadId: String, id: String) = false
+            }
+            val tools = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleAdmin = admin)
+            val moved = tools.execute(Part.ToolCall("r", "schedule_task",
+                """{"op":"reschedule","triggerId":"plan-1","at":"2099-10-26T09:00:00+08:00"}"""), ActionPass())
+            assertEquals("true", moved.content["changed"]?.toString())
+            assertEquals(enabled.toString(), moved.content["enabled"]?.toString())
+        }
+    }
+
     @Test fun userRunCanPersistExplicitFutureTask() = runBlocking {
         var saved: TriggerDefinition? = null
         val tools = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleTrigger = { saved = it; Scheduled(true) })

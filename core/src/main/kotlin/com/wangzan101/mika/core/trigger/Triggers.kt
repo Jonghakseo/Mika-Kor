@@ -276,8 +276,11 @@ fun normalizedCalendarTimes(times: List<String>): List<String> {
 /**
  * When the next time is changed, a calendar plan replaces the time of day being moved (the one matching the current next time) with the new one and keeps the others;
  * if it matches no time of day, a single one is replaced, and with several they are all kept and the new one is added. Save and preview must share this conversion.
+ * Switch: a plan the user paused stays paused after the change, and must be resumed separately to run again ([TriggerEngine.setEnabled]); a one-time plan turned off automatically when it was claimed after running
+ * (its current window is already in the ledger, see [slotTaken]; the user cannot toggle such a plan, see [canToggle]) is changed in time precisely to run once more, so it is turned back on.
+ * [windows] is the execution ledger, used to tell these two kinds of "off" apart.
  */
-fun TriggerDefinition.rescheduledTo(nextAtMs: Long): TriggerDefinition {
+fun TriggerDefinition.rescheduledTo(nextAtMs: Long, windows: List<TriggerWindow>): TriggerDefinition {
     val local = calendarZone?.let { zone ->
         CALENDAR_CLOCK.format(Instant.ofEpochMilli(nextAtMs).atZone(ZoneId.of(zone)))
     }
@@ -291,7 +294,7 @@ fun TriggerDefinition.rescheduledTo(nextAtMs: Long): TriggerDefinition {
     } ?: clocks.singleOrNull()
     val times = if (calendarTime == null) emptyList()
         else normalizedCalendarTimes(listOfNotNull(local) + (clocks - setOfNotNull(moved)))
-    return copy(nextAtMs = nextAtMs, enabled = true, calendarTime = times.firstOrNull(), calendarTimes = times)
+    return copy(nextAtMs = nextAtMs, enabled = enabled || slotTaken(windows), calendarTime = times.firstOrNull(), calendarTimes = times)
 }
 
 /** Preview when editing/creating: the first trigger not earlier than [afterMs] is included, then it steps forward by the plan's own time zone and repeat rules. */
@@ -353,7 +356,7 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
 
     /**
      * Pauses or resumes [id]; when there is no such plan, or the plan to resume already has its current window in the ledger ([slotTaken], a claimed one-time plan), nothing changes and it returns false:
-     * even resumed it would not run again; to run it again, change the time or run now (the plans page doesn't offer the switch for such plans either).
+     * even resumed it would not run again; to run it again, change the time (which turns it back on, see [rescheduledTo]) or run now (the plans page doesn't offer the switch for such plans either).
      */
     fun setEnabled(id: String, enabled: Boolean, nowMs: Long): Boolean {
         val trigger = store.get(id) ?: return false

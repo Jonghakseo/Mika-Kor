@@ -211,7 +211,7 @@ object TriggerRuntime {
     @Synchronized fun reschedule(context: Context, id: String, nextAtMs: Long) {
         val store = store(context)
         store.get(id)?.let { trigger ->
-            store.upsert(trigger.rescheduledTo(nextAtMs))
+            store.upsert(trigger.rescheduledTo(nextAtMs, store.windows()))
         }
         engine(context, store).rearm(System.currentTimeMillis())
     }

@@ -260,13 +260,51 @@ class TriggerEngineTest {
         val def = TriggerDefinition(
             "daily", "t", "do", 0,
             calendarTime = "09:00", calendarZone = "Asia/Shanghai", enabled = false,
-        ).rescheduledTo(edited)
+        ).rescheduledTo(edited, emptyList())
         assertEquals("10:30", def.calendarTime)
-        assertTrue(def.enabled)
+        // Only the time changes: a plan that was paused stays paused and must be resumed separately to run again
+        assertFalse(def.enabled)
         val times = upcoming(def, edited, 3)
         assertEquals(edited, times[0])
         assertEquals(nextCalendarAt("10:30", "Asia/Shanghai", emptyList(), edited), times[1])
         assertEquals(nextCalendarAt("10:30", "Asia/Shanghai", emptyList(), times[1]), times[2])
+    }
+
+    @Test fun reschedulingAPausedPlanKeepsItOffUntilItIsResumed() {
+        val edited = Instant.parse("2099-11-04T02:30:00Z").toEpochMilli()
+        val store = MemoryTriggerStore()
+        store.upsert(TriggerDefinition("once", "t", "do", edited - 3_600_000, enabled = false))
+        val sent = mutableListOf<Long>()
+        val engine = TriggerEngine(store, {}, dispatch = { _, window -> sent += window.dueAtMs })
+
+        store.upsert(store.get("once")!!.rescheduledTo(edited, store.windows()))
+        engine.fire(edited)
+        assertTrue(sent.isEmpty())
+        assertEquals(false, store.get("once")!!.enabled)
+
+        assertTrue(engine.setEnabled("once", true, edited - 1))
+        engine.fire(edited)
+        assertEquals(listOf(edited), sent)
+    }
+
+    // A one-time plan turned off automatically after running: "move it to tomorrow and do it again" means it should run again, so changing the time turns it back on; the changed run executes as usual
+    @Test fun reschedulingAOneShotThatAlreadyRanTurnsItBackOn() {
+        val first = Instant.parse("2099-11-03T02:30:00Z").toEpochMilli()
+        val again = first + 86_400_000
+        val store = MemoryTriggerStore()
+        store.upsert(TriggerDefinition("once", "t", "do", first))
+        val sent = mutableListOf<Long>()
+        val engine = TriggerEngine(store, {}, dispatch = { _, window -> sent += window.dueAtMs })
+        engine.fire(first)
+        // That run did not succeed (a delivered one-time plan is deleted outright, so the ones left are the ones that failed or whose result is unknown)
+        store.mark("once:$first", TriggerWindowState.Failed, "boom")
+        assertEquals(false, store.get("once")!!.enabled)
+
+        val moved = store.get("once")!!.rescheduledTo(again, store.windows())
+        assertTrue(moved.enabled)
+        store.upsert(moved)
+        engine.fire(again)
+        assertEquals(listOf(first, again), sent)
     }
 
     @Test fun upcomingSkipsMissedIntervalsAndLimitsOneShots() {

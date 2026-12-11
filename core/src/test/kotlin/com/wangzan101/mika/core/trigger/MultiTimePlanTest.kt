@@ -36,7 +36,7 @@ class MultiTimePlanTest {
             clock = "08:00,20:00", zone = "Asia/Shanghai", weekdays = setOf(1, 5)), null, "p", "t", now)
         assertEquals(at("2026-11-13T00:00:00Z"), plan.nextAtMs)
         assertEquals(at("2026-11-13T12:00:00Z"), upcoming(plan, now, 2)[1])
-        val rescheduled = plan.rescheduledTo(at("2026-11-13T01:30:00Z"))
+        val rescheduled = plan.rescheduledTo(at("2026-11-13T01:30:00Z"), emptyList())
         assertEquals(listOf("09:30", "20:00"), rescheduled.calendarClocks())
         assertEquals(listOf(
             at("2026-11-13T01:30:00Z"),
@@ -51,10 +51,10 @@ class MultiTimePlanTest {
             clock = "08:00,20:00", zone = "Asia/Shanghai"), null, "p", "t", now)
         assertEquals(at("2026-11-10T12:00:00Z"), plan.nextAtMs)
         // Tonight's 20:00 run moved to 21:00: replace 20:00, keep 08:00 in the morning
-        assertEquals(listOf("08:00", "21:00"), plan.rescheduledTo(at("2026-11-10T13:00:00Z")).calendarClocks())
+        assertEquals(listOf("08:00", "21:00"), plan.rescheduledTo(at("2026-11-10T13:00:00Z"), emptyList()).calendarClocks())
         // When the next time matches none of the clock times, it is unknown which one was moved: keep them all and add the new clock time
         val offClock = plan.copy(nextAtMs = at("2026-11-10T07:00:00Z"))
-        assertEquals(listOf("08:00", "20:00", "21:00"), offClock.rescheduledTo(at("2026-11-10T13:00:00Z")).calendarClocks())
+        assertEquals(listOf("08:00", "20:00", "21:00"), offClock.rescheduledTo(at("2026-11-10T13:00:00Z"), emptyList()).calendarClocks())
     }
 
     @Test fun rescheduleToATimeWithSecondsStillFindsTheMovedClockNextTime() {
@@ -62,9 +62,9 @@ class MultiTimePlanTest {
         val plan = editedTrigger(newPlanDraft(now).copy(content = "check", repeat = PlanRepeat.Daily,
             clock = "08:00,20:00", zone = "Asia/Shanghai"), null, "p", "t", now)
         // Clock times only go to the minute; after moving to 21:00:30 and then to 22:00, the one replaced should be 21:00
-        val first = plan.rescheduledTo(at("2026-11-10T13:00:30Z"))
+        val first = plan.rescheduledTo(at("2026-11-10T13:00:30Z"), emptyList())
         assertEquals(listOf("08:00", "21:00"), first.calendarClocks())
         assertEquals(at("2026-11-10T13:00:30Z"), first.nextAtMs)
-        assertEquals(listOf("08:00", "22:00"), first.rescheduledTo(at("2026-11-10T14:00:00Z")).calendarClocks())
+        assertEquals(listOf("08:00", "22:00"), first.rescheduledTo(at("2026-11-10T14:00:00Z"), emptyList()).calendarClocks())
     }
 }

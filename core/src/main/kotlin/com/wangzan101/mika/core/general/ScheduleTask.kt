@@ -137,6 +137,8 @@ internal object ScheduleTask : AgentTool {
             // Running once now (run_now) only makes the plan start running now, it does not change the plan itself
             return ToolExecution(committed = changed && op != "run_now", content = okObj {
                 put("changed", changed)
+                // Changing the time does not always touch the switch (a plan the user paused stays paused, a one-time plan that already ran is turned back on): like edit, state clearly whether it is on now
+                if (changed && op == "reschedule") admin.list(thread).firstOrNull { it.id == id }?.let { put("enabled", it.enabled) }
                 // The plan exists but was not changed: this only happens when resuming a one-time plan that has been claimed (has run or is running)
                 if (!changed) put("reason", if (op == "resume" && admin.list(thread).any { it.id == id }) "already_ran" else "plan_not_found")
             })
