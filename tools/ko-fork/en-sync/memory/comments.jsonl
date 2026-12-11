@@ -6091,6 +6091,7 @@
 {"zh": ["「装入样板小应用」：装好后由它打开账本；抛错时这一行显示原因。为 null 时不显示。"], "en": ["\"Install sample mini apps\": once installed, it opens the expense tracker; when it throws, this row shows the reason. Hidden when null."]}
 {"zh": ["「视频模型」:生成短视频,同样不在 [ModelRole] 里。"], "en": ["\"Video model\": generates short videos, likewise not in [ModelRole]."]}
 {"zh": ["「让 Mika 自己归纳着记」默认关;旧文件里没有这一项也是关;打开后记得住"], "en": ["\"Let Mika write its own conclusions to memory\" is off by default; an old file without this entry is off too; once turned on it is remembered"]}
+{"zh": ["「记忆与数据」页的 VM 只在这里构造(设置入口和个人页共用)。记忆和个人技能的首次加载会读盘解密。"], "en": ["The VM of the \"Memory & data\" page is built only here (shared by the settings entry and the personal page). The first load of memories and personal skills reads from disk and decrypts."]}
 {"zh": ["「设置一个闹钟」不是要开设置;过于泛的显示名不按名字算。"], "en": ["\"设置一个闹钟\" (set an alarm) does not mean opening Settings; display names that are too generic do not count as names."]}
 {"zh": ["「识别语言」一组:一排可选的胶囊,默认自动。"], "en": ["The \"Recognition language\" group: a row of selectable capsules, Auto by default."]}
 {"zh": ["「试跑成功」要查模型原稿:先补上出处提示再查,那句话就被盖过去了,永远查不出来。"], "en": ["\"试跑成功\" (test run succeeded) has to be checked on the model's original draft: if the provenance note is added first, that sentence is covered and can never be found."]}
@@ -23776,6 +23777,7 @@
 {"zh": ["路线用:写操作执行前从当时的读屏取的目标元素、锚点和那一屏。"], "en": ["For routes: the target element, anchors and screen taken from the screen read at the time, before a write is executed."]}
 {"zh": ["路线的大小上限:步数和落盘字节数。"], "en": ["Size limits of a route: number of steps and bytes on disk."]}
 {"zh": ["路线计数写不进去不影响任务"], "en": ["Failing to write route counts does not affect the task"]}
+{"zh": ["路线读盘放到后台线程;页面的协程跟着这一屏走"], "en": ["Reading routes from disk goes on a background thread; the page's coroutines follow this screen"]}
 {"zh": ["路线里记着的链接此刻不在参考资料里:不去开,交还时说明没执行"], "en": ["A link recorded in the route is not in the references at this moment: don't open it, and say in the hand-back that it wasn't executed"]}
 {"zh": ["跳 App 的链接(intent:、自定义协议、应用商店)不跳;只有主文档的才告诉标签池(子框架里的静默拦下)"], "en": ["Links that jump to an app (intent:, custom schemes, app stores) are not followed; only main-document ones are reported to the tab pool (in subframes they are blocked silently)"]}
 {"zh": ["跳 App 的链接:有 App 接就问用户,没有就开网站给的备用网址,都没有就告诉用户(见 [AppLinks])。"], "en": ["A link that jumps to an app: if an app can handle it, ask the user; if not, open the fallback URL the site gave; if neither, tell the user (see [AppLinks])."]}

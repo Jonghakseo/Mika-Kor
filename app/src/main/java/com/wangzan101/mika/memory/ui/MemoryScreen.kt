@@ -1,6 +1,8 @@
 // Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.memory.ui
 
+import androidx.compose.ui.platform.LocalContext
+import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.i18n.ClockFormat
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
@@ -81,10 +83,11 @@ private val KIND_NAMES get() = listOf(tr(R.string.memory_fact), tr(R.string.memo
 
 private enum class MemoryDataPage { Home, WebSites, Routes }
 
-/** The first load of memories and personal skills reads from disk and decrypts. */
+/** The VM of the "Memory & data" page is built only here (shared by the settings entry and the personal page). The first load of memories and personal skills reads from disk and decrypts. */
 @Composable
 internal fun rememberMemoryViewModel(runtime: MemoryRuntime): State<MemoryViewModel?> {
     val scope = rememberCoroutineScope()
+    val app = LocalContext.current.applicationContext as MikaApp
     return produceState<MemoryViewModel?>(null, runtime) {
         value = withContext(Dispatchers.IO) {
             val bundled = GuideCatalog.loadBundled()
@@ -95,6 +98,7 @@ internal fun rememberMemoryViewModel(runtime: MemoryRuntime): State<MemoryViewMo
                 runnableScripts = bundled.runnableScripts(),
                 appDrafts = runtime.appKnowledge(),
                 builtinSkillNames = bundled.items.map { it.name }.toSet(),
+                onSkillRetired = { app.teach.forget(it) },
                 taskMemory = runtime.taskMemory(),
             )
         }
