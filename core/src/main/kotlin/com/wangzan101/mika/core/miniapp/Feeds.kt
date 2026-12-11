@@ -183,12 +183,12 @@ object Feeds {
     }
 
     /** Named groups in the regex `(?<name>`; Java group names can only be letters and digits starting with a letter. A `\(` preceded by a backslash is a literal parenthesis and does not count. */
-    private fun groupNames(pattern: String): List<String> = GROUP_NAME.findAll(pattern).map { it.groupValues[1] }.distinct().toList()
+    internal fun groupNames(pattern: String): List<String> = GROUP_NAME.findAll(pattern).map { it.groupValues[1] }.distinct().toList()
 
     private val GROUP_NAME = Regex("(?<!\\\\)\\(\\?<([a-zA-Z][a-zA-Z0-9]*)>")
 
     /** Which columns a write action accepts: for insert and update it is params (the whole table's columns if not set); delete accepts no columns. */
-    private fun acceptedColumns(action: ActionDecl, manifest: MiniAppManifest): List<String> = when (action.kind) {
+    internal fun acceptedColumns(action: ActionDecl, manifest: MiniAppManifest): List<String> = when (action.kind) {
         ActionKind.insert, ActionKind.update ->
             action.params ?: action.table?.let { manifest.tables[it] }?.columns?.keys?.toList().orEmpty()
         else -> emptyList()
@@ -198,7 +198,7 @@ object Feeds {
      * Parameters whose absence gets the call rejected, consistent with the action engine: for insert, the table's required columns without a default; update and delete need `_id`;
      * other kinds are not write actions a data source can feed into, so none.
      */
-    private fun requiredParams(action: ActionDecl, manifest: MiniAppManifest): List<String> = when (action.kind) {
+    internal fun requiredParams(action: ActionDecl, manifest: MiniAppManifest): List<String> = when (action.kind) {
         ActionKind.insert -> action.table?.let { manifest.tables[it] }?.columns.orEmpty()
             .filter { (_, d) -> d.required && d.default == null }.keys.toList()
         ActionKind.update, ActionKind.delete -> listOf("_id")

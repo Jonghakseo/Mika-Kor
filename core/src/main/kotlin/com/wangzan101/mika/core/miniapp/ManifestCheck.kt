@@ -150,9 +150,33 @@ object ManifestCheck {
         val issue = writeActionIssue(m, f.then)
         if (issue != null) add("$at.then: $issue")
         else m.actions.getValue(f.then).let { then ->
-            then.table?.let { m.tables[it] }?.let { table -> f.fill.keys.forEach { k -> fillIssue(f.then, then, table, k)?.let { add("$at.fill: $it") } } }
+            then.table?.let { m.tables[it] }?.let { table ->
+                f.fill.keys.forEach { k -> fillIssue(f.then, then, table, k)?.let { add("$at.fill: $it") } }
+            }
+            on.notification?.let { n -> requiredParamIssues(m, f, then, n).forEach { add("$at.fill: $it") } }
         }
         if (f.ai && "ai" !in m.uses) add("$at.ai: needs uses \"ai\"")
+    }
+
+    /**
+     * When notification data source [f] is hit, parameters have only three sources, matching [Feeds.matchNotice] and [Feeds.fillExtracted]: written in fill;
+     * captured by a regex named group and a column the then action accepts; filled in by the light model when ai is on, and a column the action accepts. If a required parameter of the then action ([Feeds.requiredParams]:
+     * columns of insert that are required with no default, `_id` for update and delete) has none of these sources, no hit can ever be written and nothing leaves a trace, so point it out on save.
+     * Scheduled and web-condition sources are carried out by Mika, which supplies the parameters itself; they do not go through here.
+     */
+    private fun requiredParamIssues(m: MiniAppManifest, f: FeedDecl, then: ActionDecl, n: NotificationOn): List<String> {
+        val accepted = Feeds.acceptedColumns(then, m).toSet()
+        val groups = Feeds.groupNames(n.match).toSet()
+        // When the action itself does not accept a required insert column, no parameter from anywhere can be written; actions.*.params already reported it, so do not repeat it here
+        return Feeds.requiredParams(then, m)
+            .filter { p -> p !in f.fill && (if (p in accepted) p !in groups && !f.ai else then.kind != ActionKind.insert) }
+            .map { p ->
+                // The row that update or delete points at can only be fixed in fill: do not lead toward inventing an _id; to record each notification, use an insert
+                if (p == "_id") "${then.kind} action \"${f.then}\" needs \"_id\" in fill: a notification can only " +
+                    "${then.kind} one fixed row; to record each notification, use an insert action"
+                else "required param \"$p\" of ${f.then} has no source: put it in fill, " +
+                    "capture it with a named group (?<$p>…) in match, or set \"ai\": true"
+            }
     }
 
     /**

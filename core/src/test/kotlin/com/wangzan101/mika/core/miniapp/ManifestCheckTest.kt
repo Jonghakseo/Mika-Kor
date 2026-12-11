@@ -205,6 +205,50 @@ class ManifestCheckTest {
         assertEquals(emptyList<String>(), ManifestCheck.issues(ledger.copy(feeds = listOf(remove)), files))
     }
 
+    /**
+     * Notification data source: every required parameter of the then action needs a source -- written in fill; captured by a regex named group and a column the action accepts; ai on and a column the action accepts.
+     * With none of them, no hit can be written and nothing leaves a trace, so point it out on save. The _id of update and delete and the required columns of insert follow the same rule.
+     * Scheduled and web-condition sources are carried out by Mika, which supplies the parameters itself; none of this is checked.
+     */
+    @Test fun notificationFeedRequiredParamsNeedASource() {
+        val bank = ledger.feeds.single()
+        fun idIssue(kind: String, action: String) = "feeds.bank.fill: $kind action \"$action\" needs \"_id\" in fill: " +
+            "a notification can only $kind one fixed row; to record each notification, use an insert action"
+        val amountIssue = "feeds.bank.fill: required param \"amount\" of add has no source: put it in fill, " +
+            "capture it with a named group (?<amount>…) in match, or set \"ai\": true"
+
+        // insert: fine when the regex group captures the required amount (the sample as is); blocked when the group is gone and ai is off; allowed with ai on or with it in fill
+        val noGroup = bank.copy(on = FeedOn(notification = NotificationOn(match = "(支出|消费|扣款)\\D*\\d+元")))
+        assertEquals(listOf(amountIssue), ManifestCheck.issues(ledger.copy(feeds = listOf(noGroup)), files))
+        assertEquals(emptyList<String>(), ManifestCheck.issues(ledger.copy(feeds = listOf(noGroup.copy(ai = true))), files))
+        assertEquals(emptyList<String>(), ManifestCheck.issues(ledger.copy(feeds = listOf(noGroup.copy(fill = mapOf("amount" to JsonPrimitive(1))))), files))
+        // Add a required column note2: blocked when the regex has no such group and ai is off; allowed with ai on
+        val withNote2 = ledger.copy(tables = mapOf("entries" to TableDecl(entries.columns + ("note2" to ColumnDecl(ColType.text, required = true)))))
+        val note2Issues = ManifestCheck.issues(withNote2, files)
+        assertTrue(note2Issues.toString(), note2Issues.single().startsWith("feeds.bank.fill: required param \"note2\" of add has no source"))
+        assertEquals(emptyList<String>(), ManifestCheck.issues(withNote2.copy(feeds = listOf(bank.copy(ai = true))), files))
+
+        // delete: _id can only come from fill
+        assertEquals(listOf(idIssue("delete", "remove")), ManifestCheck.issues(ledger.copy(feeds = listOf(bank.copy(then = "remove", fill = emptyMap()))), files))
+        assertEquals(emptyList<String>(), ManifestCheck.issues(ledger.copy(feeds = listOf(bank.copy(then = "remove", fill = mapOf("_id" to JsonPrimitive(1))))), files))
+        // update: _id is not among the columns the action accepts, so even with ai on the model cannot fill it in
+        val mark = ActionDecl("标记", ActionKind.update, table = "entries", params = listOf("note"))
+        val withMark = ledger.copy(actions = ledger.actions + ("mark" to mark))
+        assertEquals(
+            listOf(idIssue("update", "mark")),
+            ManifestCheck.issues(withMark.copy(feeds = listOf(bank.copy(then = "mark", fill = mapOf("note" to JsonPrimitive("已核对")), ai = true))), files),
+        )
+        // update, action accepts _id, ai on: the model can fill it in, not blocked; still blocked with ai off
+        val withMarkById = ledger.copy(actions = ledger.actions + ("mark" to mark.copy(params = listOf("_id", "note"))))
+        val toMark = bank.copy(then = "mark", fill = emptyMap(), ai = true)
+        assertEquals(emptyList<String>(), ManifestCheck.issues(withMarkById.copy(feeds = listOf(toMark)), files))
+        assertEquals(listOf(idIssue("update", "mark")), ManifestCheck.issues(withMarkById.copy(feeds = listOf(toMark.copy(ai = false))), files))
+
+        // Scheduled sources are carried out by an unattended Mika, which supplies the parameters itself; fill is not looked at
+        val scheduled = bank.copy(on = FeedOn(schedule = ScheduleOn(everyMinutes = 60)), then = "remove", goal = "删掉核对过的", fill = emptyMap())
+        assertEquals(emptyList<String>(), ManifestCheck.issues(ledger.copy(feeds = listOf(scheduled)), files))
+    }
+
     @Test fun templatePlaceholdersMustBeDeclaredParams() {
         val bad = ledger.copy(
             actions = ledger.actions + mapOf(
