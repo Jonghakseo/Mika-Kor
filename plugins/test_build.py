@@ -100,5 +100,60 @@ class PackageTest(unittest.TestCase):
             self.assertNotIn("..", name.split("/"))
 
 
+class BrokenManifestTest(unittest.TestCase):
+    """A broken manifest must be reported with which plugin it is and why.
+
+    manifest.json is hand-written JSON, and mistakes are expected input: the app's PluginManifest also rejects such a
+    manifest fail-closed. So this needs one plain sentence, not a json.decoder / KeyError stack trace; a stack trace also lets the
+    plugins sorted earlier get built and none after, and whoever is packaging cannot tell which one is missing.
+    """
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = tmp.name
+        module_root, module_dist = build.ROOT, build.DIST
+        build.ROOT = self.root
+        build.DIST = os.path.join(self.root, "dist")
+        self.addCleanup(PackageTest._restore, module_root, module_dist)
+
+    def _manifest(self, text: str, name: str = "com.probe.broken") -> str:
+        src = os.path.join(self.root, name)
+        os.makedirs(src, exist_ok=True)
+        with open(os.path.join(src, "manifest.json"), "w", encoding="utf-8") as f:
+            f.write(text)
+        return name
+
+    def _report(self, name: str = "com.probe.broken") -> str:
+        with self.assertRaises(SystemExit) as caught:
+            build.build()
+        message = str(caught.exception.code)
+        self.assertIn(name, message, message)
+        self.assertNotIn("Traceback", message)
+        return message
+
+    def test_truncated_json_reports_the_plugin(self):
+        self._manifest('{"schema":1,"id":"com.probe.broken",\n')
+        self._report()
+
+    def test_missing_version_reports_the_field(self):
+        self._manifest('{"schema":1,"id":"com.probe.broken"}')
+        self.assertIn("version", self._report())
+
+    def test_missing_id_reports_the_field(self):
+        self._manifest('{"schema":1,"version":"1.0.0"}')
+        self.assertIn("id", self._report())
+
+    def test_json_that_is_not_an_object_is_reported(self):
+        self._manifest('[1,2,3]')
+        self._report()
+
+    def test_the_report_names_the_plugin_that_is_broken(self):
+        # The good one sorts first and the broken one last: the error names the broken one, not the first directory it hit.
+        make_plugin(self.root, name="com.probe.a-good")
+        self._manifest('{"schema":1,"version":"1.0.0"}', name="com.probe.z-broken")
+        self.assertIn("com.probe.z-broken", self._report("com.probe.z-broken"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -9538,6 +9538,12 @@
 {"f": "plugins/build.py", "i": 18, "zh": "    Windows 上 os.path.relpath 返回反斜杠,而 App 的安装器把含反斜杠(或冒号)的条目判成", "en": "    On Windows os.path.relpath returns backslashes, and the app's installer judges entries containing a backslash (or colon)"}
 {"f": "plugins/build.py", "i": 19, "zh": "    不安全路径、整个包拒装(PluginInstaller.checkName),所以在写 zip 之前就换掉。", "en": "    as unsafe paths and refuses the whole package (PluginInstaller.checkName), so replace them before writing the zip."}
 {"f": "plugins/build.py", "i": 25, "zh": "    \"\"\"逐个给出 (zip 条目名, 磁盘路径);__pycache__、.pyc 和 .DS_Store 不进去。\"\"\"", "en": "    \"\"\"Yield (zip entry name, disk path) one by one; __pycache__, .pyc and .DS_Store are left out.\"\"\""}
+{"f": "plugins/build.py", "i": 35, "zh": "# 清单里决定产物文件名的两个字段。缺了就打不出包,所以缺的时候要说清缺哪个。", "en": "# The two manifest fields that decide the output file name. Without them no package can be built, so say which one is missing."}
+{"f": "plugins/build.py", "i": 40, "zh": "    \"\"\"读出插件清单;读不动就停下来说清是哪个插件、为什么,不抛 Python 的栈。", "en": "    \"\"\"Read the plugin manifest; if it cannot be read, stop and say which plugin and why, without a Python stack trace."}
+{"f": "plugins/build.py", "i": 42, "zh": "    manifest.json 是手写 JSON,尾逗号、少个字段、把对象写成数组都是预期内的输入;", "en": "    manifest.json is hand-written JSON; a trailing comma, a missing field, or an array instead of an object are expected input;"}
+{"f": "plugins/build.py", "i": 43, "zh": "    App 侧的 PluginManifest 对同样的清单也是 fail-closed 拒收。所以这里报人话,", "en": "    the app's PluginManifest also rejects the same manifest fail-closed. So report it in plain words here,"}
+{"f": "plugins/build.py", "i": 44, "zh": "    不把 json.decoder / KeyError 的栈丢给打包的人。", "en": "    and do not throw a json.decoder / KeyError stack trace at whoever is packaging."}
+{"f": "plugins/build.py", "i": 50, "zh": "    except (OSError, ValueError) as e:  # json.JSONDecodeError 是 ValueError 的子类", "en": "    except (OSError, ValueError) as e:  # json.JSONDecodeError is a subclass of ValueError"}
 {"f": "plugins/com.mika.purge-lite/persona.conf", "keep": []}
 {"f": "plugins/com.mika.purge-lite/persona.conf", "i": 0, "zh": "# 提示词改写配置。改完下一次任务生效。", "en": "# Prompt rewrite configuration. Changes take effect from the next task."}
 {"f": "plugins/com.mika.purge-lite/persona.conf", "i": 1, "zh": "# prefix / suffix:整段包在系统提示词外面(各一行)", "en": "# prefix / suffix: wrap the whole system prompt (one line each)"}
@@ -9704,6 +9710,11 @@
 {"f": "plugins/test_build.py", "i": 77, "zh": "        # 安装器拒收含反斜杠的条目,而 Windows 上 os.path.relpath 给的就是反斜杠。", "en": "        # The installer rejects entries containing backslashes, and on Windows os.path.relpath gives exactly backslashes."}
 {"f": "plugins/test_build.py", "i": 78, "zh": "        # 这里把它打桩成 Windows 的返回值,让真正的打包路径自己走一遍。", "en": "        # Stub it here to return what Windows returns, so the real packaging path runs through on its own."}
 {"f": "plugins/test_build.py", "i": 92, "zh": "        # checkName 拒收绝对路径、反斜杠、冒号和 `..` 段", "en": "        # checkName rejects absolute paths, backslashes, colons and `..` segments"}
+{"f": "plugins/test_build.py", "i": 102, "zh": "    \"\"\"清单写坏了要报出是哪个插件、为什么。", "en": "    \"\"\"A broken manifest must be reported with which plugin it is and why."}
+{"f": "plugins/test_build.py", "i": 104, "zh": "    manifest.json 是手写的 JSON,写错是预期内的输入:App 侧的 PluginManifest 也按 fail-closed", "en": "    manifest.json is hand-written JSON, and mistakes are expected input: the app's PluginManifest also rejects such a"}
+{"f": "plugins/test_build.py", "i": 105, "zh": "    拒收这种清单。所以这里要一句人话,不是 json.decoder / KeyError 的栈 —— 栈还会让排在前面的", "en": "    manifest fail-closed. So this needs one plain sentence, not a json.decoder / KeyError stack trace; a stack trace also lets the"}
+{"f": "plugins/test_build.py", "i": 106, "zh": "    插件打完、后面的一个都不打,打包的人看不出少的是哪个。", "en": "    plugins sorted earlier get built and none after, and whoever is packaging cannot tell which one is missing."}
+{"f": "plugins/test_build.py", "i": 150, "zh": "        # 好的排在前、坏的排在后:报错指的是坏的那个,不是先撞上的第一个目录。", "en": "        # The good one sorts first and the broken one last: the error names the broken one, not the first directory it hit."}
 {"f": "tools/brand/build_icons.py", "keep": ["93b6bbf44dcb"]}
 {"f": "tools/brand/build_icons.py", "i": 3, "zh": "\"\"\"从一份几何定义生成 Mika 标志的全部资源。", "en": "\"\"\"Generate every asset of the Mika logo from one geometric definition."}
 {"f": "tools/brand/build_icons.py", "i": 5, "zh": "标志:两块圆角方块,中间的缺口以整圆 U 形收口,下方一道桥把两块连起来,桥下沿两端带小圆角。", "en": "The logo: two rounded blocks; the gap between them closes in a full-circle U shape, a bridge below joins the two blocks, and both ends of the bridge's lower edge have small rounded corners."}
