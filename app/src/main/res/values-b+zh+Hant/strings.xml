@@ -144,6 +144,7 @@
     <string name="drawer_new_project">新增專案</string>
     <string name="drawer_project_new_title">新增專案</string>
     <string name="drawer_project_name_hint">專案名稱</string>
+    <string name="drawer_project_name_too_long">專案名稱太長（最多 %1$d 個字元）。</string>
     <string name="drawer_project_rename_title">重新命名專案</string>
     <string name="drawer_project_new_chat">在專案內新對話</string>
     <string name="drawer_project_empty">暫無對話</string>

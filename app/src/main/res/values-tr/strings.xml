@@ -161,6 +161,7 @@
     <string name="drawer_new_project">Yeni proje</string>
     <string name="drawer_project_new_title">Yeni proje</string>
     <string name="drawer_project_name_hint">Proje adı</string>
+    <string name="drawer_project_name_too_long">Proje adı çok uzun (en fazla %1$d karakter).</string>
     <string name="drawer_project_rename_title">Projeyi yeniden adlandır</string>
     <string name="drawer_project_new_chat">Projede yeni sohbet</string>
     <string name="drawer_project_empty">Henüz sohbet yok</string>

@@ -145,6 +145,7 @@
     <string name="drawer_new_project">پروژه جدید</string>
     <string name="drawer_project_new_title">پروژه جدید</string>
     <string name="drawer_project_name_hint">نام پروژه</string>
+    <string name="drawer_project_name_too_long">نام پروژه بیش از حد طولانی است (حداکثر %1$d نویسه).</string>
     <string name="drawer_project_rename_title">تغییر نام پروژه</string>
     <string name="drawer_project_new_chat">گفت‌وگوی جدید در پروژه</string>
     <string name="drawer_project_empty">هنوز گفت‌وگویی نیست</string>

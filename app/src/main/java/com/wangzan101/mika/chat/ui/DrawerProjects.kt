@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import com.wangzan101.mika.chat.Project
 import com.wangzan101.mika.chat.ProjectDeleteImpact
 import com.wangzan101.mika.chat.ProjectEnvStore
+import com.wangzan101.mika.chat.ProjectStore
 import com.wangzan101.mika.i18n.trPlural
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -134,7 +135,10 @@ internal fun ProjectNameDialog(
     var value by remember(initial) { mutableStateOf(TextFieldValue(initial, TextRange(0, initial.length))) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    val ok = value.text.isNotBlank()
+    val trimmed = value.text.trim()
+    // A name that is too long cannot be saved (ProjectStore rejects it), so say so here up front and disable saving, instead of the dialog closing with nothing happening.
+    val tooLong = trimmed.length > ProjectStore.MAX_NAME
+    val ok = trimmed.isNotEmpty() && !tooLong
     MikaDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -145,6 +149,8 @@ internal fun ProjectNameDialog(
                     Modifier.fillMaxWidth().focusRequester(focus).keepsKeyboard().testTag("project-name-field"),
                     placeholder = { Text(stringResource(R.string.drawer_project_name_hint)) },
                     singleLine = true,
+                    isError = tooLong,
+                    supportingText = if (tooLong) ({ Text(stringResource(R.string.drawer_project_name_too_long, ProjectStore.MAX_NAME)) }) else null,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { if (ok) onSave(value.text.trim()) }),
                 )

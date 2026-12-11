@@ -23631,6 +23631,7 @@
 {"zh": ["超过上限或重复 fileName 时拒绝保存。"], "en": ["Saving is rejected when over the limit or with a duplicate fileName."]}
 {"zh": ["超过上限的只读前面这些:长页的正文大多在前面,整页报失败反而什么都拿不到;没读完的由 [WebPage.cut] 告诉模型"], "en": ["Anything over the limit is only read up to here: the body of a long page is mostly at the front, and reporting a failure for the whole page would get nothing at all; [WebPage.cut] tells the model it wasn't read to the end"]}
 {"zh": ["超过读取上限的响应照常给前面那部分,并标明没读完;正好等于上限的不算。没有 Content-Length 的分块响应也一样。"], "en": ["A response over the read limit still gives the first part, marked as not fully read; one exactly at the limit doesn't count. The same goes for chunked responses without Content-Length."]}
+{"zh": ["超长名字存不进去(ProjectStore 会拒绝),这里提前说明并禁用保存,别让弹窗关掉后什么都没发生。"], "en": ["A name that is too long cannot be saved (ProjectStore rejects it), so say so here up front and disable saving, instead of the dialog closing with nothing happening."]}
 {"zh": ["超长时丢掉较早的,保留最近的"], "en": ["When too long, drop the earlier ones and keep the latest"]}
 {"zh": ["超限提示写当前档位,不再硬编码 200 MiB"], "en": ["The over-limit notice states the current level, no longer hard-coding 200 MiB"]}
 {"zh": ["超预算就不再加行（不跳过去找更短的）：放进去的始终是排在最前的那几个"], "en": ["Once over budget, add no more lines (do not skip ahead to find shorter ones): what goes in is always the ones ranked first"]}

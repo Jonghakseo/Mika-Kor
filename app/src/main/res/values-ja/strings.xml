@@ -144,6 +144,7 @@
     <string name="drawer_new_project">新しいプロジェクト</string>
     <string name="drawer_project_new_title">新しいプロジェクト</string>
     <string name="drawer_project_name_hint">プロジェクト名</string>
+    <string name="drawer_project_name_too_long">プロジェクト名が長すぎます（最大 %1$d 文字）。</string>
     <string name="drawer_project_rename_title">プロジェクト名を変更</string>
     <string name="drawer_project_new_chat">プロジェクト内で新しいチャット</string>
     <string name="drawer_project_empty">チャットはまだありません</string>

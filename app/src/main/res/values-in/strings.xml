@@ -144,6 +144,7 @@
     <string name="drawer_new_project">Proyek baru</string>
     <string name="drawer_project_new_title">Proyek baru</string>
     <string name="drawer_project_name_hint">Nama proyek</string>
+    <string name="drawer_project_name_too_long">Nama proyek terlalu panjang (maksimal %1$d karakter).</string>
     <string name="drawer_project_rename_title">Ganti nama proyek</string>
     <string name="drawer_project_new_chat">Obrolan baru di proyek</string>
     <string name="drawer_project_empty">Belum ada obrolan</string>

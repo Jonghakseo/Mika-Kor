@@ -161,6 +161,7 @@
     <string name="drawer_new_project">Dự án mới</string>
     <string name="drawer_project_new_title">Dự án mới</string>
     <string name="drawer_project_name_hint">Tên dự án</string>
+    <string name="drawer_project_name_too_long">Tên dự án quá dài (tối đa %1$d ký tự).</string>
     <string name="drawer_project_rename_title">Đổi tên dự án</string>
     <string name="drawer_project_new_chat">Cuộc trò chuyện mới trong dự án</string>
     <string name="drawer_project_empty">Chưa có cuộc trò chuyện nào</string>
