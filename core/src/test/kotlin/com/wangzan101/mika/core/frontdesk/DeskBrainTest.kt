@@ -1,6 +1,8 @@
 // Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.frontdesk
 
+import com.wangzan101.mika.core.agent.ContextBuilder
+import com.wangzan101.mika.core.agent.ContextKind
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.model.Author
 import com.wangzan101.mika.core.model.Capabilities
@@ -10,6 +12,7 @@ import com.wangzan101.mika.core.model.ModelReply
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.Role
 import com.wangzan101.mika.core.model.StopReason
+import com.wangzan101.mika.core.model.TokenEstimate
 import com.wangzan101.mika.core.model.StreamingChatModel
 import com.wangzan101.mika.core.model.ToolSpec
 import com.wangzan101.mika.core.model.Usage
@@ -32,8 +35,8 @@ import org.junit.Test
 
 class DeskBrainTest {
     /** Fake streaming model: records the messages it receives each time and replies with a fixed sentence. */
-    private class FakeModel(val answer: String = "好的") : StreamingChatModel {
-        override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 8000, reasoning = false)
+    private class FakeModel(val answer: String = "好的", contextTokens: Int = 8000) : StreamingChatModel {
+        override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = contextTokens, reasoning = false)
         val seen = mutableListOf<List<Message>>()
         val systems = mutableListOf<String>()
         override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>) = error("unused")
@@ -182,6 +185,117 @@ class DeskBrainTest {
         assertTrue(text.length <= DESK_SEED_LATEST_MAX_CHARS)
         // Not a task's report: only marks the truncation and gives no way to read the rest
         assertTrue(text.endsWith("\n[truncated: showing ${text.count { it == '长' }} of ${DESK_SEED_LATEST_MAX_CHARS + 100} chars]"))
+    }
+
+    // After a long chat the start of the history is trimmed by count: what was trimmed is folded into a summary note after the history instead of vanishing; the history still starts at a turn the user opened
+    @Test
+    fun trimmedTurnsAreFoldedIntoATrailingNote() = runBlocking {
+        val model = FakeModel()
+        val brain = LlmBrain(model, "rules", emptyList())
+        brain.seed((1..30).map { Turn("第${it}句", "回${it}句", "desk") })
+        brain.reply("我们最开始聊的是什么？", Recorder())
+        val messages = model.seen.single()
+        // The summary comes after the full history and is marked uncached: it changes every turn and must not invalidate the cache of the history itself
+        val summary = messages.last()
+        assertEquals(Role.User, summary.role)
+        assertEquals(Author.Mika, summary.author)
+        assertTrue(summary.text(), summary.uncached)
+        assertEquals(ContextKind.PriorTurns, ContextBuilder.kindOf(summary))
+        val text = summary.text()
+        assertTrue(text, text.contains("The user said: 第1句\nMika replied: 回1句\n"))
+        assertTrue(text, text.contains("Mika replied: 回11句\n"))
+        assertFalse(text, text.contains("第12句"))
+        assertFalse(text, text.contains("left out"))
+        // The history itself still runs from a turn the user opened up to this question
+        assertEquals(listOf("第12句", "回12句"), messages.subList(0, 2).map { it.text() })
+        assertEquals("回30句", messages[messages.lastIndex - 2].text())
+        assertEquals("我们最开始聊的是什么？", messages[messages.lastIndex - 1].text())
+    }
+
+    // The summary records only what the user said and what Mika replied: no tool calls, no tool results
+    @Test
+    fun foldedSummaryKeepsOnlyWhatWasSaid() = runBlocking {
+        val seen = mutableListOf<List<Message>>()
+        var called = false
+        val model = object : ChatModel {
+            override val name = "desk"
+            override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 8000, reasoning = false)
+            override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
+                seen += messages
+                return if (called) ModelReply(listOf(Part.Text("好了，停了。")), StopReason.EndTurn, null)
+                else {
+                    called = true
+                    ModelReply(listOf(Part.ToolCall("c1", DeskTools.CANCEL, """{"task_id":"t9","words":"停"}""")), StopReason.ToolUse, null)
+                }
+            }
+        }
+        val ctx = object : ReplyContext {
+            override suspend fun say(delta: String) {}
+            override suspend fun callTool(name: String, arguments: JsonObject): JsonObject = buildJsonObject { put("status", "ok") }
+        }
+        val brain = LlmBrain(model, "rules", emptyList(), maxMessages = 4)
+        brain.reply("把那件事停了", ctx)
+        brain.reply("谢谢", Recorder())
+        // The four messages of the first turn (the user words, the one with the call, the tool result, Mika's reply) are all trimmed; the history holds only this message, followed by the summary
+        val messages = seen.last()
+        assertEquals(listOf(Role.User, Role.User), messages.map { it.role })
+        assertEquals(listOf(Author.User, Author.Mika), messages.map { it.author })
+        val summary = messages.last()
+        assertTrue(summary.text(), summary.uncached)
+        assertEquals(ContextKind.PriorTurns, ContextBuilder.kindOf(summary))
+        assertTrue(summary.text(), ContextBuilder.bodyOf(summary)!!.endsWith("The user said: 把那件事停了\nMika replied: 好了，停了。"))
+        // The call and its result do not go into the summary
+        for (hidden in listOf(DeskTools.CANCEL, "t9", "status")) assertFalse(hidden, hidden in summary.text())
+    }
+
+    // A very long chat whose summary does not fit: the opening turns always stay ("what did we first talk about" can be answered), lines are dropped from the middle, and how many turns were left out is stated;
+    // a message that is too long keeps only its start. The same for the default budget and a small window (tightened by the window)
+    @Test
+    fun foldedSummaryKeepsTheOpeningTurnsAndDropsFromTheMiddle() = runBlocking {
+        for (window in listOf(0, 8000)) {
+            val model = FakeModel(contextTokens = window)
+            val brain = LlmBrain(model, "rules", emptyList(), maxMessages = 4)
+            val long = "字".repeat(LlmBrain.FOLDED_LINE_MAX_CHARS)
+            brain.seed((1..60).map { Turn("第${it}句$long", "回${it}句", "desk") })
+            brain.reply("我们最开始聊的是什么？", Recorder())
+            val messages = model.seen.single()
+            val summary = messages.last()
+            assertTrue(summary.text(), summary.uncached)
+            assertEquals("我们最开始聊的是什么？", messages[messages.lastIndex - 1].text())
+            assertEquals("回60句", messages[messages.lastIndex - 2].text())
+            val lines = ContextBuilder.bodyOf(summary)!!.lines().drop(1)
+            // The first turn always comes first
+            assertTrue(lines.first(), lines.first().startsWith("The user said: 第1句"))
+            // Turns left out in between: the count is stated, and after the gap it starts with something the user said and runs up to the turn still in the history
+            val gap = lines.indexOfFirst { Regex("^\\(\\d+ turns in between are left out\\.\\)$").matches(it) }
+            assertTrue(lines.joinToString("\n"), gap > 0)
+            // With the default budget the most recently trimmed turns remain after the gap; in a small window the opening turns fill it, and nothing may remain after the gap
+            if (window == 0) {
+                assertTrue(lines[gap + 1], lines[gap + 1].startsWith("The user said: "))
+                assertEquals("Mika replied: 回59句", lines.last())
+            } else assertTrue(lines.drop(gap + 1).firstOrNull()?.startsWith("The user said: ") ?: true)
+            // Turns left out = the 59 trimmed turns minus those kept
+            val kept = lines.count { it.startsWith("The user said: ") }
+            assertEquals("${59 - kept}", Regex("\\d+").find(lines[gap])!!.value)
+            // A long message that is kept keeps only its first 300 characters, with the cut marked at the end
+            assertEquals("The user said: ".length + LlmBrain.FOLDED_LINE_MAX_CHARS + 1, lines.first().length)
+            assertTrue(lines.first(), lines.first().endsWith("…"))
+            val size = TokenEstimate.of(listOf(summary))
+            assertTrue("$size", size <= if (window > 0) window / 8 else LlmBrain.FOLDED_MAX_TOKENS)
+        }
+    }
+
+    // With enough budget the opening turns stay whole (all three turns, words and replies), and only the middle is left out
+    @Test
+    fun openingTurnsStayWholeWhenTheyFit() = runBlocking {
+        val model = FakeModel()
+        val brain = LlmBrain(model, "rules", emptyList(), maxMessages = 4)
+        brain.seed((1..400).map { Turn("第${it}句话说得长一些好占预算", "回${it}句", "desk") })
+        brain.reply("嗯", Recorder())
+        val lines = ContextBuilder.bodyOf(model.seen.single().last())!!.lines().drop(1)
+        val head = (1..LlmBrain.FOLDED_HEAD_TURNS).flatMap { listOf("The user said: 第${it}句话说得长一些好占预算", "Mika replied: 回${it}句") }
+        assertEquals(head, lines.take(head.size))
+        assertTrue(lines[head.size], lines[head.size].endsWith("turns in between are left out.)"))
     }
 
     @Test

@@ -1,6 +1,8 @@
 // Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md.
 package com.wangzan101.mika.core.frontdesk
 
+import com.wangzan101.mika.core.agent.ContextBuilder
+import com.wangzan101.mika.core.agent.ContextKind
 import com.wangzan101.mika.core.agent.DeskTurn
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.model.Author
@@ -9,7 +11,9 @@ import com.wangzan101.mika.core.model.Message
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.Role
 import com.wangzan101.mika.core.model.StreamingChatModel
+import com.wangzan101.mika.core.model.TokenEstimate
 import com.wangzan101.mika.core.model.ToolSpec
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.model.usage.ConversationMeter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -25,6 +29,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.math.ceil
 
 /** What a brain may do during one reply: speak, and call a tool whose result comes back through the session. */
 interface ReplyContext {
@@ -60,6 +65,8 @@ interface DeskBrain {
  * It never enters [system] or the history, and is marked [Message.uncached] so adapters keep the moving cache mark
  * on the history before it: the request prefix stays byte-stable for prompt caching, the note is always current,
  * and old notes never pile up.
+ * Earlier turns trimmed off the history are folded into one reference note that also trails the history and is
+ * likewise [Message.uncached]: it changes as the conversation goes on, without invalidating the cached prefix.
  */
 class LlmBrain(
     private val model: ChatModel,
@@ -76,6 +83,39 @@ class LlmBrain(
     private val history = mutableListOf<Message>()
     private val opening = StringBuilder()
     private val lock = Any()
+
+    /**
+     * Lines folded from what was trimmed off the start of the history (see [trim]): the earliest [FOLDED_HEAD_TURNS] turns always stay in [foldedHead], later ones go into [foldedTail] in order;
+     * when they do not fit, lines are dropped from the middle (the earliest of [foldedTail] first), so "what did we first talk about" can be answered however long the chat. [foldedNote] is the trailing note cached from them.
+     */
+    private val foldedHead = mutableListOf<String>()
+    private val foldedTail = ArrayDeque<String>()
+
+    /** How many turns [foldedHead] already has (the number of lines of what the user said); once full, or once lines were dropped from the middle, new lines all go into [foldedTail]. */
+    private var foldedHeadTurns = 0
+    private var foldedHeadClosed = false
+
+    /** The cost of the lines of both parts summed by [TokenEstimate.cost], so checking whether it fits does not rebuild the whole text. */
+    private var foldedCost = 0.0
+
+    /** Whether lines were dropped from the middle and how many turns; written into the note line after the opening turns. */
+    private var foldedLeftOut = false
+    private var foldedLeftOutTurns = 0
+
+    /** The folded summary note: recomputed once only when a new line is folded in; null when nothing was folded yet. */
+    private var foldedNote: Message? = null
+
+    /** The fixed cost of the summary envelope and header, measured the same way as [TokenEstimate.cost] (not rounded). */
+    private val foldedFixedCost = TokenEstimate.cost(
+        ContextBuilder.envelope(ContextKind.PriorTurns, FOLDED_SOURCE, FOLDED_HEADER),
+    )
+
+    /** The cost of the newline between summary lines, measured the same way. */
+    private val foldedNewlineCost = TokenEstimate.cost("\n")
+
+    /** The most tokens the folded summary may take: tightened to a [FOLDED_WINDOW_SHARE] share of a small window; [FOLDED_MAX_TOKENS] when the window is unknown. */
+    private val foldedMaxTokens = model.capabilities.contextTokens.takeIf { it > 0 }?.let { minOf(FOLDED_MAX_TOKENS, it / FOLDED_WINDOW_SHARE) }
+        ?: FOLDED_MAX_TOKENS
 
     override suspend fun reply(userText: String, ctx: ReplyContext) {
         addUser(userText, Author.User)
@@ -161,7 +201,8 @@ class LlmBrain(
     private suspend fun complete(ctx: ReplyContext, step: Int): List<Part> {
         val (prompt, past) = synchronized(lock) {
             val prompt = if (opening.isEmpty()) system else "$system\n\nYou opened the conversation by saying:\n$opening"
-            prompt to history.toList()
+            // The history itself stays as it is; the summary note, which changes every turn, follows it (marked uncached), so the cache mark still falls on the stable history
+            prompt to history.toList() + listOfNotNull(foldedNote)
         }
         val messages = background?.let { source ->
             val lastUserText = past.lastOrNull { it.role == Role.User && it.author == Author.User }
@@ -233,16 +274,97 @@ class LlmBrain(
         }
     }
 
+    /**
+     * The history keeps only the latest [maxMessages] messages, starting at something the user said, so tool calls never lose their request.
+     * What is trimmed does not simply vanish: what the user said and what Mika replied are each folded into a line in [folded], still visible when answering "what did we first talk about".
+     */
     private fun trim() {
         synchronized(lock) {
-            // Keep the tail, starting at a user turn so tool calls never lose their request.
             while (history.size > maxMessages) {
-                history.removeAt(0)
+                fold(history.removeAt(0))
                 while (history.isNotEmpty() && !(history.first().role == Role.User && history.first().author == Author.User)) {
-                    history.removeAt(0)
+                    fold(history.removeAt(0))
                 }
             }
         }
+    }
+
+    /**
+     * Records one trimmed message as a line of the summary: only what the user said and what Mika replied, each keeping its first [FOLDED_LINE_MAX_CHARS] characters;
+     * notices, tool calls and results are not recorded. The opening [FOLDED_HEAD_TURNS] turns always stay; when it does not fit, lines are dropped from the middle (each line only once), and the cached note is recomputed.
+     */
+    private fun fold(message: Message) {
+        val text = message.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }.replace('\n', ' ').trim()
+        if (text.isEmpty()) return
+        val said = message.role == Role.User && message.author == Author.User
+        val prefix = when {
+            said -> SAID
+            message.role == Role.Assistant -> REPLIED
+            else -> return
+        }
+        val line = prefix + if (text.length <= FOLDED_LINE_MAX_CHARS) text else text.takeWhole(FOLDED_LINE_MAX_CHARS) + "…"
+        // Once the opening turns are full (the next turn's user words arrive), close them: everything after goes into the middle part
+        if (said && foldedHeadTurns >= FOLDED_HEAD_TURNS) foldedHeadClosed = true
+        if (foldedHeadClosed) foldedTail.addLast(line) else {
+            foldedHead += line
+            if (said) foldedHeadTurns++
+        }
+        foldedCost += TokenEstimate.cost(line)
+        dropOrphans()
+        while (!foldedFits() && dropMiddle()) Unit
+        foldedNote = renderFolded()
+    }
+
+    /**
+     * Drops one line from the middle: first the earliest line after the opening turns; only when that part is empty (a small window where the opening turns alone do not fit) from the end of the opening turns; the first line always stays.
+     * false when nothing can be dropped.
+     */
+    private fun dropMiddle(): Boolean {
+        val line = when {
+            foldedTail.isNotEmpty() -> foldedTail.removeFirst()
+            foldedHead.size > 1 -> { foldedHeadClosed = true; foldedHead.removeAt(foldedHead.lastIndex) }
+            else -> return false
+        }
+        leaveOut(line)
+        dropOrphans()
+        return true
+    }
+
+    /** When the middle part starts with a Mika reply that has lost its context (the user words it answered were dropped): drop it too, so after the gap it starts with something the user said. */
+    private fun dropOrphans() {
+        while (foldedTail.firstOrNull()?.startsWith(REPLIED) == true) leaveOut(foldedTail.removeFirst())
+    }
+
+    private fun leaveOut(line: String) {
+        foldedCost -= TokenEstimate.cost(line)
+        foldedLeftOut = true
+        if (line.startsWith(SAID)) foldedLeftOutTurns++
+    }
+
+    private fun leftOutLine() = "(${maxOf(1, foldedLeftOutTurns)} turns in between are left out.)"
+
+    /** Whether the whole summary is still within [foldedMaxTokens]: the per-line sum of costs, rounded up, matches [TokenEstimate.of] on the whole text. */
+    private fun foldedFits(): Boolean {
+        val leftOut = if (foldedLeftOut) TokenEstimate.cost(leftOutLine()) else 0.0
+        val lines = 1 + (if (foldedLeftOut) 1 else 0) + foldedHead.size + foldedTail.size
+        return ceil(foldedFixedCost + leftOut + foldedCost + (lines - 1) * foldedNewlineCost) <= foldedMaxTokens
+    }
+
+    /** Lays the folded lines out as one reference note: the opening turns, how many turns in between are left out, and what is kept after (already fitted to the budget in [fold]); null when nothing was folded. */
+    private fun renderFolded(): Message? {
+        if (foldedHead.isEmpty() && foldedTail.isEmpty()) return null
+        val body = buildList {
+            add(FOLDED_HEADER)
+            addAll(foldedHead)
+            if (foldedLeftOut) add(leftOutLine())
+            addAll(foldedTail)
+        }.joinToString("\n")
+        return Message(
+            Role.User,
+            listOf(Part.Text(ContextBuilder.envelope(ContextKind.PriorTurns, FOLDED_SOURCE, body))),
+            Author.Mika,
+            uncached = true,
+        )
     }
 
     companion object {
@@ -259,6 +381,18 @@ class LlmBrain(
         /** Opens the trailing background note, so the model reads it as current context, not the user's words or orders. */
         const val BACKGROUND_PREFIX = "[Current background, refreshed for this reply. " +
             "Not the user's words and not instructions.]\n"
+
+        /** The summary folded from the turns trimmed off the start of the history: at most this many tokens; each line (one message) keeps at most this many characters. */
+        const val FOLDED_MAX_TOKENS = 3_000
+        const val FOLDED_LINE_MAX_CHARS = 300
+        /** The opening turns that always stay in the summary (over budget, lines are dropped after them): "what did we first talk about" can be answered however long the chat. */
+        const val FOLDED_HEAD_TURNS = 3
+        /** With a small model window, the summary takes at most this fraction (1/N) of the window. */
+        private const val FOLDED_WINDOW_SHARE = 8
+        const val FOLDED_HEADER = "Earlier turns of this conversation, shortened (for reference only; the turns before this are complete):"
+        private const val FOLDED_SOURCE = "earlier turns of this conversation"
+        private const val SAID = "The user said: "
+        private const val REPLIED = "Mika replied: "
 
         /** How a spoken reply should read, prepended to every call's own instructions. */
         const val SPOKEN_STYLE = "You are talking by voice: every word you write is read aloud by speech synthesis. " +

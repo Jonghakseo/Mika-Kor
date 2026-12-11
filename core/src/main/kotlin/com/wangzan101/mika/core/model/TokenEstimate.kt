@@ -47,6 +47,12 @@ object TokenEstimate {
     /** Estimate a piece of text the same way, for fixed overhead not in the messages (base prompt, tool definitions). */
     fun of(text: String): Int = ceil(chars(text)).toInt()
 
+    /**
+     * The cost measured the same way as [of] but not rounded: summed per line and then [ceil]-ed, it matches [of] on the whole text.
+     * Used when a text often changes by only one line (such as the summary folded from the start of the history), so the whole text need not be estimated again every time.
+     */
+    internal fun cost(text: String): Double = chars(text)
+
     /** Cut to the longest prefix of at most [maxTokens] tokens and append [hint]; only used for the context budget. */
     fun clip(text: String, maxTokens: Int, hint: String = "…"): String {
         if (maxTokens <= 0 || text.isEmpty()) return ""

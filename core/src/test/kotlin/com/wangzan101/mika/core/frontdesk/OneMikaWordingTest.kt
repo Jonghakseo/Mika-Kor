@@ -55,4 +55,9 @@ class OneMikaWordingTest {
         val text = (Conversation.context(turns)!!.parts.single() as Part.Text).text
         assertNoInsideWords("之前几轮", text)
     }
+
+    /** The summary folded when the start of the chat page history is trimmed (see `LlmBrain`): it too says only Mika. */
+    @Test fun foldedEarlierTurnsShowOnlyMika() {
+        assertNoInsideWords("历史开头被截掉的几轮", LlmBrain.FOLDED_HEADER)
+    }
 }
