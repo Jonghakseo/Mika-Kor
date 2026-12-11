@@ -11857,6 +11857,7 @@
 {"zh": ["命令里 `mika progress` 报的进度。"], "en": ["Progress reported by `mika progress` inside the command."]}
 {"zh": ["命令里每一段 `input …` 的子命令(前面可带输入源和 -d 屏号)。"], "en": ["The subcommand of each `input …` segment in the command (may be preceded by an input source and -d display number)."]}
 {"zh": ["命令里的零宽字符、改写方向的字符不上卡片"], "en": ["Zero-width and direction-override characters in the command do not show on the card"]}
+{"zh": ["命名实体引用(&amp;、&copy;)会被渲染器解码;数字引用里的 # 已经转义,不用管。"], "en": ["Named entity references (&amp;, &copy;) are decoded by renderers; the # in numeric references is already escaped, so they need nothing."]}
 {"zh": ["和 Agent 的标签一样:导航前按这个标签的规则把桌面版或手机版的设置与仿真换好(至多等一小会儿)"], "en": ["Same as the Agent's tabs: before navigating, switch the desktop or mobile settings and emulation per this tab's rules (waiting a short while at most)"]}
 {"zh": ["和 AgentLoop 一样用守卫自己的序列化拼结果"], "en": ["Build the result with the guard's own serialization, as AgentLoop does"]}
 {"zh": ["和 AndroidSandbox.share 一样:经关口打开工作区里的 [rel],再从这个句柄导出。"], "en": ["Same as AndroidSandbox.share: open [rel] in the workspace through the gate, then export from that handle."]}
