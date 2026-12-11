@@ -663,7 +663,54 @@ class BackupEngineTest {
         assertEquals(listOf("release:OLD", "restored:NEW"), calls)
     }
 
-    /** Import failed (broken already during staging): old files untouched, no reopen signal, and connections not released. */
+    /** Reopening is signaled only when the import succeeds, and first the preferences cached in the process are reread: no later write should write the pre-import settings back. */
+    @Test fun importReloadsCachedPrefsAfterReplacingFiles() {
+        val srcFiles = tmp.newFolder("reload-src-files")
+        val srcPrefs = tmp.newFolder("reload-src-prefs")
+        srcPrefs.write("feature_flags.xml", """<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name="theme_mode">DARK</string></map>""")
+        val zip = exportBytes(srcFiles, srcPrefs)
+
+        val dstFiles = tmp.newFolder("reload-dst-files")
+        val dstPrefs = tmp.newFolder("reload-dst-prefs")
+        val calls = mutableListOf<String>()
+        BackupEngine(
+            dstFiles, dstPrefs, { importCipher },
+            beforeReplace = { calls += "release" },
+            reloadPrefs = { calls += "reload:${File(dstPrefs, "feature_flags.xml").readText().contains("DARK")}" },
+            afterImport = { calls += "restored" },
+        ).import(ByteArrayInputStream(zip), replace = true)
+        assertEquals(listOf("release", "reload:true", "restored"), calls)
+    }
+
+    /**
+     * The reread covers the union of preference files on disk before and after the import: those "Replace all" deleted (not in the backup) must also be reread as empty,
+     * otherwise the old values in the process are written back on exit and the file is recreated; new files only in the backup must be reread too.
+     */
+    @Test fun importReloadsPrefsBeforeAndAfterIncludingOnesReplaceDeleted() {
+        val srcFiles = tmp.newFolder("union-src-files")
+        val srcPrefs = tmp.newFolder("union-src-prefs")
+        srcPrefs.write("feature_flags.xml", """<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name="theme_mode">DARK</string></map>""")
+        srcPrefs.write("backup_only.xml", """<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map />""")
+        val zip = exportBytes(srcFiles, srcPrefs)
+
+        val dstFiles = tmp.newFolder("union-dst-files")
+        val dstPrefs = tmp.newFolder("union-dst-prefs")
+        dstPrefs.write("feature_flags.xml", """<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name="theme_mode">LIGHT</string></map>""")
+        dstPrefs.write("device_only.xml", """<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><boolean name="x" value="true" /></map>""")
+        var reloaded: Set<String>? = null
+        var deviceOnlyOnDisk = true
+        BackupEngine(
+            dstFiles, dstPrefs, { importCipher },
+            reloadPrefs = { names ->
+                reloaded = names
+                deviceOnlyOnDisk = File(dstPrefs, "device_only.xml").exists()
+            },
+        ).import(ByteArrayInputStream(zip), replace = true)
+        assertEquals(setOf("feature_flags", "backup_only", "device_only"), reloaded)
+        assertFalse("replace all removes prefs the backup does not have before they are reloaded", deviceOnlyOnDisk)
+    }
+
+    /** Import failed (broken already during staging): old files untouched, no reread, and no reopen signal. */
     @Test fun failedImportDoesNotRunRestoreHooks() {
         val srcFiles = tmp.newFolder("bad-src-files")
         val srcPrefs = tmp.newFolder("bad-src-prefs")

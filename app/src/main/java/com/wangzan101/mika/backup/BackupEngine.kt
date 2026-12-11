@@ -97,6 +97,11 @@ class BackupEngine(
     private val beforeReplace: () -> Unit = {},
     /** Always runs after [beforeReplace] has run, whether the replacement succeeded or failed halfway (mini apps reopen; notification listeners and alarms are aligned with the data on disk). Errors are ignored. */
     private val afterImport: () -> Unit = {},
+    /**
+     * Runs after the files are replaced and before [afterImport]: preferences already open in the process are still the pre-import copy, so have them reread from the files on disk (see [BackupEngine.create]).
+     * The argument is the preference file names to reread (without `.xml`): every one that was on disk before or after the import, including those "Replace all" deleted, which must be reread as empty. Errors are ignored.
+     */
+    private val reloadPrefs: (Set<String>) -> Unit = {},
     /** Runs after the files are replaced and the import succeeded (records that this process has restored a backup, see [BackupRestoreGate]). */
     private val onRestored: (BackupManifest) -> Unit = {},
     /** Errors thrown by [beforeExport] (for logging). */
@@ -163,9 +168,10 @@ class BackupEngine(
 
         fun create(context: android.content.Context): BackupEngine {
             val app = context.applicationContext
+            val prefsDir = File(app.applicationInfo.dataDir, "shared_prefs")
             return BackupEngine(
                 filesDir = app.filesDir,
-                sharedPrefsDir = File(app.applicationInfo.dataDir, "shared_prefs"),
+                sharedPrefsDir = prefsDir,
                 cipherFor = { alias -> com.wangzan101.mika.settings.KeystoreKeyCipher(alias) },
                 appVersionName = com.wangzan101.mika.BuildConfig.VERSION_NAME,
                 appVersionCode = com.wangzan101.mika.BuildConfig.VERSION_CODE.toLong(),
@@ -173,6 +179,14 @@ class BackupEngine(
                 applyAppLanguage = { tag -> com.wangzan101.mika.i18n.AppLanguage.restoreTag(app, tag) },
                 beforeExport = { com.wangzan101.mika.miniapp.MiniApps.get(app).checkpointAll() },
                 beforeReplace = { com.wangzan101.mika.miniapp.MiniApps.get(app).releaseForRestore() },
+                // The system caches opened preferences in the process and does not reread them on its own when the file on disk is replaced: any later write would write the whole pre-import copy
+                // back, overwriting the settings just restored. Get them once more in multi-process mode; when the system sees the file on disk changed (modification time or size do not match,
+                // and a deleted file whose file info cannot be read also counts as changed and is reread as empty) it rereads, and what comes back is the same instance the process is using.
+                // For one never opened, getting it once just loads it and affects nothing else
+                reloadPrefs = { names ->
+                    @Suppress("DEPRECATION")
+                    names.forEach { app.getSharedPreferences(it, android.content.Context.MODE_MULTI_PROCESS) }
+                },
                 afterImport = {
                     com.wangzan101.mika.miniapp.MiniApps.get(app).restored()
                     // Plan files are restored together with the data: alarms are scheduled from the restored plans, not this phone's original ones
@@ -299,6 +313,11 @@ class BackupEngine(
     /** Read and validate a backup without writing anything. Throws [BackupException] when invalid. */
     fun inspect(input: InputStream): BackupManifest = readBackup(input).first
 
+    /** Preference file names in shared_prefs on disk (without `.xml`). */
+    private fun prefsFileNames(): Set<String> =
+        sharedPrefsDir.listFiles()?.filter { it.isFile && it.name.endsWith(".xml") }
+            ?.mapTo(mutableSetOf()) { it.name.removeSuffix(".xml") }.orEmpty()
+
     /**
      * Restore a backup. Validates the whole ZIP (manifest, version, entry list, paths) before
      * writing anything. When [replace] is false and this install already has data, refuses.
@@ -314,6 +333,8 @@ class BackupEngine(
         // before temporary imports appear in the tree. Excluded data stays outside
         // the replacement scope, just as it is outside the export scope.
         val targets = manifest.entries.associate { it.path to targetFile(it.path) }
+        // Preference files on disk before the import: "Replace all" deletes those the backup does not have; after the replacement they are gone from disk, and the cache in the process must still reread them
+        val prefsBefore = prefsFileNames()
         val obsolete = if (replace) {
             val retained = targets.values.toSet()
             val prefs = sharedPrefsDir.listFiles()?.filter { it.isFile && it.name.endsWith(".xml") }.orEmpty()
@@ -378,8 +399,11 @@ class BackupEngine(
             }
             if (manifest.appLanguageTag != null) applyAppLanguage(manifest.appLanguageTag)
         } finally {
-            // The files have already been replaced (or partly replaced): a reopen error does not count as an import failure, and does not mask the error from replacing files
-            if (released) runCatching(afterImport)
+            if (released) {
+                runCatching { reloadPrefs(prefsBefore + prefsFileNames()) }
+                // The files have already been replaced (or partly replaced): a reopen error does not count as an import failure, and does not mask the error from replacing files
+                runCatching(afterImport)
+            }
         }
         // The disk now holds the restored data while the process still holds the pre-import copy: once this is recorded, the UI leaves only one way out, "Close Mika"
         onRestored(manifest)
