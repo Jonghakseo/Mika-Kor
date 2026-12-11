@@ -3,6 +3,7 @@ package com.wangzan101.mika.cap.phonedata
 
 import android.annotation.SuppressLint
 import android.app.NotificationManager
+import android.app.usage.StorageStatsManager
 import android.app.usage.UsageStatsManager
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -23,12 +24,16 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import android.os.UserHandle
 import android.provider.MediaStore
 import android.provider.Settings
 import android.telephony.SubscriptionManager
 import com.wangzan101.mika.core.device.shell.PermissionCommands
 import com.wangzan101.mika.device.MainScreen
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -42,7 +47,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.coroutines.resume
 
-/** Media and file index, device status, location, usage time, apps, system settings and toggles, screen, clipboard. */
+/** Media and file index, device status, location, usage time, app storage use, system settings and toggles, screen, clipboard. */
 internal class DeviceData(private val context: Context, private val shell: ShellBroker) {
     private val resolver = context.contentResolver
     private val pm = context.packageManager
@@ -173,6 +178,18 @@ internal class DeviceData(private val context: Context, private val shell: Shell
                 put("minutes", s.totalTimeInForeground / 60_000); put("last_used", iso(s.lastTimeUsed))
             } }
         return okResult { put("from", iso(from)); put("to", iso(to)); put("apps", JsonArray(items)) }
+    }
+
+    /** Lists apps in descending order of total app package and user data; dataBytes already includes cacheBytes. */
+    suspend fun storage(args: JsonObject): JsonObject {
+        val manager = context.getSystemService(StorageStatsManager::class.java)
+            ?: return failResult("storage_stats_unavailable", "Android StorageStatsManager is unavailable.")
+        val installed = pm.getInstalledApplications(0)
+        return storageReport(installed, args.limit(), { it.packageName }) { info ->
+            val stats = manager.queryStatsForPackage(info.storageUuid, info.packageName, UserHandle.getUserHandleForUid(info.uid))
+            val appName = runCatching { pm.getApplicationLabel(info).toString() }.getOrNull()?.takeIf(String::isNotBlank) ?: info.packageName
+            StorageRow(info.packageName, appName, stats.appBytes, stats.dataBytes, stats.cacheBytes)
+        }
     }
 
     private fun label(pkg: String) = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrNull()
@@ -377,4 +394,64 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         val TOGGLES = listOf("wifi", "bluetooth", "mobile_data", "airplane", "location", "nfc", "dnd", "auto_rotate")
         const val LOCATION_WAIT_MS = 15_000L
     }
+}
+
+/** One app's storage use; [dataBytes] already includes [cacheBytes]. */
+internal data class StorageRow(val pkg: String, val app: String, val appBytes: Long, val dataBytes: Long, val cacheBytes: Long) {
+    val totalBytes get() = appBytes + dataBytes
+}
+
+/**
+ * Queries the storage use of each installed app in turn, and takes the top [limit] by total in descending order.
+ * Without "Usage access", querying other apps throws [SecurityException] (querying Mika itself, same uid, needs no permission and succeeds): throw right at the first one,
+ * so that [AndroidPhoneData] requests the permission and tries again; if it still fails the tool reports permission_missing, instead of returning a list with Mika as the only entry.
+ * Other failures are recorded and the loop goes on; hundreds of packages mean one system call each, so check before each one whether the task has been canceled.
+ */
+internal suspend fun <T> storageReport(installed: List<T>, limit: Int, name: (T) -> String, query: (T) -> StorageRow): JsonObject {
+    val rows = ArrayList<StorageRow>(installed.size)
+    val failures = mutableListOf<JsonObject>()
+    for (info in installed) {
+        currentCoroutineContext().ensureActive()
+        try {
+            rows += retryStorageQuery { query(info) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SecurityException) {
+            throw e
+        } catch (e: Exception) {
+            failures += buildJsonObject {
+                put("package", name(info))
+                put("error", e.javaClass.simpleName)
+            }
+        }
+    }
+    val ranked = rows.sortedByDescending { it.totalBytes }.take(limit)
+    return okResult {
+        put("scanned_packages", installed.size)
+        put("readable_packages", rows.size)
+        put("failed_packages", failures.size)
+        put("returned", ranked.size)
+        put("apps", JsonArray(ranked.map { r ->
+            buildJsonObject {
+                put("package", r.pkg)
+                put("app", r.app)
+                put("app_bytes", r.appBytes)
+                put("data_bytes", r.dataBytes)
+                put("cache_bytes", r.cacheBytes)
+                put("total_bytes", r.totalBytes)
+            }
+        }))
+        if (failures.isNotEmpty()) put("failures", JsonArray(failures.take(3)))
+    }
+}
+
+/** While the system storage stats are initializing, the first query for a package may fail temporarily, so retry at most once; with no permission ([SecurityException]) a retry does not help, so throw right away. */
+internal fun <T> retryStorageQuery(query: () -> T): T = try {
+    query()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: SecurityException) {
+    throw e
+} catch (_: Exception) {
+    query()
 }

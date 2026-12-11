@@ -10,6 +10,9 @@ import com.wangzan101.mika.core.screen.uistate.ActionResult
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.long
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -34,6 +37,7 @@ class PhoneDataDeviceTest {
             "sms" to args("limit" to 3), "call_log" to args("limit" to 3), "contacts" to args("limit" to 3),
             "calendar" to args("limit" to 3), "health" to args("type" to "steps"), "media" to args("limit" to 3),
             "clipboard" to args(), "device_status" to args(), "location" to args(), "app_usage" to args("limit" to 3),
+            "app_storage" to args("limit" to 3),
             "apps" to args("query" to "settings"), "system_setting" to args("target" to "screen_brightness"),
             "notifications" to args("limit" to 3),
         )
@@ -46,6 +50,23 @@ class PhoneDataDeviceTest {
         Log.i(TAG, "read failures=$failed")
         // These kinds must be readable once permissions are granted
         for (k in listOf("device_status", "apps", "system_setting", "clipboard")) assertTrue("$k failed: $failed", failed.none { it.startsWith("$k:") })
+    }
+
+    @Test fun appStorageReadsAndRanksInstalledPackages() = runBlocking<Unit> {
+        DeviceSupport.shell()
+
+        val result = app.phoneData.read("app_storage", args("limit" to 500))
+        Log.i(TAG, "app_storage -> ${result.toString().take(2000)}")
+        assertTrue(result.toString(), result.ok())
+
+        val rows = result["apps"]?.jsonArray.orEmpty().map { it.jsonObject }
+        assertTrue("expected installed package storage rows", rows.isNotEmpty())
+        assertTrue("expected Mika in the current-user package scan", rows.any {
+            it["package"]?.jsonPrimitive?.content == app.packageName
+        })
+        assertTrue("results must be ranked by total bytes", rows.zipWithNext().all { (a, b) ->
+            a["total_bytes"]!!.jsonPrimitive.long >= b["total_bytes"]!!.jsonPrimitive.long
+        })
     }
 
     @Test fun clipboardRoundTrip() = runBlocking<Unit> {

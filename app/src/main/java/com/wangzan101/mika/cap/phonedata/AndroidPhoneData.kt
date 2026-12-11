@@ -36,7 +36,7 @@ class AndroidPhoneData(
         kind.startsWith("health") -> Access.Health
         kind == "media" -> Access.Media
         kind == "location" -> Access.Location
-        kind == "app_usage" -> Access.Usage
+        kind == "app_usage" || kind == "app_storage" -> Access.Usage
         kind == "device_status" -> Access.Phone
         kind == "system_setting" -> Access.Settings
         else -> Access.None
@@ -72,6 +72,7 @@ class AndroidPhoneData(
             "device_status" -> device.status()
             "location" -> device.location()
             "app_usage" -> device.usage(args)
+            "app_storage" -> device.storage(args)
             "apps" -> device.apps(args)
             "system_setting" -> device.settingRead(args)
             "notifications" -> notices.read(args)

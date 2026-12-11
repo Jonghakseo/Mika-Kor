@@ -26,7 +26,7 @@ const val PHONE_DATA = "phonedata"
 object PhoneDataKinds {
     val read = listOf(
         "sms", "sms_thread", "call_log", "contacts", "contact", "calendar", "health", "media",
-        "clipboard", "device_status", "location", "app_usage", "apps", "system_setting", "notifications", "system_audio",
+        "clipboard", "device_status", "location", "app_usage", "app_storage", "apps", "system_setting", "notifications", "system_audio",
     )
     val write = listOf(
         "sms_insert", "sms_mark_read", "sms_delete", "call_log_delete", "contact_save", "contact_delete",
