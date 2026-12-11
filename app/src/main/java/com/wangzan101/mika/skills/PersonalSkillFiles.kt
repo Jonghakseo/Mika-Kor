@@ -31,12 +31,13 @@ import java.util.UUID
  * the files of those skills in use or on trial are synced through [importedFiles] into the sandbox's `/opt/mika/skills/imported/<name>/`.
  */
 class PersonalSkillFiles(dir: File) : PersonalSkills {
-    private val personalDir = File(dir, "skills/personal")
-    private val pendingDir = File(dir, "skills/pending")
-    private val archiveDir = File(dir, "skills/archive")
-    private val journal = File(dir, "skills/changes.jsonl")
+    private val root = File(dir, "skills")
+    private val personalDir = File(root, "personal")
+    private val pendingDir = File(root, "pending")
+    private val archiveDir = File(root, "archive")
+    private val journal = File(root, "changes.jsonl")
 
-    private val restoreDir = File(dir, "skills/restore-staging")
+    private val restoreDir = File(root, "restore-staging")
 
     init {
         restoreDir.listFiles().orEmpty()
@@ -183,6 +184,15 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         val target = File(personalDir, stage.name)
         if (previous.exists() && !target.exists() && !previous.renameTo(target)) return false
         return stage.deleteRecursively()
+    }
+
+    /**
+     * "Clear all": deletes the whole skill directory (skills, drafts, archive, change log, and the staging left halfway by "Restore previous version").
+     * The cached imported skill files ([importedFiles]) are invalidated too, so the copy under `/opt/mika/skills/imported/` in the sandbox goes away at the next sync.
+     */
+    @Synchronized fun clearAll() {
+        root.deleteRecursively()
+        changed()
     }
 
     @Synchronized override fun files(name: String): List<String> =

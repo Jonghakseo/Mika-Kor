@@ -195,6 +195,23 @@ class PersonalSkillFilesTest {
         assertFalse(f.importedFiles().keys.any { it.startsWith("imported/other/") })
     }
 
+    // After "Clear all" (MemoryRuntime.wipeAll): the whole skill directory is gone; the cached imported files are invalidated too,
+    // otherwise the sandbox's skill directory is checked against the stale cache, and the scripts and references of imported skills stay until the app restarts
+    @Test fun clearAllDropsSkillsAndCachedImportedFiles() {
+        val f = files()
+        f.put(skill("my-trip"))
+        val md = "---\nname: pdf\ndescription: PDF tools\n---\nRun scripts/extract.py\n"
+        val origin = SkillOrigin(kind = SkillOrigin.KIND_GITHUB, url = "https://github.com/o/r", importedAt = 1, format = SkillOrigin.FORMAT_STANDARD)
+        f.putImported(PersonalSkill("pdf", md, SkillStatus.trial, null, null, 1L, emptyList(), origin = origin),
+            mapOf("scripts/extract.py" to "import pypdf\n".toByteArray()))
+        assertTrue("imported/pdf/scripts/extract.py" in f.importedFiles())
+        f.clearAll()
+        assertTrue(f.list().isEmpty())
+        assertTrue(f.pending().isEmpty())
+        assertFalse(File(tmp.root, "skills").exists())
+        assertTrue(f.importedFiles().isEmpty())
+    }
+
     @Test fun repeatedEditsKeepOnlyTheMostRecentRevisions() {
         val f = files()
         f.put(skill("my-trip", body = "v0"))

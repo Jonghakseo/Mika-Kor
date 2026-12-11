@@ -2,7 +2,12 @@
 package com.wangzan101.mika.memory
 
 import android.content.Context
+import android.util.Log
+import com.wangzan101.mika.cap.sandbox.SandboxDirs
+import com.wangzan101.mika.cap.sandbox.SandboxState
+import com.wangzan101.mika.cap.sandbox.SkillsSync
 import com.wangzan101.mika.chat.ConversationStore
+import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
 import com.wangzan101.mika.core.learn.memory.MemoryItem
 import com.wangzan101.mika.core.learn.memory.MemoryNote
 import com.wangzan101.mika.core.learn.memory.MemoryStore
@@ -22,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.security.KeyStore
 import java.util.UUID
@@ -113,14 +119,24 @@ class MemoryRuntime(context: Context) {
     @Synchronized fun taskMemory(): TaskMemoryStore =
         taskMemory ?: TaskMemoryStore(taskMemoryFile(), System::currentTimeMillis, { UUID.randomUUID().toString() }).also { taskMemory = it }
 
-    /** "Clear all": deletes memories, corrupt files set aside, personal skills and drafts, and rebuilds the memory key; memory notes in conversations are removed too. */
-    @Synchronized fun wipeAll() {
+    /**
+     * "Clear all": deletes the memories, the corrupt files set aside, the personal skills and drafts, and rebuilds the memory key; the memory hints in conversations are removed too.
+     * Finally syncs the sandbox's skill directory once, so the scripts and references of imported skills do not stay in it; callers run this on a background thread.
+     */
+    fun wipeAll() {
+        wipeFiles()
+        // Do not wait while holding this object's lock: the sync queues for the sandbox directory's permit, and meanwhile other tasks still need to read memories and personal skills
+        runCatching { runBlocking { SkillsSync.sync(SandboxDirs(app)) { SandboxState.get(app).status.value is SandboxStatus.Ready } } }
+            .onFailure { Log.w(TAG, "skill sync after clearing everything failed", it) }
+    }
+
+    @Synchronized private fun wipeFiles() {
         store().clearAll()
         file().wipe()
         taskMemory().clearAll()
         taskMemoryFile().wipe()
         runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(KEY_ALIAS) }
-        File(app.filesDir, "skills").deleteRecursively()
+        skills().clearAll()
         File(app.filesDir, "knowledge/app-drafts").deleteRecursively()
         File(app.filesDir, "knowledge/apps").deleteRecursively()
         stripMemory(null)
@@ -141,6 +157,7 @@ class MemoryRuntime(context: Context) {
 
     companion object {
         const val KEY_ALIAS = "mika-memory"
+        private const val TAG = "MemoryRuntime"
 
         fun of(context: Context): MemoryRuntime = (context.applicationContext as? Owner)?.memory
             ?: error("the Application (${context.applicationContext.javaClass.name}) must implement MemoryRuntime.Owner to give the memory runtime")
