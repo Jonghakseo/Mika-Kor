@@ -176,6 +176,8 @@ class TelegramStore(
         expectedAccount: TelegramAccount? = null,
         requireMatchingAsk: Boolean? = null,
         sourceImages: List<SavedTelegramImage>? = null,
+        // IDs of the other messages of the same album: recorded as handled together with this one, so a resent update does not start a task of its own for each
+        alsoHandled: List<String> = emptyList(),
     ): Boolean {
         if (expectedAccount != null && !accepts(peer, expectedAccount)) return false
         if (hasMessage(messageId)) return false
@@ -185,6 +187,8 @@ class TelegramStore(
         val next = state.copy(
             recentSources = sources,
             pending = state.pending + PendingTelegramMessage(messageId, peer, text, replyToAskId, noticeOnly, requireMatchingAsk),
+            acknowledgedMessages = (state.acknowledgedMessages.filterNot { it in alsoHandled } + alsoHandled)
+                .takeLast(MAX_ACKNOWLEDGED_MESSAGES),
         )
         saveState(next)
         state = next
@@ -198,12 +202,17 @@ class TelegramStore(
 
     @Synchronized fun pending(): List<PendingTelegramMessage> = state.pending
 
-    @Synchronized fun acknowledge(messageId: String, expectedAccount: TelegramAccount? = null) {
+    @Synchronized fun acknowledge(
+        messageId: String,
+        expectedAccount: TelegramAccount? = null,
+        alsoHandled: List<String> = emptyList(),
+    ) {
         if (expectedAccount != null && account != expectedAccount) return
-        if (messageId in state.acknowledgedMessages && state.pending.none { it.messageId == messageId }) return
+        val ids = listOf(messageId) + alsoHandled
+        if (ids.all { id -> id in state.acknowledgedMessages && state.pending.none { it.messageId == id } }) return
         val next = state.copy(
-            pending = state.pending.filterNot { it.messageId == messageId },
-            acknowledgedMessages = (state.acknowledgedMessages.filterNot { it == messageId } + messageId)
+            pending = state.pending.filterNot { it.messageId in ids },
+            acknowledgedMessages = (state.acknowledgedMessages.filterNot { it in ids } + ids)
                 .takeLast(MAX_ACKNOWLEDGED_MESSAGES),
         )
         saveState(next)

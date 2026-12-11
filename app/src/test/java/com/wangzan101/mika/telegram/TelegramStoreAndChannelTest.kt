@@ -192,6 +192,98 @@ class TelegramStoreAndChannelTest {
         assertEquals(7, server.requestCount)
     }
 
+    /** Hands the pictures of one album to the task as one attachment line each, without really downloading or touching the workspace. */
+    private class RecordingImageFiles : TelegramImageFiles {
+        val batches = mutableListOf<List<TelegramImageSource>>()
+
+        override suspend fun receive(
+            botToken: String,
+            peer: ChannelPeer,
+            images: List<TelegramImageSource>,
+            accept: (List<SavedTelegramImage>) -> Boolean,
+        ): Boolean {
+            batches += images
+            return accept(images.mapIndexed { index, _ ->
+                SavedTelegramImage("/workspace/inbox/telegram-${index + 1}.jpg", 1024, "sha$index")
+            })
+        }
+
+        override suspend fun read(image: Delivery.Image): ByteArray = ByteArray(0)
+    }
+
+    private fun albumUpdate(updateId: Long, messageId: Long, fileId: String, caption: String? = null): String {
+        val captionPart = if (caption == null) "" else ",\"caption\":\"$caption\""
+        return """{"update_id":$updateId,"message":{"message_id":$messageId,"from":{"id":777,"is_bot":false},"chat":{"id":777,"type":"private"}$captionPart,"media_group_id":"13657445564091206","photo":[{"file_id":"$fileId","width":100,"height":100}]}}"""
+    }
+
+    private fun updatesBody(vararg updates: String): String =
+        "{\"ok\":true,\"result\":[${updates.joinToString(",")}]}"
+
+    @Test
+    fun `an album sent at once becomes one task with every image`() = runBlocking {
+        store.saveAccount(testAccount)
+        store.setEnabled(true)
+        val images = RecordingImageFiles()
+        val received = mutableListOf<ChannelInput.Text>()
+        val api = TelegramApi(OkHttpClient(), baseUrl = server.url("/").toString().trimEnd('/'))
+        val channel = TelegramChannel(store, api, log = {}, imageFiles = images)
+        val reg = channel.start(ChannelInputSink { if (it is ChannelInput.Text) received += it })
+
+        val album = updatesBody(
+            albumUpdate(90, 1, "p1", caption = "compare these three"),
+            albumUpdate(91, 2, "p2"),
+            albumUpdate(92, 3, "p3"),
+        )
+        server.enqueue(MockResponse().setBody(album))
+        // After the last picture of an album it checks once more for the rest
+        server.enqueue(MockResponse().setBody(album))
+
+        channel.pollOnce()
+
+        // Three pictures count as one request: one sentence with three attachment lines, not three tasks
+        assertEquals(1, received.size)
+        assertEquals(1, images.batches.size)
+        assertEquals(listOf("p1", "p2", "p3"), images.batches.single().map { (it as DownloadTelegramImage).fileId })
+        val text = received[0].text
+        assertTrue(text, text.startsWith("compare these three"))
+        assertTrue(text, text.contains("/workspace/inbox/telegram-1.jpg"))
+        assertTrue(text, text.contains("/workspace/inbox/telegram-3.jpg"))
+        assertEquals(1, store.pending().size)
+        assertEquals(93L, store.offset())
+        reg.close()
+    }
+
+    @Test
+    fun `an album split across two polls still becomes one task`() = runBlocking {
+        store.saveAccount(testAccount)
+        store.setEnabled(true)
+        val images = RecordingImageFiles()
+        val received = mutableListOf<ChannelInput.Text>()
+        val api = TelegramApi(OkHttpClient(), baseUrl = server.url("/").toString().trimEnd('/'))
+        val channel = TelegramChannel(store, api, log = {}, imageFiles = images)
+        val reg = channel.start(ChannelInputSink { if (it is ChannelInput.Text) received += it })
+
+        // The first round gets only the album's first picture; the other two come in the next round of updates (resent together with the first)
+        val first = albumUpdate(90, 1, "p1", caption = "compare these three")
+        val all = updatesBody(first, albumUpdate(91, 2, "p2"), albumUpdate(92, 3, "p3"))
+        server.enqueue(MockResponse().setBody(updatesBody(first)))
+        server.enqueue(MockResponse().setBody(all))
+        // Once all are in, check once more that nothing new came
+        server.enqueue(MockResponse().setBody(all))
+
+        channel.pollOnce()
+
+        assertEquals(1, received.size)
+        assertEquals(1, images.batches.size)
+        assertEquals(3, images.batches.single().size)
+        assertTrue(received[0].text.startsWith("compare these three"))
+        assertEquals(93L, store.offset())
+        // The other two are recorded as handled along with the first, so a resent update does not start a task of its own for each
+        assertTrue(store.hasMessage("tg-777-2"))
+        assertTrue(store.hasMessage("tg-777-3"))
+        reg.close()
+    }
+
     private fun groupUpdates(first: Int) = MockResponse().setBody(
         """{
             "ok": true,

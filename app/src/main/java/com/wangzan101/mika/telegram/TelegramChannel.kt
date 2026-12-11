@@ -18,6 +18,7 @@ import com.wangzan101.mika.core.run.SendOutcome
 import com.wangzan101.mika.core.run.sendOutcomeOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -120,84 +121,30 @@ class TelegramChannel(
             }
             dispatchPending(pending, account, input)
         }
-        val updates = api.getUpdatesCancellable(account.botToken, store.offset())
+        val updates = receiveUpdates(account, input) ?: return@withLock null
         if (store.account() != account || sink !== input || !store.enabled()) return@withLock null
 
         var nextOffset = store.offset()
+        val albums = mutableMapOf<Pair<Long, String>, MutableList<TelegramMessage>>()
         for (update in updates) {
             if (update.updateId + 1 > nextOffset) nextOffset = update.updateId + 1
             val message = update.message ?: continue
-            val sender = message.from ?: continue
-            if (sender.isBot) continue
-            val peer: ChannelPeer
-            val body: String
-            when (message.chat.type) {
-                "private" -> {
-                    if (sender.id != account.ownerUserId) continue
-                    peer = store.messagePeer(account) ?: return@withLock null
-                    body = message.userText()
-                }
-                "group", "supergroup" -> {
-                    // In groups, only messages that @Mika or reply to Mika are accepted; other messages are not persisted and get no reply
-                    body = ChannelGroupMentions.extractTelegramGroupText(message.userText(), account.botUsername,
-                        isReplyToBot = message.replyToMessage?.from?.id == account.botId) ?: continue
-                    if (ChannelGroupMentions.isBareMention(body,
-                            hasAttachments = directImageOf(message) != null || message.hasNonImageAttachment(),
-                            quotesMessage = message.replyToMessage != null)) continue
-                    peer = store.groups.peer(ID, sender.id.toString(), message.chat.id.toString()) ?: continue
-                }
-                else -> continue
-            }
-
-            val messageId = "tg-${message.chat.id}-${message.messageId}"
-            if (store.hasMessage(messageId)) continue
-            if (store.account() != account || sink !== input || !store.enabled()) return@withLock null
-
-            val rawText = composePromptText(message, body)
-            val askId = inbox.inputAskId(peer.threadId)
-            val unsupported = inbox.isUnsupported(rawText,
-                hasImages = directImageOf(message) != null, otherAttachments = message.hasNonImageAttachment())
-            val images = if (unsupported) emptyList() else resolveImages(message, peer, account)
-
-            if (unsupported) {
-                store.journal(messageId, peer, inbox.unsupportedText(), noticeOnly = true, expectedAccount = account)
-            } else if (images.isEmpty()) {
-                if (rawText.isBlank()) continue
-                // Skip bare `/start` pairing echoes once already paired.
-                if (TelegramApi.extractStartPayload(rawText) != null || rawText == "/start") continue
-                val replyTo = inbox.textReplyTo(askId, rawText, quotesMessage = message.replyToMessage != null)
-                store.journal(
-                    messageId, peer, rawText, replyTo,
-                    expectedAccount = account,
-                    requireMatchingAsk = false,
-                    sourceImages = emptyList(),
-                )
+            val groupId = message.mediaGroupId ?: continue
+            albums.getOrPut(message.chat.id to groupId) { mutableListOf() } += message
+        }
+        val processedAlbums = mutableSetOf<Pair<Long, String>>()
+        for (update in updates) {
+            val message = update.message ?: continue
+            val groupId = message.mediaGroupId
+            val parts = if (groupId == null) {
+                listOf(message)
             } else {
-                try {
-                    val files = imageFiles ?: throw IOException("Image storage unavailable")
-                    files.receive(account.botToken, peer, images) { stored ->
-                        if (!current(account, input)) return@receive false
-                        if (askId != null && inbox.inputAskId(peer.threadId) != askId) {
-                            store.acknowledge(messageId, account)
-                            return@receive false
-                        }
-                        val composed = AttachmentLines.composeBytes(rawText, stored.map { it.path to it.bytes })
-                        store.journal(
-                            messageId, peer, composed, askId,
-                            expectedAccount = account,
-                            requireMatchingAsk = askId != null,
-                            sourceImages = if (directImageOf(message) == null) emptyList() else stored,
-                        )
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    if (!current(account, input)) return@withLock null
-                    store.journal(messageId, peer, imageFailureText(), noticeOnly = true, expectedAccount = account)
-                }
+                // The pictures of one album are several messages; handle them together as one
+                val key = message.chat.id to groupId
+                if (!processedAlbums.add(key)) continue
+                albums.getValue(key).sortedBy { it.messageId }
             }
-            if (!current(account, input)) return@withLock null
-            store.pending().firstOrNull { it.messageId == messageId }?.let { dispatchPending(it, account, input) }
+            if (!processIncoming(parts, account, input)) return@withLock null
         }
         if (nextOffset > store.offset() && current(account, input)) {
             store.saveOffset(nextOffset, account)
@@ -205,19 +152,146 @@ class TelegramChannel(
         updates
     }
 
-    /** In groups, [body] is the part after @Mika is removed. */
-    private fun composePromptText(message: TelegramMessage, body: String = message.userText()): String {
-        val quoted = message.replyToMessage?.userText()?.takeIf { it.isNotBlank() } ?: return body
-        return if (body.isBlank()) quoted else "$body\n\n[Quoted: $quoted]"
+    /**
+     * Fetches one round of updates. The pictures of an album (several images picked and sent together) are several messages and may arrive in two batches; when the last one of this batch belongs to an album,
+     * wait a moment and fetch again, merging in the rest of the same album, so the task still gets it as one message.
+     */
+    private suspend fun receiveUpdates(account: TelegramAccount, input: ChannelInputSink): List<TelegramUpdate>? {
+        val offset = store.offset()
+        var updates = api.getUpdatesCancellable(account.botToken, offset)
+        if (!current(account, input)) return null
+        val tail = updates.lastOrNull()?.message ?: return updates
+        val groupId = tail.mediaGroupId ?: return updates
+        repeat(ALBUM_SETTLE_ROUNDS) {
+            delay(ALBUM_SETTLE_MS)
+            if (!current(account, input)) return null
+            // Refetch with the same offset: do not confirm early the updates not yet handed to a task; the ones sent again are deduplicated by update_id
+            val more = api.getUpdatesCancellable(account.botToken, offset)
+            if (!current(account, input)) return null
+            val known = updates.mapTo(mutableSetOf()) { it.updateId }
+            val fresh = more.filter { known.add(it.updateId) }
+            if (fresh.isEmpty()) return updates
+            updates = updates + fresh
+            val grew = fresh.any { update ->
+                val message = update.message
+                message != null && message.mediaGroupId == groupId && message.chat.id == tail.chat.id
+            }
+            if (!grew) return updates
+        }
+        return updates
     }
 
+    /**
+     * One message, or one album ([parts] are the messages of the same album): the whole group is recorded once and starts only one task.
+     * Returns false when the receiving state changed and this round goes no further (the incoming updates are not confirmed and are picked up next time).
+     */
+    private suspend fun processIncoming(
+        parts: List<TelegramMessage>,
+        account: TelegramAccount,
+        input: ChannelInputSink,
+    ): Boolean {
+        val first = parts.first()
+        val sender = first.from ?: return true
+        if (sender.isBot) return true
+        val userText = parts.firstNotNullOfOrNull { part -> part.userText().takeIf { it.isNotBlank() } }.orEmpty()
+        val quotedText = parts.firstNotNullOfOrNull { part ->
+            part.replyToMessage?.userText()?.takeIf { it.isNotBlank() }
+        }
+        val quotesMessage = parts.any { it.replyToMessage != null }
+        val peer: ChannelPeer
+        val body: String
+        when (first.chat.type) {
+            "private" -> {
+                if (sender.id != account.ownerUserId) return true
+                peer = store.messagePeer(account) ?: return false
+                body = userText
+            }
+            "group", "supergroup" -> {
+                // In groups, only messages that @Mika or reply to Mika are accepted; other messages are not persisted and get no reply
+                body = ChannelGroupMentions.extractTelegramGroupText(userText, account.botUsername,
+                    isReplyToBot = parts.any { it.replyToMessage?.from?.id == account.botId }) ?: return true
+                if (ChannelGroupMentions.isBareMention(body,
+                        hasAttachments = parts.any { directImageOf(it) != null || it.hasNonImageAttachment() },
+                        quotesMessage = quotesMessage)) return true
+                peer = store.groups.peer(ID, sender.id.toString(), first.chat.id.toString()) ?: return true
+            }
+            else -> return true
+        }
+
+        val messageId = "tg-${first.chat.id}-${first.messageId}"
+        if (store.hasMessage(messageId)) return true
+        if (!current(account, input)) return false
+        val alsoHandled = parts.drop(1).map { "tg-${it.chat.id}-${it.messageId}" }
+
+        val rawText = composePromptText(body, quotedText)
+        val askId = inbox.inputAskId(peer.threadId)
+        val directImages = parts.mapNotNull { directImageOf(it) }
+        val unsupported = inbox.isUnsupported(rawText,
+            hasImages = directImages.isNotEmpty(), otherAttachments = parts.any { it.hasNonImageAttachment() })
+        val images = if (unsupported) emptyList() else resolveImages(parts, directImages, peer, account)
+
+        if (unsupported) {
+            store.journal(
+                messageId, peer, inbox.unsupportedText(), noticeOnly = true,
+                expectedAccount = account, alsoHandled = alsoHandled,
+            )
+        } else if (images.isEmpty()) {
+            if (rawText.isBlank()) return true
+            // Skip bare `/start` pairing echoes once already paired.
+            if (TelegramApi.extractStartPayload(rawText) != null || rawText == "/start") return true
+            val replyTo = inbox.textReplyTo(askId, rawText, quotesMessage = quotesMessage)
+            store.journal(
+                messageId, peer, rawText, replyTo,
+                expectedAccount = account,
+                requireMatchingAsk = false,
+                sourceImages = emptyList(),
+                alsoHandled = alsoHandled,
+            )
+        } else {
+            try {
+                val files = imageFiles ?: throw IOException("Image storage unavailable")
+                files.receive(account.botToken, peer, images) { stored ->
+                    if (!current(account, input)) return@receive false
+                    if (askId != null && inbox.inputAskId(peer.threadId) != askId) {
+                        store.acknowledge(messageId, account, alsoHandled)
+                        return@receive false
+                    }
+                    val composed = AttachmentLines.composeBytes(rawText, stored.map { it.path to it.bytes })
+                    store.journal(
+                        messageId, peer, composed, askId,
+                        expectedAccount = account,
+                        requireMatchingAsk = askId != null,
+                        sourceImages = if (directImages.isEmpty()) emptyList() else stored,
+                        alsoHandled = alsoHandled,
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (!current(account, input)) return false
+                store.journal(
+                    messageId, peer, imageFailureText(), noticeOnly = true,
+                    expectedAccount = account, alsoHandled = alsoHandled,
+                )
+            }
+        }
+        if (!current(account, input)) return false
+        store.pending().firstOrNull { it.messageId == messageId }?.let { dispatchPending(it, account, input) }
+        return true
+    }
+
+    /** [body] is the part after the group @Mika is removed; when it quotes another message, that text is appended after it. */
+    private fun composePromptText(body: String, quoted: String?): String =
+        if (quoted.isNullOrBlank()) body else if (body.isBlank()) quoted else "$body\n\n[Quoted: $quoted]"
+
     private fun resolveImages(
-        message: TelegramMessage,
+        parts: List<TelegramMessage>,
+        direct: List<TelegramImageSource>,
         peer: ChannelPeer,
         account: TelegramAccount,
     ): List<TelegramImageSource> {
-        directImageOf(message)?.let { return listOf(it) }
-        val replied = message.replyToMessage ?: return emptyList()
+        if (direct.isNotEmpty()) return direct
+        val replied = parts.firstNotNullOfOrNull { it.replyToMessage } ?: return emptyList()
         directImageOf(replied)?.let { return listOf(it) }
         val repliedId = "tg-${replied.chat.id}-${replied.messageId}"
         return store.sourceImages(peer, account, repliedId).orEmpty()
@@ -247,5 +321,9 @@ class TelegramChannel(
     companion object {
         const val ID = "telegram"
         private const val TAG = "MikaTelegram"
+        /** How long to wait after the last picture of an album before checking for the rest: the messages of an album arrive almost together, but may be split across two batches. */
+        private const val ALBUM_SETTLE_MS = 500L
+        /** At most this many more checks: do not hold up this round too long when the rest never comes. */
+        private const val ALBUM_SETTLE_ROUNDS = 3
     }
 }

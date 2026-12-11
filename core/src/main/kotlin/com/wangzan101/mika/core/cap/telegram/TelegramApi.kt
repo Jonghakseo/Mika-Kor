@@ -98,6 +98,8 @@ data class TelegramMessage(
     val caption: String? = null,
     val photo: List<TelegramPhotoSize>? = null,
     val document: TelegramDocument? = null,
+    /** Shared by the messages of one album (several images picked and sent together); null for a single message. A string in the Bot API. */
+    @SerialName("media_group_id") val mediaGroupId: String? = null,
     @SerialName("reply_to_message") val replyToMessage: TelegramMessage? = null,
     // Mika can't receive the kinds below; only their presence is checked, the content isn't parsed
     val voice: JsonElement? = null,
