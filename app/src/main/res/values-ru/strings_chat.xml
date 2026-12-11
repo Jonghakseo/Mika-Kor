@@ -224,6 +224,7 @@
     <string name="attach_grant_hint">Можно также нажать «Фото» выше и выбрать снимок в системном окне выбора</string>
     <string name="attach_full">Не более %1$d вложений за раз</string>
     <string name="attach_no_camera">Нет приложения камеры</string>
+    <string name="attach_camera_denied">Доступ к камере отклонён, поэтому снять фото не получилось</string>
     <string name="attach_gone">Этого вложения больше нет</string>
     <string name="attach_importing">Добавляем вложения…</string>
     <string name="attach_remove">Убрать: %1$s</string>

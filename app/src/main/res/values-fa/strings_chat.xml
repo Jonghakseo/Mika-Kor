@@ -168,6 +168,7 @@
     <string name="attach_grant_hint">همچنین می‌توانید برای استفاده از انتخاب‌گر عکس سیستم، در بالا روی «عکس‌ها» بزنید</string>
     <string name="attach_full">هر بار حداکثر %1$d پیوست</string>
     <string name="attach_no_camera">برنامهٔ دوربین در دسترس نیست</string>
+    <string name="attach_camera_denied">دسترسی به دوربین رد شده است، بنابراین عکس گرفته نشد</string>
     <string name="attach_gone">این پیوست دیگر موجود نیست</string>
     <string name="attach_importing">در حال افزودن پیوست‌ها…</string>
     <string name="attach_remove">حذف %1$s</string>

@@ -188,6 +188,7 @@
     <string name="attach_grant_hint">위의 “사진”을 눌러 시스템 사진 선택기를 쓸 수도 있어요</string>
     <string name="attach_full">한 번에 첨부는 최대 %1$d개예요</string>
     <string name="attach_no_camera">사용할 수 있는 카메라 앱이 없어요</string>
+    <string name="attach_camera_denied">카메라 권한이 거부되어 사진을 찍을 수 없어요</string>
     <string name="attach_gone">이 첨부 파일이 더 이상 없어요</string>
     <string name="attach_importing">첨부 파일을 추가하는 중…</string>
     <string name="attach_remove">%1$s 삭제</string>

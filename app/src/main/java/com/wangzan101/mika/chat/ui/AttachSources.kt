@@ -40,6 +40,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import com.wangzan101.mika.settings.ui.models.edit
+import com.wangzan101.mika.ui.components.PermissionDenial
 import com.wangzan101.mika.settings.ui.models.use
 
 /** What chat screen attachments need to read: name and size of chosen files, camera output location, opening sent attachments. Everything that reads the disk runs on a background thread. */
@@ -206,6 +207,9 @@ object RecentPhotos {
     fun asked(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ASKED, false)
 
     fun markAsked(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ASKED, true).apply()
+
+    /** Marker that photo permission was denied: on tapping "Allow photo access", used to judge whether the system no longer shows the dialog (see [PermissionDenial]). */
+    internal val denial by lazy { PermissionDenial(PREFS, "photos_denied", *permissions()) }
 
     /** Photos most recently added to the media library, newest first; empty when they can't be read (no permission). */
     suspend fun query(context: Context, limit: Int = 120): List<PendingAttachment> = withContext(Dispatchers.IO) {

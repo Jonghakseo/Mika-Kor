@@ -200,6 +200,7 @@
     <string name="attach_grant_hint">You can also tap “Photos” above to use the system photo picker</string>
     <string name="attach_full">Up to %1$d attachments at a time</string>
     <string name="attach_no_camera">No camera app available</string>
+    <string name="attach_camera_denied">Camera access was denied, so Mika can’t take a photo</string>
     <string name="attach_gone">This attachment is no longer there</string>
     <string name="attach_importing">Adding attachments…</string>
     <string name="attach_remove">Remove %1$s</string>

@@ -200,6 +200,7 @@
     <string name="attach_grant_hint">Sistem fotoğraf seçiciyi kullanmak için yukarıdaki \“Fotoğraflar\”a da dokunabilirsiniz</string>
     <string name="attach_full">Bir seferde en fazla %1$d ek</string>
     <string name="attach_no_camera">Kullanılabilir kamera uygulaması yok</string>
+    <string name="attach_camera_denied">Kamera erişimi reddedildi, bu yüzden fotoğraf çekilemedi</string>
     <string name="attach_gone">Bu ek artık yok</string>
     <string name="attach_importing">Ekler ekleniyor…</string>
     <string name="attach_remove">%1$s kaldır</string>

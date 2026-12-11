@@ -188,6 +188,7 @@
     <string name="attach_grant_hint">Anda juga bisa mengetuk “Foto” di atas untuk memakai pemilih foto sistem</string>
     <string name="attach_full">Maksimal %1$d lampiran sekaligus</string>
     <string name="attach_no_camera">Tidak ada aplikasi kamera</string>
+    <string name="attach_camera_denied">Akses kamera ditolak, jadi foto tidak bisa diambil</string>
     <string name="attach_gone">Lampiran ini sudah tidak ada</string>
     <string name="attach_importing">Menambahkan lampiran…</string>
     <string name="attach_remove">Hapus %1$s</string>

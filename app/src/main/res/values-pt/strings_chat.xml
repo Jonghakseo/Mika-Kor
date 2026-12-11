@@ -212,6 +212,7 @@
     <string name="attach_grant_hint">Você também pode tocar em “Fotos” acima para usar o seletor de fotos do sistema</string>
     <string name="attach_full">No máximo %1$d anexos por vez</string>
     <string name="attach_no_camera">Nenhum app de câmera disponível</string>
+    <string name="attach_camera_denied">O acesso à câmera foi negado, então não foi possível tirar a foto</string>
     <string name="attach_gone">Este anexo não existe mais</string>
     <string name="attach_importing">Adicionando anexos…</string>
     <string name="attach_remove">Remover %1$s</string>

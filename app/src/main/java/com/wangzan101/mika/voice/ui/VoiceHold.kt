@@ -87,6 +87,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
+import com.wangzan101.mika.ui.components.appDetailsIntent
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.ErrorReason
 import com.wangzan101.mika.i18n.tr
@@ -799,10 +800,7 @@ internal fun VoiceSheetHost(
             body = stringResource(if (blocked) R.string.voice_mic_blocked_body else R.string.voice_permission_body)
             action = stringResource(R.string.voice_permission_open)
             go = {
-                context.startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
+                context.startActivity(appDetailsIntent(context))
             }
         }
     }

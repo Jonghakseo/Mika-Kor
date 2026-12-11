@@ -188,6 +188,7 @@
     <string name="attach_grant_hint">上の「写真」をタップして、システムの写真ピッカーを使うこともできます</string>
     <string name="attach_full">一度に添付できるのは %1$d 件までです</string>
     <string name="attach_no_camera">使えるカメラアプリがありません</string>
+    <string name="attach_camera_denied">カメラが許可されていないため、写真を撮れません</string>
     <string name="attach_gone">この添付ファイルは見つかりません</string>
     <string name="attach_importing">添付を追加しています…</string>
     <string name="attach_remove">%1$s を削除</string>

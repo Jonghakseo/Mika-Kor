@@ -187,6 +187,7 @@
     <string name="attach_grant_hint">Bạn cũng có thể nhấn “Ảnh” ở trên để dùng trình chọn ảnh của hệ thống</string>
     <string name="attach_full">Tối đa %1$d tệp đính kèm mỗi lần</string>
     <string name="attach_no_camera">Không có ứng dụng máy ảnh khả dụng</string>
+    <string name="attach_camera_denied">Quyền truy cập máy ảnh đã bị từ chối nên chưa chụp được ảnh</string>
     <string name="attach_gone">Tệp đính kèm này không còn nữa</string>
     <string name="attach_importing">Đang thêm tệp đính kèm…</string>
     <string name="attach_remove">Xóa %1$s</string>

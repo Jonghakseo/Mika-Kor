@@ -188,6 +188,7 @@
     <string name="attach_grant_hint">不允许也可以点上面的「相册」,用系统的照片选择器</string>
     <string name="attach_full">一次最多 %1$d 个附件</string>
     <string name="attach_no_camera">没有能拍照的相机 App</string>
+    <string name="attach_camera_denied">没有允许使用相机，拍不了照片</string>
     <string name="attach_gone">这个附件已经不在了</string>
     <string name="attach_importing">正在添加附件…</string>
     <string name="attach_remove">去掉%1$s</string>
