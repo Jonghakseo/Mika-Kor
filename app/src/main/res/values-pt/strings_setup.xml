@@ -104,6 +104,8 @@
     <string name="model_key_required">Obrigatório</string>
     <string name="model_key_number">Chave %1$d</string>
     <string name="model_key_active">Ativa</string>
+    <string name="model_key_rejected">Rejeitada</string>
+    <string name="model_key_reactivate">Reativar</string>
     <string name="model_key_add">Adicionar chave de API</string>
     <string name="model_key_add_first_hint">Cole sua chave para conectar</string>
     <string name="model_key_add_another_hint">Adicione outra chave à alternância</string>

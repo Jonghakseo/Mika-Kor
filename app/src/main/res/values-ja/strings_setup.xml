@@ -104,6 +104,8 @@
     <string name="model_key_required">必須</string>
     <string name="model_key_number">キー %1$d</string>
     <string name="model_key_active">有効</string>
+    <string name="model_key_rejected">拒否</string>
+    <string name="model_key_reactivate">再開する</string>
     <string name="model_key_add">API キーを追加</string>
     <string name="model_key_add_first_hint">キーを貼り付けて接続</string>
     <string name="model_key_add_another_hint">ローテーションに別のキーを追加</string>

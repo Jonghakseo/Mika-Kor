@@ -13,6 +13,7 @@ import com.wangzan101.mika.settings.chatGptSession
 import com.wangzan101.mika.settings.hasKey
 import com.wangzan101.mika.settings.listModels
 import com.wangzan101.mika.settings.rememberModels
+import com.wangzan101.mika.settings.reactivateProviderKeys
 import com.wangzan101.mika.settings.removeProvider
 import com.wangzan101.mika.settings.removeProviderKey
 import com.wangzan101.mika.settings.setProviderNickname
@@ -127,6 +128,12 @@ fun ModelSetupViewModel.removeProviderKey(providerId: String, keyToRemove: Strin
         refresh(providerId)
         sync()
     }
+}
+
+/** Put this provider's keys that the upstream rejected back into the rotation: no request is sent now, they are tried when their turn comes; the pool's state changed, so the screen follows. */
+fun ModelSetupViewModel.reactivateProviderKeys(providerId: String) {
+    store.reactivateProviderKeys(providerId)
+    sync()
 }
 
 /** Before deleting a provider, previews the voice model capability references under it; the delete sheet uses it to explain the impact. */

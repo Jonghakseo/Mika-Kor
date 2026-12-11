@@ -104,6 +104,8 @@
     <string name="model_key_required">필수</string>
     <string name="model_key_number">키 %1$d</string>
     <string name="model_key_active">활성</string>
+    <string name="model_key_rejected">거부됨</string>
+    <string name="model_key_reactivate">다시 사용</string>
     <string name="model_key_add">API 키 추가</string>
     <string name="model_key_add_first_hint">키를 붙여넣어 연결하세요</string>
     <string name="model_key_add_another_hint">번갈아 사용할 키를 하나 더 추가</string>

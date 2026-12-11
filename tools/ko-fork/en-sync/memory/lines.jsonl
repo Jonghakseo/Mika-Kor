@@ -415,6 +415,8 @@
 {"f": "app/src/main/res/values-ko/strings_chat.xml", "keep": []}
 {"f": "app/src/main/res/values-ko/strings_chat.xml", "i": 298, "zh": "    <!-- 空对话滚动条里的灵感示例;点了填进输入框 -->", "en": "    <!-- Idea examples in the empty chat's scrolling strip; tapping one fills it into the composer -->"}
 {"f": "app/src/main/res/values-ko/strings_chat.xml", "i": 308, "zh": "    <!-- 空对话推广卡上的一句话说明;完整提示词点了才填进输入框 -->", "en": "    <!-- One-line description on the empty chat's promo card; the full prompt is filled into the composer only when tapped -->"}
+{"f": "app/src/main/res/values-ko/strings_setup.xml", "keep": ["b1af5406f90e"]}
+{"f": "app/src/main/res/values-ko/strings_setup.xml", "i": 106, "zh": "    <string name=\"model_key_reactivate\">다시 켜기</string>", "en": "    <string name=\"model_key_reactivate\">다시 사용</string>"}
 {"f": "app/src/main/res/values-pt/strings_calls_messages.xml", "keep": []}
 {"f": "app/src/main/res/values-pt/strings_calls_messages.xml", "i": 1, "zh": "<!-- AI 电话的操作反馈、结束原因:码见 calls/CallMsg.kt -->", "en": "<!-- AI call action feedback and end reasons: see calls/CallMsg.kt for the codes -->"}
 {"f": "app/src/main/res/values-pt/strings_chat.xml", "keep": []}

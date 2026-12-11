@@ -71,6 +71,8 @@ class ProviderDetailActions(
     val changeKey: (String) -> Unit = {},
     val addKey: (String) -> Unit = {},
     val removeKey: (String) -> Unit = {},
+    /** Put this provider's keys that the upstream rejected back into the rotation. */
+    val reactivateKeys: () -> Unit = {},
     val remove: () -> Unit = {},
     /**
      * Uses one of this provider's models for some role (tapped in the "Use as" sheet), calling the last argument once saved. The main model makes a trial call first,
@@ -104,11 +106,13 @@ class ProviderDetailActions(
 /**
  * Key section in the provider details: the title's wording follows the number of keys in the pool, one row per key (removable individually when there are several), with "Add" always at the end.
  * [keys] are the raw keys in this provider's pool, shown in plain text only when [showKeys] is true.
+ * [rejected] are the ones the upstream rejected (401/403) that no longer take part in the rotation in this run: the row ends with "Rejected", and the title row offers "Enable again".
  */
 @Composable
 internal fun KeyPoolSection(
     keys: List<String>, showKeys: Boolean,
     onToggleShow: () -> Unit, onRemove: (String) -> Unit, onAdd: () -> Unit,
+    rejected: Set<String> = emptySet(), onReactivate: () -> Unit = {},
 ) {
     val c = MikaTheme.colors
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -123,6 +127,18 @@ internal fun KeyPoolSection(
                     .clickable(onClick = onToggleShow)
                     .padding(end = 4.dp, top = 8.dp, bottom = 4.dp)
                     .testTag("toggle-show-keys"),
+            )
+        }
+        if (rejected.isNotEmpty()) {
+            Text(
+                stringResource(R.string.model_key_reactivate),
+                color = c.accent,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier
+                    .clickable(onClick = onReactivate)
+                    .padding(end = 4.dp, top = 8.dp, bottom = 4.dp)
+                    .testTag("reactivate-keys"),
             )
         }
     }
@@ -140,7 +156,8 @@ internal fun KeyPoolSection(
                     else          -> "••••••••"
                 }
                 ListRow(null, stringResource(R.string.model_key_number, i + 1), subtitle = displayKey, first = i == 0) {
-                    RowValue(stringResource(R.string.model_key_active), ValueTone.Ok)
+                    if (k in rejected) RowValue(stringResource(R.string.model_key_rejected), ValueTone.Bad)
+                    else RowValue(stringResource(R.string.model_key_active), ValueTone.Ok)
                     if (keys.size > 1) {
                         Text(
                             stringResource(R.string.model_key_remove),
@@ -240,6 +257,8 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
                 onToggleShow = { showKeys = !showKeys },
                 onRemove = actions.removeKey,
                 onAdd = { addingKey = true },
+                rejected = ui.rejectedProviderKeys[p.id].orEmpty(),
+                onReactivate = actions.reactivateKeys,
             )
         }
 

@@ -104,6 +104,8 @@
     <string name="model_key_required">必須填</string>
     <string name="model_key_number">Key %1$d</string>
     <string name="model_key_active">生效中</string>
+    <string name="model_key_rejected">被拒絕</string>
+    <string name="model_key_reactivate">重新啟用</string>
     <string name="model_key_add">添加 API Key</string>
     <string name="model_key_add_first_hint">貼上你的 Key 來連接</string>
     <string name="model_key_add_another_hint">再添加一個 Key 到輪換池</string>

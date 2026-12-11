@@ -104,6 +104,8 @@
     <string name="model_key_required">Обязательно</string>
     <string name="model_key_number">Ключ %1$d</string>
     <string name="model_key_active">Активен</string>
+    <string name="model_key_rejected">Отклонён</string>
+    <string name="model_key_reactivate">Включить снова</string>
     <string name="model_key_add">Добавить ключ API</string>
     <string name="model_key_add_first_hint">Вставьте ключ для подключения</string>
     <string name="model_key_add_another_hint">Добавьте ещё один ключ в пул ротации</string>

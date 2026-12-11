@@ -104,6 +104,8 @@
     <string name="model_key_required">الزامی</string>
     <string name="model_key_number">کلید %1$d</string>
     <string name="model_key_active">فعال</string>
+    <string name="model_key_rejected">رد شده</string>
+    <string name="model_key_reactivate">فعال‌سازی دوباره</string>
     <string name="model_key_add">افزودن کلید API</string>
     <string name="model_key_add_first_hint">کلید خود را جای‌گذاری کنید تا وصل شوید</string>
     <string name="model_key_add_another_hint">کلید دیگری به استخر تعویض اضافه کنید</string>

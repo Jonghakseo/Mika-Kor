@@ -104,6 +104,8 @@
     <string name="model_key_required">مطلوب</string>
     <string name="model_key_number">المفتاح %1$d</string>
     <string name="model_key_active">نشط</string>
+    <string name="model_key_rejected">مرفوض</string>
+    <string name="model_key_reactivate">إعادة التفعيل</string>
     <string name="model_key_add">إضافة مفتاح API</string>
     <string name="model_key_add_first_hint">الصق مفتاحك للاتصال</string>
     <string name="model_key_add_another_hint">أضف مفتاحًا آخر إلى مجموعة التناوب</string>

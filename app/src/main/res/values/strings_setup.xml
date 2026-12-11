@@ -104,6 +104,8 @@
     <string name="model_key_required">Required</string>
     <string name="model_key_number">Key %1$d</string>
     <string name="model_key_active">Active</string>
+    <string name="model_key_rejected">Rejected</string>
+    <string name="model_key_reactivate">Enable again</string>
     <string name="model_key_add">Add API Key</string>
     <string name="model_key_add_first_hint">Paste your key to connect</string>
     <string name="model_key_add_another_hint">Add another key to the rotation pool</string>

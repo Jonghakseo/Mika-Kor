@@ -104,6 +104,8 @@
     <string name="model_key_required">Bắt buộc</string>
     <string name="model_key_number">Khóa %1$d</string>
     <string name="model_key_active">Đang hoạt động</string>
+    <string name="model_key_rejected">Bị từ chối</string>
+    <string name="model_key_reactivate">Bật lại</string>
     <string name="model_key_add">Thêm khóa API</string>
     <string name="model_key_add_first_hint">Dán khóa của bạn để kết nối</string>
     <string name="model_key_add_another_hint">Thêm khóa khác vào nhóm luân phiên</string>

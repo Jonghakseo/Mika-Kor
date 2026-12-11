@@ -104,6 +104,8 @@
     <string name="model_key_required">Obligatorio</string>
     <string name="model_key_number">Clave %1$d</string>
     <string name="model_key_active">Activa</string>
+    <string name="model_key_rejected">Rechazada</string>
+    <string name="model_key_reactivate">Reactivar</string>
     <string name="model_key_add">Añadir clave de API</string>
     <string name="model_key_add_first_hint">Pega tu clave para conectar</string>
     <string name="model_key_add_another_hint">Añade otra clave a la rotación</string>

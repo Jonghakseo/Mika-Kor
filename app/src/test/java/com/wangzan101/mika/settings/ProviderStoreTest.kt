@@ -575,6 +575,77 @@ class ProviderStoreTest {
     }
 
     /**
+     * A key the upstream rejected (401) is reported to the screen: the provider details mark it from that. After enabling it again it is back in the rotation;
+     * the same after removing it and adding it back (saving it again). With several keys the rejected one is not sent afterwards, another one takes over.
+     */
+    @Test fun rejectedKeyIsReportedAndRejoinsAfterEnablingItAgain() = runTest {
+        val server = MockWebServer().also { it.start() }
+        try {
+            val s = ProviderStore(tmp.root, AesGcmKeyCipher { key }, userAgent = "Mika/1.2.3")
+            val c = cfg("auth-again").copy(baseUrl = server.url("/v1").toString().trimEnd('/'))
+            s.saveAsMain(c, "sk-bad, sk-good")
+            val pid = s.list().first { it.id == c.id }.providerId
+            val m = s.modelForConfig(c.id)!!
+            val ask = listOf(Message(Role.User, listOf(Part.Text("hi")), Author.Mika))
+            fun unauthorized() = MockResponse().setResponseCode(401).setBody("""{"error":{"message":"bad key"}}""")
+            fun ok() = MockResponse().setHeader("Content-Type", "application/json")
+                .setBody("""{"choices":[{"message":{"content":"hi"}}]}""")
+            /** Fetch the key each of the next [count] requests used. */
+            fun sentKeys(count: Int): List<String> =
+                (1..count).map { server.takeRequest(2, TimeUnit.SECONDS)!!.getHeader("Authorization")!!.removePrefix("Bearer ") }
+            try {
+                // The first key is rejected with 401, the second one succeeds: the two requests use one key each
+                server.enqueue(unauthorized())
+                server.enqueue(ok())
+                m.complete("s", ask, emptyList())
+                val (rejectedKey, spare) = sentKeys(2)
+                assertEquals(setOf("sk-bad", "sk-good"), setOf(rejectedKey, spare))
+                assertEquals(setOf(rejectedKey), s.rejectedProviderKeys.value[pid])
+
+                // The rejected key is not sent afterwards: two more requests, both with the other key
+                server.enqueue(ok())
+                server.enqueue(ok())
+                m.complete("s", ask, emptyList())
+                m.complete("s", ask, emptyList())
+                assertEquals(listOf(spare, spare), sentKeys(2))
+
+                // After enabling them again both keys are back in the rotation; the pool is shared by the whole process, so rejected keys left by other tests are not on this provider's list
+                s.reactivateProviderKeys(pid)
+                assertEquals(emptySet<String>(), s.rejectedProviderKeys.value[pid].orEmpty())
+                server.enqueue(ok())
+                server.enqueue(ok())
+                m.complete("s", ask, emptyList())
+                m.complete("s", ask, emptyList())
+                assertEquals(setOf(rejectedKey, spare), sentKeys(2).toSet())
+            } finally {
+                KeyPoolManager.shared.reset(pid)
+            }
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    /** Remove the rejected key and add it back (how the screen saves a key again): it rejoins the pool and no longer counts as rejected. */
+    @Test fun removedAndReaddedKeyIsNoLongerRejected() {
+        val s = store()
+        val p = s.connect("P", ProviderConfig.Kind.OpenAiCompat, "https://p.test/v1", "k1, k2", emptyList())
+        try {
+            val pool = s.keyRotation(p.id)!!
+            pool.onKeyRejected("k1", null, 401)
+            assertEquals(setOf("k1"), s.rejectedProviderKeys.value[p.id])
+
+            s.removeProviderKey(p.id, "k1")
+            assertEquals(emptySet<String>(), s.rejectedProviderKeys.value[p.id].orEmpty())
+            s.addProviderKey(p.id, "k1")
+            assertEquals(emptySet<String>(), s.rejectedProviderKeys.value[p.id].orEmpty())
+            assertEquals(2, KeyPoolManager.shared.activeKeyCount(p.id))
+            assertEquals(setOf("k1", "k2"), (1..4).map { pool.nextKey() }.toSet())
+        } finally {
+            KeyPoolManager.shared.reset(p.id)
+        }
+    }
+
+    /**
      * Real wiring: values a mini app page fills into the goal are stored as the raw text plus invisible markers, and are wrapped as untrusted data only at this one point, on the way to the provider;
      * whichever model the store builds, the request sent out contains no marker characters.
      */

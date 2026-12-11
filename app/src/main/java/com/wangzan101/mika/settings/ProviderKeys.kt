@@ -2,6 +2,7 @@
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.model.KeyPoolManager
+import kotlinx.coroutines.flow.StateFlow
 
 // Provider store: adding and removing API keys, rotation and allowance connection
 /** All configured keys of the provider (KeyPool). */
@@ -77,6 +78,15 @@ internal fun ProviderStore.matchesAllowanceConnection(provider: Provider, revisi
 
 /** Whether this provider has a stored key (local services may leave it empty). */
 fun ProviderStore.hasKey(providerId: String): Boolean = synchronized(this) { providerId in keys }
+
+/**
+ * Keys in each provider's pool that the upstream rejected (401/403) and that no longer take part in the rotation in this run (provider id -> rejected keys);
+ * gone once this provider's keys are saved again or enabled again. See [KeyPoolManager.rejected].
+ */
+val ProviderStore.rejectedProviderKeys: StateFlow<Map<String, Set<String>>> get() = KeyPoolManager.shared.rejected
+
+/** Put this provider's rejected keys back into the rotation. */
+fun ProviderStore.reactivateProviderKeys(providerId: String) = KeyPoolManager.shared.reactivate(providerId)
 
 internal fun ProviderStore.setKey(providerId: String, apiKey: String) {
     keys = if (apiKey.isEmpty()) keys - providerId else keys + (providerId to encode(cipher.encrypt(apiKey.toByteArray())))

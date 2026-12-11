@@ -133,7 +133,7 @@ If you need a proxy to reach a model service but don't want a system-wide VPN, e
 A provider can have several keys: separate them with commas, semicolons or new lines in the API key field, or tap "Add API Key" in the provider's details.
 
 - With several usable keys, requests take turns across them.
-- When a key is rejected, that request is sent again with the next key, trying each key at most once. A key that got `429` (rate limit) cools down for a while (the provider's `Retry-After`, or 60 seconds if none is given) and rejoins the rotation when the cooldown ends. A key that got `401` or `403` (invalid or blocked) is marked unusable and does not recover on its own.
+- When a key is rejected, that request is sent again with the next key, trying each key at most once. A key that got `429` (rate limit) cools down for a while (the provider's `Retry-After`, or 60 seconds if none is given) and rejoins the rotation when the cooldown ends. A key that got `401` or `403` (invalid or blocked) is marked unusable and does not recover on its own. It shows as "Rejected" in the provider's details; once the problem is fixed, tap "Enable again" to put it back into the rotation, or remove it and add it again.
 - If every key has been tried and rejected, the error is handled as before (passed to a fallback model if you have one).
 
 ## Fallback models

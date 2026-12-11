@@ -217,6 +217,7 @@ fun ModelSetupScreen(
                     refresh = { vm.refresh(p.id) }, changeKey = { vm.changeKey(p.id, it) },
                     addKey = { vm.addProviderKey(p.id, it) },
                     removeKey = { vm.removeProviderKey(p.id, it) },
+                    reactivateKeys = { vm.reactivateProviderKeys(p.id) },
                     remove = { vm.removeProvider(p.id); openProvider = null; allModels = false },
                     use = { r, model, done -> vm.useFromProvider(r, p.id, model, done) },
                     clearPick = vm::clearManualPick,

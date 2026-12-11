@@ -104,6 +104,8 @@
     <string name="model_key_required">Zorunlu</string>
     <string name="model_key_number">%1$d. anahtar</string>
     <string name="model_key_active">Etkin</string>
+    <string name="model_key_rejected">Reddedildi</string>
+    <string name="model_key_reactivate">Yeniden aç</string>
     <string name="model_key_add">API anahtarı ekle</string>
     <string name="model_key_add_first_hint">Bağlanmak için anahtarınızı yapıştırın</string>
     <string name="model_key_add_another_hint">Dönüşüm havuzuna başka bir anahtar ekle</string>

@@ -104,6 +104,8 @@
     <string name="model_key_required">Wajib</string>
     <string name="model_key_number">Kunci %1$d</string>
     <string name="model_key_active">Aktif</string>
+    <string name="model_key_rejected">Ditolak</string>
+    <string name="model_key_reactivate">Aktifkan lagi</string>
     <string name="model_key_add">Tambah kunci API</string>
     <string name="model_key_add_first_hint">Tempel kunci Anda untuk terhubung</string>
     <string name="model_key_add_another_hint">Tambahkan kunci lain ke rotasi</string>

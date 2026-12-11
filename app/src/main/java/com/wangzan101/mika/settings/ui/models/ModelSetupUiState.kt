@@ -207,6 +207,8 @@ data class ModelSetupUi(
     val groups: List<ModelGroup> = emptyList(),
     val keyed: Set<String> = emptySet(),
     val providerKeyMap: Map<String, List<String>> = emptyMap(),
+    /** Keys in each provider's pool that the upstream rejected (401/403) and that no longer take part in the rotation in this run, by provider id. */
+    val rejectedProviderKeys: Map<String, Set<String>> = emptyMap(),
     val listing: Map<String, ListState> = emptyMap(),
     /** The ChatGPT provider's account; null when that provider doesn't exist. */
     val chatGptAccount: ChatGptAccount? = null,

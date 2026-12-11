@@ -156,6 +156,46 @@ class KeyPoolManagerTest {
         assertEquals("key1", manager.getActiveKey("provider1"))
     }
 
+    /** The rejected list reported to the screen: keys marked exhausted by 401/403 are on it, keys cooling down after a rate limit are not, other providers' pools do not mix in; the 429 cooldown is unaffected as before. */
+    @Test fun rejectedKeysAreReportedUntilEnabledAgain() {
+        var fakeTime = 1_000L
+        val manager = KeyPoolManager(clock = { fakeTime }, defaultCooldownMs = 10_000L)
+        manager.register("provider1", "key1, key2, key3")
+        manager.register("provider2", "other")
+
+        manager.markRejected("provider1", "key1", status = 401)
+        manager.markRejected("provider1", "key2", retryAfterMs = 5_000L, status = 429)
+        assertEquals(mapOf("provider1" to setOf("key1")), manager.rejected.value)
+
+        manager.reactivate("provider1")
+        assertEquals(emptyMap<String, Set<String>>(), manager.rejected.value)
+        // Only the rejected key1 is put back; key2 is still cooling down, so the usable keys in the pool are the other two
+        assertEquals(2, manager.activeKeyCount("provider1"))
+        assertEquals(setOf("key1", "key3"), (1..4).map { manager.getActiveKey("provider1") }.toSet())
+        // The key put back is rejected again, and reported again
+        manager.markRejected("provider1", "key1", status = 403)
+        assertEquals(mapOf("provider1" to setOf("key1")), manager.rejected.value)
+    }
+
+    /** Remove the same key and save it again: it rejoins the pool and no longer counts as rejected. */
+    @Test fun savingTheKeysAgainClearsARejectedKey() {
+        val manager = KeyPoolManager()
+        manager.register("provider1", listOf("key1", "key2"))
+        // Another provider's pool has a key of the same name: each provider's rejected list is independent
+        manager.register("provider2", listOf("key1"))
+        manager.markRejected("provider1", "key1", status = 401)
+        manager.markRejected("provider2", "key1", status = 401)
+
+        // Registering the same config again and again on requests: this does not put the rejected key back
+        manager.register("provider1", "key1, key2")
+        assertEquals(mapOf("provider1" to setOf("key1"), "provider2" to setOf("key1")), manager.rejected.value)
+
+        manager.register("provider1", listOf("key2"))
+        manager.register("provider1", listOf("key1", "key2"))
+        assertEquals(mapOf("provider2" to setOf("key1")), manager.rejected.value)
+        assertEquals(2, manager.activeKeyCount("provider1"))
+    }
+
     @Test
     fun circuitBreakerTripsAndProbes() {
         var fakeTime = 1000L
