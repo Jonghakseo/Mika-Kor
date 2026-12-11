@@ -42,6 +42,13 @@ open class BackupException(message: String) : Exception(message)
 class BackupFromNewerAppException(val backupVersionCode: Long, val currentVersionCode: Long) :
     BackupException("This backup comes from a newer Mika (version $backupVersionCode, this install is $currentVersionCode); update Mika before importing")
 
+/**
+ * The backup exceeds [limitBytes] (the content to write on export, or the ZIP read on import): the UI uses this to say it is the size limit,
+ * instead of treating it as an ordinary save/import failure.
+ */
+class BackupTooLargeException(val limitBytes: Long, detail: String) :
+    BackupException("Backup is too large (over ${limitBytes / (1024 * 1024)} MB): $detail")
+
 @Serializable
 data class BackupEntryInfo(
     /** Path inside the ZIP: `files/<relative path>` or `shared_prefs/<name>`. */
@@ -185,11 +192,15 @@ class BackupEngine(
     }
 
     /**
-     * Write a backup ZIP to [output] and return its manifest. The ZIP holds the decrypted
-     * plaintext of every file; callers must not upload or log it. A file that cannot be
-     * decrypted fails the whole export, except provider keys (see [BackupManifest.skippedProviderKeys]).
+     * Write a backup ZIP to the stream [openOutput] makes and return its manifest. [openOutput] runs
+     * only after every file has been read and the size checked, so an export refused as too large
+     * never opens (and never truncates) the destination the user picked in the file picker.
+     *
+     * The ZIP holds the decrypted plaintext of every file; callers must not upload or log it. A file
+     * that cannot be decrypted fails the whole export, except provider keys (see
+     * [BackupManifest.skippedProviderKeys]).
      */
-    fun export(output: OutputStream): BackupManifest {
+    fun export(openOutput: () -> OutputStream): BackupManifest {
         // A failed write-back in the mini app database should not make the whole app's backup fail; export the files on disk as they are
         runCatching(beforeExport).onFailure(onHookError)
         val entries = mutableListOf<BackupEntryInfo>()
@@ -200,18 +211,10 @@ class BackupEngine(
         var totalBytes = 0L
         fun charge(bytes: Long, label: String) {
             totalBytes += bytes
-            if (totalBytes > MAX_BACKUP_BYTES) {
-                throw BackupException(
-                    "Backup would be too large (over ${MAX_BACKUP_BYTES / (1024 * 1024)} MB): $label",
-                )
-            }
+            if (totalBytes > MAX_BACKUP_BYTES) throw BackupTooLargeException(MAX_BACKUP_BYTES, label)
         }
         fun refuseOversize(file: File, label: String) {
-            if (totalBytes + file.length() > MAX_BACKUP_BYTES) {
-                throw BackupException(
-                    "Backup would be too large (over ${MAX_BACKUP_BYTES / (1024 * 1024)} MB): $label",
-                )
-            }
+            if (totalBytes + file.length() > MAX_BACKUP_BYTES) throw BackupTooLargeException(MAX_BACKUP_BYTES, label)
         }
 
         collectFiles().forEach { (zipPath, file) ->
@@ -280,7 +283,7 @@ class BackupEngine(
                 listOf("noBackupFilesDir/adb/ (wireless-debugging key, must re-pair)"),
             appLanguageTag = readAppLanguage(),
         )
-        ZipOutputStream(output).use { zip ->
+        ZipOutputStream(openOutput()).use { zip ->
             zip.putNextEntry(ZipEntry(MANIFEST_PATH))
             zip.write(json.encodeToString(manifest).toByteArray(Charsets.UTF_8))
             zip.closeEntry()
@@ -473,7 +476,7 @@ class BackupEngine(
                     }
                     val bytes = ByteArrayOutputStream().also { out -> zip.copyTo(out) }.toByteArray()
                     total += bytes.size
-                    if (total > MAX_BACKUP_BYTES) throw BackupException("Backup is too large (over 128 MB)")
+                    if (total > MAX_BACKUP_BYTES) throw BackupTooLargeException(MAX_BACKUP_BYTES, name)
                     if (name == MANIFEST_PATH) manifestBytes = bytes else payloads += name to bytes
                     zip.closeEntry()
                 }

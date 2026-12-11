@@ -101,7 +101,7 @@ class BackupEngineTest {
 
     private fun exportBytes(filesDir: File, prefsDir: File): ByteArray {
         val out = ByteArrayOutputStream()
-        engine(filesDir, prefsDir, exportCipher).export(out)
+        engine(filesDir, prefsDir, exportCipher).export { out }
         return out.toByteArray()
     }
 
@@ -207,7 +207,7 @@ class BackupEngineTest {
         assertTrue(File(srcFiles, "task_memory/task_memory.bin").isFile)
 
         val out = ByteArrayOutputStream()
-        val manifest = engine(srcFiles, srcPrefs, exportCipher).export(out)
+        val manifest = engine(srcFiles, srcPrefs, exportCipher).export { out }
         assertTrue(
             "任务记忆必须是带 mika-memory 别名的加密条目",
             manifest.entries.any {
@@ -287,12 +287,20 @@ class BackupEngineTest {
         RandomAccessFile(huge, "rw").use { it.setLength(BackupEngine.MAX_BACKUP_BYTES + 1) }
 
         val out = ByteArrayOutputStream()
+        var opened = false
         try {
-            engine(srcFiles, srcPrefs, exportCipher).export(out)
+            engine(srcFiles, srcPrefs, exportCipher).export {
+                opened = true
+                out
+            }
             fail("an oversized export must be refused")
-        } catch (e: BackupException) {
+        } catch (e: BackupTooLargeException) {
+            // The UI relies on this type to say "over the size limit" instead of treating it as an ordinary save failure
+            assertEquals(BackupEngine.MAX_BACKUP_BYTES, e.limitBytes)
             assertTrue(e.message!!.contains("too large"))
         }
+        // Exceeding the limit fails before the destination file is opened: the file the user picked (which may already hold a backup) is not cleared
+        assertFalse("the destination must stay unopened when the backup is too large", opened)
         assertEquals(0, out.size())
     }
 
@@ -387,7 +395,7 @@ class BackupEngineTest {
         val srcPrefs = tmp.newFolder("newer-src-prefs")
         buildSource(srcFiles, srcPrefs)
         val out = ByteArrayOutputStream()
-        BackupEngine(srcFiles, srcPrefs, { exportCipher }, appVersionCode = 60).export(out)
+        BackupEngine(srcFiles, srcPrefs, { exportCipher }, appVersionCode = 60).export { out }
         val zip = out.toByteArray()
 
         val dstFiles = tmp.newFolder("newer-dst-files")
@@ -440,7 +448,7 @@ class BackupEngineTest {
         srcFiles.write("voice-models/sensevoice-small-int8/1/model.int8.onnx", ByteArray(16))
         srcFiles.write("voice-models/.staging/x-1/model.int8.onnx.part", ByteArray(4))
         val out = ByteArrayOutputStream()
-        val exported = engine(srcFiles, srcPrefs, exportCipher).export(out)
+        val exported = engine(srcFiles, srcPrefs, exportCipher).export { out }
         val zip = out.toByteArray()
         assertTrue(readZip(zip).keys.none { it.contains("voice-models") })
         assertTrue(exported.excluded.any { it.startsWith("voice-models/") })
@@ -463,7 +471,7 @@ class BackupEngineTest {
         srcFiles.write("personal/replays/a/0001.jpg", ByteArray(16))
         srcFiles.write("notes/screens/keep.txt", "keep")
         val out = ByteArrayOutputStream()
-        val exported = engine(srcFiles, srcPrefs, exportCipher).export(out)
+        val exported = engine(srcFiles, srcPrefs, exportCipher).export { out }
         val keys = readZip(out.toByteArray()).keys
         assertTrue(keys.none { it.contains("runs/r1/screens") || it.contains("personal/replays") })
         assertTrue("files/runs/r1/run.json" in keys)
@@ -484,7 +492,7 @@ class BackupEngineTest {
         buildSource(srcFiles, srcPrefs)
         srcFiles.write("call-recordings/c1.rec", ByteArray(16))
         val out = ByteArrayOutputStream()
-        val exported = engine(srcFiles, srcPrefs, exportCipher).export(out)
+        val exported = engine(srcFiles, srcPrefs, exportCipher).export { out }
         val zip = out.toByteArray()
         assertTrue(readZip(zip).keys.none { it.contains("call-recordings") })
         assertTrue(exported.excluded.any { it.startsWith("call-recordings/") })
@@ -544,7 +552,7 @@ class BackupEngineTest {
         srcFiles.write("settings/provider-keys.json", keysJson)
 
         val out = ByteArrayOutputStream()
-        val manifest = engine(srcFiles, srcPrefs, exportCipher).export(out)
+        val manifest = engine(srcFiles, srcPrefs, exportCipher).export { out }
         assertEquals(listOf("p1"), manifest.skippedProviderKeys)
         assertTrue(manifest.entries.any { it.path == "files/settings/provider-keys.json" })
     }
@@ -563,7 +571,7 @@ class BackupEngineTest {
         val exportManifest = BackupEngine(
             srcFiles, srcPrefs, { exportCipher },
             readAppLanguage = { "ja" },
-        ).export(out)
+        ).export { out }
         assertEquals("ja", exportManifest.appLanguageTag)
 
         val dstFiles = tmp.newFolder("dst-files")
@@ -614,7 +622,7 @@ class BackupEngineTest {
         val out = ByteArrayOutputStream()
         BackupEngine(srcFiles, srcPrefs, { exportCipher }, beforeExport = {
             srcFiles.write("miniapps/a-1234/data/app.db", "after checkpoint")
-        }).export(out)
+        }).export { out }
         assertEquals("after checkpoint", String(readZip(out.toByteArray()).getValue("files/miniapps/a-1234/data/app.db")))
     }
 
@@ -629,7 +637,7 @@ class BackupEngineTest {
             srcFiles, srcPrefs, { exportCipher },
             beforeExport = { error("checkpoint failed") },
             onHookError = { logged += it },
-        ).export(out)
+        ).export { out }
         val zip = readZip(out.toByteArray())
         assertEquals("as on disk", String(zip.getValue("files/miniapps/a-1234/data/app.db")))
         assertEquals(listOf("checkpoint failed"), logged.map { it.message })
@@ -756,7 +764,7 @@ class BackupEngineTest {
         srcFiles.write("miniapps/index.json", "{}")
         val reported = mutableListOf<BackupManifest>()
         BackupEngine(srcFiles, srcPrefs, { exportCipher }, onRestored = { reported += it })
-            .export(ByteArrayOutputStream())
+            .export { ByteArrayOutputStream() }
         assertEquals(emptyList<BackupManifest>(), reported)
     }
 

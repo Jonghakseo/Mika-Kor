@@ -2,6 +2,7 @@
 package com.wangzan101.mika.backup.ui
 
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,7 @@ import com.wangzan101.mika.backup.BackupEngine
 import com.wangzan101.mika.backup.BackupException
 import com.wangzan101.mika.backup.BackupFromNewerAppException
 import com.wangzan101.mika.backup.BackupManifest
+import com.wangzan101.mika.backup.BackupTooLargeException
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
@@ -97,10 +99,14 @@ fun BackupScreen(onBack: () -> Unit) {
         scope.launch {
             busy = true
             status = null
+            var destinationOpened = false
             try {
                 val manifest = withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri)?.use { engine.export(it) }
-                        ?: throw IOException("Could not open the file")
+                    engine.export {
+                        context.contentResolver.openOutputStream(uri)
+                            ?.also { destinationOpened = true }
+                            ?: throw IOException("Could not open the file")
+                    }
                 }
                 val skipped = manifest.skippedProviderKeys.size + manifest.skippedPrefs.values.sumOf { it.size }
                 status = if (skipped > 0) {
@@ -108,9 +114,19 @@ fun BackupScreen(onBack: () -> Unit) {
                 } else {
                     context.getString(R.string.backup_exported, manifest.entries.size)
                 }
-            } catch (_: Exception) {
-                runCatching { context.contentResolver.delete(uri, null, null) }
-                status = context.getString(R.string.backup_export_failed)
+            } catch (e: Exception) {
+                // If it was opened, a half-written ZIP may be left behind, so delete it; if it was never opened, a file the user created is the 0-byte empty file the file picker made,
+                // delete that too, so no empty .zip is left in the folder; a non-empty one is an old backup the user picked to overwrite, leave it as is
+                withContext(Dispatchers.IO) {
+                    if (destinationOpened || isEmptyDocument(context, uri)) {
+                        runCatching { context.contentResolver.delete(uri, null, null) }
+                    }
+                }
+                status = if (e is BackupTooLargeException) {
+                    context.getString(R.string.backup_export_too_large, e.limitBytes / (1024 * 1024))
+                } else {
+                    context.getString(R.string.backup_export_failed)
+                }
             } finally {
                 busy = false
             }
@@ -238,8 +254,17 @@ fun BackupRestoredDialog(manifest: BackupManifest, onCloseApp: () -> Unit) {
     )
 }
 
-/** The one sentence shown to the user when import fails: a localized hint when the backup comes from a newer Mika, otherwise the engine's message. */
+/** The line shown to the user when import fails: a localized message when the backup comes from a newer Mika or exceeds the size limit, otherwise the engine's explanation. */
 private fun backupErrorText(context: android.content.Context, e: BackupException): String = when (e) {
     is BackupFromNewerAppException -> context.getString(R.string.backup_from_newer_app)
+    is BackupTooLargeException -> context.getString(R.string.backup_import_too_large, e.limitBytes / (1024 * 1024))
     else -> e.message ?: context.getString(R.string.backup_import_failed)
 }
+
+/** The file [uri] points to is 0 bytes (when the size cannot be read, it counts as non-empty and is not deleted). */
+private fun isEmptyDocument(context: android.content.Context, uri: Uri): Boolean =
+    runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
+            c.moveToFirst() && !c.isNull(0) && c.getLong(0) == 0L
+        }
+    }.getOrNull() == true

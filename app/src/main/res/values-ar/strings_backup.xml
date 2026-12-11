@@ -11,8 +11,10 @@
     <string name="backup_exported">تم حفظ النسخة الاحتياطية: %1$d ملف.</string>
     <string name="backup_exported_skipped">تم حفظ النسخة الاحتياطية: %1$d ملف. تعذّر فك تشفير %2$d مفتاح وتم استبعادها.</string>
     <string name="backup_export_failed">تعذّر حفظ النسخة الاحتياطية.</string>
+    <string name="backup_export_too_large">النسخة الاحتياطية أكبر من الحد الأقصى %1$d ميغابايت، لذلك لم يتم حفظها. احذف المحادثات أو التطبيقات المصغّرة التي لم تعد تحتاجها ثم أعد المحاولة.</string>
     <string name="backup_import_failed">تعذّر استيراد هذه النسخة الاحتياطية.</string>
     <string name="backup_from_newer_app">هذه النسخة الاحتياطية من إصدار أحدث من Mika. يرجى تحديث Mika أولًا ثم الاستيراد.</string>
+    <string name="backup_import_too_large">هذه النسخة الاحتياطية أكبر من الحد الأقصى %1$d ميغابايت، لذلك لا يمكن استيرادها.</string>
     <string name="backup_import_confirm_title">هل تريد استبدال البيانات الحالية؟</string>
     <string name="backup_import_confirm_body">يحتوي هذا الهاتف بالفعل على محادثات ومزوّدين. سيؤدي الاستيراد إلى استبدالها.</string>
     <string name="backup_replace">استبدال الكل</string>

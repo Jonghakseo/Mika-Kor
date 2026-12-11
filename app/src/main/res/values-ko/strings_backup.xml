@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the Jonghakseo/Mika-Kor fork (Korean localization); see docs/ko-fork/CHANGES.md. -->
 <resources>
     <string name="backup_title">백업 및 데이터</string>
     <string name="backup_warning_title">이 백업은 암호화되지 않았습니다</string>
@@ -11,8 +12,10 @@
     <string name="backup_exported">백업이 저장되었습니다: 파일 %1$d개.</string>
     <string name="backup_exported_skipped">백업이 저장되었습니다: 파일 %1$d개. 키 %2$d개는 복호화할 수 없어 제외되었습니다.</string>
     <string name="backup_export_failed">백업을 저장할 수 없습니다.</string>
+    <string name="backup_export_too_large">백업 크기가 %1$d MB 제한을 넘어 저장하지 못했습니다. 더 이상 필요 없는 채팅이나 미니 앱을 삭제한 후 다시 시도하세요.</string>
     <string name="backup_import_failed">이 백업을 가져올 수 없습니다.</string>
     <string name="backup_from_newer_app">이 백업은 더 새로운 버전의 Mika에서 만들어졌습니다. Mika를 먼저 업데이트한 후 가져오세요.</string>
+    <string name="backup_import_too_large">이 백업은 크기가 %1$d MB 제한을 넘어 가져올 수 없습니다.</string>
     <string name="backup_import_confirm_title">현재 데이터를 교체할까요?</string>
     <string name="backup_import_confirm_body">이 휴대전화에는 이미 채팅과 제공자가 있습니다. 가져오면 기존 항목이 교체됩니다.</string>
     <string name="backup_replace">모두 교체</string>

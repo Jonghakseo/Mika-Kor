@@ -12,8 +12,10 @@
     <string name="backup_exported">Đã lưu bản sao lưu: %1$d tệp.</string>
     <string name="backup_exported_skipped">Đã lưu bản sao lưu: %1$d tệp. %2$d khóa không thể giải mã và đã bị bỏ ra.</string>
     <string name="backup_export_failed">Không thể lưu bản sao lưu.</string>
+    <string name="backup_export_too_large">Bản sao lưu vượt quá giới hạn %1$d MB nên chưa được lưu. Hãy xóa các cuộc trò chuyện hoặc ứng dụng mini không còn cần rồi thử lại.</string>
     <string name="backup_import_failed">Không thể nhập bản sao lưu này.</string>
     <string name="backup_from_newer_app">Bản sao lưu này đến từ phiên bản Mika mới hơn. Hãy cập nhật Mika trước khi nhập.</string>
+    <string name="backup_import_too_large">Bản sao lưu này vượt quá giới hạn %1$d MB nên không thể nhập.</string>
     <string name="backup_import_confirm_title">Thay thế dữ liệu hiện tại?</string>
     <string name="backup_import_confirm_body">Điện thoại này đã có cuộc trò chuyện và nhà cung cấp. Nhập sẽ thay thế chúng.</string>
     <string name="backup_replace">Thay thế tất cả</string>
