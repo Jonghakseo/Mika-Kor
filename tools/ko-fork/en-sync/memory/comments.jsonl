@@ -17619,6 +17619,8 @@
 {"zh": ["机型、系统版本、处理器架构、内存、屏幕、有没有无线调试、Mika 的版本。"], "en": ["Device model, system version, processor architecture, memory, screen, whether Wireless debugging exists, Mika's version."]}
 {"zh": ["杀进程测试的第二次运行:第一次被杀时没跑收尾,开关还开着;要还原成第一次开始前记下的,不是此刻的"], "en": ["Second run of the process-kill test: when the first run was killed it didn't wrap up and the flags are still on; restore them to what was recorded before the first run started, not to the current ones"]}
 {"zh": ["权限拒绝不是普通的操作失败:不要建议「换个批继续」,把下一步该怎么做说清楚"], "en": ["A permission denial is not an ordinary action failure: do not suggest \"continue with another batch\"; say clearly what to do next"]}
+{"zh": ["权限按包名记:分身里的那份和本来那份一样标出已禁用、允许共享屏幕"], "en": ["Permissions are kept by package name: the clone is marked blocked and screen-share-allowed just like the original"]}
+{"zh": ["权限按包名记:副本和本来那份的状态相同,也一样只在 true 时写"], "en": ["Permissions are kept by package name: a copy has the same state as the original, and is likewise written only when true"]}
 {"zh": ["权限框的说明文字提到 App 名,按钮不带:不是在问打开哪一个"], "en": ["The permission dialog's description mentions the app name but the buttons don't: it isn't asking which one to open"]}
 {"zh": ["权限由调用方在 start 之前检查"], "en": ["The caller checks the permission before start"]}
 {"zh": ["材料里自带的 request/reply 标签去掉,免得它提前收口、把后面的话装成判定者的输入。"], "en": ["Remove request/reply tags already in the material, so that they don't close early and pass off the text after them as the judge's input."]}

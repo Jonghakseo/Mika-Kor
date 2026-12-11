@@ -55,7 +55,14 @@ internal object ListApps : PhoneTool {
                     if (p in access.blocked) put("blocked", true)
                     if (p in access.shareAllowed) put("screenShareAllowed", true)
                 }) +
-                    copies[p].orEmpty().map { c -> buildJsonObject { put("package", p); put("label", c.label(l)); put("user", c.userId) } }
+                    copies[p].orEmpty().map { c ->
+                        buildJsonObject {
+                            put("package", p); put("label", c.label(l)); put("user", c.userId)
+                            // Permissions are kept by package name: a copy has the same state as the original, and is likewise written only when true
+                            if (p in access.blocked) put("blocked", true)
+                            if (p in access.shareAllowed) put("screenShareAllowed", true)
+                        }
+                    }
             }))
         }
     }
