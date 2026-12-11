@@ -101,10 +101,12 @@ fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = fa
         val deviceSecure = runCatching { context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure }.getOrNull() ?: true
         // Below Android 13 with a screen lock password: credentials can't be entered on the lock screen, so say so truthfully and don't allow saving credentials that can't be used (saved ones can still be cleared)
         val unsupported = deviceSecure && !CredentialUnlock.supported()
-        val missingRequiredCredential = unlockEnabled && deviceSecure && config.kind == null && !config.blocked && !unsupported
+        // The two markers are kept separately: what shows here is the marker of this group's own switch. The remote marker does not block local tasks, and the local marker does not block remote ones
+        val blocked = if (localTasks) config.localBlocked else config.blocked
+        val missingRequiredCredential = unlockEnabled && deviceSecure && config.kind == null && !blocked && !unsupported
         val subtitle = when {
             unsupported -> R.string.device_access_unlock_unsupported
-            config.blocked -> R.string.device_access_blocked
+            blocked -> R.string.device_access_blocked
             config.kind == CredentialKind.Pin -> R.string.device_access_pin_saved
             config.kind == CredentialKind.Password -> R.string.device_access_password_saved
             missingRequiredCredential -> R.string.device_access_credential_required
@@ -113,7 +115,7 @@ fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = fa
         ListRow(
             MikaIcons.Key, stringResource(R.string.device_access_credential), stringResource(subtitle),
             tone = when {
-                config.blocked && !unsupported -> TileTone.Bad
+                blocked && !unsupported -> TileTone.Bad
                 missingRequiredCredential || unsupported -> TileTone.Warn
                 else -> TileTone.Neutral
             },

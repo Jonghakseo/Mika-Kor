@@ -271,6 +271,15 @@ internal suspend fun TaskRun.moveBackTarget(ph: RunPhone, fromMainOnly: Boolean 
     }
 }
 
+/**
+ * The line shown to the user when unlocking fails. When automatic unlock on this branch is paused ([paused]: the phone did not unlock after the credential was entered, and the "maybe mistyped" marker is stored), add how to recover --
+ * the switch and the credential both look fine, and only saving the credential again resumes it. Judged by the stored marker, not the status code: the marker is set by the first failure
+ * (unlock_failed / input_failed, etc.); attempt_blocked is only every later block. [local] picks the settings entry of the local or the remote branch.
+ */
+internal fun unlockFailureLine(base: String, paused: Boolean, local: Boolean): String =
+    if (!paused) base
+    else base + " " + tr(if (local) R.string.device_local_unlock_paused else R.string.device_remote_unlock_paused)
+
 internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
     val shellUp = ph.shellUp
     val states = ph.states
@@ -327,13 +336,21 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
             // Channel tasks point to the channel that started them (each channel has its own unlock authorization in its settings)
             val channelTitle = channelPeer?.takeIf { provenance.origin == RunOrigin.Channel }
                 ?.let { app.channels.titleRes(it.channelId) }
+            // UI tasks only have the local branch; scheduled tasks get guidance for the branch actually taken this time; channel and computer tasks take the remote branch
+            val local = provenance.origin == RunOrigin.Ui || unlockWasLocal
+            val config = app.deviceAccess.settings.config.value
             when {
-                // Keys refused by the system: not a matter of switches or credentials; name the switch in developer options for the vendor
+                // Keys refused by the system: not a matter of switches or credentials; name the switch in developer options for the vendor (the marker has been removed, so nothing is paused)
                 status == DeviceAccess.KEYS_REFUSED -> unlockKeysRefusedMessage()
-                channelTitle != null -> tr(R.string.channel_unlock_failed, tr(channelTitle))
-                // UI tasks only have the local branch; scheduled tasks get guidance for the branch actually taken this time
-                provenance.origin == RunOrigin.Ui || unlockWasLocal -> tr(R.string.device_local_unlock_failed)
-                else -> tr(R.string.trigger_unlock_failed)
+                else -> unlockFailureLine(
+                    when {
+                        channelTitle != null -> tr(R.string.channel_unlock_failed, tr(channelTitle))
+                        local -> tr(R.string.device_local_unlock_failed)
+                        else -> tr(R.string.trigger_unlock_failed)
+                    },
+                    paused = if (local) config.localBlocked else config.blocked,
+                    local = local,
+                )
             }
         },
     ) {
