@@ -249,6 +249,28 @@ class OpenAiCompatModelTest {
         assertEquals(StopReason.EndTurn, r.stopReason)
     }
 
+    /** Gateways keep the stream alive with empty `data:` lines: such events have no content and are skipped, not parsed as bad JSON that breaks the whole reply. */
+    @Test fun emptyDataEventsAreSkipped() = runTest {
+        val body = "data: {\"choices\":[{\"delta\":{\"content\":\"先\"}}]}\n\n" +
+            "data:\n\n" + "data: \n\n" +
+            "data: {\"choices\":[{\"delta\":{\"content\":\"好\"},\"finish_reason\":\"stop\"}]}\n\n" +
+            "data: [DONE]\n\n"
+        server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody(body))
+        val streamed = model().completeStreaming("s", user, emptyList()) {}
+        assertEquals(listOf(Part.Text("先好")), streamed.parts)
+        assertEquals(StopReason.EndTurn, streamed.stopReason)
+        server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody(body))
+        val whole = model().complete("s", user, emptyList())
+        assertEquals(listOf(Part.Text("先好")), whole.parts)
+    }
+
+    /** A stream made only of empty events still counts as an empty reply, not as a success. */
+    @Test fun streamOfOnlyEmptyEventsIsStillAnEmptyReply() = runTest {
+        server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody("data:\n\ndata: \n\ndata: [DONE]\n\n"))
+        val e = runCatching { model().completeStreaming("s", user, emptyList()) {} }.exceptionOrNull()
+        assertTrue(e is ModelError.BadResponse)
+    }
+
     /** For tools without parameters some adapters give `""`: treated as `{}`, so the caller's JSON parsing doesn't fail. */
     @Test fun blankToolCallArgumentsBecomeEmptyObject() = runTest {
         server.enqueue(ok("""{"choices":[{"finish_reason":"tool_calls","message":{"content":null,"tool_calls":[{"id":"c1","type":"function","function":{"name":"get_time","arguments":""}}]}}]}"""))
